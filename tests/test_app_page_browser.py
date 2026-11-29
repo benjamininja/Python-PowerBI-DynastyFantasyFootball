@@ -6,10 +6,13 @@ fake that answers the Auth and Data API calls the page makes, with the rows the
 throwaway database gives each made-up person (app_page_personas, proved by
 test_migrations_apply.py). A made-up session is put in the tab's sessionStorage;
 no impersonation code is in the page. Marked `browser`: it skips where Chromium is
-not installed, so CI skips it until #803 adds its job.
+not installed. CI runs it in the app-browser job (#803), where REQUIRE_BROWSER=1
+makes that skip a failure and BROWSER_TRACE_DIR keeps a Playwright trace per case.
 """
 import base64
 import json
+import os
+import re
 import threading
 import time
 from functools import partial
@@ -57,7 +60,10 @@ def browser():
         try:
             chromium = p.chromium.launch()
         except sync_api.Error as exc:
-            pytest.skip(f"Chromium is not installed: {str(exc).splitlines()[0]}")
+            reason = f"Chromium is not installed: {str(exc).splitlines()[0]}"
+            if os.environ.get("REQUIRE_BROWSER"):
+                pytest.fail(f"REQUIRE_BROWSER is set but {reason}", pytrace=False)
+            pytest.skip(reason)
         yield chromium
         chromium.close()
 
@@ -106,14 +112,20 @@ class Backend:
 
 
 @pytest.fixture()
-def tab(browser):
+def tab(browser, request):
     """A fresh browser context with the fake backend, and every request it makes."""
     context = browser.new_context()
+    trace_dir = os.environ.get("BROWSER_TRACE_DIR")
+    if trace_dir:
+        context.tracing.start(screenshots=True, snapshots=True)
     backend = Backend()
     requested = []
     context.route(f"{BACKEND}/**", backend.handle)
     context.on("request", lambda r: requested.append(r.url))
     yield context, backend, requested
+    if trace_dir:
+        Path(trace_dir).mkdir(parents=True, exist_ok=True)
+        context.tracing.stop(path=Path(trace_dir) / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', request.node.name)}.zip")
     context.close()
 
 
