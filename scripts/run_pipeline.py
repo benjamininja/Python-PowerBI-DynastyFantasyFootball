@@ -5,7 +5,10 @@ Chain, surfaces review-queue counts, commits the passing Chains' refreshed
 data (allowlisted `data/*.parquet` ONLY) by its own data PR, which it merges
 itself once pii-scan, tests, bot-tests, checks, storage-pg and validate pass
 (#361, #736; see CONTRIBUTING.md),
-and notifies a private Discord channel via webhook.
+and posts to a private Discord channel via webhook: a failed run or a held
+Chain the same day, and one weekly digest of counts from the first daily run
+of CFG.digest_weekday (ADR-0015 as amended 2026-11-29, #785). The full
+summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
 (fantrax_core, rookie, dynasty_profile, nflverse, team_manifest — each step
@@ -67,6 +70,7 @@ import tempfile
 import time
 import urllib.request
 import uuid
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
@@ -1441,6 +1445,22 @@ def terms_line() -> str:
     return f"📜 Terms checks due: {n}"
 
 
+def step_line(r: dict) -> str:
+    mark = {"ok": "✅", "dry-run": "▫️", "skipped": "⏭️"}.get(r["status"], "❌")
+    return f"{mark} {r['name']}" + (f" — {r['detail']}" if r["detail"] else "")
+
+
+def access_result_lines(access: dict) -> list[str]:
+    mark = {"ok": "✅", "dry-run": "▫️"}.get(access["status"], "❌")
+    return ([f"{mark} {access['name']} (no Chain: a failure here holds no data Chain)"]
+            + [("⚠️ " if "CHANGED" in d else "   ") + d for d in access["detail"].splitlines()])
+
+
+def held_lines(plan: dict | None) -> list[str]:
+    return [f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
+            for c, w in (plan or {}).get("failed", {}).items()]
+
+
 def summarize(phase: str, week: str, results: list[dict], reviews: dict,
               commit_line: str, plan: dict | None = None,
               filed: dict | None = None, cadence: dict | None = None,
@@ -1452,19 +1472,14 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
             lines.append(cadence_warning(cadence))
     if retired:
         lines.append(f"🔒 {retired}")
-    for r in results:
-        mark = {"ok": "✅", "dry-run": "▫️", "skipped": "⏭️"}.get(r["status"], "❌")
-        lines.append(f"{mark} {r['name']}" + (f" — {r['detail']}" if r["detail"] else ""))
+    lines += [step_line(r) for r in results]
     if access:
-        mark = {"ok": "✅", "dry-run": "▫️"}.get(access["status"], "❌")
-        lines.append(f"{mark} {access['name']} (no Chain: a failure here holds no data Chain)")
-        lines += [("⚠️ " if "CHANGED" in d else "   ") + d for d in access["detail"].splitlines()]
+        lines += access_result_lines(access)
     if plan:
         lines.append("**Chains:**")
         lines += [f"✅ {c}: " + ("passed, not published" if c in plan.get("unpublished", ()) else "published")
                   for c in plan["passed"]]
-        lines += [f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
-                  for c, w in plan["failed"].items()]
+        lines += held_lines(plan)
         if plan.get("riders"):
             lines.append(f"♻️ gsis ids put on their newest id and published outside their Chain: "
                          f"{', '.join(plan['riders'])}")
@@ -1479,6 +1494,104 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
     lines.append(terms_line())
     lines.append(f"📦 {commit_line}")
     return "\n".join(lines)
+
+
+DIGEST_DAYS = 7
+REVIEW_FINDINGS_TABLE = "review_check"
+RAISED = "raised before the run finished"
+
+
+def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
+                 commit_line: str, access: dict | None = None,
+                 warning: str | None = None) -> str:
+    """The same-day post of a failed run, a held Chain being one: what failed
+    and nothing else (ADR-0015 as amended 2026-11-29, #785)."""
+    lines = [warning] if warning else []
+    lines.append(f"**Pipeline {date.today().isoformat()} failed** — phase {phase}, week {week}")
+    lines += [step_line(r) for r in results if r["status"] in ("failed", "skipped")]
+    if access and access["status"] == "failed":
+        lines += access_result_lines(access)
+    lines += held_lines(plan)
+    if commit_line.startswith("ABORTED"):
+        lines.append(f"📦 {commit_line}")
+    return "\n".join(lines)
+
+
+def raise_post(exc: BaseException, warning: str | None = None) -> str:
+    """The same-day post of a run that raised: the exception's type only."""
+    lines = [warning] if warning else []
+    lines.append(f"**Pipeline {date.today().isoformat()} failed**: "
+                 f"the pipeline raised {type(exc).__name__} before it finished.")
+    return "\n".join(lines)
+
+
+def review_finding_counts(since: datetime) -> dict | None:
+    """Review findings opened and cleared since `since`, and open now, from
+    ops.review_check through the seam (#784). A table with no rows is none of
+    each; None when it cannot be read. Never raises."""
+    try:
+        stamps = etl_helpers.read_table(REVIEW_FINDINGS_TABLE, ["created_at", "resolved_at"])
+    except etl_helpers.TableNotFound:
+        return {"new": 0, "cleared": 0, "open": 0}
+    except Exception as exc:
+        print(f"[warn] review findings not read ({type(exc).__name__})")
+        return None
+    since = pd.Timestamp(since)
+    return {"new": int((stamps["created_at"] >= since).sum()),
+            "cleared": int((stamps["resolved_at"] >= since).sum()),
+            "open": int(stamps["resolved_at"].isna().sum())}
+
+
+def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
+                queues: dict) -> str:
+    """The weekly digest: counts only, for the DIGEST_DAYS days to this run."""
+    lines = [f"**Weekly digest {today.isoformat()}** — the {DIGEST_DAYS} days to this run"]
+    if runs is None:
+        lines.append("🗂️ Run history: not available (the run log could not be read)")
+    else:
+        status = Counter(r["status"] for r in runs)
+        line = (f"🗂️ Runs: {status['committed'] + status['published']} passed, "
+                f"{status['failed']} failed")
+        if status["running"]:
+            line += f", {status['running']} not finished"
+        lines.append(line)
+        held = Counter(c for r in runs for c in etl_run_log.held_chains(r["error"]))
+        lines.append("🛑 Chains held: " + (", ".join(f"{c} ×{n}" for c, n in sorted(held.items()))
+                                          if held else "none"))
+    if findings is None:
+        lines.append("🔎 Review findings: not available")
+    else:
+        lines.append(f"🔎 Review findings: {findings['new']} new, {findings['cleared']} cleared, "
+                     f"{findings['open']} open")
+    if queues:
+        lines.append("📥 Review queues: " + " · ".join(
+            f"{name} {'not available' if v['rows'] < 0 else v['rows']}" for name, v in queues.items()))
+    lines.append(terms_line())
+    return "\n".join(lines)
+
+
+def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
+                  now: datetime | None = None) -> str | None:
+    """The digest, from the first daily run of the league day CFG.digest_weekday
+    names that reached its posts; None on any other run. An earlier run that
+    raised or never finished posted none, so it does not count. A run log that
+    cannot be read still posts it: a second digest is better than none."""
+    if trigger != "daily" or today.weekday() != etl_helpers.CFG.digest_weekday:
+        return None
+    since = (now or datetime.now(timezone.utc)) - timedelta(days=DIGEST_DAYS)
+    runs = etl_run_log.recent_runs(since)
+    if runs is not None and any(posted_digest(r, today, run_id) for r in runs):
+        print("[info] an earlier daily run today posted the weekly digest")
+        return None
+    return digest_text(today, runs, review_finding_counts(since), queues)
+
+
+def posted_digest(run: dict, today: date, run_id: str | None) -> bool:
+    """An earlier daily run on `today` that reached its posts: finished, and
+    not by raising."""
+    return (run["trigger"] == "daily" and run["run_id"] != run_id
+            and run["status"] != "running" and not (run["error"] or "").endswith(RAISED)
+            and etl_helpers.league_date(run["started_at"]) == today)
 
 
 def check_only(accepted_shrink: list[str]) -> int:
@@ -1673,10 +1786,10 @@ def main() -> int:
                 if not commit_line.startswith("ABORTED") else None,
                 fantrax_logins=len(logins))
     except BaseException as exc:
-        runlog.finish("failed", error=f"{type(exc).__name__} raised before the run finished",
+        runlog.finish("failed", error=f"{type(exc).__name__} {RAISED}",
                       fantrax_logins=len(fantrax_logins(session)) if session else None)
-        if runlog.warning and not args.dry_run:
-            notify(f"{runlog.warning}\nThe pipeline raised {type(exc).__name__} before it finished.")
+        if not args.dry_run:
+            notify(raise_post(exc, runlog.warning))
         raise
     finally:
         close_fantrax_session(session)
@@ -1694,7 +1807,11 @@ def main() -> int:
     (OUT_DIR / "pipeline_summary.md").write_text(summary, encoding="utf-8")
     print("\n" + summary)
     if not args.dry_run:
-        notify(summary)
+        if code:
+            notify(failure_post(phase, week, results, plan, commit_line, access, runlog.warning))
+        digest = weekly_digest(args.trigger, today, runlog.run_id, reviews)
+        if digest:
+            notify(digest)
     if contract_post_due(args.dry_run, args.no_commit, commit_line):
         print(post_contract_moves(contract_before, contract_after, read_team_names(),
                                   contract_webhook()))
