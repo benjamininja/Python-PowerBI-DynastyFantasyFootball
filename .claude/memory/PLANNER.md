@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-11-29 about 17:20Z, session 8387f534-64b1-46c0-9b0c-9ea43fce74e5. Compacts since the last clear: 1. **The next boundary is a clear** (closeout pull notices of 2026-11-29: the `owner-queue` mod, tools PR #326; `session-dispatch`, tools PR #338; `session-rules`, tools PR #341, merged `ee2e22c`). No background task is running and no question is open with Ben. State branch `docs/state-2026-11-22`, shared with the manager, until the move on #794 is made; then `state/dff-central-planner`. Planner worktrees: state; planner-start-lines (branch `docs/role-start-lines`, PR #795); planner-review-queue (branch `docs/adr-review-queue`, PR #792 merged; the manager is asked to remove it). This block holds open items only.
+**Saved:** 2026-11-29 about 17:40Z, session 8387f534-64b1-46c0-9b0c-9ea43fce74e5, PREPARED FOR A COMPACT at Ben's ask (the second since the last clear). Compacts since the last clear: 1 before it, 2 after. Ben was told again that a clear is due by rule. **The next boundary is a clear** (closeout pull notices of 2026-11-29: the `owner-queue` mod, tools PR #326; `session-dispatch`, tools PR #338; `session-rules`, tools PR #341, merged `ee2e22c`). No background task is running and no question is open with Ben. State branch `docs/state-2026-11-22`, shared with the manager, until the move on #794 is made; then `state/dff-central-planner`. Planner worktrees: state; planner-start-lines (branch `docs/role-start-lines`, PR #795); planner-review-queue (branch `docs/adr-review-queue`, PR #792 merged; the manager is asked to remove it). This block holds open items only.
 
 ### Next (in order)
 
