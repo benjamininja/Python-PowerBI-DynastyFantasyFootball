@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src https://vulbdywraotfodcmlawy.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>mouserat app</title>
+<style>
+  :root {
+    --bg: #14161c; --panel: #1c1f28; --border: #333846;
+    --text: #e6e8ee; --muted: #8a90a2; --accent: #5b8cff; --bad: #ff5c7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 0; padding: 24px 16px; line-height: 1.4;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+  .error { color: var(--bad); }
+  ul { margin: 8px 0 0; padding-left: 20px; }
+  button {
+    background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+    padding: 8px 14px; font-size: 14px; cursor: pointer;
+  }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  [hidden] { display: none !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha256-/anWf4DM5AdPeNY3O7E26Ew0yyNbipHF5ChAaNpt3EI=" crossorigin="anonymous" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>mouserat app</h1>
+
+  <section class="panel" id="loading">
+    <p class="muted">Loading…</p>
+  </section>
+
+  <section class="panel" id="signed-out" hidden>
+    <p>Sign in with your Discord account to see your roles in the app.</p>
+    <p class="muted">The sign-in lasts for this tab only. Closing the tab signs you out.</p>
+    <p class="error" id="signin-error" hidden></p>
+    <button type="button" id="sign-in">Sign in with Discord</button>
+  </section>
+
+  <section class="panel" id="signed-in" hidden>
+    <p>You are signed in.</p>
+    <div id="roles" hidden>
+      <p>Your roles:</p>
+      <ul id="role-list"></ul>
+    </div>
+    <p id="no-role" hidden>You hold no role in the app.</p>
+    <p class="error" id="read-error" hidden>Your roles could not be read. Try again later.</p>
+    <button type="button" class="secondary" id="sign-out">Sign out</button>
+  </section>
+</main>
+</body>
+</html>

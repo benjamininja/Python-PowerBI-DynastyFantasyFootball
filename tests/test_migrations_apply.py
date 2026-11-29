@@ -1686,6 +1686,17 @@ def test_no_discord_id_is_reachable_through_app(conn):
     assert held == []
 
 
+def test_the_sign_in_pages_two_reads_give_each_of_its_four_people_their_own_roles(conn):
+    """#786: the rows the browser test answers app.html with are the rows this database gives."""
+    import app_page_personas as pages
+    _roles_world(conn)
+    for person, world_name in pages.IN_THE_ROLES_WORLD.items():
+        uid = PERSONAS[world_name][0]
+        teams = [{"team_key": t} for (t,) in _rows_as(conn, uid, "SELECT team_key FROM app.my_teams ORDER BY 1")]
+        roles = [{"role": r, "league_key": k} for r, k in _rows_as(conn, uid, MY_ROLES)]
+        assert {"my_teams": teams, "my_roles": roles} == pages.READS[person], person
+
+
 ROLE_WORDS_MIGRATION = "_app_admin_role_words.sql"
 
 
