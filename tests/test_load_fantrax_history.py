@@ -447,6 +447,56 @@ class TestTeamNameCrosswalk:
         run(data)
         assert not lf.TEAM_REVIEW_PATH.exists()
 
+    def test_a_list_that_lacks_a_column_stops_the_run_and_is_left_as_it_is(self, data):
+        download(data / "raw", "20261128_0752", claims=RENAMED)
+        run(data)
+        listed = pd.read_csv(lf.TEAM_REVIEW_PATH, dtype=str).drop(columns="reason")
+        listed.to_csv(lf.TEAM_REVIEW_PATH, index=False)
+        before = lf.TEAM_REVIEW_PATH.read_bytes()
+        with pytest.raises(SystemExit, match=r"lacks column\(s\) \['reason'\].*left as it is"):
+            run(data)
+        assert lf.TEAM_REVIEW_PATH.read_bytes() == before
+
+    def test_a_name_the_owner_gave_two_ids_keeps_both_rows_and_apply_refuses_them(self, data, monkeypatch,
+                                                                                capsys):
+        download(data / "raw", "20261128_0752", claims=RENAMED)
+        run(data)
+        listed = pd.read_csv(lf.TEAM_REVIEW_PATH, dtype=str)
+        listed.loc[listed["name"] == "Zulu Club", "fantrax_team_id"] = "f3"
+        extra = listed[listed["name"] == "Zulu Club"].assign(name="zulu  CLUB", fantrax_team_id="f1")
+        pd.concat([listed, extra]).to_csv(lf.TEAM_REVIEW_PATH, index=False)
+        capsys.readouterr()
+        run(data)
+        assert "2 given two team ids" in capsys.readouterr().out
+        listed = pd.read_csv(lf.TEAM_REVIEW_PATH, dtype=str)
+        zulu = listed[listed["name"].map(etl.clean_team_name) == "zulu club"]
+        assert sorted(zulu["fantrax_team_id"]) == ["f1", "f3"]
+        monkeypatch.setattr(ln, "REVIEW_PATH", lf.TEAM_REVIEW_PATH)
+        result = ln.main(["--apply"])
+        assert result["two_ids"] == 2 and result["owner"] == 0
+
+    def test_a_kept_row_says_why_it_is_kept(self, data, capsys):
+        alias(("team alpha", "f2", "owner"))
+        download(data / "raw", "20261121_0800", claims=CLAIM_ROWS + [ZULU])
+        run(data)
+        self.fill("Team Alpha", "f1")
+        self.fill("Zulu Club", "f3")
+        download(data / "raw", "20261128_0752", claims=CLAIM_ROWS[2:])
+        capsys.readouterr()
+        run(data)
+        out = capsys.readouterr().out
+        assert "2 kept until the crosswalk holds them, 1 still ambiguous in the crosswalk, " \
+               "1 not yet in the crosswalk" in out
+
+    def test_the_warning_counts_only_names_with_no_team_id_filled(self, data, capsys):
+        download(data / "raw", "20261128_0752", claims=RENAMED + [["Sam Same", "BUF", "QB", "Claim",
+                                                                    "Yankee Club", "", "Thu Sep 17, 2026, 5:00PM", "2"]])
+        run(data)
+        self.fill("Zulu Club", "f3")
+        capsys.readouterr()
+        run(data)
+        assert "1 name(s) need the owner's team id, 1 filled by him, 1 taken guess(es)" in capsys.readouterr().out
+
     def test_a_pick_hint_is_a_team_name_too(self):
         names = TestIds().names()
         names.known = etl.team_names(pd.DataFrame([(k, f, n) for k, (f, n) in TEAMS.items()],

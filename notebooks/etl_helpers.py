@@ -162,7 +162,7 @@ def clean_name_for_match(name: str) -> str:
 # with its best guess, under 70 to the list with none, and two teams in one
 # band always go to the list. A name is a row in the crosswalk, never an `if`.
 TEAM_ALIAS_TABLE = "dim_fantasy_team_alias"
-TEAM_NAME_TAKE, TEAM_NAME_REVIEW = 90, 70
+TEAM_NAME_TAKE, TEAM_NAME_REVIEW = CFG.fuzzy_auto_threshold, CFG.fuzzy_review_threshold
 TEAM_NAME_REVIEW_PATH = REVIEW / "review_team_names.csv"
 TEAM_NAME_REVIEW_COLS = ["name", "rows", "reason", "best_guess_team_key", "best_guess_team_name",
                          "best_guess_score", "fantrax_team_id"]
