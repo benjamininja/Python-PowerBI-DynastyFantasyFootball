@@ -56,7 +56,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-29, thirty-fifth save; session `7591870c-7365-4c37-8fde-cc90985849f1`)
+## CURRENT STATE (2026-11-29, thirty-sixth save; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
@@ -70,7 +70,7 @@ Done items left this block: their records are on GitHub.
   - venv: full cannot dispatch here: the dispatch config has no setupFull list (Ben's to add if ever needed).
 
 ### Next
-1. **#786 smoke test:** first run failed (sign-in works, roles read 406: the Data API still exposes only public, graphql_public; PGRST106; #786 issuecomment-7258009255). Ben's queue: save the exposed schemas again. On his done: re-read with the publishable key and Accept-Profile app (expect no PGRST106), then Ben reruns the smoke test; on pass remove both entries and note it on #786.
+1. **#786** live proof done: smoke test passed after the exposed-schema save (#786 issuecomment-7258588348); planner told #682 is unblocked.
 2. **#473 brief 4, round step 1 (manager's).** Post on #473 the capture-comparison lines for DL, LB and DB under each Offense-group category, Fantrax count and points only, from 02i at `ef4b9f1`. This session lacks the earlier printed block, so make the run again: a temp worktree at ef4b9f1, junctions `.venv` and `data\raw` (cmd /c mklink /J), ETL_STORAGE unset, no Fantrax call; cmd /c rmdir both junctions BEFORE git worktree remove. All 0: wake b473-history (session `24575614-f591-4e0c-a050-0086adf40baa`, dispatched by an earlier session: its resume needs Ben's direct word) with the round (#473 issuecomment-7256425844). Any above 0: tell the planner; the builder stays parked.
 3. **#784**: b784-reviewtables woken after #797 (#793) merged as 46fa9a1, with the two jsonb advisories (#797 issuecomment-7256815967). On green: re-proof per its paths; Ben's word if outside the closed list.
 4. **#811** (low, F1 of PR #809, app.js wording; planner's note: after #803, not beside another app.js ticket such as #788): dispatch under the trial; merges on Ben's word (mouserat_trade-bud/). **#682** restated by the planner: waits on the #786 smoke test passing; merges outside 2026-12-03 to 2027-01-07.
@@ -79,7 +79,7 @@ Done items left this block: their records are on GitHub.
 7. **Tools #193 and #235** (the manager's own): read.
 
 ### Waiting
-- On Ben (queue): #786 save the exposed schemas again, and #786 smoke-test the live sign-in page, Session `7591870c-7365-4c37-8fde-cc90985849f1`. "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
+- On Ben (queue): Session `7591870c-7365-4c37-8fde-cc90985849f1`. "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
 - On b784-reviewtables to report green (PR #800 checks green at f1e36cb, no report yet).
 
 ### In flight
@@ -97,6 +97,7 @@ dff-central-planner `35aa613c-ab5b-4a03-9821-37f33e4181d7`; Tools-builder-manage
 - Before a local full test run, ask Tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
+- #786 smoke test passed on the live page (Ben, 2026-11-29); both #786 queue entries removed.
 - PR #812 (#803) merged on Ben's word (85c91db), b803-browserci closed out; GOAL-RUN table of checks PR #815 merged on Ben's word (05db733); planner PR #813 merged on Ben's word (d9f3583). Tools #363 count posted (issuecomment-7258341479).
 - #803 dispatched on Ben's go; #786 Owner Actions 1 to 3 done by Ben, smoke test failed on the exposed schemas (#786 issuecomment-7258009255); tools #360 lock figures posted (tools #360 issuecomment-7258062618).
 - PR #808 (#806) merged on Green plus the planner's read (39339e2), b806 closed out; planner PR #810 merged on Ben's word in the manager's chat (7b65367).
