@@ -56,52 +56,49 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-29, twenty-seventh save; session `7591870c-7365-4c37-8fde-cc90985849f1`)
+## CURRENT STATE (2026-11-29, twenty-ninth save, after the compact, first save on the role's own branch; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
-- **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, first save after the clear. Ben invoked session-dispatch in this session.
-- **Heads.** origin/main at `a3df887` (#782), after `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634), after `65694a1` (etl-daily data, wk 12) and `8aaaf1b` (#777).
-- **State branch.** The repo deletes a head branch on merge, so `docs/state-2026-11-22` left the remote at #634's merge. The state worktree keeps it locally, with origin/main merged in; this push recreates it on the remote. The planner shares the branch.
+- **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, after a compact. Compacts since the last clear: 1. Ben invoked session-dispatch in this session; a compact keeps it armed.
+- **Boundary due.** Tools PRs #326 (owner-queue mod), #338 (session-dispatch 0.7.1) and #341 (session-rules) changed since this session started: by session-rules the next boundary should be a clear. Ben chose a compact; the clear is due at the next boundary. Tools PR #211 (git-guardrails hook, e9270b6) also moved a hook.
+- **Heads.** origin/main at `065a7fe` (#798, GOAL-RUN state saves per role), after `9a4b17f` (#796), `a3df887` (#782), `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634).
+- **State branch.** `state/dff-central-builder-manager` (worktree `.claude/worktrees/state-manager`), per GOAL-RUN.md as of #798. The repo deletes a head branch on merge: after a state PR merges, push the branch again from main. The shared `docs/state-2026-11-22` and its worktree `.claude/worktrees/state` wait to be removed at a closeout once #795 merges and the planner has its own branch.
 - **Rules in force.**
   - Six required checks. GOAL-RUN.md's closed list merges on Green alone; a ledger change also needs cap-ledger-auditor clean.
-  - No-go trial to 2026-12-12 for low and haiku tickets that are not held or backlog. Dispatched under it: #773 (b773-keepids), went right; #520 (b520-live) and #779 (b779-loaderfixes), 2026-11-29: both merged, went right.
+  - No-go trial to 2026-12-12 for low and haiku tickets not held or backlog. Under it: #773, #520 and #779, all merged, all went right.
+  - venv: full cannot dispatch here: the dispatch config has no setupFull list (Ben's to add if ever needed).
 
 ### Next
-1. **#473 brief 4 (b473-history, session `24575614-f591-4e0c-a050-0086adf40baa`, medium, dispatched by session `10ea8a98`; any stop, resume or closeout needs Ben's direct word; branch worktree-b473-history, head `ef4b9f1`, part 2 uncommitted).** Parked on the planner's TE ruling (#473 issuecomment-7244388593). On the ruling, relay the next brief. Its PR touches docs/data_model.yml: supabase-auditor reviews, Ben's word merges.
-2. **#520 --live**: PR #782 merged on Ben's word (a3df887); b520-live closed out. Next: after the first scheduled run writes a period from 04m --live, post its counts on #520 and close it.
-3. **#793** (registry move of the four ops.review_* tables): b793-reviewregistry, session `499a9b13-3b9e-4677-84fc-22704b40cfeb`, medium, Ben's go 2026-11-29 (#793 issuecomment-7256534112). On green: supabase-auditor and the generator's output, Ben's word merges. Then b784-reviewtables takes main in and builds.
-4. **#784** (review tables, build 1 of #412): b784-reviewtables, session `03ad6c08-5a3c-4567-85d3-080893ca7a7a`, medium, Ben's go 2026-11-29, venv light on Ben's word (#784 issuecomment-7256275827). PARKED before code: the four ops.review_* tables sit under other_tables. Ben chose a registry PR moving them into tables (#784 issuecomment-7256327142); the planner sets its ticket, tier and order, then #784 resumes. On green: supabase-auditor, Ben's word merges; after the merge read two scheduled runs (0 new on the second) and post counts. Behind it: #785 (after #792, now merged), #786 (not ready), #787, #788, #789, #790, each on Ben's go.
-5. **#780** (medium, PR #772 F2 and F3; may need the manager's one run against the raw folder): Ben's go. It comes before the leave-shadow decision. #781 is backlog: no dispatch.
-6. **#522**, then **#523**, then **#524**, each on Ben's go.
-7. **Tools #193 and #235** (the manager's own, passed on by the Tools planner): read them.
+1. **The #711 move, finish.** PR #798 merged on Ben's word (065a7fe, Closes #794); Ben's word on planner PR #795 relayed to the planner (it merges its own). Once #795 is merged and `state/dff-central-planner` exists: remove the shared branch `docs/state-2026-11-22` and its worktree `.claude/worktrees/state` (Ben's word given for the move), then delete the local reset prompt file.
+2. **#473 brief 4, round step 1 (manager's).** Post on #473 the capture-comparison lines for DL, LB and DB under each Offense-group category, Fantrax count and points only, from 02i at `ef4b9f1`. This session lacks the earlier printed block, so make the run again: a temp worktree at ef4b9f1, junctions `.venv` and `data\raw` (cmd /c mklink /J), ETL_STORAGE unset, no Fantrax call; cmd /c rmdir both junctions BEFORE git worktree remove. All 0: wake b473-history (session `24575614-f591-4e0c-a050-0086adf40baa`, dispatched by an earlier session: its resume needs Ben's direct word) with the round (#473 issuecomment-7256425844). Any above 0: tell the planner; the builder stays parked.
+3. **#793** (registry move of the four ops.review_* tables): b793-reviewregistry, session `499a9b13-3b9e-4677-84fc-22704b40cfeb`, medium; Ben's two answers built; PR #797 green at 44c0835 (generator: no change). supabase-auditor started at re-proof. Then: supabase-auditor and the generator's output read again; Ben's word merges; post-schema check if DDL. Then message b784-reviewtables (session `03ad6c08-5a3c-4567-85d3-080893ca7a7a`, parked) to take main in and build from its plan.
+4. **#786** (Discord sign-in shell, app.html): b786-signin, session `958d93f9-b234-46a5-832b-c2c490402853`, medium, PARKED before code (#786 issuecomment-7256629070): the page cannot read the commissioner or app admin role without a schema change. Three entries are in Ben's queue: the roles read (Decision; recommended a schema ticket for app.my_roles over shared.caller_roles(), named in ADR-0026 first), the project address and publishable key (Action), where the browser run runs (Decision). Relay the answers word for word to b786-signin. The planner was told. When its PR opens, queue Owner Actions 1 to 3 from #786 (the planner's comment before issuecomment-7256420601), with full steps; 4 after Pages deploys. Re-proof: pr-code-reviewer; Ben's word merges.
+5. **#520:** after the first scheduled run past a3df887 writes a period from 04m --live, post its counts on #520 and close it.
+6. **#780** (medium, PR #772 F2 and F3): Ben's go; before the leave-shadow decision. #781 backlog. #785 (digest, after #792 now merged) and #787 to #790 each on Ben's go, in the planner's order (#412 issuecomment-7256115656). #524 waits on Ben's answer in the planner's chat. #522, #523 on Ben's go.
+7. **Tools #193 and #235** (the manager's own): read.
 
 ### Waiting
-- On Ben: "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`. Ben's answer (delete, spike copies too) is on #760; the hand step remains.
-- Planner's entries #429, #412, #673, re-keyed to `8387f534-64b1-46c0-9b0c-9ea43fce74e5`.
-- On the planner: Ben's button on where the #473 TE fix lives, then the next round on #473; #786's Owner Actions.
+- On Ben (queue): three #786 entries, Session `7591870c-7365-4c37-8fde-cc90985849f1`. "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `8387f534-64b1-46c0-9b0c-9ea43fce74e5`.
+- On the supabase-auditor's read of PR #797; on the planner merging #795.
 
 ### In flight
-- b473-history (above), parked; the planner's TE cause is on #473 issuecomment-7255740267, and where the fix lives is Ben's by button, asked by the planner.
-- b793-reviewregistry (#793), running. b784-reviewtables (#784), parked until #793 merges.
-- Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
+- Running: b793-reviewregistry (#793, PR #797 at re-proof).
+- Parked: b786-signin (#786, on Ben's queue); b784-reviewtables (#784, until #793 merges); b473-history (#473, until step 1 above).
+- Open PRs: #797 (b793, re-proof), #795 (planner, role files, Ben's word given), #595 (b589, parked), #563 (b556, Power BI backlog).
+- Worktrees (closeout --list): merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 3; outside the folder 3.
 
 ### Peers
-dff-central-planner `8387f534-64b1-46c0-9b0c-9ea43fce74e5`; Tools-builder-manager `27099e78-7447-4c65-9f33-826fa09bed48`; Tools-central-planner `ad27c4f7-ccae-4f9d-aab0-2be31444a3f3`; personal-assistant `9892259d-36fe-4e53-a301-2cfcac1df068`. SendMessage by name.
+dff-central-planner `8387f534-64b1-46c0-9b0c-9ea43fce74e5`; Tools-builder-manager `27099e78-7447-4c65-9f33-826fa09bed48`; Tools-central-planner `39d5ae79-2e67-480c-9def-187bfc12eff5`; personal-assistant `db3a19a7-8572-4e0a-84a0-226b42a747c3`. SendMessage by name.
 
 ### Reads and checks due
 - Saturday mornings: after Ben's export, run `.venv/Scripts/python.exe scripts/load_fantrax_history.py` and post counts on #770.
 - Advisor baseline: security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
 - Before a local full test run, ask Tools-builder-manager for the machine line.
-- Tools PR #326 (owner-queue mod, 4ca097d) and tools PR #338 (session-dispatch 0.7.1, c73b8b2) changed: the next boundary is a clear.
-- The local reset prompt is kept until the planner says the role file carries the new start line.
 
 ### Decided since the last merged state PR
-- PR #634 merged (`aa9c37d`) on Ben's word, 2026-11-29 (#634 issuecomment-7255530263).
-- PR #792 merged (`75c8fad`) on Ben's word, both readings standing (#792 issuecomment-7256232640). #412 closed by the manager.
-- #784 dispatched on Ben's go, venv light on his word.
-- PR #783 (#779) merged on Green (0cd55ad); PR #782 (#520) merged on Ben's word (a3df887); b520-live, b779-loaderfixes and the planner's planner-review-queue worktree closed out (the last on Ben's word). #721 closed. #793 dispatched on Ben's go.
-- #784 park: Ben chose to move the four review tables into tables (registry PR first).
+- PR #798 merged on Ben's word (065a7fe), and his word on #795 relayed; state moved to `state/dff-central-builder-manager`.
+- PR #796 merged (`9a4b17f`) on Ben's word; #786 dispatched on Ben's go; Ben chose to keep repo auto-delete and change the #794 text.
 
 ## Queue entries raised
 
