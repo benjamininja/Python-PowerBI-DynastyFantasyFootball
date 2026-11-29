@@ -172,12 +172,13 @@ def export(out_dir: Path) -> None:
         "stances": list(da.STANCES),
     })
 
-    shutil.copy2(APP_DIR / "frontend" / "index.html", out_dir / "index.html")
+    for page in ("index.html", "app.html", "app.js"):
+        shutil.copy2(APP_DIR / "frontend" / page, out_dir / page)
     # Pages' default Jekyll processing would drop files/dirs starting with
     # "_"; harmless here, but this makes the upload verbatim regardless.
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
-    print(f"[ok] index.html + .nojekyll")
+    print(f"[ok] index.html, app.html, app.js + .nojekyll")
     print(f"[done] {out_dir}  ({total / 1024:.0f} KB of JSON)")
 
 
