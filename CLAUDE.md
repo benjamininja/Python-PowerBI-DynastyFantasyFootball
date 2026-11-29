@@ -37,9 +37,11 @@ Two memory stores, different scopes:
     runs; `NEEDS-OWNER.md` — what waits on the owner: a local file in the
     main checkout, kept out of git
 - **`C:\Users\benha\.claude\memory\` (global, cross-project)**:
-  - `preferences.md` — working style: caveman lite, grill-me before code,
-    `AskUserQuestion` for design decisions, `.ipynb`-only notebooks, git/TMDL
-    editing conventions, scraper standards, environment gotchas
+  - `preferences.md` — working style, one line per rule: caveman lite,
+    sessions, the plan gate before any change, how to ask Ben, decisions on
+    rules and ADRs, git and GitHub, environment
+  - `preferences-detail.md` — each rule's date and reason; `preferences.md`
+    says when to read it
   - `MEMORY.md` — index across all of Ben's projects
 
 Read the relevant `.claude/memory/*.md` file before touching dynasty/PBI
