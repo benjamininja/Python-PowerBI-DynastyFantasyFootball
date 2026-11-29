@@ -82,6 +82,9 @@ class LeagueConfig:
     rookie_prospect_name: str = "dim_rookie_prospect"
     alias_name: str = "dim_player_alias"
     close_day_weekday: int = 3
+    # The weekday of the run's Discord digest (Monday = 0; ADR-0015 as amended
+    # 2026-11-29, #785): the first daily run of that league day posts it.
+    digest_weekday: int = 1
     source_check_month: int = 5
     rookie_class_year: int = 2027
     rookie_class_combine_end: str = "2027-03-08"

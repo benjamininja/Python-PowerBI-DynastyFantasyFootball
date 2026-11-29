@@ -457,7 +457,7 @@ def test_the_run_log_row_carries_the_count(pipe, logged):
     assert params[-2] == 1
     assert not seen["folder"].exists()
     assert rp.FANTRAX_SESSION_DIR_ENV not in os.environ
-    assert not pipe.notified[0].startswith("⚠️")
+    assert not pipe.summary().startswith("⚠️")
 
 
 def test_a_run_with_no_login_writes_zero(pipe, logged):
@@ -472,7 +472,7 @@ def test_a_second_login_is_counted_and_warned(pipe, logged):
     steps_log_in(2)
     assert pipe.run() == 0
     assert rec.updates[-1][1][-2] == 2
-    assert "2 Fantrax logins" in pipe.notified[0]
+    assert "2 Fantrax logins" in pipe.summary()
 
 
 def test_a_run_that_raises_still_writes_the_count_and_cleans_up(pipe, logged):
@@ -511,7 +511,7 @@ def test_a_blocked_step_holds_its_chain_and_the_run_log_names_the_cap(pipe, logg
     assert params[-2] == 2
     assert pipe.committed[0]["publish"] == []
     assert pipe.committed[0]["restore"] == ["dim_a"]
-    assert pipe.notified[0].startswith("⚠️ Fantrax login cap reached")
+    assert pipe.summary().startswith("⚠️ Fantrax login cap reached")
 
 
 def test_failure_summary_names_the_cap_with_no_script_name():
