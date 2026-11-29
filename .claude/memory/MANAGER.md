@@ -56,7 +56,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-29, thirty-sixth save; session `7591870c-7365-4c37-8fde-cc90985849f1`)
+## CURRENT STATE (2026-11-29, thirty-seventh save; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
@@ -72,14 +72,14 @@ Done items left this block: their records are on GitHub.
 ### Next
 1. **#786** live proof done: smoke test passed after the exposed-schema save (#786 issuecomment-7258588348); planner told #682 is unblocked.
 2. **#473 brief 4, round step 1 (manager's).** Post on #473 the capture-comparison lines for DL, LB and DB under each Offense-group category, Fantrax count and points only, from 02i at `ef4b9f1`. This session lacks the earlier printed block, so make the run again: a temp worktree at ef4b9f1, junctions `.venv` and `data\raw` (cmd /c mklink /J), ETL_STORAGE unset, no Fantrax call; cmd /c rmdir both junctions BEFORE git worktree remove. All 0: wake b473-history (session `24575614-f591-4e0c-a050-0086adf40baa`, dispatched by an earlier session: its resume needs Ben's direct word) with the round (#473 issuecomment-7256425844). Any above 0: tell the planner; the builder stays parked.
-3. **#784**: b784-reviewtables woken after #797 (#793) merged as 46fa9a1, with the two jsonb advisories (#797 issuecomment-7256815967). On green: re-proof per its paths; Ben's word if outside the closed list.
+3. **#784 / PR #800:** re-proof round 1 posted (#800 issuecomment-7258889526): F1, F2 blocking. b784-reviewtables resumed with the round (session `03ad6c08-5a3c-4567-85d3-080893ca7a7a`). On its answers: fresh reviewer re-checks; merge on Ben's word (run_pipeline.py is workflow-named). At its merge, tell the planner (#789 body check).
 4. **#811** (low, F1 of PR #809, app.js wording; planner's note: after #803, not beside another app.js ticket such as #788): dispatch under the trial; merges on Ben's word (mouserat_trade-bud/). **#682** restated by the planner: waits on the #786 smoke test passing; merges outside 2026-12-03 to 2027-01-07.
 5. **#520:** after the first scheduled run past a3df887 writes a period from 04m --live, post its counts on #520 and close it.
-6. **#780** (medium, PR #772 F2 and F3): Ben's go; before the leave-shadow decision. #781 backlog. #785 (digest, after #792 now merged) and #787 to #790 each on Ben's go, in the planner's order (#412 issuecomment-7256115656). #524 waits on Ben's answer in the planner's chat. #522, #523 on Ben's go.
+6. **Ben's go (#412 issuecomment-7258793227)** for #780, #785, #787 to #790, #522, #523, each when ready, without asking again. Dispatched: #785 b785-digest (`a52904ed-c32d-47c8-98b4-1e75e41cbe54`), #780 b780-teamnames (`e3582ec3-0f7e-4650-8241-bef38acb51ca`). Next: #787 after #800 merges (venv light now); #788 after #787; #789 after #787, merges with #788; #790 after #789 (workflow: planner read). #522 needs #473 b3/b4 and the planner's restatement; #523 needs #521 (no go yet) and restatement. #524 waits on Ben in the planner's chat.
 7. **Tools #193 and #235** (the manager's own): read.
 
 ### Waiting
-- On Ben (queue): Session `7591870c-7365-4c37-8fde-cc90985849f1`. "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
+- On Ben (queue): "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
 - On b784-reviewtables to report green (PR #800 checks green at f1e36cb, no report yet).
 
 ### In flight
@@ -92,6 +92,7 @@ Done items left this block: their records are on GitHub.
 dff-central-planner `35aa613c-ab5b-4a03-9821-37f33e4181d7`; Tools-builder-manager `27099e78-7447-4c65-9f33-826fa09bed48`; Tools-central-planner `39d5ae79-2e67-480c-9def-187bfc12eff5`; personal-assistant `db3a19a7-8572-4e0a-84a0-226b42a747c3`. SendMessage by name.
 
 ### Reads and checks due
+- Tools-builder-manager holds the machine lock (tools PR #362 reproof, about 80-90 min from about 16:30Z): no heavy local run (02i for #473) until it frees.
 - Saturday mornings: after Ben's export, run `.venv/Scripts/python.exe scripts/load_fantrax_history.py` and post counts on #770.
 - Advisor baseline: security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
 - Before a local full test run, ask Tools-builder-manager for the machine line.
