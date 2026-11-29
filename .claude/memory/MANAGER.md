@@ -61,16 +61,16 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 Done items left this block: their records are on GitHub.
 
 - **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, first save after the clear. Ben invoked session-dispatch in this session.
-- **Heads.** origin/main at `75c8fad` (#792), after `aa9c37d` (#634), after `65694a1` (etl-daily data, wk 12) and `8aaaf1b` (#777).
+- **Heads.** origin/main at `a3df887` (#782), after `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634), after `65694a1` (etl-daily data, wk 12) and `8aaaf1b` (#777).
 - **State branch.** The repo deletes a head branch on merge, so `docs/state-2026-11-22` left the remote at #634's merge. The state worktree keeps it locally, with origin/main merged in; this push recreates it on the remote. The planner shares the branch.
 - **Rules in force.**
   - Six required checks. GOAL-RUN.md's closed list merges on Green alone; a ledger change also needs cap-ledger-auditor clean.
-  - No-go trial to 2026-12-12 for low and haiku tickets that are not held or backlog. Dispatched under it: #773 (b773-keepids), went right; #520 (b520-live) and #779 (b779-loaderfixes), 2026-11-29, running.
+  - No-go trial to 2026-12-12 for low and haiku tickets that are not held or backlog. Dispatched under it: #773 (b773-keepids), went right; #520 (b520-live) and #779 (b779-loaderfixes), 2026-11-29: both merged, went right.
 
 ### Next
 1. **#473 brief 4 (b473-history, session `24575614-f591-4e0c-a050-0086adf40baa`, medium, dispatched by session `10ea8a98`; any stop, resume or closeout needs Ben's direct word; branch worktree-b473-history, head `ef4b9f1`, part 2 uncommitted).** Parked on the planner's TE ruling (#473 issuecomment-7244388593). On the ruling, relay the next brief. Its PR touches docs/data_model.yml: supabase-auditor reviews, Ben's word merges.
-2. **--live for 04m (#520)**: b520-live, session `e2dd9ac6-1e9d-47b9-815c-78ab3e792da6`, dispatched 2026-11-29 (#520 issuecomment-7255820380). On its green report: re-prove, pr-code-reviewer, the planner's read at the head, then Ben's word merges. Before 2026-12-03. The ticket closes after the first scheduled run writes a period, with counts posted.
-3. **#779** (PR #777 advisories F1 to F4, plus F7 of PR #772): b779-loaderfixes, session `7d8a0d65-cae7-4eba-989f-770b91a5f4f1`, dispatched 2026-11-29 (#779 issuecomment-7255820682). On its green report: re-prove, cap-ledger-auditor, then merge on Green (closed list). Before Saturday's hand load.
+2. **#520 --live**: PR #782 merged on Ben's word (a3df887); b520-live closed out. Next: after the first scheduled run writes a period from 04m --live, post its counts on #520 and close it.
+3. **#793** (registry move of the four ops.review_* tables): b793-reviewregistry, session `499a9b13-3b9e-4677-84fc-22704b40cfeb`, medium, Ben's go 2026-11-29 (#793 issuecomment-7256534112). On green: supabase-auditor and the generator's output, Ben's word merges. Then b784-reviewtables takes main in and builds.
 4. **#784** (review tables, build 1 of #412): b784-reviewtables, session `03ad6c08-5a3c-4567-85d3-080893ca7a7a`, medium, Ben's go 2026-11-29, venv light on Ben's word (#784 issuecomment-7256275827). PARKED before code: the four ops.review_* tables sit under other_tables. Ben chose a registry PR moving them into tables (#784 issuecomment-7256327142); the planner sets its ticket, tier and order, then #784 resumes. On green: supabase-auditor, Ben's word merges; after the merge read two scheduled runs (0 new on the second) and post counts. Behind it: #785 (after #792, now merged), #786 (not ready), #787, #788, #789, #790, each on Ben's go.
 5. **#780** (medium, PR #772 F2 and F3; may need the manager's one run against the raw folder): Ben's go. It comes before the leave-shadow decision. #781 is backlog: no dispatch.
 6. **#522**, then **#523**, then **#524**, each on Ben's go.
@@ -83,7 +83,7 @@ Done items left this block: their records are on GitHub.
 
 ### In flight
 - b473-history (above), parked; the planner's TE cause is on #473 issuecomment-7255740267, and where the fix lives is Ben's by button, asked by the planner.
-- b520-live (#520), b779-loaderfixes (#779) and b784-reviewtables (#784), running.
+- b793-reviewregistry (#793), running. b784-reviewtables (#784), parked until #793 merges.
 - Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
 
 ### Peers
@@ -100,6 +100,7 @@ dff-central-planner `8387f534-64b1-46c0-9b0c-9ea43fce74e5`; Tools-builder-manage
 - PR #634 merged (`aa9c37d`) on Ben's word, 2026-11-29 (#634 issuecomment-7255530263).
 - PR #792 merged (`75c8fad`) on Ben's word, both readings standing (#792 issuecomment-7256232640). #412 closed by the manager.
 - #784 dispatched on Ben's go, venv light on his word.
+- PR #783 (#779) merged on Green (0cd55ad); PR #782 (#520) merged on Ben's word (a3df887); b520-live, b779-loaderfixes and the planner's planner-review-queue worktree closed out (the last on Ben's word). #721 closed. #793 dispatched on Ben's go.
 - #784 park: Ben chose to move the four review tables into tables (registry PR first).
 
 ## Queue entries raised
