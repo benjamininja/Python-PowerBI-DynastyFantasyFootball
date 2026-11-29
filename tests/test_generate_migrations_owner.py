@@ -537,7 +537,7 @@ class TestTheRealRegistry:
         assert "LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''" in sql
         assert "RETURNS trigger" in sql
         assert [n for n, s in model["trigger_functions"].items() if "SECURITY DEFINER" in s] == \
-            ["ops.record_choice_history"]
+            [gm.GUARD_FUNCTION, "ops.record_choice_history"]
         assert " FROM contract_choice_history" not in sql and "INTO contract_choice_history" not in sql
         assert "INTO app.contract_choice_history" in sql
 
@@ -554,8 +554,8 @@ class TestTheRealRegistry:
         assert "commissioner" not in "".join(str(p.get("check", "")) + str(p.get("using", ""))
                                              for p in spec["policies"])
 
-    def test_the_rule_for_shared_names_exactly_eleven_functions(self, model):
-        assert sorted(gm.FUNCTION_ACCESS) == sorted(model["functions"]) and len(model["functions"]) == 11
+    def test_the_rule_for_shared_names_exactly_sixteen_functions(self, model):
+        assert sorted(gm.FUNCTION_ACCESS) == sorted(model["functions"]) and len(model["functions"]) == 16
         assert {n.split(".")[0] for n in model["functions"]} == {"shared"}
         grantees = {n: set(roles) for n, (_, roles) in gm.FUNCTION_ACCESS.items()}
         assert grantees == {"shared.pii_token_hashes": {"etl_writer"},
@@ -565,6 +565,11 @@ class TestTheRealRegistry:
                             "shared.caller_is_commissioner_for": {"authenticated"},
                             "shared.caller_is_app_admin": {"authenticated"},
                             "shared.caller_roles": {"authenticated"},
+                            "shared.caller_is_league_commissioner": {"authenticated"},
+                            "shared.review_open_fuzzy_matches": {"authenticated"},
+                            "shared.review_open_fantrax_crosswalk": {"authenticated"},
+                            "shared.review_open_dynasty_crosswalk": {"authenticated"},
+                            "shared.review_open_checks": {"authenticated"},
                             "shared.load_owner_crosswalk": {"etl_writer"},
                             "shared.load_app_roles": {"etl_writer"},
                             "shared.load_leagues": {"etl_writer"},
@@ -587,11 +592,15 @@ class TestTheRealRegistry:
         (move,) = [m for m in model["tables"]["shared.app_role"]["moves"] if m["column"] == "league_key"]
         assert move["to"] == etl.CFG.football_league_key
 
-    def test_no_policy_calls_either_role_check_yet(self, model):
+    def test_only_the_review_decision_policies_call_a_role_check_and_none_calls_the_team_check(self, model):
+        callers = set()
         for key, spec in model["tables"].items():
             for policy in spec.get("policies", []):
                 text = f"{policy.get('using', '')} {policy.get('check', '')}"
-                assert "caller_is_commissioner_for" not in text and "caller_is_app_admin" not in text, key
+                assert "caller_is_commissioner_for" not in text, key
+                if "caller_is_" in text:
+                    callers.add(key)
+        assert callers == {gm.DECISION_TABLE}
         for sql in model["trigger_functions"].values():
             assert "caller_is_" not in sql
 
@@ -669,6 +678,10 @@ class TestTheFourLoadFunctions:
         assert "count(DISTINCT u.k)" in sql and "count(DISTINCT u.f)" in sql
 
 
+SEVEN_VIEWS = ["app.choice_windows", "app.my_roles", "app.my_teams", "app.review_open_checks",
+               "app.review_open_dynasty_crosswalk", "app.review_open_fantrax_crosswalk", "app.review_open_fuzzy_matches"]
+
+
 class TestThePagesReadPath:
     """ADR-0026 decision 10 point 1, #670: shared.choice_windows() and the two views in app."""
 
@@ -694,8 +707,8 @@ class TestThePagesReadPath:
         assert "clock_timestamp" not in sql and "CASE" not in sql
         assert gm.WINDOWS_FUNCTION not in gm.REPLACEABLE_FUNCTIONS
 
-    def test_app_holds_the_three_views_and_no_function(self, model):
-        assert list(model["views"]) == ["app.choice_windows", "app.my_roles", "app.my_teams"]
+    def test_app_holds_the_seven_views_and_no_function(self, model):
+        assert list(model["views"]) == SEVEN_VIEWS
         assert not [n for n in list(model["functions"]) + list(model["trigger_functions"]) if n.startswith("app.")]
 
     def test_each_view_reads_its_function_runs_as_the_caller_and_grants_select_to_authenticated_alone(self, model):
@@ -727,9 +740,9 @@ class TestThePagesReadPath:
         assert "discord_user_id" not in model["functions"][gm.WINDOWS_FUNCTION]
         assert "discord_user_id" not in model["functions"][gm.ROLES_FUNCTION].split("FROM")[0]
 
-    def test_the_committed_state_holds_the_three_views(self):
+    def test_the_committed_state_holds_the_seven_views(self):
         state = gm.load_state(REPO / "supabase" / gm.STATE_FILE)
-        assert list(state["views"]) == ["app.choice_windows", "app.my_roles", "app.my_teams"]
+        assert list(state["views"]) == SEVEN_VIEWS
 
 
 OLD_ROLE = "role IN ('commissioner', 'site_admin')"

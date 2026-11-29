@@ -1,17 +1,24 @@
 # Role, phase and action (ADR-0026 decision 7; #662). The one table the policy tests read.
 # Each row: who (persona) may do what (action) in each of the four window states of a choice.
 # Every action is aimed at one team, T. read_my_roles reads the caller's own rows of app.my_roles and is
-# aimed at no team (#806). The persona is named by how it stands to T:
-#   stranger            signed in, no role, owns no team
-#   owner_of_team       signed in, owns T
-#   owner_of_other_team signed in, owns another team, not T
-#   commissioner        signed in, holds the commissioner role, owns no team
-#   app_admin           signed in, holds the app admin role, owns no team (#675)
-#   signed_out          the anon role
+# aimed at no team (#806); so are the review actions (#787). The persona is named by how it stands to T:
+#   stranger                     signed in, no role, owns no team
+#   owner_of_team                signed in, owns T
+#   owner_of_other_team          signed in, owns another team, not T
+#   commissioner                 signed in, holds the commissioner role of football, T's league; owns no team
+#   app_admin                    signed in, holds the app admin role, owns no team (#675)
+#   commissioner_of_other_league signed in, holds the commissioner role of baseball, owns no team (#787)
+#   signed_out                   the anon role
 # Actions: read_choices and write_choices are on T's rows of app.contract_choices; read_toggle and
 # write_toggle are on T's row of app.team_choice_sharing (a write is one new row, saved as the persona).
 # read_windows reads app.choice_windows and read_my_teams reads T's row of app.my_teams (#670); a read
 # is allowed when it returns a row.
+# The review queue (#787), the same in every phase: read_review_fuzzy_matches, read_review_fantrax_crosswalk,
+# read_review_dynasty_crosswalk and read_review_checks read the open rows through the four app.review_open_*
+# views (one open and one resolved row each); read_review_decisions reads app.review_decision (one decision,
+# another person's); write_review_decision decides an open Fantrax crosswalk row; withdraw_own_review_decision
+# and withdraw_other_review_decision withdraw a live decision the persona or another person made;
+# withdraw_applied_review_decision withdraws the persona's own decision after a run has applied it.
 # Phases: none (no deadline row), open, passed, final. An empty share toggle is off.
 # A cell is `allowed` or `refused`. A later brief adds its actions as new rows of this file.
 persona,action,none,open,passed,final
@@ -57,3 +64,73 @@ owner_of_other_team,read_my_roles,refused,refused,refused,refused
 commissioner,read_my_roles,allowed,allowed,allowed,allowed
 app_admin,read_my_roles,allowed,allowed,allowed,allowed
 signed_out,read_my_roles,refused,refused,refused,refused
+commissioner_of_other_league,read_choices,refused,refused,allowed,allowed
+commissioner_of_other_league,write_choices,refused,refused,refused,refused
+commissioner_of_other_league,read_toggle,allowed,allowed,allowed,allowed
+commissioner_of_other_league,write_toggle,refused,refused,refused,refused
+commissioner_of_other_league,read_windows,refused,allowed,allowed,allowed
+commissioner_of_other_league,read_my_teams,refused,refused,refused,refused
+commissioner_of_other_league,read_my_roles,allowed,allowed,allowed,allowed
+stranger,read_review_fuzzy_matches,refused,refused,refused,refused
+owner_of_team,read_review_fuzzy_matches,refused,refused,refused,refused
+owner_of_other_team,read_review_fuzzy_matches,refused,refused,refused,refused
+commissioner,read_review_fuzzy_matches,allowed,allowed,allowed,allowed
+app_admin,read_review_fuzzy_matches,allowed,allowed,allowed,allowed
+commissioner_of_other_league,read_review_fuzzy_matches,refused,refused,refused,refused
+signed_out,read_review_fuzzy_matches,refused,refused,refused,refused
+stranger,read_review_fantrax_crosswalk,refused,refused,refused,refused
+owner_of_team,read_review_fantrax_crosswalk,refused,refused,refused,refused
+owner_of_other_team,read_review_fantrax_crosswalk,refused,refused,refused,refused
+commissioner,read_review_fantrax_crosswalk,allowed,allowed,allowed,allowed
+app_admin,read_review_fantrax_crosswalk,allowed,allowed,allowed,allowed
+commissioner_of_other_league,read_review_fantrax_crosswalk,refused,refused,refused,refused
+signed_out,read_review_fantrax_crosswalk,refused,refused,refused,refused
+stranger,read_review_dynasty_crosswalk,refused,refused,refused,refused
+owner_of_team,read_review_dynasty_crosswalk,refused,refused,refused,refused
+owner_of_other_team,read_review_dynasty_crosswalk,refused,refused,refused,refused
+commissioner,read_review_dynasty_crosswalk,allowed,allowed,allowed,allowed
+app_admin,read_review_dynasty_crosswalk,allowed,allowed,allowed,allowed
+commissioner_of_other_league,read_review_dynasty_crosswalk,refused,refused,refused,refused
+signed_out,read_review_dynasty_crosswalk,refused,refused,refused,refused
+stranger,read_review_checks,refused,refused,refused,refused
+owner_of_team,read_review_checks,refused,refused,refused,refused
+owner_of_other_team,read_review_checks,refused,refused,refused,refused
+commissioner,read_review_checks,allowed,allowed,allowed,allowed
+app_admin,read_review_checks,allowed,allowed,allowed,allowed
+commissioner_of_other_league,read_review_checks,refused,refused,refused,refused
+signed_out,read_review_checks,refused,refused,refused,refused
+stranger,read_review_decisions,refused,refused,refused,refused
+owner_of_team,read_review_decisions,refused,refused,refused,refused
+owner_of_other_team,read_review_decisions,refused,refused,refused,refused
+commissioner,read_review_decisions,allowed,allowed,allowed,allowed
+app_admin,read_review_decisions,allowed,allowed,allowed,allowed
+commissioner_of_other_league,read_review_decisions,refused,refused,refused,refused
+signed_out,read_review_decisions,refused,refused,refused,refused
+stranger,write_review_decision,refused,refused,refused,refused
+owner_of_team,write_review_decision,refused,refused,refused,refused
+owner_of_other_team,write_review_decision,refused,refused,refused,refused
+commissioner,write_review_decision,allowed,allowed,allowed,allowed
+app_admin,write_review_decision,allowed,allowed,allowed,allowed
+commissioner_of_other_league,write_review_decision,refused,refused,refused,refused
+signed_out,write_review_decision,refused,refused,refused,refused
+stranger,withdraw_own_review_decision,refused,refused,refused,refused
+owner_of_team,withdraw_own_review_decision,refused,refused,refused,refused
+owner_of_other_team,withdraw_own_review_decision,refused,refused,refused,refused
+commissioner,withdraw_own_review_decision,allowed,allowed,allowed,allowed
+app_admin,withdraw_own_review_decision,allowed,allowed,allowed,allowed
+commissioner_of_other_league,withdraw_own_review_decision,refused,refused,refused,refused
+signed_out,withdraw_own_review_decision,refused,refused,refused,refused
+stranger,withdraw_other_review_decision,refused,refused,refused,refused
+owner_of_team,withdraw_other_review_decision,refused,refused,refused,refused
+owner_of_other_team,withdraw_other_review_decision,refused,refused,refused,refused
+commissioner,withdraw_other_review_decision,refused,refused,refused,refused
+app_admin,withdraw_other_review_decision,allowed,allowed,allowed,allowed
+commissioner_of_other_league,withdraw_other_review_decision,refused,refused,refused,refused
+signed_out,withdraw_other_review_decision,refused,refused,refused,refused
+stranger,withdraw_applied_review_decision,refused,refused,refused,refused
+owner_of_team,withdraw_applied_review_decision,refused,refused,refused,refused
+owner_of_other_team,withdraw_applied_review_decision,refused,refused,refused,refused
+commissioner,withdraw_applied_review_decision,refused,refused,refused,refused
+app_admin,withdraw_applied_review_decision,refused,refused,refused,refused
+commissioner_of_other_league,withdraw_applied_review_decision,refused,refused,refused,refused
+signed_out,withdraw_applied_review_decision,refused,refused,refused,refused

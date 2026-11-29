@@ -2,6 +2,7 @@
   "functions": {
     "shared.caller_is_app_admin": "CREATE FUNCTION shared.caller_is_app_admin() RETURNS boolean\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT EXISTS (\n        SELECT 1\n        FROM shared.app_role r\n        JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id\n        WHERE r.role = 'app_admin' AND r.league_key = '*' AND i.user_id = auth.uid()\n    )\n$fn$;",
     "shared.caller_is_commissioner_for": "CREATE FUNCTION shared.caller_is_commissioner_for(p_team_key text) RETURNS boolean\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT EXISTS (\n        SELECT 1\n        FROM shared.app_role r\n        JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id\n        JOIN shared.fantasy_team t ON t.team_key = p_team_key AND t.league_key = r.league_key\n        WHERE r.role = 'commissioner' AND i.user_id = auth.uid()\n    )\n$fn$;",
+    "shared.caller_is_league_commissioner": "CREATE FUNCTION shared.caller_is_league_commissioner(p_league_key text) RETURNS boolean\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT EXISTS (\n        SELECT 1\n        FROM shared.app_role r\n        JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id\n        WHERE r.role = 'commissioner' AND r.league_key = p_league_key AND i.user_id = auth.uid()\n    )\n$fn$;",
     "shared.caller_roles": "CREATE FUNCTION shared.caller_roles() RETURNS TABLE (role text, league_key text)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.role, r.league_key\n    FROM shared.app_role r\n    JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id\n    WHERE r.role IN ('commissioner', 'app_admin') AND i.user_id = auth.uid()\n$fn$;",
     "shared.caller_team_keys": "CREATE FUNCTION shared.caller_team_keys() RETURNS SETOF text\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT c.team_key\n    FROM shared.owner_crosswalk c\n    JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = c.discord_user_id\n    WHERE i.user_id = auth.uid()\n$fn$;",
     "shared.choice_window": "CREATE FUNCTION shared.choice_window(p_season_id text, p_choice_kind text) RETURNS text\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT coalesce(\n        (SELECT CASE WHEN d.final_at <= clock_timestamp() THEN 'final'\n                     WHEN d.deadline_at > clock_timestamp() THEN 'open'\n                     ELSE 'passed' END\n         FROM ops.choice_deadline d\n         WHERE d.season_id = p_season_id AND d.choice_kind = p_choice_kind),\n        'none')\n$fn$;",
@@ -10,7 +11,11 @@
     "shared.load_leagues": "CREATE FUNCTION shared.load_leagues(p_league_keys text[], p_sports text[], p_league_names text[], p_fantrax_ids text[]) RETURNS TABLE (rows_before integer, rows_after integer)\nLANGUAGE plpgsql SECURITY DEFINER SET search_path = ''\nAS $fn$\nDECLARE\n    v_keys integer := coalesce(cardinality(p_league_keys), 0);\n    v_bad integer;\nBEGIN\n    IF v_keys = 0 OR v_keys <> coalesce(cardinality(p_sports), 0) OR v_keys <> coalesce(cardinality(p_league_names), 0)\n            OR v_keys <> coalesce(cardinality(p_fantrax_ids), 0) THEN\n        RAISE EXCEPTION 'League Associations tab: refused, % key(s) and arrays of unequal length or none; nothing changed', v_keys;\n    END IF;\n    SELECT count(*) INTO v_bad FROM unnest(p_league_keys) AS u(k)\n    WHERE u.k IS NULL OR u.k !~ '^[a-z][a-z0-9_]*$';\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'League Associations tab: refused, % key(s) are not a plain lowercase word; nothing changed', v_bad;\n    END IF;\n    SELECT count(*) INTO v_bad FROM unnest(p_fantrax_ids) AS u(f)\n    WHERE u.f IS NULL OR btrim(u.f) = '';\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'League Associations tab: refused, % row(s) have no Fantrax league id; nothing changed', v_bad;\n    END IF;\n    SELECT (count(*) - count(DISTINCT u.k)) + (count(*) - count(DISTINCT u.f)) INTO v_bad\n    FROM unnest(p_league_keys, p_fantrax_ids) AS u(k, f);\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'League Associations tab: refused, % repeated key(s) or Fantrax id(s); nothing changed', v_bad;\n    END IF;\n    SELECT count(*) INTO rows_before FROM shared.league;\n    BEGIN\n        DELETE FROM shared.league WHERE true;\n        INSERT INTO shared.league (league_key, sport, league_name, fantrax_league_id)\n        SELECT u.k, u.s, u.n, u.f FROM unnest(p_league_keys, p_sports, p_league_names, p_fantrax_ids) AS u(k, s, n, f);\n    EXCEPTION WHEN OTHERS THEN\n        RAISE EXCEPTION 'League Associations tab: the load failed (SQLSTATE %); nothing changed', SQLSTATE;\n    END;\n    SELECT count(*) INTO rows_after FROM shared.league;\n    RETURN NEXT;\nEND\n$fn$;",
     "shared.load_owner_crosswalk": "CREATE FUNCTION shared.load_owner_crosswalk(p_team_keys text[], p_discord_ids text[]) RETURNS TABLE (rows_before integer, rows_after integer)\nLANGUAGE plpgsql SECURITY DEFINER SET search_path = ''\nAS $fn$\nDECLARE\n    v_keys integer := coalesce(cardinality(p_team_keys), 0);\n    v_ids integer := coalesce(cardinality(p_discord_ids), 0);\n    v_bad integer;\nBEGIN\n    IF v_keys = 0 OR v_keys <> v_ids THEN\n        RAISE EXCEPTION 'owner tab: refused, % team key(s) and % id(s); nothing changed', v_keys, v_ids;\n    END IF;\n    SELECT count(*) INTO v_bad FROM unnest(p_discord_ids) AS u(i)\n    WHERE u.i IS NULL OR length(u.i) NOT BETWEEN 17 AND 20 OR u.i ~ '[^0-9]';\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'owner tab: refused, % id(s) are not 17 to 20 digits; nothing changed', v_bad;\n    END IF;\n    SELECT count(*) INTO v_bad FROM unnest(p_team_keys) AS u(t)\n    WHERE u.t IS NULL OR NOT EXISTS (SELECT 1 FROM shared.fantasy_team d WHERE d.team_key = u.t);\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'owner tab: refused, % row(s) name a team the team list does not have; nothing changed', v_bad;\n    END IF;\n    SELECT count(*) - count(DISTINCT (u.t, u.i)) INTO v_bad FROM unnest(p_team_keys, p_discord_ids) AS u(t, i);\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'owner tab: refused, % repeated row(s); nothing changed', v_bad;\n    END IF;\n    SELECT count(*) INTO rows_before FROM shared.owner_crosswalk;\n    BEGIN\n        DELETE FROM shared.owner_crosswalk WHERE true;\n        INSERT INTO shared.owner_crosswalk (team_key, discord_user_id)\n        SELECT u.t, u.i FROM unnest(p_team_keys, p_discord_ids) AS u(t, i);\n    EXCEPTION WHEN OTHERS THEN\n        RAISE EXCEPTION 'owner tab: the load failed (SQLSTATE %); nothing changed', SQLSTATE;\n    END;\n    SELECT count(*) INTO rows_after FROM shared.owner_crosswalk;\n    RETURN NEXT;\nEND\n$fn$;",
     "shared.load_teams": "CREATE FUNCTION shared.load_teams(p_team_keys text[], p_league_keys text[], p_fantrax_team_ids text[], p_team_names text[], p_divisions text[]) RETURNS TABLE (rows_before integer, rows_after integer)\nLANGUAGE plpgsql SECURITY DEFINER SET search_path = ''\nAS $fn$\nDECLARE\n    v_keys integer := coalesce(cardinality(p_team_keys), 0);\n    v_bad integer;\nBEGIN\n    IF v_keys = 0 OR v_keys <> coalesce(cardinality(p_league_keys), 0)\n            OR v_keys <> coalesce(cardinality(p_fantrax_team_ids), 0)\n            OR v_keys <> coalesce(cardinality(p_team_names), 0) OR v_keys <> coalesce(cardinality(p_divisions), 0) THEN\n        RAISE EXCEPTION 'team tab: refused, % team key(s) and arrays of unequal length or none; nothing changed', v_keys;\n    END IF;\n    SELECT count(*) INTO v_bad FROM unnest(p_team_keys) AS u(t)\n    WHERE u.t IS NULL OR btrim(u.t) = '';\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'team tab: refused, % row(s) have no team key; nothing changed', v_bad;\n    END IF;\n    SELECT count(*) INTO v_bad FROM unnest(p_league_keys) AS u(k)\n    WHERE u.k IS NULL OR NOT EXISTS (SELECT 1 FROM shared.league l WHERE l.league_key = u.k);\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'team tab: refused, % row(s) name a league the league table does not have; nothing changed', v_bad;\n    END IF;\n    SELECT count(*) - count(DISTINCT u.t) INTO v_bad FROM unnest(p_team_keys) AS u(t);\n    IF v_bad > 0 THEN\n        RAISE EXCEPTION 'team tab: refused, % repeated team key(s); nothing changed', v_bad;\n    END IF;\n    SELECT count(*) INTO rows_before FROM shared.fantasy_team;\n    BEGIN\n        DELETE FROM shared.fantasy_team WHERE true;\n        INSERT INTO shared.fantasy_team (team_key, league_key, fantrax_team_id, team_name, division)\n        SELECT u.t, u.k, u.f, u.n, u.d\n        FROM unnest(p_team_keys, p_league_keys, p_fantrax_team_ids, p_team_names, p_divisions) AS u(t, k, f, n, d);\n    EXCEPTION WHEN OTHERS THEN\n        RAISE EXCEPTION 'team tab: the load failed (SQLSTATE %); nothing changed', SQLSTATE;\n    END;\n    SELECT count(*) INTO rows_after FROM shared.fantasy_team;\n    RETURN NEXT;\nEND\n$fn$;",
-    "shared.pii_token_hashes": "CREATE FUNCTION shared.pii_token_hashes() RETURNS SETOF text\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT encode(sha256(convert_to(s.token, 'UTF8')), 'hex')\n    FROM (\n        SELECT regexp_split_to_table(lower(o.human_name), '[[:space:]]+') AS token FROM shared.owner o\n        UNION\n        SELECT lower(o.fantrax_username) FROM shared.owner o\n        UNION\n        SELECT c.discord_user_id FROM shared.owner_crosswalk c\n        UNION\n        SELECT r.discord_user_id FROM shared.app_role r\n    ) s\n    WHERE s.token IS NOT NULL AND s.token <> ''\n$fn$;"
+    "shared.pii_token_hashes": "CREATE FUNCTION shared.pii_token_hashes() RETURNS SETOF text\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT encode(sha256(convert_to(s.token, 'UTF8')), 'hex')\n    FROM (\n        SELECT regexp_split_to_table(lower(o.human_name), '[[:space:]]+') AS token FROM shared.owner o\n        UNION\n        SELECT lower(o.fantrax_username) FROM shared.owner o\n        UNION\n        SELECT c.discord_user_id FROM shared.owner_crosswalk c\n        UNION\n        SELECT r.discord_user_id FROM shared.app_role r\n    ) s\n    WHERE s.token IS NOT NULL AND s.token <> ''\n$fn$;",
+    "shared.review_open_checks": "CREATE FUNCTION shared.review_open_checks() RETURNS TABLE (check_name text, table_name text, row_key jsonb, detail jsonb, run_id text, created_at timestamptz, last_seen_at timestamptz, pending boolean)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.check_name, r.table_name, r.row_key, r.detail, r.run_id, r.created_at, r.last_seen_at, r.pending\n    FROM ops.review_check r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;",
+    "shared.review_open_dynasty_crosswalk": "CREATE FUNCTION shared.review_open_dynasty_crosswalk() RETURNS TABLE (source text, source_player_id text, source_player_name text, source_position text, source_team text, gsis_id text, player_key text, match_method text, match_score integer, resolved_date date, source_uid text, action text, created_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.source, r.source_player_id, r.source_player_name, r.source_position, r.source_team, r.gsis_id, r.player_key, r.match_method, r.match_score, r.resolved_date, r.source_uid, r.action, r.created_at\n    FROM ops.review_dynasty_crosswalk r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;",
+    "shared.review_open_fantrax_crosswalk": "CREATE FUNCTION shared.review_open_fantrax_crosswalk() RETURNS TABLE (scorer_id text, player_name text, position_raw text, nfl_team text, is_rookie boolean, gsis_id text, player_key text, match_method text, match_score integer, resolved_date date, action text, created_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.scorer_id, r.player_name, r.position_raw, r.nfl_team, r.is_rookie, r.gsis_id, r.player_key, r.match_method, r.match_score, r.resolved_date, r.action, r.created_at\n    FROM ops.review_fantrax_crosswalk r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;",
+    "shared.review_open_fuzzy_matches": "CREATE FUNCTION shared.review_open_fuzzy_matches() RETURNS TABLE (new_name text, new_name_clean text, new_position text, new_school text, best_match_name text, best_match_key text, fuzzy_score integer, action text, source text, created_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.new_name, r.new_name_clean, r.new_position, r.new_school, r.best_match_name, r.best_match_key, r.fuzzy_score, r.action, r.source, r.created_at\n    FROM ops.review_fuzzy_matches r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;"
   },
   "roles": [
     "etl_writer",
@@ -328,6 +333,167 @@
           "level": "ROW",
           "name": "contract_choices_record_history",
           "timing": "AFTER"
+        }
+      ]
+    },
+    "app.review_decision": {
+      "checks": [
+        "review_table IN ('review_fuzzy_matches', 'review_fantrax_crosswalk', 'review_dynasty_crosswalk')",
+        "decision IN ('same_player', 'another_candidate', 'new_player', 'not_sure')",
+        "(decision = 'another_candidate') = (chosen_gsis_id IS NOT NULL OR chosen_player_key IS NOT NULL)",
+        "jsonb_typeof(row_key) = 'object'",
+        "withdrawn = (withdrawn_at IS NOT NULL)"
+      ],
+      "columns": [
+        {
+          "default": "gen_random_uuid()",
+          "name": "decision_id",
+          "not_null": true,
+          "sql_type": "uuid"
+        },
+        {
+          "name": "review_table",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "row_key",
+          "not_null": true,
+          "sql_type": "jsonb"
+        },
+        {
+          "name": "row_created_at",
+          "not_null": true,
+          "sql_type": "timestamptz"
+        },
+        {
+          "name": "decision",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "chosen_gsis_id",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "chosen_player_key",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "default": "auth.uid()",
+          "name": "decided_by",
+          "not_null": true,
+          "sql_type": "uuid"
+        },
+        {
+          "default": "clock_timestamp()",
+          "name": "decided_at",
+          "not_null": true,
+          "sql_type": "timestamptz"
+        },
+        {
+          "default": "false",
+          "name": "withdrawn",
+          "not_null": true,
+          "sql_type": "boolean"
+        },
+        {
+          "name": "withdrawn_by",
+          "not_null": false,
+          "sql_type": "uuid"
+        },
+        {
+          "name": "withdrawn_at",
+          "not_null": false,
+          "sql_type": "timestamptz"
+        }
+      ],
+      "fks": [],
+      "grants": [
+        {
+          "privileges": [
+            "SELECT"
+          ],
+          "role": "etl_writer"
+        },
+        {
+          "columns": {
+            "INSERT": [
+              "review_table",
+              "row_key",
+              "row_created_at",
+              "decision",
+              "chosen_gsis_id",
+              "chosen_player_key"
+            ],
+            "UPDATE": [
+              "withdrawn"
+            ]
+          },
+          "privileges": [
+            "SELECT",
+            "INSERT",
+            "UPDATE"
+          ],
+          "role": "authenticated"
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "review_table",
+            "row_key",
+            "row_created_at"
+          ],
+          "name": "review_decision_one_live_idx",
+          "unique": true,
+          "where": "NOT withdrawn"
+        }
+      ],
+      "name": "review_decision",
+      "pk": [
+        "decision_id"
+      ],
+      "policies": [
+        {
+          "command": "SELECT",
+          "name": "etl_writer_select",
+          "role": "etl_writer",
+          "using": "true"
+        },
+        {
+          "command": "SELECT",
+          "name": "resolver_select",
+          "role": "authenticated",
+          "using": "(SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))"
+        },
+        {
+          "check": "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND decided_by = (SELECT auth.uid()) AND NOT withdrawn",
+          "command": "INSERT",
+          "name": "resolver_insert",
+          "role": "authenticated"
+        },
+        {
+          "check": "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND withdrawn",
+          "command": "UPDATE",
+          "name": "resolver_withdraw",
+          "role": "authenticated",
+          "using": "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND NOT withdrawn AND (decided_by = (SELECT auth.uid()) OR (SELECT shared.caller_is_app_admin()))"
+        }
+      ],
+      "schema": "app",
+      "triggers": [
+        {
+          "events": [
+            "INSERT",
+            "UPDATE"
+          ],
+          "function": "ops.guard_review_decision",
+          "level": "ROW",
+          "name": "review_decision_guard",
+          "timing": "BEFORE"
         }
       ]
     },
@@ -4652,6 +4818,7 @@
     }
   },
   "trigger_functions": {
+    "ops.guard_review_decision": "CREATE FUNCTION ops.guard_review_decision() RETURNS trigger\nLANGUAGE plpgsql SECURITY DEFINER SET search_path = ''\nAS $fn$\nDECLARE\n    v_keys text[];\n    v_open boolean;\nBEGIN\n    IF TG_OP = 'UPDATE' THEN\n        IF OLD.withdrawn THEN\n            RAISE EXCEPTION 'a withdrawn decision stays withdrawn';\n        END IF;\n        IF NOT NEW.withdrawn OR (NEW.decision_id, NEW.review_table, NEW.row_key, NEW.row_created_at, NEW.decision, NEW.chosen_gsis_id, NEW.chosen_player_key, NEW.decided_by, NEW.decided_at) IS DISTINCT FROM (OLD.decision_id, OLD.review_table, OLD.row_key, OLD.row_created_at, OLD.decision, OLD.chosen_gsis_id, OLD.chosen_player_key, OLD.decided_by, OLD.decided_at) THEN\n            RAISE EXCEPTION 'a decision changes only by its withdrawal';\n        END IF;\n    END IF;\n    v_keys := CASE NEW.review_table\n        WHEN 'review_fuzzy_matches' THEN ARRAY['new_name', 'source']\n        WHEN 'review_fantrax_crosswalk' THEN ARRAY['scorer_id']\n        WHEN 'review_dynasty_crosswalk' THEN ARRAY['source_uid']\n    END;\n    IF v_keys IS NULL OR jsonb_typeof(NEW.row_key) IS DISTINCT FROM 'object' THEN\n        RAISE EXCEPTION 'a decision names a review table that takes decisions, and its row as a JSON object';\n    END IF;\n    IF ARRAY(SELECT k FROM jsonb_object_keys(NEW.row_key) AS k ORDER BY k COLLATE \"C\") IS DISTINCT FROM v_keys\n            OR EXISTS (SELECT 1 FROM jsonb_each(NEW.row_key) AS e WHERE jsonb_typeof(e.value) <> 'string') THEN\n        RAISE EXCEPTION 'a decision names its row by the key columns of its table, each a JSON string';\n    END IF;\n    v_open := CASE NEW.review_table\n        WHEN 'review_fuzzy_matches' THEN (SELECT r.resolved_at IS NULL FROM ops.review_fuzzy_matches r\n            WHERE r.new_name = NEW.row_key ->> 'new_name' AND r.source = NEW.row_key ->> 'source' AND r.created_at = NEW.row_created_at)\n        WHEN 'review_fantrax_crosswalk' THEN (SELECT r.resolved_at IS NULL FROM ops.review_fantrax_crosswalk r\n            WHERE r.scorer_id = NEW.row_key ->> 'scorer_id' AND r.created_at = NEW.row_created_at)\n        WHEN 'review_dynasty_crosswalk' THEN (SELECT r.resolved_at IS NULL FROM ops.review_dynasty_crosswalk r\n            WHERE r.source_uid = NEW.row_key ->> 'source_uid' AND r.created_at = NEW.row_created_at)\n    END;\n    IF v_open IS NULL THEN\n        RAISE EXCEPTION 'no review row has this key';\n    END IF;\n    IF NOT v_open THEN\n        RAISE EXCEPTION 'the review row is resolved: a run has applied or cleared it';\n    END IF;\n    IF TG_OP = 'UPDATE' THEN\n        NEW.withdrawn_by := auth.uid();\n        NEW.withdrawn_at := clock_timestamp();\n    END IF;\n    RETURN NEW;\nEND\n$fn$;",
     "ops.record_choice_history": "CREATE FUNCTION ops.record_choice_history() RETURNS trigger\nLANGUAGE plpgsql SECURITY DEFINER SET search_path = ''\nAS $fn$\nBEGIN\n    IF TG_OP = 'UPDATE' AND NOT EXISTS (\n        SELECT 1 FROM app.contract_choice_history h\n        WHERE h.season_id = OLD.season_id AND h.team_key = OLD.team_key\n          AND h.scorer_id = OLD.scorer_id AND h.choice_kind = OLD.choice_kind\n    ) THEN\n        INSERT INTO app.contract_choice_history\n            (season_id, team_key, scorer_id, choice_kind, choice, origin, changed_by, changed_at)\n        VALUES (OLD.season_id, OLD.team_key, OLD.scorer_id, OLD.choice_kind, OLD.choice,\n                OLD.origin, OLD.changed_by, OLD.changed_at);\n    END IF;\n    INSERT INTO app.contract_choice_history\n        (season_id, team_key, scorer_id, choice_kind, choice, origin, changed_by, changed_at)\n    VALUES (NEW.season_id, NEW.team_key, NEW.scorer_id, NEW.choice_kind, NEW.choice,\n            NEW.origin, NEW.changed_by, NEW.changed_at);\n    RETURN NULL;\nEND;\n$fn$;",
     "ops.refuse_passed_deadline_change": "CREATE FUNCTION ops.refuse_passed_deadline_change() RETURNS trigger\nLANGUAGE plpgsql SET search_path = ''\nAS $fn$\nBEGIN\n    IF OLD.deadline_at < clock_timestamp() THEN\n        RAISE EXCEPTION 'a deadline that has passed cannot be changed';\n    END IF;\n    IF TG_OP = 'DELETE' THEN\n        RETURN OLD;\n    END IF;\n    RETURN NEW;\nEND;\n$fn$;",
     "ops.set_changed_at": "CREATE FUNCTION ops.set_changed_at() RETURNS trigger\nLANGUAGE plpgsql SET search_path = ''\nAS $fn$\nBEGIN\n    NEW.changed_at := clock_timestamp();\n    RETURN NEW;\nEND;\n$fn$;"
@@ -4712,6 +4879,113 @@
       "reads": "shared.caller_team_keys",
       "schema": "app",
       "sql": "CREATE VIEW app.my_teams WITH (security_invoker = true) AS\n    SELECT r.team_key\n    FROM shared.caller_team_keys() AS r(team_key);"
+    },
+    "app.review_open_checks": {
+      "columns": [
+        "check_name",
+        "table_name",
+        "row_key",
+        "detail",
+        "run_id",
+        "created_at",
+        "last_seen_at",
+        "pending"
+      ],
+      "grants": [
+        {
+          "privileges": [
+            "SELECT"
+          ],
+          "role": "authenticated"
+        }
+      ],
+      "name": "review_open_checks",
+      "reads": "shared.review_open_checks",
+      "schema": "app",
+      "sql": "CREATE VIEW app.review_open_checks WITH (security_invoker = true) AS\n    SELECT r.check_name, r.table_name, r.row_key, r.detail, r.run_id, r.created_at, r.last_seen_at, r.pending\n    FROM shared.review_open_checks() AS r(check_name, table_name, row_key, detail, run_id, created_at, last_seen_at, pending);"
+    },
+    "app.review_open_dynasty_crosswalk": {
+      "columns": [
+        "source",
+        "source_player_id",
+        "source_player_name",
+        "source_position",
+        "source_team",
+        "gsis_id",
+        "player_key",
+        "match_method",
+        "match_score",
+        "resolved_date",
+        "source_uid",
+        "action",
+        "created_at"
+      ],
+      "grants": [
+        {
+          "privileges": [
+            "SELECT"
+          ],
+          "role": "authenticated"
+        }
+      ],
+      "name": "review_open_dynasty_crosswalk",
+      "reads": "shared.review_open_dynasty_crosswalk",
+      "schema": "app",
+      "sql": "CREATE VIEW app.review_open_dynasty_crosswalk WITH (security_invoker = true) AS\n    SELECT r.source, r.source_player_id, r.source_player_name, r.source_position, r.source_team, r.gsis_id, r.player_key, r.match_method, r.match_score, r.resolved_date, r.source_uid, r.action, r.created_at\n    FROM shared.review_open_dynasty_crosswalk() AS r(source, source_player_id, source_player_name, source_position, source_team, gsis_id, player_key, match_method, match_score, resolved_date, source_uid, action, created_at);"
+    },
+    "app.review_open_fantrax_crosswalk": {
+      "columns": [
+        "scorer_id",
+        "player_name",
+        "position_raw",
+        "nfl_team",
+        "is_rookie",
+        "gsis_id",
+        "player_key",
+        "match_method",
+        "match_score",
+        "resolved_date",
+        "action",
+        "created_at"
+      ],
+      "grants": [
+        {
+          "privileges": [
+            "SELECT"
+          ],
+          "role": "authenticated"
+        }
+      ],
+      "name": "review_open_fantrax_crosswalk",
+      "reads": "shared.review_open_fantrax_crosswalk",
+      "schema": "app",
+      "sql": "CREATE VIEW app.review_open_fantrax_crosswalk WITH (security_invoker = true) AS\n    SELECT r.scorer_id, r.player_name, r.position_raw, r.nfl_team, r.is_rookie, r.gsis_id, r.player_key, r.match_method, r.match_score, r.resolved_date, r.action, r.created_at\n    FROM shared.review_open_fantrax_crosswalk() AS r(scorer_id, player_name, position_raw, nfl_team, is_rookie, gsis_id, player_key, match_method, match_score, resolved_date, action, created_at);"
+    },
+    "app.review_open_fuzzy_matches": {
+      "columns": [
+        "new_name",
+        "new_name_clean",
+        "new_position",
+        "new_school",
+        "best_match_name",
+        "best_match_key",
+        "fuzzy_score",
+        "action",
+        "source",
+        "created_at"
+      ],
+      "grants": [
+        {
+          "privileges": [
+            "SELECT"
+          ],
+          "role": "authenticated"
+        }
+      ],
+      "name": "review_open_fuzzy_matches",
+      "reads": "shared.review_open_fuzzy_matches",
+      "schema": "app",
+      "sql": "CREATE VIEW app.review_open_fuzzy_matches WITH (security_invoker = true) AS\n    SELECT r.new_name, r.new_name_clean, r.new_position, r.new_school, r.best_match_name, r.best_match_key, r.fuzzy_score, r.action, r.source, r.created_at\n    FROM shared.review_open_fuzzy_matches() AS r(new_name, new_name_clean, new_position, new_school, best_match_name, best_match_key, fuzzy_score, action, source, created_at);"
     }
   }
 }

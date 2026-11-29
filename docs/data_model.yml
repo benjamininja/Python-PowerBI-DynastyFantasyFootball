@@ -78,7 +78,12 @@
 #   shared.caller_is_app_admin(), and puts the table's ids in
 #   shared.pii_token_hashes(). It also brings shared.caller_roles(), for
 #   authenticated only: the caller's own commissioner and app admin rows, as role
-#   and league_key, which app.my_roles reads (#801).
+#   and league_key, which app.my_roles reads (#801). With it, each ops.review_* table
+#   brings a read of its open rows for a resolver (a commissioner of football or an app
+#   admin), shared.review_open_<table>() for authenticated only, and
+#   shared.caller_is_league_commissioner(league_key), which the reads and the policies of
+#   app.review_decision call; app.review_decision brings its trigger function
+#   ops.guard_review_decision, built from the decided tables' keys (#787).
 #   moves   : on a table, `[{column, from, to, ticket}]` (#675, ADR-0018 decision 3
 #             as amended 2026-11-26): one plain word of a text column becomes
 #             another in every row, as one UPDATE written once (the state file
@@ -1918,6 +1923,67 @@ other_tables:
       - { name: action_id, sql_type: uuid }
       - { name: recorded_at, sql_type: timestamptz, default: "clock_timestamp()" }
 
+  # The review queue's decisions (ADR-0025 decisions 1, 3 and 6 and ADR-0026 decisions 3 and 10
+  # point 1, as amended for #412; #787). One row per decision on an open row of a decided review
+  # table, named by `review_table`, `row_key` (its key columns without created_at, each a JSON
+  # string) and `row_created_at`. `review_check` takes no decision. Who and when are set by the
+  # database, never by the caller. Nothing is deleted: a decision is withdrawn by its decider or
+  # an app admin until a run has applied it, and the trigger stamps who and when. One live
+  # decision per row; `not_sure` is a live decision that leaves the row for the app admin. The
+  # trigger function is the generator's, built from the review tables' keys. etl_writer reads.
+  - name: review_decision
+    schema: app
+    pk: [decision_id]
+    required_keys: [review_table, row_key, row_created_at, decision, decided_by, decided_at, withdrawn]
+    checks:
+      - "review_table IN ('review_fuzzy_matches', 'review_fantrax_crosswalk', 'review_dynasty_crosswalk')"
+      - "decision IN ('same_player', 'another_candidate', 'new_player', 'not_sure')"
+      - "(decision = 'another_candidate') = (chosen_gsis_id IS NOT NULL OR chosen_player_key IS NOT NULL)"
+      - "jsonb_typeof(row_key) = 'object'"
+      - "withdrawn = (withdrawn_at IS NOT NULL)"
+    indexes:
+      - { name: review_decision_one_live_idx, columns: [review_table, row_key, row_created_at], unique: true, where: "NOT withdrawn" }
+    grants:
+      - { role: etl_writer, privileges: [SELECT] }
+      - role: authenticated
+        privileges: [SELECT, INSERT, UPDATE]
+        columns:
+          INSERT: [review_table, row_key, row_created_at, decision, chosen_gsis_id, chosen_player_key]
+          UPDATE: [withdrawn]
+    policies:
+      - name: etl_writer_select
+        role: etl_writer
+        command: SELECT
+        using: "true"
+      - name: resolver_select
+        role: authenticated
+        command: SELECT
+        using: "(SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))"
+      - name: resolver_insert
+        role: authenticated
+        command: INSERT
+        check: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND decided_by = (SELECT auth.uid()) AND NOT withdrawn"
+      - name: resolver_withdraw
+        role: authenticated
+        command: UPDATE
+        using: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND NOT withdrawn AND (decided_by = (SELECT auth.uid()) OR (SELECT shared.caller_is_app_admin()))"
+        check: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND withdrawn"
+    triggers:
+      - { name: review_decision_guard, timing: BEFORE, events: [INSERT, UPDATE], level: ROW, function: ops.guard_review_decision }
+    columns:
+      - { name: decision_id, sql_type: uuid, default: "gen_random_uuid()" }
+      - { name: review_table, sql_type: text }
+      - { name: row_key, sql_type: jsonb }
+      - { name: row_created_at, sql_type: timestamptz }
+      - { name: decision, sql_type: text }
+      - { name: chosen_gsis_id, sql_type: text }
+      - { name: chosen_player_key, sql_type: text }
+      - { name: decided_by, sql_type: uuid, default: "auth.uid()" }
+      - { name: decided_at, sql_type: timestamptz, default: "clock_timestamp()" }
+      - { name: withdrawn, sql_type: boolean, default: "false" }
+      - { name: withdrawn_by, sql_type: uuid }
+      - { name: withdrawn_at, sql_type: timestamptz }
+
   # One share toggle per team and season (ADR-0025 decision 3, Q11). Every
   # signed-in user reads every row; an owner of the team writes its toggle while
   # at least one choice window of the season is open. No ETL role has a grant.
@@ -2015,6 +2081,33 @@ views:
     schema: app
     reads: shared.caller_roles
     columns: [role, league_key]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The open rows of the four review tables, for a commissioner of football or an app admin;
+  # anyone else gets no row (#787). Each reads the generator's function of the same name, which
+  # returns the table's registry columns but resolved_at and resolution.
+  - name: review_open_fuzzy_matches
+    schema: app
+    reads: shared.review_open_fuzzy_matches
+    columns: [new_name, new_name_clean, new_position, new_school, best_match_name, best_match_key, fuzzy_score, action, source, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_fantrax_crosswalk
+    schema: app
+    reads: shared.review_open_fantrax_crosswalk
+    columns: [scorer_id, player_name, position_raw, nfl_team, is_rookie, gsis_id, player_key, match_method, match_score, resolved_date, action, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_dynasty_crosswalk
+    schema: app
+    reads: shared.review_open_dynasty_crosswalk
+    columns: [source, source_player_id, source_player_name, source_position, source_team, gsis_id, player_key, match_method, match_score, resolved_date, source_uid, action, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_checks
+    schema: app
+    reads: shared.review_open_checks
+    columns: [check_name, table_name, row_key, detail, run_id, created_at, last_seen_at, pending]
     grants:
       - { role: authenticated, privileges: [SELECT] }
 

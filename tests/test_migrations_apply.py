@@ -369,7 +369,7 @@ def test_the_loaders_file_leaves_an_owners_row_alone_and_updates_a_loader_row(co
     assert got == {"x": "keep/app/-", "y": "let_go/loader/5", "z": "let_go/loader/5"}
 
 
-def test_the_trigger_functions_are_in_ops_closed_to_everyone_and_only_the_history_writer_is_a_definer(conn):
+def test_the_trigger_functions_are_in_ops_closed_to_everyone_and_only_the_two_writers_guards_are_definers(conn):
     rows = conn.execute(
         "SELECT p.proname, p.prosecdef, p.proconfig, "
         "(SELECT count(*) FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a "
@@ -377,13 +377,15 @@ def test_the_trigger_functions_are_in_ops_closed_to_everyone_and_only_the_histor
         "(SELECT count(*) FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a "
         " WHERE a.grantee <> p.proowner) "
         "FROM pg_proc p WHERE p.pronamespace = 'ops'::regnamespace ORDER BY p.proname").fetchall()
-    assert [r[0] for r in rows] == ["record_choice_history", "refuse_passed_deadline_change", "set_changed_at"]
+    assert [r[0] for r in rows] == ["guard_review_decision", "record_choice_history", "refuse_passed_deadline_change",
+                                    "set_changed_at"]
     for name, definer, config, to_public, to_others in rows:
-        assert definer is (name == "record_choice_history"), name
+        assert definer is (name in ("record_choice_history", "guard_review_decision")), name
         assert "search_path=" in "".join(config or []) and to_public == 0 and to_others == 0, name
     for role in ("authenticated", "anon", "etl_writer", "etl_reader"):
-        assert not conn.execute("SELECT has_function_privilege(%s, 'ops.record_choice_history()', 'EXECUTE')",
-                                (role,)).fetchone()[0], role
+        for function in ("ops.record_choice_history()", "ops.guard_review_decision()"):
+            assert not conn.execute("SELECT has_function_privilege(%s, %s, 'EXECUTE')",
+                                    (role, function)).fetchone()[0], (role, function)
     assert conn.execute("SELECT count(*) FROM pg_proc WHERE pronamespace = 'app'::regnamespace").fetchone()[0] == 0
 
 
@@ -701,8 +703,13 @@ def test_the_crosswalk_is_unreadable_and_unwritable_to_every_role_but_its_owner(
                                   "SELECT shared.caller_is_commissioner_for('T')",
                                   "SELECT shared.caller_is_app_admin()",
                                   "SELECT * FROM shared.choice_windows()",
-                                  "SELECT * FROM shared.caller_roles()"])
-def test_the_six_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
+                                  "SELECT * FROM shared.caller_roles()",
+                                  "SELECT shared.caller_is_league_commissioner('football')",
+                                  "SELECT * FROM shared.review_open_fuzzy_matches()",
+                                  "SELECT * FROM shared.review_open_fantrax_crosswalk()",
+                                  "SELECT * FROM shared.review_open_dynasty_crosswalk()",
+                                  "SELECT * FROM shared.review_open_checks()"])
+def test_the_eleven_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
     _world(conn)
     _denied(conn, U1, call, role=role)
 
@@ -847,22 +854,24 @@ def test_the_etl_roles_keep_their_posture_on_app(conn):
                                 "'SELECT,INSERT,UPDATE,DELETE')", (role,)).fetchone()[0]
 
 
-DEFINERS = ("caller_is_app_admin", "caller_is_commissioner_for", "caller_roles", "caller_team_keys",
-            "choice_window", "choice_windows")
+DEFINERS = ("caller_is_app_admin", "caller_is_commissioner_for", "caller_is_league_commissioner", "caller_roles",
+            "caller_team_keys", "choice_window", "choice_windows", "review_open_checks",
+            "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk", "review_open_fuzzy_matches")
 LOAD_FUNCTIONS = ("load_app_roles", "load_leagues", "load_owner_crosswalk", "load_teams")
 SHARED_FUNCTIONS_TODAY = 1 + len(LOAD_FUNCTIONS)
 
 
-def test_the_functions_in_shared_are_the_pii_hash_the_four_loaders_and_the_six_definers_and_no_others(conn):
+def test_the_functions_in_shared_are_the_pii_hash_the_four_loaders_and_the_eleven_definers_and_no_others(conn):
     names = [r[0] for r in conn.execute("SELECT proname FROM pg_proc WHERE pronamespace = 'shared'::regnamespace "
                                         "ORDER BY proname").fetchall()]
-    assert names == ["caller_is_app_admin", "caller_is_commissioner_for", "caller_roles", "caller_team_keys",
-                     "choice_window", "choice_windows", "load_app_roles", "load_leagues", "load_owner_crosswalk",
-                     "load_teams", "pii_token_hashes"]
-    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS) == 11
+    assert names == ["caller_is_app_admin", "caller_is_commissioner_for", "caller_is_league_commissioner",
+                     "caller_roles", "caller_team_keys", "choice_window", "choice_windows", "load_app_roles",
+                     "load_leagues", "load_owner_crosswalk", "load_teams", "pii_token_hashes", "review_open_checks",
+                     "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk", "review_open_fuzzy_matches"]
+    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS) == 16
 
 
-def test_no_function_in_shared_but_the_six_definers_is_executable_by_authenticated_anon_or_public(conn):
+def test_no_function_in_shared_but_the_eleven_definers_is_executable_by_authenticated_anon_or_public(conn):
     rows = conn.execute("SELECT p.proname, p.oid FROM pg_proc p WHERE p.pronamespace = 'shared'::regnamespace").fetchall()
     others = [(name, oid) for name, oid in rows if name not in DEFINERS]
     assert others
@@ -872,7 +881,7 @@ def test_no_function_in_shared_but_the_six_definers_is_executable_by_authenticat
                 (name, role)
 
 
-def test_the_six_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
+def test_the_eleven_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
     rows = conn.execute("SELECT p.proname, p.prosecdef, p.proconfig, p.oid FROM pg_proc p "
                         "WHERE p.pronamespace = 'shared'::regnamespace AND p.proname = ANY(%s)",
                         (list(DEFINERS),)).fetchall()
@@ -913,7 +922,7 @@ def test_the_pii_hash_list_holds_the_sha256_of_each_crosswalk_id_and_never_the_i
     assert not set(DISCORD.values()) & got
 
 
-def test_the_owner_policies_are_the_eleven_named_and_all_for_authenticated(conn):
+def test_the_signed_in_policies_are_the_fourteen_named_and_all_for_authenticated(conn):
     rows = conn.execute("SELECT tablename, policyname, cmd, roles::text[] FROM pg_policies WHERE schemaname = 'app' "
                         "AND roles::text[] <@ ARRAY['authenticated'] ORDER BY 1, 2").fetchall()
     assert [(t, p, c) for t, p, c, _ in rows] == [
@@ -925,6 +934,9 @@ def test_the_owner_policies_are_the_eleven_named_and_all_for_authenticated(conn)
         ("contract_choices", "owner_update_own_team_while_open", "UPDATE"),
         ("contract_choices", "signed_in_select_after_deadline", "SELECT"),
         ("contract_choices", "signed_in_select_shared_team", "SELECT"),
+        ("review_decision", "resolver_insert", "INSERT"),
+        ("review_decision", "resolver_select", "SELECT"),
+        ("review_decision", "resolver_withdraw", "UPDATE"),
         ("team_choice_sharing", "owner_insert_own_team_while_open", "INSERT"),
         ("team_choice_sharing", "owner_update_own_team_while_open", "UPDATE"),
         ("team_choice_sharing", "signed_in_select_all", "SELECT")]
@@ -949,10 +961,12 @@ def _rows_as(conn, uid, sql):
         conn.execute("RESET ROLE")
 
 
-def test_app_holds_the_three_views_every_one_with_security_invoker_on_and_no_function(conn):
+def test_app_holds_the_seven_views_every_one_with_security_invoker_on_and_no_function(conn):
     rows = conn.execute("SELECT c.relname, c.reloptions FROM pg_class c WHERE c.relnamespace = 'app'::regnamespace "
                         "AND c.relkind IN ('v', 'm') ORDER BY 1").fetchall()
-    assert [r[0] for r in rows] == ["choice_windows", "my_roles", "my_teams"]
+    assert [r[0] for r in rows] == ["choice_windows", "my_roles", "my_teams", "review_open_checks",
+                                    "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk",
+                                    "review_open_fuzzy_matches"]
     assert sorted(f"app.{r[0]}" for r in rows) == sorted(VIEWS)
     for name, options in rows:
         assert "security_invoker=true" in (options or []), name
@@ -1299,9 +1313,11 @@ PERSONAS = {"stranger": ("00000000-0000-0000-0000-0000000000a1", "71111111111111
             "owner_of_team": ("00000000-0000-0000-0000-0000000000a2", "72222222222222222"),
             "owner_of_other_team": ("00000000-0000-0000-0000-0000000000a3", "73333333333333333"),
             "commissioner": ("00000000-0000-0000-0000-0000000000a4", "74444444444444444"),
-            "app_admin": ("00000000-0000-0000-0000-0000000000a5", "75555555555555555")}
+            "app_admin": ("00000000-0000-0000-0000-0000000000a5", "75555555555555555"),
+            "commissioner_of_other_league": ("00000000-0000-0000-0000-0000000000a7", "77777777777777771")}
 FOOTBALL, BASEBALL = "football", "baseball"
-ROLES_OF = {"commissioner": ("commissioner", FOOTBALL), "app_admin": ("app_admin", gm.ALL_LEAGUES)}
+ROLES_OF = {"commissioner": ("commissioner", FOOTBALL), "app_admin": ("app_admin", gm.ALL_LEAGUES),
+            "commissioner_of_other_league": ("commissioner", BASEBALL)}
 LEAGUE_INSERT = "INSERT INTO shared.league (league_key, sport, league_name, fantrax_league_id) VALUES (%s, %s, %s, %s)"
 TEAM_INSERT = "INSERT INTO shared.fantasy_team (team_key, league_key) VALUES (%s, %s)"
 
@@ -1343,7 +1359,7 @@ def test_the_role_table_is_unreadable_and_unwritable_to_every_role_but_its_owner
         _denied(conn, uid, "DELETE FROM shared.app_role", role=role)
     assert conn.execute("SELECT relrowsecurity FROM pg_class WHERE oid = 'shared.app_role'::regclass").fetchone()[0]
     assert not conn.execute("SELECT count(*) FROM pg_policies WHERE tablename = 'app_role'").fetchone()[0]
-    assert conn.execute("SELECT count(*) FROM shared.app_role").fetchone()[0] == 2
+    assert conn.execute("SELECT count(*) FROM shared.app_role").fetchone()[0] == len(ROLES_OF) == 3
 
 
 def test_the_role_table_has_its_key_and_no_foreign_key(conn):
@@ -1401,7 +1417,7 @@ def test_the_two_checks_tell_the_truth_for_each_kind_of_caller(conn):
                       _read(conn, uid, admin)) for name, (uid, _) in PERSONAS.items()}
     assert answers == {"commissioner": (True, True, False), "app_admin": (False, False, True),
                        "owner_of_team": (False, False, False), "owner_of_other_team": (False, False, False),
-                       "stranger": (False, False, False)}
+                       "stranger": (False, False, False), "commissioner_of_other_league": (False, False, False)}
     assert _read(conn, "", commissioner_of, ("T",)) is False and _read(conn, "", admin) is False
     assert _read(conn, PERSONAS["commissioner"][0], commissioner_of, ("NO_SUCH_TEAM",)) is False
 
@@ -1500,19 +1516,88 @@ def _seed_phase(conn, phase):
             _deadline(conn, kind, *FINAL_ROW)
 
 
-def _attempt(conn, who, sql, params=(), fetch=False):
+def _attempt(conn, who, sql, params=(), fetch=False, refusals=(psycopg.errors.InsufficientPrivilege,)):
     """True when the persona's statement went through: a write that changed a row, or a read that
-    returned a row. Postgres raises insufficient_privilege for a row-level security refusal too."""
+    returned a row. Postgres raises insufficient_privilege for a row-level security refusal too;
+    a review write also counts the guard's refusal (`refusals`)."""
     uid = PERSONAS[who][0] if who in PERSONAS else ""
     conn.execute("SAVEPOINT cell_try")
     try:
         _as(conn, uid, "anon" if who == "signed_out" else "authenticated")
         cur = conn.execute(sql, params)
         return bool(cur.fetchall()) if fetch else cur.rowcount == 1
-    except psycopg.errors.InsufficientPrivilege:
+    except refusals:
         return False
     finally:
         conn.execute("ROLLBACK TO SAVEPOINT cell_try")
+
+
+# The review queue (#787): one open and one resolved row of each queue, written as the table owner, as a
+# run writes them. A decision is named by its table, its key without created_at and its created_at.
+REVIEW_AT = "2026-11-01 00:00:00+00"
+REVIEW_SEED = (
+    "INSERT INTO ops.review_fantrax_crosswalk (scorer_id, created_at, resolved_at, resolution) "
+    "VALUES ('s_open', %(at)s, NULL, NULL), ('s_done', %(at)s, %(at)s, 'applied')",
+    "INSERT INTO ops.review_dynasty_crosswalk (source_uid, created_at, resolved_at, resolution) "
+    "VALUES ('d_open', %(at)s, NULL, NULL), ('d_done', %(at)s, %(at)s, 'cleared')",
+    "INSERT INTO ops.review_fuzzy_matches (new_name, source, created_at, resolved_at, resolution) "
+    "VALUES ('n_open', 'src', %(at)s, NULL, NULL), ('n_done', 'src', %(at)s, %(at)s, 'cleared')",
+    "INSERT INTO ops.review_check (check_name, table_name, row_key, created_at, resolved_at, resolution) "
+    "VALUES ('c_open', 't', '{}', %(at)s, NULL, NULL), ('c_done', 't', '{}', %(at)s, %(at)s, 'cleared')")
+OPEN_FANTRAX = ("review_fantrax_crosswalk", '{"scorer_id": "s_open"}')
+DECIDE = ("INSERT INTO app.review_decision (review_table, row_key, row_created_at, decision) "
+          "VALUES (%s, %s::jsonb, %s::timestamptz, %s)")
+WITHDRAW = "UPDATE app.review_decision SET withdrawn = true WHERE decision_id = %s"
+SOMEONE_ELSE = "00000000-0000-0000-0000-0000000000e1"
+
+
+def _review_world(conn):
+    for sql in REVIEW_SEED:
+        conn.execute(sql, {"at": REVIEW_AT})
+
+
+def _owner_decides(conn, decided_by, row=OPEN_FANTRAX, decision="not_sure"):
+    """A decision written as the table owner on a resolver's behalf; returns its id."""
+    return conn.execute("INSERT INTO app.review_decision (review_table, row_key, row_created_at, decision, decided_by) "
+                        "VALUES (%s, %s::jsonb, %s::timestamptz, %s, %s) RETURNING decision_id",
+                        (*row, REVIEW_AT, decision, decided_by)).fetchone()[0]
+
+
+def _apply(conn, scorer_id="s_open"):
+    """What a run does once it has applied a decision: it stamps the review row resolved."""
+    conn.execute("UPDATE ops.review_fantrax_crosswalk SET resolved_at = now(), resolution = 'applied' "
+                 "WHERE scorer_id = %s", (scorer_id,))
+
+
+GUARDED = (psycopg.errors.InsufficientPrivilege, psycopg.errors.RaiseException)
+
+
+def _read_review(view):
+    def action(conn, who):
+        _review_world(conn)
+        return _attempt(conn, who, f"SELECT 1 FROM app.{view}", fetch=True)
+    return action
+
+
+def _read_decisions(conn, who):
+    _review_world(conn)
+    _owner_decides(conn, SOMEONE_ELSE)
+    return _attempt(conn, who, "SELECT 1 FROM app.review_decision", fetch=True)
+
+
+def _write_decision(conn, who):
+    _review_world(conn)
+    return _attempt(conn, who, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player"), refusals=GUARDED)
+
+
+def _withdraw(own, applied=False):
+    def action(conn, who):
+        _review_world(conn)
+        decision = _owner_decides(conn, (_who(who) or SOMEONE_ELSE) if own else SOMEONE_ELSE)
+        if applied:
+            _apply(conn)
+        return _attempt(conn, who, WITHDRAW, (decision,), refusals=GUARDED)
+    return action
 
 
 def _who(who):
@@ -1530,10 +1615,23 @@ ACTIONS = {
     "read_my_teams": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.my_teams WHERE team_key = 'T'",
                                                 fetch=True),
     "read_my_roles": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.my_roles", fetch=True),
+    "read_review_fuzzy_matches": _read_review("review_open_fuzzy_matches"),
+    "read_review_fantrax_crosswalk": _read_review("review_open_fantrax_crosswalk"),
+    "read_review_dynasty_crosswalk": _read_review("review_open_dynasty_crosswalk"),
+    "read_review_checks": _read_review("review_open_checks"),
+    "read_review_decisions": _read_decisions,
+    "write_review_decision": _write_decision,
+    "withdraw_own_review_decision": _withdraw(own=True),
+    "withdraw_other_review_decision": _withdraw(own=False),
+    "withdraw_applied_review_decision": _withdraw(own=True, applied=True),
 }
-# The actions that are a role's own and touch no team's data (#806): only these may give a commissioner or an
-# app admin more than a stranger.
-ROLE_OWN_ACTIONS = frozenset({"read_my_roles"})
+# The actions that are a role's own and touch no team's data (#806, #787): only these may give a commissioner or
+# an app admin more than a stranger. Withdrawing an applied decision is no one's, so it is not among them.
+ROLE_OWN_ACTIONS = frozenset({"read_my_roles", "read_review_fuzzy_matches", "read_review_fantrax_crosswalk",
+                              "read_review_dynasty_crosswalk", "read_review_checks", "read_review_decisions",
+                              "write_review_decision", "withdraw_own_review_decision",
+                              "withdraw_other_review_decision"})
+REVIEW_ACTIONS = frozenset(a for a in ROLE_OWN_ACTIONS if "review" in a) | {"withdraw_applied_review_decision"}
 
 
 def _outcome(conn, who, action, phase):
@@ -1556,11 +1654,35 @@ def test_the_table_names_every_persona_and_action_once_and_every_cell_is_allowed
     assert list(rows[0]) == ["persona", "action", *PHASES]
     keys = [(r["persona"], r["action"]) for r in rows]
     assert len(keys) == len(set(keys))
-    personas = {"stranger", "owner_of_team", "owner_of_other_team", "commissioner", "app_admin", "signed_out"}
+    personas = {"stranger", "owner_of_team", "owner_of_other_team", "commissioner", "app_admin",
+                "commissioner_of_other_league", "signed_out"}
     assert set(PERSONAS) | {"signed_out"} == personas
     assert set(keys) == {(p, a) for p in personas for a in ACTIONS}
     for row in rows:
         assert all(row[phase] in ("allowed", "refused") for phase in PHASES), row
+
+
+def test_a_commissioner_of_another_league_holds_a_strangers_powers_and_reads_only_its_own_role():
+    by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
+    for action in ACTIONS:
+        expected = ["allowed"] * len(PHASES) if action == "read_my_roles" else by[("stranger", action)]
+        assert by[("commissioner_of_other_league", action)] == expected, action
+
+
+@pytest.mark.parametrize("action", sorted(REVIEW_ACTIONS))
+def test_each_review_action_is_the_same_in_every_window_state(action):
+    for row in _table_rows():
+        if row["action"] == action:
+            assert len({row[p] for p in PHASES}) == 1, row
+
+
+def test_the_review_queue_is_open_to_a_commissioner_of_football_and_the_app_admin_and_no_one_else():
+    by = {(r["persona"], r["action"]): r["none"] for r in _table_rows()}
+    for action in REVIEW_ACTIONS - {"withdraw_other_review_decision", "withdraw_applied_review_decision"}:
+        allowed = {p for (p, a), cell in by.items() if a == action and cell == "allowed"}
+        assert allowed == {"commissioner", "app_admin"}, action
+    assert {p for (p, a), c in by.items() if a == "withdraw_other_review_decision" and c == "allowed"} == {"app_admin"}
+    assert {p for (p, a), c in by.items() if a == "withdraw_applied_review_decision" and c == "allowed"} == set()
 
 
 def test_a_commissioner_and_an_app_admin_hold_exactly_a_strangers_powers_on_the_app_tables():
@@ -1584,6 +1706,8 @@ def test_a_role_own_action_is_refused_to_everyone_without_the_role_in_every_wind
     by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
     for persona in ("stranger", "owner_of_team", "owner_of_other_team", "signed_out"):
         assert by[(persona, action)] == ["refused"] * len(PHASES), (persona, action)
+    if action in REVIEW_ACTIONS:
+        assert by[("commissioner_of_other_league", action)] == ["refused"] * len(PHASES), action
 
 
 # A person whose only row is an `owner` role row (#675): the role grants nothing yet, so every cell is the
@@ -2088,3 +2212,227 @@ def test_a_role_holder_loaded_through_the_function_reaches_the_pii_hash_list_and
     conn.execute("RESET ROLE")
     assert hashlib.sha256(L3.encode("utf-8")).hexdigest() in got and L3 not in got
     assert _read(conn, "00000000-0000-0000-0000-0000000000c3", "SELECT shared.caller_is_app_admin()") is True
+
+
+# --- the review queue's read and its decision rows (#787; ADR-0025 decisions 1, 3 and 6 and ADR-0026
+# decisions 2, 3 and 10 point 1, as amended for #412). The cells of the five standings are in
+# role_phase_action.csv; these tests hold the rest of the plan. Made-up rows and people only.
+COMM, ADMIN = PERSONAS["commissioner"][0], PERSONAS["app_admin"][0]
+OPEN_ROWS = {"app.review_open_fuzzy_matches": ("new_name", "n_open"),
+             "app.review_open_fantrax_crosswalk": ("scorer_id", "s_open"),
+             "app.review_open_dynasty_crosswalk": ("source_uid", "d_open"),
+             "app.review_open_checks": ("check_name", "c_open")}
+OPEN_FUZZY = ("review_fuzzy_matches", '{"new_name": "n_open", "source": "src"}')
+CHOOSE = ("INSERT INTO app.review_decision (review_table, row_key, row_created_at, decision, chosen_gsis_id, "
+          "chosen_player_key) VALUES (%s, %s::jsonb, %s::timestamptz, %s, %s, %s)")
+
+
+def _review_ready(conn):
+    _roles_world(conn)
+    _review_world(conn)
+
+
+def _raises_as(conn, uid, sql, params, error):
+    conn.execute("SAVEPOINT review_try")
+    _as(conn, uid)
+    with pytest.raises(error):
+        conn.execute(sql, params)
+    conn.execute("ROLLBACK TO SAVEPOINT review_try")
+
+
+def _decision(conn, decision_id):
+    return conn.execute("SELECT decision, decided_by::text, withdrawn, withdrawn_by::text, withdrawn_at IS NOT NULL "
+                        "FROM app.review_decision WHERE decision_id = %s", (decision_id,)).fetchone()
+
+
+def _only_decision(conn):
+    (decision_id,) = conn.execute("SELECT decision_id FROM app.review_decision").fetchone()
+    return decision_id
+
+
+def test_a_resolver_reads_the_open_row_of_each_queue_and_never_a_resolved_one(conn):
+    _review_ready(conn)
+    for uid in (COMM, ADMIN):
+        for view, (key, value) in OPEN_ROWS.items():
+            assert _rows_as(conn, uid, f"SELECT {key} FROM {view}") == [(value,)], (uid, view)
+
+
+def test_no_one_else_reads_a_review_row_through_a_view_or_its_function(conn):
+    _review_ready(conn)
+    for who in ("stranger", "owner_of_team", "owner_of_other_team", "commissioner_of_other_league"):
+        for view in OPEN_ROWS:
+            function = view.replace("app.", "shared.") + "()"
+            assert _rows_as(conn, PERSONAS[who][0], f"SELECT * FROM {view}") == [], (who, view)
+            assert _rows_as(conn, PERSONAS[who][0], f"SELECT * FROM {function}") == [], (who, function)
+    for view in OPEN_ROWS:
+        assert _rows_as(conn, "", f"SELECT * FROM {view}") == [], view
+
+
+def test_the_review_tables_stay_closed_to_a_resolver_outside_the_views(conn):
+    _review_ready(conn)
+    for table in ("ops.review_fuzzy_matches", "ops.review_fantrax_crosswalk", "ops.review_dynasty_crosswalk",
+                  "ops.review_check"):
+        _denied(conn, ADMIN, f"SELECT * FROM {table}")
+        _denied(conn, COMM, f"UPDATE {table} SET resolution = 'applied'")
+
+
+def test_the_league_check_answers_for_each_league_and_reads_the_discord_identity_only(conn):
+    _roles_world(conn)
+    check = "SELECT shared.caller_is_league_commissioner(%s)"
+    answers = {name: (_read(conn, uid, check, (FOOTBALL,)), _read(conn, uid, check, (BASEBALL,)))
+               for name, (uid, _) in PERSONAS.items()}
+    assert answers == {"commissioner": (True, False), "commissioner_of_other_league": (False, True),
+                       "app_admin": (False, False), "stranger": (False, False), "owner_of_team": (False, False),
+                       "owner_of_other_team": (False, False)}
+    other = "00000000-0000-0000-0000-0000000000b3"
+    conn.execute("INSERT INTO auth.identities (user_id, provider, provider_id) VALUES (%s, 'github', %s)",
+                 (other, PERSONAS["commissioner"][1]))
+    assert _read(conn, other, check, (FOOTBALL,)) is False
+
+
+def test_a_decision_takes_its_who_and_when_from_the_database_and_the_caller_cannot_name_them(conn):
+    _review_ready(conn)
+    assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
+    assert conn.execute("SELECT decision, decided_by::text, decided_at IS NOT NULL, withdrawn, withdrawn_by, "
+                        "withdrawn_at FROM app.review_decision").fetchall() == [
+        ("same_player", COMM, True, False, None, None)]
+    for column, value in (("decided_by", f"'{ADMIN}'::uuid"), ("decided_at", "now()"), ("withdrawn", "true"),
+                          ("withdrawn_by", f"'{COMM}'::uuid"), ("withdrawn_at", "now()"),
+                          ("decision_id", "gen_random_uuid()")):
+        _denied(conn, COMM, f"INSERT INTO app.review_decision (review_table, row_key, row_created_at, decision, "
+                            f"{column}) VALUES ('{OPEN_FUZZY[0]}', '{OPEN_FUZZY[1]}', '{REVIEW_AT}', 'new_player', "
+                            f"{value})")
+
+
+def test_a_decision_on_a_review_finding_an_unknown_row_or_a_resolved_row_is_refused(conn):
+    _review_ready(conn)
+    for row, created in ((("review_check", '{"check_name": "c_open"}'), REVIEW_AT),
+                         (("review_fantrax_crosswalk", '{"scorer_id": "nobody"}'), REVIEW_AT),
+                         (OPEN_FANTRAX, "2026-01-01 00:00:00+00"),
+                         (("review_fantrax_crosswalk", '{"scorer_id": "s_done"}'), REVIEW_AT),
+                         (("review_dynasty_crosswalk", '{"source_uid": "d_done"}'), REVIEW_AT),
+                         (("review_fuzzy_matches", '{"new_name": "n_done", "source": "src"}'), REVIEW_AT)):
+        for uid in (COMM, ADMIN):
+            _raises_as(conn, uid, DECIDE, (*row, created, "same_player"), psycopg.errors.RaiseException)
+    assert conn.execute("SELECT count(*) FROM app.review_decision").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("row_key", ['{"scorer_id": 7}', '{"scorer_id": null}', '{"scorer_id": ["s_open"]}',
+                                     '{"scorer_id": {"v": "s_open"}}', '{"scorer_id": "s_open", "extra": "x"}',
+                                     '{}', '{"SCORER_ID": "s_open"}', '["s_open"]', '"s_open"'])
+def test_a_row_key_holds_exactly_its_tables_key_columns_each_a_json_string(conn, row_key):
+    _review_ready(conn)
+    _raises_as(conn, COMM, DECIDE, ("review_fantrax_crosswalk", row_key, REVIEW_AT, "same_player"),
+               psycopg.errors.RaiseException)
+
+
+def test_the_two_key_queue_takes_its_keys_in_any_order_as_one_row(conn):
+    _review_ready(conn)
+    assert _do(conn, ADMIN, DECIDE, ("review_fuzzy_matches", '{"source": "src", "new_name": "n_open"}', REVIEW_AT,
+                                     "new_player")) == 1
+    _raises_as(conn, COMM, DECIDE, (*OPEN_FUZZY, REVIEW_AT, "same_player"), psycopg.errors.UniqueViolation)
+
+
+def test_another_candidate_names_an_id_and_no_other_decision_does(conn):
+    _review_ready(conn)
+    for decision, gsis, key in (("another_candidate", None, None), ("same_player", "00-0000001", None),
+                                ("new_player", None, "k1"), ("not_sure", "00-0000001", "k1")):
+        _raises_as(conn, COMM, CHOOSE, (*OPEN_FANTRAX, REVIEW_AT, decision, gsis, key), psycopg.errors.CheckViolation)
+    assert _do(conn, COMM, CHOOSE, (*OPEN_FANTRAX, REVIEW_AT, "another_candidate", "00-0000001", None)) == 1
+
+
+def test_a_not_sure_row_passes_to_the_app_admin_who_withdraws_it_and_decides(conn):
+    _review_ready(conn)
+    assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "not_sure")) == 1
+    assert _rows_as(conn, COMM, "SELECT scorer_id FROM app.review_open_fantrax_crosswalk") == [("s_open",)]
+    _raises_as(conn, ADMIN, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player"), psycopg.errors.UniqueViolation)
+    assert _do(conn, ADMIN, WITHDRAW, (_only_decision(conn),)) == 1
+    assert _do(conn, ADMIN, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
+    assert conn.execute("SELECT decision, decided_by::text, withdrawn, withdrawn_by::text FROM app.review_decision "
+                        "ORDER BY decided_at").fetchall() == [("not_sure", COMM, True, ADMIN),
+                                                              ("same_player", ADMIN, False, None)]
+
+
+def test_a_commissioner_who_did_not_decide_cannot_withdraw_a_not_sure_row(conn):
+    _review_ready(conn)
+    decision_id = _owner_decides(conn, SOMEONE_ELSE)
+    assert _do(conn, COMM, WITHDRAW, (decision_id,)) == 0
+    assert _decision(conn, decision_id)[2] is False
+
+
+def test_a_withdrawal_is_stamped_by_the_database_and_cannot_be_undone(conn):
+    _review_ready(conn)
+    assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
+    decision_id = _only_decision(conn)
+    assert _do(conn, COMM, WITHDRAW, (decision_id,)) == 1
+    assert _decision(conn, decision_id) == ("same_player", COMM, True, COMM, True)
+    undo = "UPDATE app.review_decision SET withdrawn = false WHERE decision_id = %s"
+    for uid in (COMM, ADMIN):
+        assert _do(conn, uid, undo, (decision_id,)) == 0
+        assert _do(conn, uid, WITHDRAW, (decision_id,)) == 0
+    conn.execute("SAVEPOINT owner_undo")
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute(undo, (decision_id,))
+    conn.execute("ROLLBACK TO SAVEPOINT owner_undo")
+
+
+@pytest.mark.parametrize("set_clause", ["decision = 'new_player'", "row_key = '{\"scorer_id\": \"s_done\"}'",
+                                        "decided_by = gen_random_uuid()", "decided_at = now()",
+                                        "withdrawn_at = now()", "withdrawn = true, decision = 'new_player'"])
+def test_a_decision_changes_only_by_its_withdrawal(conn, set_clause):
+    _review_ready(conn)
+    assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
+    _denied(conn, COMM, f"UPDATE app.review_decision SET {set_clause}")
+
+
+@pytest.mark.parametrize("set_clause", ["decision = 'new_player'", "withdrawn = true, decision = 'new_player'",
+                                        "withdrawn = true, decided_by = gen_random_uuid()"])
+def test_even_the_table_owner_changes_a_decision_only_by_its_withdrawal(conn, set_clause):
+    _review_ready(conn)
+    _owner_decides(conn, COMM)
+    conn.execute("SAVEPOINT owner_change")
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute(f"UPDATE app.review_decision SET {set_clause}")
+    conn.execute("ROLLBACK TO SAVEPOINT owner_change")
+
+
+@pytest.mark.parametrize("resolution", ["applied", "cleared"])
+def test_a_decision_a_run_has_applied_can_no_longer_be_withdrawn_by_its_decider_or_the_app_admin(conn, resolution):
+    _review_ready(conn)
+    assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
+    decision_id = _only_decision(conn)
+    conn.execute("UPDATE ops.review_fantrax_crosswalk SET resolved_at = now(), resolution = %s "
+                 "WHERE scorer_id = 's_open'", (resolution,))
+    for uid in (COMM, ADMIN):
+        _raises_as(conn, uid, WITHDRAW, (decision_id,), psycopg.errors.RaiseException)
+    assert _decision(conn, decision_id)[2:] == (False, None, False)
+    assert _rows_as(conn, COMM, "SELECT scorer_id FROM app.review_open_fantrax_crosswalk") == []
+
+
+def test_no_one_deletes_a_decision(conn):
+    _review_ready(conn)
+    _owner_decides(conn, ADMIN)
+    for uid in (COMM, ADMIN):
+        _denied(conn, uid, "DELETE FROM app.review_decision")
+    for role in ("anon", "etl_writer", "etl_reader"):
+        _denied(conn, ADMIN, "DELETE FROM app.review_decision", role=role)
+    assert conn.execute("SELECT count(*) FROM app.review_decision").fetchone()[0] == 1
+
+
+def test_etl_writer_reads_every_decision_and_writes_none_and_etl_reader_and_anon_get_nothing(conn):
+    _review_ready(conn)
+    decision_id = _owner_decides(conn, COMM)
+    conn.execute("SET LOCAL ROLE etl_writer")
+    assert conn.execute("SELECT count(*) FROM app.review_decision").fetchone()[0] == 1
+    conn.execute("RESET ROLE")
+    _denied(conn, ADMIN, DECIDE, (*OPEN_FUZZY, REVIEW_AT, "new_player"), role="etl_writer")
+    _denied(conn, ADMIN, WITHDRAW, (decision_id,), role="etl_writer")
+    for role in ("etl_reader", "anon"):
+        _denied(conn, ADMIN, "SELECT * FROM app.review_decision", role=role)
+        for view in OPEN_ROWS:
+            _denied(conn, ADMIN, f"SELECT * FROM {view}", role=role)
+    assert not conn.execute("SELECT has_table_privilege('etl_writer', 'app.review_decision', "
+                            "'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')").fetchone()[0]
+    for role in ("etl_reader", "anon", "public"):
+        assert not conn.execute("SELECT has_table_privilege(%s, 'app.review_decision', "
+                                "'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')", (role,)).fetchone()[0], role
