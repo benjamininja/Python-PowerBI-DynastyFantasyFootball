@@ -191,13 +191,25 @@ class TestTheTeamNameCrosswalk:
                             columns=["name_clean", "fantrax_team_id", "decision", "score", "source",
                                      "recorded_at"]).astype({"score": "Int64"})
 
-    def test_an_upsert_round_trips(self, alias_db):
+    def pairs(self):
+        got = etl.read_table(etl.TEAM_ALIAS_TABLE)
+        return sorted(zip(got["name_clean"], got["fantrax_team_id"], got["decision"]))
+
+    def test_one_name_written_for_two_teams_reads_back_as_two_rows(self, alias_db):
         etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f1", "seed", None),
                                                         ("alpha two", "f1", "guess", 95)), mode="upsert")
-        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f2", "owner", None)), mode="upsert")
+        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f2", "seed", None)), mode="upsert")
+        assert self.pairs() == [("alpha two", "f1", "guess"), ("old alpha", "f1", "seed"),
+                                ("old alpha", "f2", "seed")]
         got = etl.read_table(etl.TEAM_ALIAS_TABLE).set_index("name_clean")
-        assert got.loc["old alpha", "fantrax_team_id"] == "f2" and got.loc["old alpha", "decision"] == "owner"
         assert got.loc["alpha two", "score"] == 95 and (got["recorded_at"] == NOW).all()
+
+    def test_a_name_written_whole_replaces_its_rows(self, alias_db):
+        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f1", "owner", None),
+                                                        ("alpha two", "f1", "seed", None)), mode="upsert")
+        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f2", "owner", None)),
+                        mode="replace_partition", keys=["name_clean"])
+        assert self.pairs() == [("alpha two", "f1", "seed"), ("old alpha", "f2", "owner")]
 
     def test_the_decision_check_refuses_another_word(self, alias_db):
         with pytest.raises(etl.StorageError):

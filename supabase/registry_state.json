@@ -3921,7 +3921,8 @@
       "indexes": [],
       "name": "dim_fantasy_team_alias",
       "pk": [
-        "name_clean"
+        "name_clean",
+        "fantrax_team_id"
       ],
       "schema": "ops"
     },

@@ -47,7 +47,10 @@ are dropped before the move and the new ones added after it, so a check may narr
 there and nowhere else. A function of RETIRED_FUNCTIONS is dropped after its
 successor; one of RECREATED_FUNCTIONS whose argument list changed is dropped by its
 old list and created again; a foreign key of RETARGETED_FKS is dropped and added
-with its new target, its table emptied between when the entry says so. The gate
+with its new target, its table emptied between when the entry says so. A primary
+key of WIDENED_KEYS (#819, ADR-0018 decision 3 as amended 2026-11-29) is dropped and
+added again when the new key is the old one, in order, then columns the state holds
+as NOT NULL, and no foreign key points at its table. The gate
 holds each of these, so they go in a held file of their own (`_held`), with only
 what cannot apply apart from them (`tied`); every other addition goes first in the
 unheld file and the drops last. The
@@ -426,6 +429,12 @@ RECREATED_FUNCTIONS = {LOAD_ROLES_FUNCTION: (LOAD_ARGS, 675)}
 # are deleted between, because the new target has none yet and the next load fills
 # both. Any other change of a foreign key is refused.
 RETARGETED_FKS = {("shared.owner_crosswalk", "owner_crosswalk_team_key_fkey"): (True, 675)}
+# The primary keys that may widen (ADR-0018 decision 3 as amended 2026-11-29, #819):
+# table -> (its old key, the ticket). The new key is the old one, in order, then one or
+# more columns the state already holds as NOT NULL, and no foreign key points at the
+# table. The key is dropped and added again, in the held file. Any other change of a
+# key is refused.
+WIDENED_KEYS = {"ops.dim_fantasy_team_alias": (["name_clean"], 819)}
 # The functions that may leave (ADR-0018 decision 3 as amended 2026-11-26, #675):
 # name -> (the argument list its DROP names, its successor, the ticket). It is
 # dropped only when the state holds it, the model no longer does, and the successor
@@ -1020,7 +1029,19 @@ def _widens(old_expr, new_expr):
             and set(before[1]) <= set(after[1]))
 
 
-def _table_changes(key, old, new, out, flagged):
+def _widens_key(key, old, new, pointed):
+    """True when WIDENED_KEYS flags the change of `key`'s primary key from its old key,
+    the new key is the old one followed by one or more columns the old state holds as
+    NOT NULL, and no foreign key points at the table (`pointed`)."""
+    flag = WIDENED_KEYS.get(key)
+    if flag is None or flag[0] != old["pk"] or key in pointed:
+        return False
+    head, added = new["pk"][:len(old["pk"])], new["pk"][len(old["pk"]):]
+    required = {c["name"] for c in old["columns"] if c["not_null"]}
+    return head == old["pk"] and bool(added) and all(c in required for c in added)
+
+
+def _table_changes(key, old, new, out, flagged, pointed=frozenset()):
     refuse = out["refusals"]
     old_cols, new_cols = _by_name(old["columns"]), _by_name(new["columns"])
     removed = [c for c in old["columns"] if c["name"] not in new_cols]
@@ -1060,7 +1081,10 @@ def _table_changes(key, old, new, out, flagged):
             out["policy_replacements"] += [(key, after[name]) for name in replaced]
             out[field] += [(key, item) for name, item in after.items() if name not in before]
     if old["pk"] != new["pk"]:
-        refuse.append(f"{key}: change of primary key from {old['pk']} to {new['pk']}")
+        if _widens_key(key, old, new, pointed):
+            out["key_widenings"].append((key, new["pk"]))
+        else:
+            refuse.append(f"{key}: change of primary key from {old['pk']} to {new['pk']}")
     gone = [e for e in old["checks"] if e not in new["checks"]]
     fresh = [e for e in new["checks"] if e not in old["checks"]]
     pending = [m for m in new.get("moves", []) if m not in old.get("moves", [])]
@@ -1117,7 +1141,7 @@ def diff(old, new, drops=NO_DROPS):
            "column_drops": [], "table_drops": [], "grants": [], "policies": [], "function_replacements": [],
            "triggers": [], "policy_replacements": [], "default_drops": [], "views": [],
            "view_replacements": [], "check_drops": [], "moves": [], "function_drops": [], "fk_retargets": [],
-           "function_recreations": [], "refusals": []}
+           "function_recreations": [], "key_widenings": [], "refusals": []}
     for kind in ("schemas", "roles"):
         out[kind] = [n for n in new[kind] if n not in old[kind]]
         out["refusals"] += [f"drop of {kind[:-1]} {n}" for n in old[kind] if n not in new[kind]]
@@ -1131,9 +1155,10 @@ def diff(old, new, drops=NO_DROPS):
         columns = [c["name"] for c in old["tables"][key]["columns"]]
         twin = next((a for a in added if [c["name"] for c in new["tables"][a]["columns"]] == columns), None)
         out["refusals"].append(f"{key}: rename of table to {twin}" if twin else f"{key}: drop of table")
+    pointed = {fk["to"] for model in (old, new) for spec in model["tables"].values() for fk in spec["fks"]}
     for key, spec in new["tables"].items():
         if key in old["tables"]:
-            _table_changes(key, old["tables"][key], spec, out, drops["columns"])
+            _table_changes(key, old["tables"][key], spec, out, drops["columns"], pointed)
         else:
             out["tables"].append(spec)
             out["fks"] += [(key, fk) for fk in spec["fks"]]
@@ -1233,6 +1258,10 @@ def render(changes):
         if RETARGETED_FKS[(key, fk["name"])][0]:
             out.append(f"DELETE FROM {key} WHERE true;")
         out.append(fk_line(key, fk))
+    for key, pk in changes.get("key_widenings", []):
+        bare = key.split(".")[1]
+        out.append(f"ALTER TABLE {key} DROP CONSTRAINT {bare}_pkey;")
+        out.append(f"ALTER TABLE {key} ADD CONSTRAINT {bare}_pkey PRIMARY KEY ({', '.join(pk)});")
     out += [f"ALTER TABLE {s['schema']}.{s['name']} ENABLE ROW LEVEL SECURITY;" for s in changes["tables"]]
     out += [f"GRANT USAGE ON SCHEMA {s} TO etl_writer, etl_reader;" for s in changes["schemas"] if s in GRANTED_SCHEMAS]
     for spec in changes["tables"]:
@@ -1347,9 +1376,10 @@ def _with_dropped(old, new, changes):
 
 
 # A flagged change that is not a drop (ADR-0018 decision 3 as amended 2026-11-26,
-# #675): a value move and a retired function. The gate holds both, so each goes in
-# a held file with only the statements that cannot apply apart from it.
-TIED_KINDS = ("check_drops", "moves", "function_drops", "fk_retargets", "function_recreations")
+# #675, and 2026-11-29, #819): a value move, a retired function, a retargeted foreign
+# key, a recreated function and a widened primary key. The gate holds each, so each
+# goes in a held file with only the statements that cannot apply apart from it.
+TIED_KINDS = ("check_drops", "moves", "function_drops", "fk_retargets", "function_recreations", "key_widenings")
 
 
 def _names_table(sql, tables):
@@ -1361,12 +1391,13 @@ def tied(changes):
     moves and every check dropped and added on a moved table, the retargeted foreign
     keys, the recreated functions, the retired functions, their successors, and every
     new or replaced function whose body names a moved table or one whose foreign key
-    is retargeted (it writes or reads what the flagged change moves). Empty when
+    is retargeted (it writes or reads what the flagged change moves). A widened
+    primary key holds no row change, so nothing else goes with it. Empty when
     nothing is flagged."""
     out = {k: [] for k in changes}
     moved = {key for key, _ in changes.get("moves", [])} | {key for key, _ in changes.get("fk_retargets", [])}
     successors = {RETIRED_FUNCTIONS[n][1] for n in changes.get("function_drops", [])}
-    if not moved and not successors and not changes.get("function_recreations"):
+    if not moved and not successors and not changes.get("function_recreations") and not changes.get("key_widenings"):
         return out
     for kind in TIED_KINDS:
         out[kind] = list(changes.get(kind, []))
@@ -1398,6 +1429,8 @@ def _without_tied(old, state, held):
         before = _by_name(old["tables"][key]["fks"])[fk["name"]]
         state["tables"][key]["fks"] = [copy.deepcopy(before) if f["name"] == fk["name"] else f
                                        for f in state["tables"][key]["fks"]]
+    for key, _ in held.get("key_widenings", []):
+        state["tables"][key]["pk"] = list(old["tables"][key]["pk"])
     return state
 
 
