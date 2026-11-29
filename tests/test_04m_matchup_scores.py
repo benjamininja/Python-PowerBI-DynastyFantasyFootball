@@ -1,5 +1,5 @@
-"""04m: fact_matchup's Team Scores from public getMatchupScores, in shadow
-beside the fxpa build (#520).
+"""04m: fact_matchup's Team Scores from public getMatchupScores, written
+under --live by the scheduled run, or compared in shadow without it (#520).
 
 The fixture is hand-written from the documented shape with invented ids and
 scores (no capture is cut into the repo). No test calls Fantrax: the fetch
@@ -183,10 +183,22 @@ class TestRun:
         assert self.go(live=True) == 0
         assert len(world.writes) == 1
 
+    def test_live_writes_a_due_period_with_no_rows_on_hand_as_nothing_compared(self, world, capsys):
+        world.on_hand(frame().assign(period=8))
+        assert self.go(live=True) == 0
+        [(name, df)] = world.writes
+        assert (df["period"] == 9).all()
+        out = capsys.readouterr().out
+        assert "[shadow] period 9: no fxpa rows on hand, nothing compared" in out
+        assert "matches" not in out
+
     def test_live_writes_nothing_and_fails_when_a_period_differs(self, world, capsys):
         world.on_hand(frame().assign(is_home=False))
         assert self.go(live=True) == 1
-        assert world.writes == [] and "nothing written" in capsys.readouterr().out
+        err = capsys.readouterr().err
+        assert world.writes == []
+        assert err.strip() == ("[fail] fact_matchup: period(s) [9] differ from the rows on "
+                               "hand; nothing written")
 
     def test_live_never_writes_a_period_that_is_not_due(self, world, capsys):
         world.on_hand(frame())
@@ -233,14 +245,18 @@ class TestMain:
         assert mm.main([]) == 0
         assert seen == {"asked": [8, 9], "due": [9]}
 
-    def test_live_raises_the_error(self, monkeypatch):
+    def test_live_fails_with_the_error_kind_only_on_stderr(self, monkeypatch, capsys):
         def boom(*a, **k):
-            raise RuntimeError("HTTP 503")
+            raise ValueError("getMatchupScores period 9: team T1 (t01) missing")
         monkeypatch.setattr(mm, "read_table", lambda name: TEAMS)
         monkeypatch.setattr(mm, "table_exists", lambda name: False)
         monkeypatch.setattr(mm, "fantrax_public_get", boom)
-        with pytest.raises(RuntimeError, match="HTTP 503"):
-            mm.main(["--live"])
+        monkeypatch.setattr(mm, "write_table", lambda *a, **k: pytest.fail("no write"))
+        assert mm.main(["--live"]) == 1
+        got = capsys.readouterr()
+        assert got.err.strip() == "[fail] getMatchupScores failed, nothing written (ValueError)"
+        assert "T1 (t01)" in got.out
+        assert "T1" not in got.err and "t01" not in got.err
 
     def test_raw_compares_a_saved_reply_with_no_call_and_no_write(self, monkeypatch, tmp_path, capsys):
         path = tmp_path / "saved.json"
@@ -268,12 +284,12 @@ class TestPipelineStep:
         step = self.STEPS[names.index("04m_matchup_scores")]
         assert step["phases"] == {"INSEASON"}
         assert (step["chain"], step["needs"]) == ("fantrax_core", ["04p_league_info"])
-        assert step["cmd"][-1].endswith("04m_fantrax_matchup_scores.py")
+        assert step["cmd"][-2].endswith("04m_fantrax_matchup_scores.py")
         assert names.index("04s_scoring") < names.index("04m_matchup_scores")
 
-    def test_it_runs_in_shadow(self):
+    def test_it_runs_live(self):
         step = next(s for s in self.STEPS if s["name"] == "04m_matchup_scores")
-        assert "--live" not in step["cmd"]
+        assert step["cmd"][-1] == "--live"
 
     def test_no_signed_in_step_retires_it(self):
         assert "04m_matchup_scores" not in rp.retired_steps(self.STEPS)
