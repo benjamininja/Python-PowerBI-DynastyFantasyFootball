@@ -83,7 +83,7 @@ Done items left this block: their records are on GitHub.
 - On b784-reviewtables to report green (PR #800 checks green at f1e36cb, no report yet).
 
 ### In flight
-- Running: b784-reviewtables (#784, PR #800)
+- Running: b785-digest (#785); b787-reviewread (#787). Parked: b780-teamnames (#780, PR #816).
 - Parked: b473-history (#473, until step 1 above).
 - Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
 - Worktrees (closeout --list): merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 3; outside the folder 3.
