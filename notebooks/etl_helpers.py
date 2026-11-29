@@ -872,6 +872,31 @@ def review_stamp(when=None) -> pd.Timestamp:
     return stamp.tz_convert("UTC").floor("s")
 
 
+REVIEW_WRITE_TRIES = 3
+
+
+def open_review_rows(df: pd.DataFrame | None, key: Sequence[str]) -> set[tuple]:
+    """The open rows (no resolved_at) of a review table, as (key..., created_at)
+    text tuples: what a filing was built from."""
+    if df is None or not len(df):
+        return set()
+    held = df[df["resolved_at"].isna()]
+    return set(map(tuple, held[[*key, "created_at"]].astype(str).to_numpy()))
+
+
+def upsert_if_open_unchanged(name: str, batch: pd.DataFrame, key: Sequence[str],
+                             built_from: set[tuple]) -> bool:
+    """Upsert `batch` into the review table `name` only if its open rows are
+    still `built_from`. Under Postgres the lock, the read, the comparison and
+    the upsert are one transaction (`write_table_checked`), so two filings
+    that overlap never both write from one read. False when the open rows
+    moved: the caller reads again and rebuilds."""
+    reads = {name: [*key, "created_at", "resolved_at"]}
+    checked = write_table_checked(name, batch, reads=reads, check=lambda frames: (
+        [] if open_review_rows(frames[name], key) == built_from else ["open rows moved"]))
+    return not checked.problems
+
+
 def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
                within: Mapping[str, Collection] | None = None, now=None) -> dict:
     """File the rows a review queue raised this run into its table `name`
@@ -882,20 +907,31 @@ def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
     An open row not raised again is stamped resolved_at, resolution
     'cleared', but only inside `within` ({column: values}; default the whole
     table), so a source that did not run clears nothing. An empty string is
-    stored as null. Writes only the rows it touched. Returns {opened,
-    repeated, cleared, open}."""
-    entry = _table_entry(name)
-    columns = [c["name"] for c in entry["columns"]]
-    fields = [c for c in columns if c not in QUEUE_STAMPS]
+    stored as null. Writes only the rows it touched, and only if the open rows
+    are still those it read (`upsert_if_open_unchanged`); else it reads again,
+    up to REVIEW_WRITE_TRIES times. Returns {opened, repeated, cleared, open}."""
     now = review_stamp(now)
-    stored = read_table(name) if table_exists(name) else empty_frame(entry)
+    for _ in range(REVIEW_WRITE_TRIES):
+        stored = read_table(name) if table_exists(name) else empty_frame(_table_entry(name))
+        batch, stats = _queue_batch(name, stored, rows, key, within, now)
+        if batch is None or upsert_if_open_unchanged(name, batch, key, open_review_rows(stored, key)):
+            return stats
+    raise StorageError(f"{name}: its open rows changed under {REVIEW_WRITE_TRIES} filings in a row; "
+                       f"nothing filed")
+
+
+def _queue_batch(name, stored, rows, key, within, now):
+    """`file_queue`'s rows to write (None for none) and its counts, built from
+    the stored table `stored`."""
+    columns = [c["name"] for c in _table_entry(name)["columns"]]
+    fields = [c for c in columns if c not in QUEUE_STAMPS]
     held = stored[stored["resolved_at"].isna()]
 
     def keys(df):
         return [tuple(map(str, k)) for k in df[list(key)].itertuples(index=False, name=None)]
 
     rows = rows.reindex(columns=fields).astype(object)
-    rows = rows.mask(rows.eq("")).drop_duplicates(subset=list(key), keep="last").reset_index(drop=True)
+    rows = rows.mask(rows.eq("")).drop_duplicates(subset=list(key), keep="first").reset_index(drop=True)
     raised = keys(rows)
     first = dict(zip(keys(held), held["created_at"]))
     if "action" in fields:
@@ -912,11 +948,10 @@ def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
     gone = gone.assign(resolved_at=now, resolution="cleared")
 
     touched = [f[columns] for f in (rows, gone) if len(f)]
-    if touched:
-        write_table(name, pd.concat(touched, ignore_index=True), mode="upsert")
     opened = sum(k not in first for k in raised)
-    return {"opened": opened, "repeated": len(raised) - opened,
-            "cleared": len(gone), "open": len(held) - len(gone) + opened}
+    stats = {"opened": opened, "repeated": len(raised) - opened,
+             "cleared": len(gone), "open": len(held) - len(gone) + opened}
+    return (pd.concat(touched, ignore_index=True) if touched else None), stats
 
 
 def open_queue_rows(name: str) -> int:

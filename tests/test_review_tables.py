@@ -157,6 +157,59 @@ class TestAQueueAcrossThreeRuns:
         assert got.at["A One", "resolution"] == "cleared" and pd.isna(got.at["B Two", "resolved_at"])
 
 
+def stale_first_read(monkeypatch):
+    """The next whole-table read sees an empty table, as a filing that read
+    just before another one landed would."""
+    real, first = etl.read_table, [True]
+
+    def read(name, columns=None):
+        if first[0] and columns is None:
+            first[0] = False
+            return etl.empty_frame(etl._table_entry(name))
+        return real(name, columns)
+    monkeypatch.setattr(etl, "read_table", read)
+
+
+class TestOverlappingFilings:
+    def test_the_write_is_refused_when_the_open_rows_moved(self, store):
+        name, key = "review_fantrax_crosswalk", ["scorer_id"]
+        etl.file_queue(name, fantrax("s1"), key, now=T1)
+        batch = stored(name).assign(scorer_id="s2", created_at=T2)
+        assert not etl.upsert_if_open_unchanged(name, batch, key, set())
+        assert list(stored(name)["scorer_id"]) == ["s1"]
+
+    def test_a_queue_filing_that_read_too_early_reads_again(self, store, monkeypatch):
+        name, key = "review_fantrax_crosswalk", ["scorer_id"]
+        etl.file_queue(name, fantrax("s1"), key, now=T1)
+        stale_first_read(monkeypatch)
+        assert etl.file_queue(name, fantrax("s1"), key, now=T2)["repeated"] == 1
+        assert list(stored(name)["created_at"]) == [T1]
+
+    def test_a_finding_filing_that_read_too_early_reads_again(self, store, monkeypatch):
+        csv = store / "review_check.csv"
+        ec.file_review(finding(), "r1", path=csv, now=T1)
+        stale_first_read(monkeypatch)
+        assert ec.file_review(finding(), "r2", path=csv, now=T2)["repeated"] == 1
+        assert len(stored()) == 1
+
+    def test_open_rows_that_keep_moving_file_nothing(self, store, monkeypatch):
+        monkeypatch.setattr(etl, "upsert_if_open_unchanged", lambda *a: False)
+        with pytest.raises(etl.StorageError):
+            etl.file_queue("review_fantrax_crosswalk", fantrax("s1"), ["scorer_id"], now=T1)
+        assert not etl.table_exists("review_fantrax_crosswalk")
+
+
+class TestAFailedFilingNeverHoldsThePublish:
+    def test_the_run_reports_the_kind_and_goes_on(self, monkeypatch):
+        def boom(*a, **k):
+            raise etl.LockWaitTimeout("review_check: waited")
+        monkeypatch.setattr(rp.etl_checks, "file_review", boom)
+        filed = rp.file_findings_guarded([])
+        assert filed == {"error": "LockWaitTimeout"}
+        text = rp.summarize("INSEASON", "12", [], {}, "no data changes", filed=filed)
+        assert "Review findings not filed (LockWaitTimeout); the publish went ahead" in text
+
+
 class TestTheWritersFileWhereTheyWriteTheirCsv:
     def test_append_review_writes_the_csv_and_the_table(self, store):
         csv = store / "review_fuzzy_matches.csv"

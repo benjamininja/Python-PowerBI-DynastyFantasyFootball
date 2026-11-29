@@ -949,6 +949,7 @@ def review_findings(results: list[Result]) -> tuple[list[dict], set[tuple[str, s
 
 STAMPS = ("created_at", "last_seen_at", "resolved_at")
 JSON_COLUMNS = ("row_key", "detail")
+OPEN_KEY = ("check_name", "table_name", "row_key")   # review_check_one_open_idx
 
 
 def filing_as_text(stored: pd.DataFrame) -> pd.DataFrame:
@@ -983,21 +984,29 @@ def file_review(results: list[Result], run_id: str,
     """Apply this run's Review findings to ops.review_check through the seam
     (#784), write back the rows it touched, and write the whole filing to the
     CSV for the PC. The first filing into an empty table starts from that
-    CSV, so the PC's history carries over. With `store` False the CSV alone
-    is the filing, read and written as before #784. Returns {opened,
-    repeated, cleared, open}."""
+    CSV, so the PC's history carries over. The write goes ahead only if the
+    open rows are still those it read (`etl.upsert_if_open_unchanged`), else
+    it reads again, up to etl.REVIEW_WRITE_TRIES times. With `store` False
+    the CSV alone is the filing, read and written as before #784. Returns
+    {opened, repeated, cleared, open}."""
     now = etl.review_stamp(now).isoformat()
     path = Path(path)
-    held = store and etl.table_exists(REVIEW_TABLE)
-    seeded = store and not held and path.exists()
-    existing = (filing_as_text(etl.read_table(REVIEW_TABLE)) if held
-                else pd.read_csv(path, dtype=str, keep_default_na=False) if path.exists()
-                else pd.DataFrame(columns=FILING_COLUMNS))
     findings, ran = review_findings(results)
-    out, stats = file_findings(existing, findings, ran, run_id, now)
-    touched = out if seeded else out[(out[list(STAMPS)] == now).any(axis=1)]
-    if store and len(touched):
-        etl.write_table(REVIEW_TABLE, filing_as_rows(touched), mode="upsert")
+    for _ in range(etl.REVIEW_WRITE_TRIES if store else 1):
+        stored = etl.read_table(REVIEW_TABLE) if store and etl.table_exists(REVIEW_TABLE) else None
+        seeded = store and stored is None and path.exists()
+        existing = (filing_as_text(stored) if stored is not None
+                    else pd.read_csv(path, dtype=str, keep_default_na=False) if path.exists()
+                    else pd.DataFrame(columns=FILING_COLUMNS))
+        out, stats = file_findings(existing, findings, ran, run_id, now)
+        touched = out if seeded else out[(out[list(STAMPS)] == now).any(axis=1)]
+        if not store or not len(touched) or etl.upsert_if_open_unchanged(
+                REVIEW_TABLE, filing_as_rows(touched), OPEN_KEY,
+                etl.open_review_rows(stored, OPEN_KEY)):
+            break
+    else:
+        raise etl.StorageError(f"{REVIEW_TABLE}: its open rows changed under "
+                               f"{etl.REVIEW_WRITE_TRIES} filings in a row; nothing filed")
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, index=False)
     return stats

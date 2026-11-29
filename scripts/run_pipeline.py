@@ -1469,7 +1469,9 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
             lines.append(f"♻️ gsis ids put on their newest id and published outside their Chain: "
                          f"{', '.join(plan['riders'])}")
         lines += [f"♻️ {n}" for n in plan.get("notes", [])]
-    if filed:
+    if filed and "error" in filed:
+        lines.append(f"⚠️ Review findings not filed ({filed['error']}); the publish went ahead")
+    elif filed:
         lines.append(f"🔎 Review findings: {filed['open']} open "
                      f"({filed['opened']} new, {filed['cleared']} cleared)")
     pending = {f: v for f, v in reviews.items() if v["rows"] > 0}
@@ -1500,6 +1502,18 @@ def check_only(accepted_shrink: list[str]) -> int:
           f"{filed['open']} open ({filed['opened']} new, {filed['repeated']} repeat, "
           f"{filed['cleared']} cleared) -> {where}{etl_checks.REVIEW_CSV}")
     return 1 if gate_fail else 0
+
+
+def file_findings_guarded(results: list) -> dict:
+    """File a run's Review findings (#784). A Review finding never holds the
+    publish (ADR-0008 decision 2), so a filing that raises (a lost
+    connection, a lock wait, open rows that kept moving) is reported by its
+    error's kind alone and the run goes on to publish."""
+    try:
+        return etl_checks.file_review(results, run_id=_run_id())
+    except Exception as exc:
+        print(f"[warn] review findings not filed: {type(exc).__name__}")
+        return {"error": type(exc).__name__}
 
 
 def _run_id() -> str:
@@ -1631,9 +1645,8 @@ def main() -> int:
             # when they published, and the results here were computed on the
             # held run's unvetted rows (ADR-0008 amendment, #639).
             riders = set(plan.get("riders", ()))
-            filed = etl_checks.file_review(
-                [r for r in suite if r.table in plan["publish"] and r.table not in riders],
-                run_id=_run_id())
+            filed = file_findings_guarded(
+                [r for r in suite if r.table in plan["publish"] and r.table not in riders])
 
         reviews = review_counts()
         rows, landed = None, {}
