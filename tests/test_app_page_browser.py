@@ -242,3 +242,25 @@ def test_an_unverified_discord_email_is_told_to_verify_and_the_address_is_cleane
     page.wait_for_selector(SIGNED_OUT)
     assert "verification email" in page.locator("#signin-error").text_content()
     assert urlparse(page.url).query == ""
+
+
+def test_a_lost_session_with_no_sign_in_in_progress_shows_the_plain_sign_in(tab, site):
+    context, _, _ = tab
+    context.route(f"{BACKEND}/auth/v1/token**", lambda route: route.abort("connectionrefused"))
+    expired = _session("owner")
+    expired["expires_at"] = int(time.time()) - 3600
+    stored = json.dumps(json.dumps(expired))
+    page = context.new_page()
+    page.add_init_script(script=(
+        "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
+        " sessionStorage.setItem('seeded', '1');"
+        f" sessionStorage.setItem({json.dumps(STORAGE_KEY)}, {stored}); }}"))
+    page.clock.install()
+    page.goto(site)
+    for _ in range(12):
+        if page.locator(SIGNED_OUT).is_visible():
+            break
+        page.clock.run_for(10_000)
+    page.wait_for_selector(SIGNED_OUT)
+    assert page.locator("#signin-error").is_hidden()
+    assert page.locator("#signed-in").is_hidden()

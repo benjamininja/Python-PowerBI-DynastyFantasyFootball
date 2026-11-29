@@ -118,7 +118,7 @@ async function start() {
     window.history.replaceState(null, "", window.location.pathname);
   }
   const session = data && data.session;
-  const callbackError = CALLBACK.errorCode || (error || (CALLBACK.present && !session) ? "exchange_failed" : null);
+  const callbackError = CALLBACK.errorCode || (CALLBACK.present && (error || !session) ? "exchange_failed" : null);
   if (session) {
     await renderSignedIn();
   } else {
