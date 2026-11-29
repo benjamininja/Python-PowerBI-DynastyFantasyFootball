@@ -56,13 +56,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-29, thirty-second save, before a compact at Ben's word; session `7591870c-7365-4c37-8fde-cc90985849f1`)
+## CURRENT STATE (2026-11-29, thirty-third save, before a compact at Ben's word; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
 - **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, before a second compact. Compacts since the last clear: 1 (this makes 2). Ben invoked session-dispatch in this session; a compact keeps it armed.
 - **Boundary due.** Tools PRs #326 (owner-queue mod), #338 (session-dispatch 0.7.1) and #341 (session-rules) changed since this session started: by session-rules the next boundary should be a clear. Ben chose a compact again; the clear is due at the next boundary after this one. Tools PR #211 (git-guardrails hook, e9270b6) also moved a hook.
-- **Heads.** origin/main at `5da6a1c` (#809, sign-in page), after `29ffd9e` (#807), `01d9799` (#804), `7003d2a` (#802), `e268aa3` (#799), `522309b` (#795), `46fa9a1` (#797), `065a7fe` (#798), `9a4b17f` (#796), `a3df887` (#782), `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634).
+- **Heads.** origin/main at `7b65367` (#810, ruleset seam line), after `39339e2` (#808), `5da6a1c` (#809), `29ffd9e` (#807), `01d9799` (#804), `7003d2a` (#802), `e268aa3` (#799), `522309b` (#795), `46fa9a1` (#797), `065a7fe` (#798), `9a4b17f` (#796), `a3df887` (#782), `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634).
 - **State branch.** `state/dff-central-builder-manager` (worktree `.claude/worktrees/state-manager`, with a `.venv` junction: cmd /c rmdir it before any worktree remove). After a state PR merges, push the branch again from main. The shared `docs/state-2026-11-22` and its worktree are removed; the reset prompt file is deleted. Start line: the role file's.
 - **Rules in force.**
   - Six required checks. GOAL-RUN.md's closed list merges on Green alone; a ledger change also needs cap-ledger-auditor clean.
@@ -70,7 +70,7 @@ Done items left this block: their records are on GitHub.
   - venv: full cannot dispatch here: the dispatch config has no setupFull list (Ben's to add if ever needed).
 
 ### Next
-1. **#806** (read_my_roles row): b806-rolesrow, session `491193c2-9456-45fe-b5a2-4e66ba27d58b`, PR #808 at cfb6965, GREEN, review clean (#808 issuecomment-7257759939; stray recorded on #806). Merges on Green once the planner posts its read (asked twice). Then close out b806.
+1. **#803** (browser CI job): ask Ben's go; #786 is merged.
 2. **#473 brief 4, round step 1 (manager's).** Post on #473 the capture-comparison lines for DL, LB and DB under each Offense-group category, Fantrax count and points only, from 02i at `ef4b9f1`. This session lacks the earlier printed block, so make the run again: a temp worktree at ef4b9f1, junctions `.venv` and `data\raw` (cmd /c mklink /J), ETL_STORAGE unset, no Fantrax call; cmd /c rmdir both junctions BEFORE git worktree remove. All 0: wake b473-history (session `24575614-f591-4e0c-a050-0086adf40baa`, dispatched by an earlier session: its resume needs Ben's direct word) with the round (#473 issuecomment-7256425844). Any above 0: tell the planner; the builder stays parked.
 3. **#784**: b784-reviewtables woken after #797 (#793) merged as 46fa9a1, with the two jsonb advisories (#797 issuecomment-7256815967). On green: re-proof per its paths; Ben's word if outside the closed list.
 4. **#786** done: PR #809 merged on Ben's word (5da6a1c); b786 closed out; Ben's browser run route 3, manager ran it: 10 passed. Owner Actions 1 to 3 in Ben's queue (Discord redirect, Site URL and redirect URL, Data API exposes app only). When Pages has deployed 5da6a1c, queue Action 4, the smoke test (open https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/app.html, sign in with Discord, see own roles, sign out and in, close the tab, new tab asks for sign-in). #803 (browser CI job) to Ben for his go; review advisory F1 (getSession error wording) and the stale CLAUDE.md trade-bud line went to the planner.
@@ -80,10 +80,10 @@ Done items left this block: their records are on GitHub.
 
 ### Waiting
 - On Ben (queue): three #786 Owner Actions, Session `7591870c-7365-4c37-8fde-cc90985849f1`. "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
-- On the planner's read of PR #808; on b784-reviewtables to report green. On Ben: three #786 Owner Actions.
+- On b784-reviewtables to report green. On Ben: three #786 Owner Actions.
 
 ### In flight
-- Running: b784-reviewtables (#784). Done, waiting on merge: b806-rolesrow (#806, PR #808).
+- Running: b784-reviewtables (#784).
 - Parked: b473-history (#473, until step 1 above).
 - Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
 - Worktrees (closeout --list): merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 3; outside the folder 3.
@@ -97,6 +97,7 @@ dff-central-planner `35aa613c-ab5b-4a03-9821-37f33e4181d7`; Tools-builder-manage
 - Before a local full test run, ask Tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
+- PR #808 (#806) merged on Green plus the planner's read (39339e2), b806 closed out; planner PR #810 merged on Ben's word in the manager's chat (7b65367).
 - PR #809 (#786) merged on Ben's word (5da6a1c); b786 closed out; #786 Owner Actions 1-3 queued.
 - PR #804 (#801) and #807 (#805, GOAL-RUN) merged on Ben's word (01d9799, 29ffd9e); b801-myroles closed out; #806 dispatched under the trial.
 - PR #797 and #795 merged on Ben's word (46fa9a1, 522309b); b793-reviewregistry closed out; #801 dispatched on Ben's go; shared state branch and worktree removed.
