@@ -264,15 +264,20 @@ unset` and is not dispatched alone until the planner has set it.
 
 ## State saves and who merges what
 
-**State saves (owner, 2026-10-31; a fresh branch per batch, 2026-11-14).**
-Planner and manager state saves go in one batched PR a day, on a fresh
-branch `docs/state-YYYY-MM-DD`. Whichever of the two saves first opens
-the PR. Each commits only its own state files, runs
-`git pull --rebase origin <branch>`, then `git push origin HEAD:<branch>`,
-never with force. A pushed commit is enough before a compact. The planner
-merges the batch after the owner's approval, pinned to its head with
-every check passing, and before any worktree cleanup. `NEEDS-OWNER.md`
-is not part of a state save. A rule or role-file change keeps its own PR.
+**State saves (owner, 2026-11-29, #711; in place of the daily batch of 2026-10-31 and 2026-11-14).**
+Each role saves its state on a fixed branch of its own.
+`state/dff-central-planner` carries `PLANNER.md`.
+`state/dff-central-builder-manager` carries `MANAGER.md` and `RESUME.md`.
+A role commits only its own state files there, pushes with
+`git push origin HEAD:<branch>`, never with force, and reads the
+branch's head back from the remote. A pushed commit is enough before a
+compact or a clear. A role opens a state PR from its branch to `main`
+at a check-in with the owner. It merges on the owner's word, pinned to
+its head with every check passing; one word may name both roles' PRs.
+The repository deletes a PR's head branch on merge (owner, 2026-11-29,
+#794): after each state PR merges, the role pushes its branch again
+from `main`. `NEEDS-OWNER.md` is not part of a state save. A rule or
+role-file change keeps its own PR.
 
 **Who merges what (owner, 2026-10-31; #731, 2026-11-27).** The manager
 merges a builder's PR after its re-proof: on Green alone for a PR on the
