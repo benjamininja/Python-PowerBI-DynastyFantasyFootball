@@ -65,21 +65,24 @@ Done items left this block: their records are on GitHub.
 - **State branch.** The repo deletes a head branch on merge, so `docs/state-2026-11-22` left the remote at #634's merge. The state worktree keeps it locally, with origin/main merged in; this push recreates it on the remote. The planner shares the branch.
 - **Rules in force.**
   - Six required checks. GOAL-RUN.md's closed list merges on Green alone; a ledger change also needs cap-ledger-auditor clean.
-  - No-go trial to 2026-12-12 for low and haiku tickets that are not held or backlog. Dispatched under it: #773 (b773-keepids), went right.
+  - No-go trial to 2026-12-12 for low and haiku tickets that are not held or backlog. Dispatched under it: #773 (b773-keepids), went right; #520 (b520-live) and #779 (b779-loaderfixes), 2026-11-29, running.
 
 ### Next
 1. **#473 brief 4 (b473-history, session `24575614-f591-4e0c-a050-0086adf40baa`, medium, dispatched by session `10ea8a98`; any stop, resume or closeout needs Ben's direct word; branch worktree-b473-history, head `ef4b9f1`, part 2 uncommitted).** Parked on the planner's TE ruling (#473 issuecomment-7244388593). On the ruling, relay the next brief. Its PR touches docs/data_model.yml: supabase-auditor reviews, Ben's word merges.
-2. **--live for 04m (#520).** Condition met (#520 issuecomment-7244325722). Dispatch on the planner's brief; Ben's word merges; before 2026-12-03. Check #764 issuecomment-7240955453.
-3. **PR #777's four advisories** (#777 issuecomment-7244237445): planner disposes.
-4. **#522**, then **#523**, then **#524**, each on Ben's go.
+2. **--live for 04m (#520)**: b520-live, session `e2dd9ac6-1e9d-47b9-815c-78ab3e792da6`, dispatched 2026-11-29 (#520 issuecomment-7255820380). On its green report: re-prove, pr-code-reviewer, the planner's read at the head, then Ben's word merges. Before 2026-12-03. The ticket closes after the first scheduled run writes a period, with counts posted.
+3. **#779** (PR #777 advisories F1 to F4, plus F7 of PR #772): b779-loaderfixes, session `7d8a0d65-cae7-4eba-989f-770b91a5f4f1`, dispatched 2026-11-29 (#779 issuecomment-7255820682). On its green report: re-prove, cap-ledger-auditor, then merge on Green (closed list). Before Saturday's hand load.
+4. **#780** (medium, PR #772 F2 and F3; may need the manager's one run against the raw folder): Ben's go. It comes before the leave-shadow decision. #781 is backlog: no dispatch.
+5. **#522**, then **#523**, then **#524**, each on Ben's go.
+6. **Tools #193 and #235** (the manager's own, passed on by the Tools planner): read them.
 
 ### Waiting
 - On Ben: "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`. Ben's answer (delete, spike copies too) is on #760; the hand step remains.
 - Planner's entries #429, #412, #673, re-keyed to `8387f534-64b1-46c0-9b0c-9ea43fce74e5`.
-- On the planner: the #473 TE ruling, the #520 --live brief, the #777 advisories (promised in one message).
+- On the planner: Ben's button on where the #473 TE fix lives, then the next round on #473. Grill 412 in progress (Q1 recorded, #412 issuecomment-7255740635).
 
 ### In flight
-- b473-history (above), parked.
+- b473-history (above), parked; the planner's TE cause is on #473 issuecomment-7255740267, and where the fix lives is Ben's by button, asked by the planner.
+- b520-live (#520) and b779-loaderfixes (#779), running.
 - Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
 
 ### Peers
