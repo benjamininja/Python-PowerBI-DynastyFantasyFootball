@@ -184,7 +184,8 @@ class TestTheRegistry:
 
     def test_the_other_tables_are_the_ones_the_adr_names(self):
         assert sorted((t["schema"], t["name"]) for t in OTHERS) == [
-            ("app", "contract_choice_history"), ("app", "contract_choices"), ("app", "team_choice_sharing"),
+            ("app", "contract_choice_history"), ("app", "contract_choices"), ("app", "review_decision"),
+            ("app", "team_choice_sharing"),
             ("ops", "change_poll_state"),
             ("ops", "choice_deadline"), ("ops", "etl_run_log"),
             ("shared", "app_role"), ("shared", "fantasy_team"),
