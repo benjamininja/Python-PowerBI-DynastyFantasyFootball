@@ -1,7 +1,7 @@
 """The app-browser workflow (#803, ADR-0026 decision 7): pull requests only, by a
 paths filter; a read-only token and no secret; Chromium's headless shell installed
 by Playwright with its OS packages and never cached; exactly the `browser` tests,
-where a skip fails; the traces kept on a failure. And tests.yml keeps the browser
+where a missing Chromium fails; the traces kept on a failure. And tests.yml keeps the browser
 tests out of its `tests` and `storage-pg` jobs."""
 import re
 from pathlib import Path
@@ -95,8 +95,8 @@ def test_installs_the_root_requirements_and_the_headless_shell_uncached():
     assert "ms-playwright" not in WORKFLOW.read_text(encoding="utf-8")
 
 
-def test_runs_exactly_the_browser_tests_and_a_skip_fails():
-    step = _step("Browser tests (a skip fails the job)")
+def test_runs_exactly_the_browser_tests_and_no_chromium_fails():
+    step = _step("Browser tests (no Chromium fails the job)")
     assert step["run"] == "python -m pytest tests/ -m browser -v -rs"
     assert step["env"]["REQUIRE_BROWSER"] == "1"
     assert step["env"]["BROWSER_TRACE_DIR"] == "${{ runner.temp }}/browser-traces"

@@ -44,7 +44,7 @@ jobs:
       - name: Install Chromium's headless shell
         run: python -m playwright install --with-deps --only-shell chromium
 
-      - name: Browser tests (a skip fails the job)
+      - name: Browser tests (no Chromium fails the job)
         env:
           REQUIRE_BROWSER: '1'
           BROWSER_TRACE_DIR: ${{ runner.temp }}/browser-traces
