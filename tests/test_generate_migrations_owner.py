@@ -280,22 +280,24 @@ class TestTheRoleTableAndItsTwoChecks:
                                                "command": "SELECT", "using": "true"}]
         refused(reg, "policies are for a table in app")
 
-    def test_the_two_functions_are_added_beside_the_three_and_no_others(self):
+    def test_the_three_functions_are_added_beside_the_three_and_no_others(self):
         model = gm.desired_model(roles_registry())
         assert set(model["functions"]) == {"shared.pii_token_hashes", "shared.caller_team_keys",
                                            "shared.choice_window", "shared.choice_windows",
                                            "shared.caller_is_commissioner_for",
-                                           "shared.caller_is_app_admin", "shared.load_owner_crosswalk",
+                                           "shared.caller_is_app_admin", "shared.caller_roles",
+                                           "shared.load_owner_crosswalk",
                                            "shared.load_app_roles", "shared.load_leagues", "shared.load_teams"}
         assert gm.desired_model(crosswalk_registry())["functions"].keys() == {
             "shared.pii_token_hashes", "shared.caller_team_keys", "shared.choice_window",
             "shared.choice_windows", "shared.load_owner_crosswalk"}
 
-    def test_both_are_definers_with_the_search_path_empty_and_execute_for_authenticated_alone(self):
+    def test_each_is_a_definer_with_the_search_path_empty_and_execute_for_authenticated_alone(self):
         sql = self.sql()
         model = gm.desired_model(roles_registry())
         for name, call in (("shared.caller_is_commissioner_for", "shared.caller_is_commissioner_for(text)"),
-                           ("shared.caller_is_app_admin", "shared.caller_is_app_admin()")):
+                           ("shared.caller_is_app_admin", "shared.caller_is_app_admin()"),
+                           ("shared.caller_roles", "shared.caller_roles()")):
             assert "SECURITY DEFINER SET search_path = ''" in model["functions"][name]
             assert f"REVOKE EXECUTE ON FUNCTION {call} FROM PUBLIC;" in sql
             assert f"GRANT EXECUTE ON FUNCTION {call} TO authenticated;" in sql
@@ -318,8 +320,29 @@ class TestTheRoleTableAndItsTwoChecks:
         model = gm.desired_model(roles_registry())
         readers = [n for n, sql in model["functions"].items()
                    if "shared.app_role" in sql and n not in (gm.PII_FUNCTION, gm.LOAD_ROLES_FUNCTION)]
-        assert sorted(readers) == sorted([gm.COMMISSIONER_FUNCTION, gm.ADMIN_FUNCTION])
+        assert sorted(readers) == sorted([gm.COMMISSIONER_FUNCTION, gm.ADMIN_FUNCTION, gm.ROLES_FUNCTION])
         assert all("'owner'" not in model["functions"][n] for n in readers)
+
+    def test_the_roles_function_returns_the_callers_commissioner_and_app_admin_rows_and_no_id(self):
+        sql = gm.desired_model(roles_registry())["functions"][gm.ROLES_FUNCTION]
+        assert sql.startswith("CREATE FUNCTION shared.caller_roles() RETURNS TABLE (role text, league_key text)\n")
+        assert "SELECT r.role, r.league_key\n    FROM shared.app_role r\n" in sql
+        assert "WHERE r.role IN ('commissioner', 'app_admin') AND i.user_id = auth.uid()" in sql
+        assert sql.count("SELECT") == 1 and "discord_user_id" not in sql.split("FROM")[0]
+        assert "shared.fantasy_team" not in sql and "owner_crosswalk" not in sql
+        assert gm.FUNCTION_ACCESS[gm.ROLES_FUNCTION] == ("()", ("authenticated",))
+        assert gm.VIEW_FUNCTION_COLUMNS[gm.ROLES_FUNCTION] == ("role", "league_key")
+        assert gm.ROLES_FUNCTION not in gm.REPLACEABLE_FUNCTIONS
+
+    def test_the_roles_function_finds_the_caller_exactly_as_the_app_admin_check_does(self):
+        model = gm.desired_model(roles_registry())
+
+        def caller_join(name):
+            return next(line.strip() for line in model["functions"][name].splitlines() if "auth.identities" in line)
+        assert caller_join(gm.ROLES_FUNCTION) == caller_join(gm.ADMIN_FUNCTION)
+
+    def test_the_roles_function_comes_only_with_the_role_table(self):
+        assert gm.ROLES_FUNCTION not in gm.desired_model(lists_registry())["functions"]
 
     def test_the_load_function_takes_the_three_words_and_a_league_each_and_refuses_the_old_word(self):
         sql = gm.desired_model(roles_registry())["functions"][gm.LOAD_ROLES_FUNCTION]
@@ -331,7 +354,7 @@ class TestTheRoleTableAndItsTwoChecks:
 
     def test_both_read_the_id_from_auth_identities_for_the_caller_and_never_from_metadata(self):
         model = gm.desired_model(roles_registry())
-        for name in (gm.COMMISSIONER_FUNCTION, gm.ADMIN_FUNCTION):
+        for name in (gm.COMMISSIONER_FUNCTION, gm.ADMIN_FUNCTION, gm.ROLES_FUNCTION):
             sql = model["functions"][name]
             assert "auth.identities" in sql and "i.provider = 'discord'" in sql
             assert "i.provider_id = r.discord_user_id" in sql and "i.user_id = auth.uid()" in sql
@@ -343,12 +366,13 @@ class TestTheRoleTableAndItsTwoChecks:
         assert "SELECT c.discord_user_id FROM shared.owner_crosswalk c" in sql
         assert "encode(sha256(convert_to(s.token, 'UTF8')), 'hex')" in sql and "\\" not in sql
 
-    def test_a_state_with_the_crosswalk_only_gets_the_two_functions_and_a_replacement_of_the_hash_list(self):
+    def test_a_state_with_the_crosswalk_only_gets_the_three_functions_the_loader_and_a_replacement_of_the_hash_list(
+            self):
         old = gm.desired_model(lists_registry())
         changes = gm.diff(old, gm.desired_model(roles_registry()))
         assert changes["refusals"] == []
         sql = gm.render(changes)
-        assert sql.count("CREATE FUNCTION") == 3 and sql.count("CREATE OR REPLACE FUNCTION shared.pii_token_hashes") == 1
+        assert sql.count("CREATE FUNCTION") == 4 and sql.count("CREATE OR REPLACE FUNCTION shared.pii_token_hashes") == 1
         assert sql.count("CREATE FUNCTION shared.load_app_roles") == 1
         assert "GRANT EXECUTE ON FUNCTION shared.pii_token_hashes" not in sql
 
@@ -530,8 +554,8 @@ class TestTheRealRegistry:
         assert "commissioner" not in "".join(str(p.get("check", "")) + str(p.get("using", ""))
                                              for p in spec["policies"])
 
-    def test_the_rule_for_shared_names_exactly_ten_functions(self, model):
-        assert sorted(gm.FUNCTION_ACCESS) == sorted(model["functions"]) and len(model["functions"]) == 10
+    def test_the_rule_for_shared_names_exactly_eleven_functions(self, model):
+        assert sorted(gm.FUNCTION_ACCESS) == sorted(model["functions"]) and len(model["functions"]) == 11
         assert {n.split(".")[0] for n in model["functions"]} == {"shared"}
         grantees = {n: set(roles) for n, (_, roles) in gm.FUNCTION_ACCESS.items()}
         assert grantees == {"shared.pii_token_hashes": {"etl_writer"},
@@ -540,6 +564,7 @@ class TestTheRealRegistry:
                             "shared.choice_windows": {"authenticated"},
                             "shared.caller_is_commissioner_for": {"authenticated"},
                             "shared.caller_is_app_admin": {"authenticated"},
+                            "shared.caller_roles": {"authenticated"},
                             "shared.load_owner_crosswalk": {"etl_writer"},
                             "shared.load_app_roles": {"etl_writer"},
                             "shared.load_leagues": {"etl_writer"},
@@ -669,23 +694,28 @@ class TestThePagesReadPath:
         assert "clock_timestamp" not in sql and "CASE" not in sql
         assert gm.WINDOWS_FUNCTION not in gm.REPLACEABLE_FUNCTIONS
 
-    def test_app_holds_the_two_views_and_no_function(self, model):
-        assert list(model["views"]) == ["app.choice_windows", "app.my_teams"]
+    def test_app_holds_the_three_views_and_no_function(self, model):
+        assert list(model["views"]) == ["app.choice_windows", "app.my_roles", "app.my_teams"]
         assert not [n for n in list(model["functions"]) + list(model["trigger_functions"]) if n.startswith("app.")]
 
     def test_each_view_reads_its_function_runs_as_the_caller_and_grants_select_to_authenticated_alone(self, model):
         windows, teams = model["views"]["app.choice_windows"], model["views"]["app.my_teams"]
+        roles = model["views"]["app.my_roles"]
         assert windows["reads"] == "shared.choice_windows"
         assert windows["columns"] == ["season_id", "choice_kind", "state", "deadline_at", "final_at"]
         assert teams["reads"] == "shared.caller_team_keys" and teams["columns"] == ["team_key"]
-        for spec in (windows, teams):
+        assert roles["reads"] == "shared.caller_roles" and roles["columns"] == ["role", "league_key"]
+        assert roles["sql"] == ("CREATE VIEW app.my_roles WITH (security_invoker = true) AS\n"
+                                "    SELECT r.role, r.league_key\n"
+                                "    FROM shared.caller_roles() AS r(role, league_key);")
+        for spec in (windows, teams, roles):
             assert "WITH (security_invoker = true)" in spec["sql"]
             assert spec["grants"] == [{"role": "authenticated", "privileges": ["SELECT"]}]
 
     def test_no_view_reads_a_role_check_and_the_generator_lists_neither_for_a_view(self, model):
         for spec in model["views"].values():
             assert "caller_is_" not in spec["reads"] and "caller_is_" not in spec["sql"]
-        assert set(gm.VIEW_FUNCTION_COLUMNS) == {gm.TEAMS_FUNCTION, gm.WINDOWS_FUNCTION}
+        assert set(gm.VIEW_FUNCTION_COLUMNS) == {gm.TEAMS_FUNCTION, gm.WINDOWS_FUNCTION, gm.ROLES_FUNCTION}
 
     def test_every_function_a_view_may_read_takes_no_argument_and_is_for_authenticated_alone(self):
         for name in gm.VIEW_FUNCTION_COLUMNS:
@@ -695,10 +725,11 @@ class TestThePagesReadPath:
         for spec in model["views"].values():
             assert not [c for c in spec["columns"] if "discord" in c], spec["name"]
         assert "discord_user_id" not in model["functions"][gm.WINDOWS_FUNCTION]
+        assert "discord_user_id" not in model["functions"][gm.ROLES_FUNCTION].split("FROM")[0]
 
-    def test_the_committed_state_holds_the_two_views(self):
+    def test_the_committed_state_holds_the_three_views(self):
         state = gm.load_state(REPO / "supabase" / gm.STATE_FILE)
-        assert list(state["views"]) == ["app.choice_windows", "app.my_teams"]
+        assert list(state["views"]) == ["app.choice_windows", "app.my_roles", "app.my_teams"]
 
 
 OLD_ROLE = "role IN ('commissioner', 'site_admin')"

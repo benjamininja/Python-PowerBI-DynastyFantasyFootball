@@ -24,7 +24,8 @@ registry's `shared.owner_crosswalk` brings the two SECURITY DEFINER functions of
 FUNCTION_ACCESS, EXECUTE for authenticated only, and the first grant to
 authenticated on `app` revokes what anon could inherit there. The registry's
 `shared.app_role` (#662) brings two more of them, the commissioner check per team
-and the app admin check, and puts its ids in `shared.pii_token_hashes()` (a
+and the app admin check, and a third (#801), the caller's own commissioner and app
+admin rows for `app.my_roles`, and puts its ids in `shared.pii_token_hashes()` (a
 replacement of that function). Each of the two tables also brings a load function
 (#700, LOAD_CROSSWALK_FUNCTION and LOAD_ROLES_FUNCTION), EXECUTE for etl_writer
 only, and so do `shared.league` and `shared.fantasy_team` (#675, LOAD_LEAGUES_FUNCTION
@@ -212,6 +213,18 @@ AS $fn$
         JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id
         WHERE r.role = '{ADMIN_ROLE}' AND r.league_key = '{ALL_LEAGUES}' AND i.user_id = auth.uid()
     )
+$fn$;"""
+# The caller's own commissioner and app admin rows, for the view the page reads
+# (ADR-0026 decision 10 point 1, #801). The caller is found as the app admin check
+# finds it. A stored owner row is left out: what it gives is not decided.
+ROLES_FUNCTION = "shared.caller_roles"
+ROLES_FUNCTION_SQL = f"""CREATE FUNCTION shared.caller_roles() RETURNS TABLE (role text, league_key text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+    SELECT r.role, r.league_key
+    FROM shared.app_role r
+    JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id
+    WHERE r.role IN ('commissioner', '{ADMIN_ROLE}') AND i.user_id = auth.uid()
 $fn$;"""
 # The four load functions (ADR-0026 decision 2 as amended, #700 and #675): the
 # scheduled run replaces each table's rows through one of them, as `etl_writer`,
@@ -432,6 +445,7 @@ FUNCTION_ACCESS = {
     WINDOWS_FUNCTION: ("()", ("authenticated",)),
     COMMISSIONER_FUNCTION: ("(text)", ("authenticated",)),
     ADMIN_FUNCTION: ("()", ("authenticated",)),
+    ROLES_FUNCTION: ("()", ("authenticated",)),
     LOAD_CROSSWALK_FUNCTION: (LOAD_ARGS, ("etl_writer",)),
     LOAD_ROLES_FUNCTION: (LOAD_ROLES_ARGS, ("etl_writer",)),
     LOAD_LEAGUES_FUNCTION: (LOAD_LEAGUES_ARGS, ("etl_writer",)),
@@ -446,6 +460,7 @@ VIEW_GRANT = {"role": "authenticated", "privileges": ["SELECT"]}
 VIEW_FUNCTION_COLUMNS = {
     TEAMS_FUNCTION: ("team_key",),
     WINDOWS_FUNCTION: ("season_id", "choice_kind", "state", "deadline_at", "final_at"),
+    ROLES_FUNCTION: ("role", "league_key"),
 }
 # The views a later registry may change, written as CREATE OR REPLACE VIEW: the same
 # grant, the old columns first and in order. Any other change or a drop is refused.
@@ -883,6 +898,7 @@ def desired_model(registry):
         functions[PII_FUNCTION] = PII_FUNCTION_ROLES_SQL
         functions[COMMISSIONER_FUNCTION] = COMMISSIONER_FUNCTION_SQL
         functions[ADMIN_FUNCTION] = ADMIN_FUNCTION_SQL
+        functions[ROLES_FUNCTION] = ROLES_FUNCTION_SQL
         functions[LOAD_ROLES_FUNCTION] = LOAD_ROLES_FUNCTION_SQL
     leagues = specs.get(LEAGUE_TABLE)
     if leagues is not None:
