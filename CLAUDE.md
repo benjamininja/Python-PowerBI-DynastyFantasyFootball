@@ -67,6 +67,7 @@ the parquet alone.
   every dim/fact table, written only through the `etl_helpers` storage seam.
   `data/*.parquet` is the **published snapshot**, exported after a good run;
   Power BI, the bot and trade-bud read only the snapshot, never the database.
+  The owners' app is the one reader and writer of the `app` schema (ADR-0025).
   The PC runner writes Postgres through the seam when `ETL_STORAGE=postgres`
   is set; `data/*.parquet` stays the published snapshot, exported after a
   good run. CSV is only for human-review staging (`data/review/*.csv`).
@@ -273,7 +274,13 @@ Dynasty trade-diagnostic app, published to GitHub Pages as **fully static
 JSON with no backend** ([ADR-0012](docs/adr/0012-static-export-for-trade-bud.md),
 [subfolder README](mouserat_trade-bud/README.md)). The FastAPI app under
 `backend/` is a **local dev server only** — production has no server, no
-database, no secrets.
+database, no secrets. The owners' app is the one exception
+(`frontend/app.html` and `app.js`;
+[ADR-0025](docs/adr/0025-owner-write-path-contract-choices.md),
+[ADR-0026](docs/adr/0026-app-roles-commissioner-actions-and-phases.md)): a
+signed-in page that reads and writes the `app` schema through the Supabase
+Data API, holding the publishable key and no other. Production still has no
+server of its own and no secret.
 
 - **One source of truth**: `export_static.py` precomputes every GET endpoint by
   **calling the router functions directly**. Never reimplement endpoint logic
@@ -290,9 +297,15 @@ database, no secrets.
 - **The exporter's `lru_cache` memoization stays in the exporter.** Moving it
   into `data_access.py` would make the long-lived dev server serve stale data
   after a pipeline run.
-- **Frontend is one dependency-free `index.html`** — no framework, no build
-  step, and its entire network layer is the single `api(path)` function. Keep
-  both properties.
+- **The trade-bud page is one dependency-free `index.html`** — no framework,
+  no build step, and its entire network layer is the single `api(path)`
+  function. Keep both properties.
+- **The app's pages** (`app.html`, `app.js`) sign a person in with Discord
+  through Supabase Auth and keep the session for the tab only. They load one
+  pinned `supabase-js` build with an integrity hash, their content security
+  policy names the one backend, every value is written as text, and they read
+  no Discord id. Row-level security is the boundary, never the page.
+  `tests/test_app_page.py` holds these.
 - **`backend/requirements.txt` is what CI installs** — it must cover the whole
   import chain of the backend, which imports nothing from `discord_bot/` (it
   reads the published cap tables). The local `.venv` also has the root
