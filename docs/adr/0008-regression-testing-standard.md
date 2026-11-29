@@ -182,6 +182,7 @@ the in-season checks wait for #116. The July decisions above stand.
 12. **Discord posts on events plus a daily digest.**
     - Posted immediately: a Gate failure, a Close-check failure, Drift, an Update-Set closing, and a poll-triggered publish.
     - New Review findings past their grace go into one counts-by-check line on the daily run's post, only when there are any.
+    - *Amended 2026-11-29 by the owner ([#412](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/412); [ADR-0015](0015-etl-on-github-actions-owner-pii-confined.md), Consequences): the daily post stops. Posted the same day: a failed run or a held Chain, which a Gate failure is. Everything else in this decision, the Review counts included, goes into one weekly digest on Tuesday.*
 13. **Parser tests on generated fixtures.**
     - A committed `scripts/make_fixtures.py` trims each `data/raw` payload: 2 teams, about 10 players, 1 period. It keeps only allowlisted keys, so owner and user fields are dropped by construction. The output goes to `tests/fixtures/fantrax/`, is committed, and is regenerated when Fantrax changes shape.
     - Covered parsers: `04a` `getPlayerStats`; `04s` standings, live scoring and roster info; `04t` transaction history; `04u` public rosters and picks; `02d` draft results; the `getLeagueInfo` periods.

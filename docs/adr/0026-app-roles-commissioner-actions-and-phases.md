@@ -78,6 +78,7 @@
    - The site admin role carries no write. A site admin writes only through another role they hold.
    - No new read policy on `app.contract_choices` exists for it.
    - *Amended 2026-11-26: the role is app admin (`app_admin`). Nothing else in this decision changes.*
+   - *Amended 2026-11-29 by the owner ([#412](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/412)): the app admin carries one write, a decision on a review-queue row. A commissioner of the football league writes it too and is the default resolver (ADR-0025 decisions 1 and 6, as amended). It is no write on a team's choices: the app admin still writes a choice only through another role they hold, and the masked view-as is unchanged. A review decision is not a commissioner action of decision 4. It touches no team's choices and takes no reason and no note; who decided and when is stored.*
 
 4. **A commissioner action** (questions 3, 4 and 8).
    - A commissioner may enter or change a team's choices in the app while a window is `open` or `passed`. The owner's word: it must be clear when a commissioner did it, with a reason from a list and a dated note, one reason and note for all changes on that team.

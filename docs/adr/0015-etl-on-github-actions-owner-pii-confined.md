@@ -44,6 +44,7 @@
 5. **State that used to be local disk moves to Supabase.**
    - `change_poll_state` (per-team roster hash + debounce state).
    - Review queues as `review_*` tables, resolved rows marked `resolved_at`.
+     - *Amended 2026-11-29 by the owner ([#412](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/412)): the four tables are wired, and a row is settled in the owners' app. A commissioner or an app admin writes a decision there. A run applies it through the seam and stamps the row (ADR-0025 decision 1, as amended). A scheduled check, about every 30 minutes, starts a short apply-only run when decided rows wait. That run runs the apply steps and publishes what they changed by the pipeline's data PR, and nothing else. The hand load's team-name and transaction-history lists are not among the four.*
    - Raw payloads to a private Storage bucket `raw/`, gzipped: dailies 14 days, period-closing pulls and failed runs kept. Owner PII is stripped at capture, before upload.
 
 ## Alternatives considered
@@ -60,6 +61,7 @@
 - ADR-0014's "DB credentials stay out of Actions secrets" no longer holds. The credentials live in a `main`-only environment instead.
 - Map #69 gains `change_poll_state`, `review_*`, `shared.owner` and the `raw/` bucket. `01c` stops reading manager emails from the sheet; owners are maintained in `shared.owner`.
 - Discord posts only on events (failure, period close, drift, poll-triggered run). Silence means success, which is why the dead-man's switch is required. *[ADR-0008's amendment](0008-regression-testing-standard.md#amendment-2026-10-03-publish-gate-post-run-checks-ci-88) (decision 12) adds one daily-digest line: counts of new Review findings, only when there are any.*
+  - *Amended 2026-11-29 by the owner ([#412](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/412)): the run's daily post stops. Each run's summary is kept in the database. One digest is posted a week, on Tuesday, with counts only. A failed run or a held Chain still posts the same day, and every other event waits for the digest. Silence between digests still means success, so the dead-man's switch is still required. The commissioners' contract-list post (#545) is not changed. This replaces the daily-digest line of ADR-0008 decision 12.*
 - Freshness is bounded by the poll (10 min + a one-poll debounce) plus ~2 min for publishing.
 - Docs and commits refer to people by role, not by name.
 - *2026-11-05: the daily schedule keeps one Weekly Final per week in history, and each step declares a cadence ([ADR-0020](0020-daily-runs-weekly-finals.md)).*
