@@ -56,11 +56,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-29, thirty-third save, before a compact at Ben's word; session `7591870c-7365-4c37-8fde-cc90985849f1`)
+## CURRENT STATE (2026-11-29, thirty-fourth save, after Ben's start line; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
-- **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, before a second compact. Compacts since the last clear: 1 (this makes 2). Ben invoked session-dispatch in this session; a compact keeps it armed.
+- **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, after the second compact. Compacts since the last clear: 2. Ben invoked session-dispatch in this session; a compact keeps it armed.
 - **Boundary due.** Tools PRs #326 (owner-queue mod), #338 (session-dispatch 0.7.1) and #341 (session-rules) changed since this session started: by session-rules the next boundary should be a clear. Ben chose a compact again; the clear is due at the next boundary after this one. Tools PR #211 (git-guardrails hook, e9270b6) also moved a hook.
 - **Heads.** origin/main at `7b65367` (#810, ruleset seam line), after `39339e2` (#808), `5da6a1c` (#809), `29ffd9e` (#807), `01d9799` (#804), `7003d2a` (#802), `e268aa3` (#799), `522309b` (#795), `46fa9a1` (#797), `065a7fe` (#798), `9a4b17f` (#796), `a3df887` (#782), `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634).
 - **State branch.** `state/dff-central-builder-manager` (worktree `.claude/worktrees/state-manager`, with a `.venv` junction: cmd /c rmdir it before any worktree remove). After a state PR merges, push the branch again from main. The shared `docs/state-2026-11-22` and its worktree are removed; the reset prompt file is deleted. Start line: the role file's.
@@ -70,20 +70,20 @@ Done items left this block: their records are on GitHub.
   - venv: full cannot dispatch here: the dispatch config has no setupFull list (Ben's to add if ever needed).
 
 ### Next
-1. **#803** (browser CI job): ask Ben's go; #786 is merged.
+1. **#786 smoke test:** first run failed (sign-in works, roles read 406: the Data API still exposes only public, graphql_public; PGRST106; #786 issuecomment-7258009255). Ben's queue: save the exposed schemas again. On his done: re-read with the publishable key and Accept-Profile app (expect no PGRST106), then Ben reruns the smoke test; on pass remove both entries and note it on #786.
 2. **#473 brief 4, round step 1 (manager's).** Post on #473 the capture-comparison lines for DL, LB and DB under each Offense-group category, Fantrax count and points only, from 02i at `ef4b9f1`. This session lacks the earlier printed block, so make the run again: a temp worktree at ef4b9f1, junctions `.venv` and `data\raw` (cmd /c mklink /J), ETL_STORAGE unset, no Fantrax call; cmd /c rmdir both junctions BEFORE git worktree remove. All 0: wake b473-history (session `24575614-f591-4e0c-a050-0086adf40baa`, dispatched by an earlier session: its resume needs Ben's direct word) with the round (#473 issuecomment-7256425844). Any above 0: tell the planner; the builder stays parked.
 3. **#784**: b784-reviewtables woken after #797 (#793) merged as 46fa9a1, with the two jsonb advisories (#797 issuecomment-7256815967). On green: re-proof per its paths; Ben's word if outside the closed list.
-4. **#786** done: PR #809 merged on Ben's word (5da6a1c); b786 closed out; Ben's browser run route 3, manager ran it: 10 passed. Owner Actions 1 to 3 in Ben's queue (Discord redirect, Site URL and redirect URL, Data API exposes app only). When Pages has deployed 5da6a1c, queue Action 4, the smoke test (open https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/app.html, sign in with Discord, see own roles, sign out and in, close the tab, new tab asks for sign-in). #803 (browser CI job) to Ben for his go; review advisory F1 (getSession error wording) and the stale CLAUDE.md trade-bud line went to the planner.
+4. **#803:** b803-browserci dispatched on Ben's go (session `f3264440-62ec-4713-a683-8b25913ec14f`, medium, #803 issuecomment-7258053190). Adds a workflow file: merge on Ben's word after re-proof, the code reviewer and the planner's read.
 5. **#520:** after the first scheduled run past a3df887 writes a period from 04m --live, post its counts on #520 and close it.
 6. **#780** (medium, PR #772 F2 and F3): Ben's go; before the leave-shadow decision. #781 backlog. #785 (digest, after #792 now merged) and #787 to #790 each on Ben's go, in the planner's order (#412 issuecomment-7256115656). #524 waits on Ben's answer in the planner's chat. #522, #523 on Ben's go.
 7. **Tools #193 and #235** (the manager's own): read.
 
 ### Waiting
-- On Ben (queue): three #786 Owner Actions, Session `7591870c-7365-4c37-8fde-cc90985849f1`. "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
-- On b784-reviewtables to report green. On Ben: three #786 Owner Actions.
+- On Ben (queue): #786 save the exposed schemas again, and #786 smoke-test the live sign-in page, Session `7591870c-7365-4c37-8fde-cc90985849f1`. "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
+- On b784-reviewtables to report green (PR #800 checks green at f1e36cb, no report yet). On b803-browserci for its plan comment and PR.
 
 ### In flight
-- Running: b784-reviewtables (#784).
+- Running: b784-reviewtables (#784, PR #800); b803-browserci (#803).
 - Parked: b473-history (#473, until step 1 above).
 - Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
 - Worktrees (closeout --list): merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 3; outside the folder 3.
@@ -97,6 +97,7 @@ dff-central-planner `35aa613c-ab5b-4a03-9821-37f33e4181d7`; Tools-builder-manage
 - Before a local full test run, ask Tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
+- #803 dispatched on Ben's go; #786 Owner Actions 1 to 3 done by Ben, smoke test failed on the exposed schemas (#786 issuecomment-7258009255); tools #360 lock figures posted (tools #360 issuecomment-7258062618).
 - PR #808 (#806) merged on Green plus the planner's read (39339e2), b806 closed out; planner PR #810 merged on Ben's word in the manager's chat (7b65367).
 - PR #809 (#786) merged on Ben's word (5da6a1c); b786 closed out; #786 Owner Actions 1-3 queued.
 - PR #804 (#801) and #807 (#805, GOAL-RUN) merged on Ben's word (01d9799, 29ffd9e); b801-myroles closed out; #806 dispatched under the trial.
