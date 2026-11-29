@@ -60,7 +60,9 @@ def _refused(conn, role, sql):
 def test_columns_and_types_match_the_registry(conn):
     rows = conn.execute(
         "SELECT table_schema, table_name, column_name, data_type, is_nullable "
-        "FROM information_schema.columns WHERE table_schema IN ('football','shared','ops','app')").fetchall()
+        "FROM information_schema.columns WHERE table_schema IN ('football','shared','ops','app') "
+        "AND (table_schema, table_name) IN (SELECT table_schema, table_name FROM information_schema.tables "
+        "WHERE table_type = 'BASE TABLE')").fetchall()
     found = {(s, t, c): (d, n) for s, t, c, d, n in rows}
     for spec in TABLES.values():
         for col in spec["columns"]:
@@ -697,8 +699,9 @@ def test_the_crosswalk_is_unreadable_and_unwritable_to_every_role_but_its_owner(
 @pytest.mark.parametrize("call", ["SELECT * FROM shared.caller_team_keys()",
                                   "SELECT shared.choice_window('S', 'fa_keep')",
                                   "SELECT shared.caller_is_commissioner_for('T')",
-                                  "SELECT shared.caller_is_site_admin()"])
-def test_the_four_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
+                                  "SELECT shared.caller_is_app_admin()",
+                                  "SELECT * FROM shared.choice_windows()"])
+def test_the_five_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
     _world(conn)
     _denied(conn, U1, call, role=role)
 
@@ -843,20 +846,22 @@ def test_the_etl_roles_keep_their_posture_on_app(conn):
                                 "'SELECT,INSERT,UPDATE,DELETE')", (role,)).fetchone()[0]
 
 
-DEFINERS = ("caller_is_commissioner_for", "caller_is_site_admin", "caller_team_keys", "choice_window")
-LOAD_FUNCTIONS = ("load_app_roles", "load_owner_crosswalk")
+DEFINERS = ("caller_is_app_admin", "caller_is_commissioner_for", "caller_team_keys", "choice_window",
+            "choice_windows")
+LOAD_FUNCTIONS = ("load_app_roles", "load_leagues", "load_owner_crosswalk", "load_teams")
 SHARED_FUNCTIONS_TODAY = 1 + len(LOAD_FUNCTIONS)
 
 
-def test_the_functions_in_shared_are_the_pii_hash_the_two_loaders_and_the_four_definers_and_no_others(conn):
+def test_the_functions_in_shared_are_the_pii_hash_the_four_loaders_and_the_five_definers_and_no_others(conn):
     names = [r[0] for r in conn.execute("SELECT proname FROM pg_proc WHERE pronamespace = 'shared'::regnamespace "
                                         "ORDER BY proname").fetchall()]
-    assert names == ["caller_is_commissioner_for", "caller_is_site_admin", "caller_team_keys", "choice_window",
-                     "load_app_roles", "load_owner_crosswalk", "pii_token_hashes"]
-    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS)
+    assert names == ["caller_is_app_admin", "caller_is_commissioner_for", "caller_team_keys", "choice_window",
+                     "choice_windows", "load_app_roles", "load_leagues", "load_owner_crosswalk", "load_teams",
+                     "pii_token_hashes"]
+    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS) == 10
 
 
-def test_no_function_in_shared_but_the_four_definers_is_executable_by_authenticated_anon_or_public(conn):
+def test_no_function_in_shared_but_the_five_definers_is_executable_by_authenticated_anon_or_public(conn):
     rows = conn.execute("SELECT p.proname, p.oid FROM pg_proc p WHERE p.pronamespace = 'shared'::regnamespace").fetchall()
     others = [(name, oid) for name, oid in rows if name not in DEFINERS]
     assert others
@@ -866,7 +871,7 @@ def test_no_function_in_shared_but_the_four_definers_is_executable_by_authentica
                 (name, role)
 
 
-def test_the_four_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
+def test_the_five_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
     rows = conn.execute("SELECT p.proname, p.prosecdef, p.proconfig, p.oid FROM pg_proc p "
                         "WHERE p.pronamespace = 'shared'::regnamespace AND p.proname = ANY(%s)",
                         (list(DEFINERS),)).fetchall()
@@ -925,6 +930,112 @@ def test_the_owner_policies_are_the_eleven_named_and_all_for_authenticated(conn)
     assert all(r[3] == ["authenticated"] for r in rows)
 
 
+# --- the page's read path: two views in app over shared functions (ADR-0026 decision 10 point 1; #670) ---
+VIEWS = STATE["views"]
+VIEW_WRITES = ("INSERT INTO app.choice_windows (season_id, choice_kind, state) VALUES ('S', 'resign', 'open')",
+               "UPDATE app.choice_windows SET state = 'final'", "DELETE FROM app.choice_windows",
+               "INSERT INTO app.my_teams (team_key) VALUES ('T9')", "UPDATE app.my_teams SET team_key = 'T9'",
+               "DELETE FROM app.my_teams")
+
+
+def _rows_as(conn, uid, sql):
+    _as(conn, uid)
+    try:
+        return conn.execute(sql).fetchall()
+    finally:
+        conn.execute("RESET ROLE")
+
+
+def test_app_holds_the_two_views_every_one_with_security_invoker_on_and_no_function(conn):
+    rows = conn.execute("SELECT c.relname, c.reloptions FROM pg_class c WHERE c.relnamespace = 'app'::regnamespace "
+                        "AND c.relkind IN ('v', 'm') ORDER BY 1").fetchall()
+    assert [r[0] for r in rows] == ["choice_windows", "my_teams"]
+    assert sorted(f"app.{r[0]}" for r in rows) == sorted(VIEWS)
+    for name, options in rows:
+        assert "security_invoker=true" in (options or []), name
+    assert conn.execute("SELECT count(*) FROM pg_proc WHERE pronamespace = 'app'::regnamespace").fetchone()[0] == 0
+
+
+def test_each_view_returns_the_columns_the_registry_names_and_none_a_discord_id_fills(conn):
+    for spec in VIEWS.values():
+        cols = conn.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = %s "
+                            "AND table_name = %s ORDER BY ordinal_position", (spec["schema"], spec["name"])).fetchall()
+        assert [c[0] for c in cols] == spec["columns"], spec["name"]
+        assert not [c for c in spec["columns"] if "discord" in c], spec["name"]
+
+
+def test_authenticated_reads_both_views_and_anon_and_the_etl_roles_are_refused(conn):
+    _world(conn)
+    _deadline(conn, "fa_keep", FUTURE)
+    assert _read(conn, U1, "SELECT count(*) FROM app.choice_windows") == 1
+    assert _read(conn, U1, "SELECT count(*) FROM app.my_teams") == 1
+    for role in ("anon", "etl_writer", "etl_reader"):
+        for name in VIEWS:
+            _denied(conn, U1, f"SELECT * FROM {name}", role=role)
+    for name in VIEWS:
+        for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"):
+            for role in ("anon", "etl_writer", "etl_reader", "public", "authenticated"):
+                held = conn.execute("SELECT has_table_privilege(%s, %s, %s)", (role, name, privilege)).fetchone()[0]
+                assert held is (role == "authenticated" and privilege == "SELECT"), (name, role, privilege)
+
+
+def test_the_windows_view_gives_each_state_from_its_row_and_no_row_for_none(conn):
+    _world(conn)
+    sql = "SELECT season_id, choice_kind, state, deadline_at, final_at FROM app.choice_windows ORDER BY choice_kind"
+    assert _rows_as(conn, U4, sql) == []
+    for deadline, final, expected in (("now() + interval '1 day'", "now() + interval '2 days'", "open"),
+                                      ("now() - interval '1 hour'", "now() + interval '2 days'", "passed"),
+                                      (*FINAL_ROW, "final")):
+        conn.execute("SAVEPOINT state_row")
+        _deadline(conn, "fa_keep", deadline, final)
+        (row,) = conn.execute("SELECT season_id, choice_kind, deadline_at, final_at FROM ops.choice_deadline").fetchall()
+        assert _rows_as(conn, U4, sql) == [(row[0], row[1], expected, row[2], row[3])]
+        conn.execute("ROLLBACK TO SAVEPOINT state_row")
+
+
+def test_the_windows_view_gives_one_row_per_window_each_with_choice_windows_answer(conn):
+    _world(conn)
+    _deadline(conn, "resign", FUTURE)
+    _final(conn, "fa_keep")
+    assert _rows_as(conn, U1, "SELECT choice_kind, state FROM app.choice_windows ORDER BY 1") == [
+        ("fa_keep", "final"), ("resign", "open")]
+    for kind in ("resign", "fa_keep"):
+        (state,) = _rows_as(conn, U1, f"SELECT state FROM app.choice_windows WHERE choice_kind = '{kind}'")[0]
+        assert state == _read(conn, U1, f"SELECT shared.choice_window('S', '{kind}')")
+
+
+def test_the_my_teams_view_gives_an_owner_their_teams_a_co_owner_the_shared_team_and_a_stranger_no_row(conn):
+    _world(conn)
+    sql = "SELECT team_key FROM app.my_teams ORDER BY 1"
+    seen = {uid: [r[0] for r in _rows_as(conn, uid, sql)] for uid in (U1, U2, U3, U4, U5, U6)}
+    assert seen == {U1: ["T"], U2: ["T"], U3: ["T2"], U4: [], U5: [], U6: ["T", "T2"]}
+
+
+# A role with USAGE on app reaches the view, and Postgres refuses the write as not updatable (55000)
+# before it checks the role's grants; a role with no USAGE on app is refused at the schema (42501).
+VIEW_WRITE_REFUSAL = {"authenticated": psycopg.errors.ObjectNotInPrerequisiteState,
+                      "etl_writer": psycopg.errors.ObjectNotInPrerequisiteState,
+                      "anon": psycopg.errors.InsufficientPrivilege,
+                      "etl_reader": psycopg.errors.InsufficientPrivilege}
+
+
+def test_neither_view_can_be_written_by_anyone(conn):
+    _world(conn)
+    _deadline(conn, "fa_keep", FUTURE)
+    for role, error in VIEW_WRITE_REFUSAL.items():
+        usage = conn.execute("SELECT has_schema_privilege(%s, 'app', 'USAGE')", (role,)).fetchone()[0]
+        assert usage is (error is psycopg.errors.ObjectNotInPrerequisiteState), role
+    for sql in VIEW_WRITES:
+        for role, error in VIEW_WRITE_REFUSAL.items():
+            conn.execute("SAVEPOINT view_write")
+            _as(conn, U1, role)
+            with pytest.raises(error):
+                conn.execute(sql)
+            conn.execute("ROLLBACK TO SAVEPOINT view_write")
+    for name in VIEWS:
+        assert conn.execute("SELECT pg_relation_is_updatable(%s::regclass, true)", (name,)).fetchone()[0] == 0, name
+
+
 def test_the_new_tables_have_their_key_checks_and_foreign_keys(conn):
     fks = dict(conn.execute(
         "SELECT conname, confrelid::regclass::text FROM pg_constraint "
@@ -933,7 +1044,7 @@ def test_the_new_tables_have_their_key_checks_and_foreign_keys(conn):
                    "team_choice_sharing_team_key_fkey": "football.dim_fantasy_teams"}
     fk = conn.execute("SELECT condeferrable, condeferred, confrelid::regclass::text FROM pg_constraint "
                       "WHERE conrelid = 'shared.owner_crosswalk'::regclass AND contype = 'f'").fetchall()
-    assert fk == [(True, True, "football.dim_fantasy_teams")]
+    assert fk == [(True, True, "shared.fantasy_team")]
 
 
 def test_the_crosswalk_file_replaces_every_row_so_a_removed_owner_loses_access(conn):
@@ -1180,13 +1291,24 @@ def test_the_migration_gives_the_one_passed_row_its_final_instant_with_the_guard
 
 # --- the role table, its two checks and the role, phase and action table (ADR-0026 decisions 1, 2 and 7; #662) ---
 # Made-up users, ids and teams. A stranger has a Discord identity the crosswalk does not list; the two owners own
-# T and T2; the commissioner and the site admin hold a role and own no team.
+# T and T2; the commissioner and the app admin hold a role and own no team (the role words of #675).
 PERSONAS = {"stranger": ("00000000-0000-0000-0000-0000000000a1", "71111111111111111"),
             "owner_of_team": ("00000000-0000-0000-0000-0000000000a2", "72222222222222222"),
             "owner_of_other_team": ("00000000-0000-0000-0000-0000000000a3", "73333333333333333"),
             "commissioner": ("00000000-0000-0000-0000-0000000000a4", "74444444444444444"),
-            "site_admin": ("00000000-0000-0000-0000-0000000000a5", "75555555555555555")}
-ROLES_OF = {"commissioner": ("commissioner", gm.LEAGUE_PLACEHOLDER), "site_admin": ("site_admin", gm.ALL_LEAGUES)}
+            "app_admin": ("00000000-0000-0000-0000-0000000000a5", "75555555555555555")}
+FOOTBALL, BASEBALL = "football", "baseball"
+ROLES_OF = {"commissioner": ("commissioner", FOOTBALL), "app_admin": ("app_admin", gm.ALL_LEAGUES)}
+LEAGUE_INSERT = "INSERT INTO shared.league (league_key, sport, league_name, fantrax_league_id) VALUES (%s, %s, %s, %s)"
+TEAM_INSERT = "INSERT INTO shared.fantasy_team (team_key, league_key) VALUES (%s, %s)"
+
+
+def _lists(conn):
+    """Two made-up leagues; T and T2 are football's teams, B1 baseball's (#675)."""
+    conn.execute(LEAGUE_INSERT, (FOOTBALL, "Football", "made-up F", "made-up-f"))
+    conn.execute(LEAGUE_INSERT, (BASEBALL, "Baseball", "made-up B", "made-up-b"))
+    for team, league in (("T", FOOTBALL), ("T2", FOOTBALL), ("B1", BASEBALL)):
+        conn.execute(TEAM_INSERT, (team, league))
 OWNS = {"owner_of_team": "T", "owner_of_other_team": "T2"}
 ROLE_INSERT = "INSERT INTO shared.app_role (discord_user_id, role, league_key) VALUES (%s, %s, %s)"
 TABLE_FILE = REPO / "tests" / "role_phase_action.csv"
@@ -1194,9 +1316,10 @@ PHASES = ("none", "open", "passed", "final")
 
 
 def _roles_world(conn):
-    """Teams T and T2, each persona's Discord identity, the crosswalk rows and the two role rows."""
+    """Teams T and T2, the two lists, each persona's Discord identity, the crosswalk rows and the role rows."""
     for team in ("T", "T2"):
         conn.execute("INSERT INTO football.dim_fantasy_teams (team_key) VALUES (%s)", (team,))
+    _lists(conn)
     for name, (uid, discord_id) in PERSONAS.items():
         conn.execute("INSERT INTO auth.identities (user_id, provider, provider_id) VALUES (%s, 'discord', %s)",
                      (uid, discord_id))
@@ -1212,8 +1335,8 @@ def test_the_role_table_is_unreadable_and_unwritable_to_every_role_but_its_owner
     uid = PERSONAS["commissioner"][0]
     for role in ("authenticated", "anon", "etl_writer", "etl_reader"):
         _denied(conn, uid, "SELECT * FROM shared.app_role", role=role)
-        _denied(conn, uid, ROLE_INSERT % ("'99999999999999999'", "'site_admin'", "'*'"), role=role)
-        _denied(conn, uid, "UPDATE shared.app_role SET role = 'site_admin'", role=role)
+        _denied(conn, uid, ROLE_INSERT % ("'99999999999999999'", "'app_admin'", "'*'"), role=role)
+        _denied(conn, uid, "UPDATE shared.app_role SET role = 'app_admin'", role=role)
         _denied(conn, uid, "DELETE FROM shared.app_role", role=role)
     assert conn.execute("SELECT relrowsecurity FROM pg_class WHERE oid = 'shared.app_role'::regclass").fetchone()[0]
     assert not conn.execute("SELECT count(*) FROM pg_policies WHERE tablename = 'app_role'").fetchone()[0]
@@ -1243,10 +1366,12 @@ def test_the_role_table_takes_digits_only_seventeen_to_twenty_long(conn, value, 
 
 
 @pytest.mark.parametrize("role,league,accepted", [
-    ("commissioner", "main", True), ("commissioner", "other", True), ("site_admin", "*", True),
-    ("commissioner", "*", False), ("site_admin", "main", False), ("owner", "main", False),
-    ("", "main", False), ("Commissioner", "main", False)])
-def test_a_commissioner_names_a_league_a_site_admin_holds_every_league_and_no_other_role_exists(
+    ("commissioner", "main", True), ("commissioner", "other", True), ("app_admin", "*", True),
+    ("owner", "main", True), ("owner", "other", True),
+    ("commissioner", "*", False), ("owner", "*", False), ("app_admin", "main", False),
+    ("site_admin", "*", False), ("site_admin", "main", False), ("root", "main", False),
+    ("", "main", False), ("Commissioner", "main", False), ("Owner", "main", False)])
+def test_an_owner_or_commissioner_names_a_league_an_app_admin_holds_every_league_and_no_fourth_word_exists(
         conn, role, league, accepted):
     if accepted:
         conn.execute(ROLE_INSERT, ("1" * 17, role, league))
@@ -1258,7 +1383,7 @@ def test_a_commissioner_names_a_league_a_site_admin_holds_every_league_and_no_ot
 
 def test_a_person_may_hold_both_roles_and_a_repeated_pair_is_refused(conn):
     conn.execute(ROLE_INSERT, ("1" * 17, "commissioner", "main"))
-    conn.execute(ROLE_INSERT, ("1" * 17, "site_admin", "*"))
+    conn.execute(ROLE_INSERT, ("1" * 17, "app_admin", "*"))
     conn.execute("SAVEPOINT twice")
     with pytest.raises(psycopg.errors.UniqueViolation):
         conn.execute(ROLE_INSERT, ("1" * 17, "commissioner", "main"))
@@ -1268,23 +1393,43 @@ def test_a_person_may_hold_both_roles_and_a_repeated_pair_is_refused(conn):
 def test_the_two_checks_tell_the_truth_for_each_kind_of_caller(conn):
     _roles_world(conn)
     commissioner_of = "SELECT shared.caller_is_commissioner_for(%s)"
-    admin = "SELECT shared.caller_is_site_admin()"
+    admin = "SELECT shared.caller_is_app_admin()"
     answers = {name: (_read(conn, uid, commissioner_of, ("T",)), _read(conn, uid, commissioner_of, ("T2",)),
                       _read(conn, uid, admin)) for name, (uid, _) in PERSONAS.items()}
-    assert answers == {"commissioner": (True, True, False), "site_admin": (False, False, True),
+    assert answers == {"commissioner": (True, True, False), "app_admin": (False, False, True),
                        "owner_of_team": (False, False, False), "owner_of_other_team": (False, False, False),
                        "stranger": (False, False, False)}
     assert _read(conn, "", commissioner_of, ("T",)) is False and _read(conn, "", admin) is False
     assert _read(conn, PERSONAS["commissioner"][0], commissioner_of, ("NO_SUCH_TEAM",)) is False
 
 
-def test_a_person_holding_both_roles_passes_both_checks(conn):
+def test_the_commissioner_check_asks_for_the_teams_league_in_the_team_list(conn):
+    _roles_world(conn)
+    uid = PERSONAS["commissioner"][0]
+    commissioner_of = "SELECT shared.caller_is_commissioner_for(%s)"
+    assert _read(conn, uid, commissioner_of, ("T",)) is True
+    assert _read(conn, uid, commissioner_of, ("B1",)) is False
+    baseball_uid, baseball_id = PERSONAS["stranger"]
+    conn.execute(ROLE_INSERT, (baseball_id, "commissioner", BASEBALL))
+    assert _read(conn, baseball_uid, commissioner_of, ("B1",)) is True
+    assert _read(conn, baseball_uid, commissioner_of, ("T",)) is False
+
+
+def test_a_commissioner_row_whose_league_no_team_has_gives_no_power(conn):
     _roles_world(conn)
     uid, discord_id = PERSONAS["stranger"]
     conn.execute(ROLE_INSERT, (discord_id, "commissioner", "main"))
-    conn.execute(ROLE_INSERT, (discord_id, "site_admin", "*"))
+    for team in ("T", "T2", "B1"):
+        assert _read(conn, uid, "SELECT shared.caller_is_commissioner_for(%s)", (team,)) is False
+
+
+def test_a_person_holding_both_roles_passes_both_checks(conn):
+    _roles_world(conn)
+    uid, discord_id = PERSONAS["stranger"]
+    conn.execute(ROLE_INSERT, (discord_id, "commissioner", FOOTBALL))
+    conn.execute(ROLE_INSERT, (discord_id, "app_admin", "*"))
     assert _read(conn, uid, "SELECT shared.caller_is_commissioner_for('T')") is True
-    assert _read(conn, uid, "SELECT shared.caller_is_site_admin()") is True
+    assert _read(conn, uid, "SELECT shared.caller_is_app_admin()") is True
 
 
 def test_a_commissioner_of_another_league_is_no_commissioner_of_this_one(conn):
@@ -1298,8 +1443,8 @@ def test_a_role_is_read_from_the_discord_identity_and_never_from_another_provide
     _roles_world(conn)
     other = "00000000-0000-0000-0000-0000000000b1"
     conn.execute("INSERT INTO auth.identities (user_id, provider, provider_id) VALUES (%s, 'github', %s)",
-                 (other, PERSONAS["site_admin"][1]))
-    assert _read(conn, other, "SELECT shared.caller_is_site_admin()") is False
+                 (other, PERSONAS["app_admin"][1]))
+    assert _read(conn, other, "SELECT shared.caller_is_app_admin()") is False
     assert _read(conn, other, "SELECT shared.caller_is_commissioner_for('T')") is False
 
 
@@ -1307,16 +1452,16 @@ def test_the_role_file_replaces_every_row_so_a_removed_role_is_gone(conn):
     sys.path.insert(0, str(REPO / "notebooks"))
     import load_app_roles as loader
     _roles_world(conn)
-    admin_uid = PERSONAS["site_admin"][0]
-    assert _read(conn, admin_uid, "SELECT shared.caller_is_site_admin()") is True
-    rows = [(PERSONAS["commissioner"][1], "commissioner", "main"), (PERSONAS["stranger"][1], "site_admin", "*")]
+    admin_uid = PERSONAS["app_admin"][0]
+    assert _read(conn, admin_uid, "SELECT shared.caller_is_app_admin()") is True
+    rows = [(PERSONAS["commissioner"][1], "commissioner", FOOTBALL), (PERSONAS["stranger"][1], "app_admin", "*")]
     body = loader.sql_file(rows).replace("BEGIN;\n", "").replace("COMMIT;\n", "")
     with conn.cursor() as cur:
         for statement in (s for s in body.split(";\n") if s.strip()):
             cur.execute(statement)
         assert cur.fetchone() == (2, 2)
-    assert _read(conn, admin_uid, "SELECT shared.caller_is_site_admin()") is False
-    assert _read(conn, PERSONAS["stranger"][0], "SELECT shared.caller_is_site_admin()") is True
+    assert _read(conn, admin_uid, "SELECT shared.caller_is_app_admin()") is False
+    assert _read(conn, PERSONAS["stranger"][0], "SELECT shared.caller_is_app_admin()") is True
     assert _read(conn, PERSONAS["commissioner"][0], "SELECT shared.caller_is_commissioner_for('T')") is True
 
 
@@ -1331,7 +1476,7 @@ def test_the_pii_hash_list_holds_the_sha256_of_each_role_table_id_and_never_the_
 
     def digest(text):
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
-    in_the_table = {PERSONAS["commissioner"][1], PERSONAS["site_admin"][1]}
+    in_the_table = {PERSONAS["commissioner"][1], PERSONAS["app_admin"][1]}
     assert {digest(i) for i in in_the_table} <= got
     assert digest(PERSONAS["stranger"][1]) not in got
     assert not {i for _, i in PERSONAS.values()} & got
@@ -1378,6 +1523,9 @@ ACTIONS = {
     "read_toggle": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.team_choice_sharing WHERE team_key = 'T'",
                                               fetch=True),
     "write_toggle": lambda conn, who: _attempt(conn, who, SHARE_INSERT, ("T", True, _who(who))),
+    "read_windows": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.choice_windows", fetch=True),
+    "read_my_teams": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.my_teams WHERE team_key = 'T'",
+                                                fetch=True),
 }
 
 
@@ -1401,18 +1549,154 @@ def test_the_table_names_every_persona_and_action_once_and_every_cell_is_allowed
     assert list(rows[0]) == ["persona", "action", *PHASES]
     keys = [(r["persona"], r["action"]) for r in rows]
     assert len(keys) == len(set(keys))
-    personas = {"stranger", "owner_of_team", "owner_of_other_team", "commissioner", "site_admin", "signed_out"}
+    personas = {"stranger", "owner_of_team", "owner_of_other_team", "commissioner", "app_admin", "signed_out"}
     assert set(PERSONAS) | {"signed_out"} == personas
     assert set(keys) == {(p, a) for p in personas for a in ACTIONS}
     for row in rows:
         assert all(row[phase] in ("allowed", "refused") for phase in PHASES), row
 
 
-def test_a_commissioner_and_a_site_admin_hold_exactly_a_strangers_powers_on_the_app_tables():
+def test_a_commissioner_and_an_app_admin_hold_exactly_a_strangers_powers_on_the_app_tables():
     by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
     for action in ACTIONS:
-        for persona in ("commissioner", "site_admin", "owner_of_other_team"):
+        for persona in ("commissioner", "app_admin", "owner_of_other_team"):
             assert by[(persona, action)] == by[("stranger", action)], (persona, action)
+
+
+# A person whose only row is an `owner` role row (#675): the role grants nothing yet, so every cell is the
+# stranger's. The crosswalk, not the role, links a person to a team (ADR-0026 decision 2 as amended 2026-11-26).
+OWNER_ROLE_ONLY = ("00000000-0000-0000-0000-0000000000a6", "76666666666666666")
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("action", list(ACTIONS))
+def test_a_person_with_only_an_owner_role_row_holds_exactly_a_strangers_powers(conn, monkeypatch, action, phase):
+    monkeypatch.setitem(PERSONAS, "owner_role_only", OWNER_ROLE_ONLY)
+    monkeypatch.setitem(ROLES_OF, "owner_role_only", ("owner", FOOTBALL))
+    stranger ={(r["persona"], r["action"]): r for r in _table_rows()}[("stranger", action)][phase]
+    assert _outcome(conn, "owner_role_only", action, phase) == stranger
+
+
+def test_an_owner_role_row_passes_neither_check(conn, monkeypatch):
+    monkeypatch.setitem(PERSONAS, "owner_role_only", OWNER_ROLE_ONLY)
+    monkeypatch.setitem(ROLES_OF, "owner_role_only", ("owner", FOOTBALL))
+    _roles_world(conn)
+    uid = OWNER_ROLE_ONLY[0]
+    assert conn.execute("SELECT count(*) FROM shared.app_role WHERE role = 'owner'").fetchone()[0] == 1
+    assert _read(conn, uid, "SELECT shared.caller_is_commissioner_for('T')") is False
+    assert _read(conn, uid, "SELECT shared.caller_is_app_admin()") is False
+    assert _read(conn, uid, "SELECT count(*) FROM app.my_teams") == 0
+
+
+ROLE_WORDS_MIGRATION = "_app_admin_role_words.sql"
+
+
+def test_the_role_words_migration_moves_the_old_rows_in_place_and_the_old_function_is_gone():
+    """A throwaway database made here (never the one under test): every migration before the
+    role words applies, rows of the old shape are put in, then the role words migration applies."""
+    from psycopg import conninfo
+    files = sorted((REPO / "supabase" / "migrations").glob("*.sql"))
+    (new,) = [f for f in files if f.name.endswith(ROLE_WORDS_MIGRATION)]
+    name = "migration_before_role_words"
+    admin_id, commissioner_id = "77777777777777777", "78888888888888888"
+    admin_uid = "00000000-0000-0000-0000-0000000000d1"
+    with psycopg.connect(URL, autocommit=True) as admin:
+        admin.execute(f"DROP DATABASE IF EXISTS {name}")
+        admin.execute(f"CREATE DATABASE {name}")
+    try:
+        with psycopg.connect(conninfo.make_conninfo(URL, dbname=name), autocommit=True) as c:
+            c.execute(AUTH_STUB.read_text(encoding="utf-8"))
+            for path in files[:files.index(new)]:
+                c.execute(path.read_text(encoding="utf-8"))
+            c.execute(ROLE_INSERT, (admin_id, "site_admin", "*"))
+            c.execute(ROLE_INSERT, (commissioner_id, "commissioner", "main"))
+            c.execute("INSERT INTO auth.identities (user_id, provider, provider_id) VALUES (%s, 'discord', %s)",
+                      (admin_uid, admin_id))
+            c.execute(new.read_text(encoding="utf-8"))
+            assert sorted(c.execute("SELECT discord_user_id, role, league_key FROM shared.app_role").fetchall()) == [
+                (admin_id, "app_admin", "*"), (commissioner_id, "commissioner", "main")]
+            assert not c.execute("SELECT to_regprocedure('shared.caller_is_site_admin()')").fetchone()[0]
+            with c.transaction():
+                c.execute("SET LOCAL ROLE authenticated")
+                c.execute("SELECT set_config('request.jwt.claim.sub', %s, true)", (admin_uid,))
+                assert c.execute("SELECT shared.caller_is_app_admin()").fetchone()[0] is True
+            with pytest.raises(psycopg.errors.CheckViolation):
+                c.execute(ROLE_INSERT, ("79999999999999999", "site_admin", "*"))
+            c.execute(ROLE_INSERT, ("79999999999999999", "owner", "main"))
+    finally:
+        with psycopg.connect(URL, autocommit=True) as admin:
+            admin.execute(f"DROP DATABASE IF EXISTS {name}")
+
+
+LISTS_MIGRATION = "_league_and_team_lists.sql"
+LISTS_HELD = "_league_and_team_lists_held.sql"
+
+
+def test_the_lists_migrations_move_the_placeholder_empty_the_crosswalk_and_recreate_the_role_loader():
+    """A throwaway database made here (never the one under test): every migration before the
+    league and team lists applies, rows of the old shape are put in, then the unheld file and
+    the held one apply (#675)."""
+    from psycopg import conninfo
+    files = sorted((REPO / "supabase" / "migrations").glob("*.sql"))
+    (unheld,) = [f for f in files if f.name.endswith(LISTS_MIGRATION)]
+    (held,) = [f for f in files if f.name.endswith(LISTS_HELD)]
+    assert files.index(held) == files.index(unheld) + 1
+    name = "migration_before_lists"
+    owner_id, commissioner_id, admin_id = "71111111111111110", "72222222222222220", "73333333333333330"
+    commissioner_uid = "00000000-0000-0000-0000-0000000000e1"
+    with psycopg.connect(URL, autocommit=True) as admin:
+        admin.execute(f"DROP DATABASE IF EXISTS {name}")
+        admin.execute(f"CREATE DATABASE {name}")
+    try:
+        with psycopg.connect(conninfo.make_conninfo(URL, dbname=name), autocommit=True) as c:
+            c.execute(AUTH_STUB.read_text(encoding="utf-8"))
+            for path in files[:files.index(unheld)]:
+                c.execute(path.read_text(encoding="utf-8"))
+            c.execute("INSERT INTO football.dim_fantasy_teams (team_key) VALUES ('T')")
+            c.execute("INSERT INTO shared.owner_crosswalk (team_key, discord_user_id) VALUES ('T', %s)", (owner_id,))
+            for row in ((owner_id, "owner", "main"), (commissioner_id, "commissioner", "main"), (admin_id, "app_admin", "*")):
+                c.execute(ROLE_INSERT, row)
+            c.execute("INSERT INTO auth.identities (user_id, provider, provider_id) VALUES (%s, 'discord', %s)",
+                      (commissioner_uid, commissioner_id))
+            c.execute(unheld.read_text(encoding="utf-8"))
+            assert c.execute("SELECT count(*) FROM shared.owner_crosswalk").fetchone()[0] == 1
+            c.execute(held.read_text(encoding="utf-8"))
+            assert sorted(c.execute("SELECT discord_user_id, role, league_key FROM shared.app_role").fetchall()) == [
+                (owner_id, "owner", FOOTBALL), (commissioner_id, "commissioner", FOOTBALL), (admin_id, "app_admin", "*")]
+            assert c.execute("SELECT count(*) FROM shared.owner_crosswalk").fetchone()[0] == 0
+            assert not c.execute("SELECT to_regprocedure('shared.load_app_roles(text[], text[])')").fetchone()[0]
+            assert c.execute("SELECT to_regprocedure('shared.load_app_roles(text[], text[], text[])')").fetchone()[0]
+            assert c.execute("SELECT confrelid::regclass::text FROM pg_constraint "
+                             "WHERE conname = 'owner_crosswalk_team_key_fkey'").fetchone() == ("shared.fantasy_team",)
+            with pytest.raises(psycopg.errors.ForeignKeyViolation):
+                c.execute("INSERT INTO shared.owner_crosswalk (team_key, discord_user_id) VALUES ('T', %s)", (owner_id,))
+            _lists(c)
+            c.execute("INSERT INTO shared.owner_crosswalk (team_key, discord_user_id) VALUES ('B1', %s)", (owner_id,))
+            with c.transaction():
+                c.execute("SET LOCAL ROLE authenticated")
+                c.execute("SELECT set_config('request.jwt.claim.sub', %s, true)", (commissioner_uid,))
+                assert c.execute("SELECT shared.caller_is_commissioner_for('T')").fetchone()[0] is True
+                assert c.execute("SELECT shared.caller_is_commissioner_for('B1')").fetchone()[0] is False
+    finally:
+        with psycopg.connect(URL, autocommit=True) as admin:
+            admin.execute(f"DROP DATABASE IF EXISTS {name}")
+
+
+def test_the_league_table_and_the_team_list_are_unreadable_and_unwritable_to_every_role_but_their_owner(conn):
+    _roles_world(conn)
+    uid = PERSONAS["commissioner"][0]
+    for table, insert in (("shared.league", LEAGUE_INSERT % ("'x'", "'x'", "'x'", "'x'")),
+                          ("shared.fantasy_team", TEAM_INSERT % ("'X1'", f"'{FOOTBALL}'"))):
+        for role in ("authenticated", "anon", "etl_writer", "etl_reader"):
+            _denied(conn, uid, f"SELECT * FROM {table}", role=role)
+            _denied(conn, uid, insert, role=role)
+            _denied(conn, uid, f"DELETE FROM {table}", role=role)
+        bare = table.split(".")[1]
+        assert conn.execute("SELECT relrowsecurity FROM pg_class WHERE oid = %s::regclass", (table,)).fetchone()[0]
+        assert not conn.execute("SELECT count(*) FROM pg_policies WHERE tablename = %s", (bare,)).fetchone()[0]
+        for role in ("authenticated", "anon", "etl_writer", "etl_reader"):
+            assert not conn.execute("SELECT has_table_privilege(%s, %s, 'SELECT,INSERT,UPDATE,DELETE')",
+                                    (role, table)).fetchone()[0], (table, role)
 
 
 @pytest.mark.parametrize("phase", PHASES)
@@ -1422,31 +1706,38 @@ def test_every_cell_of_the_role_phase_and_action_table_is_proved_by_the_policies
     assert _outcome(conn, persona, action, phase) == expected
 
 
-# The two load functions of the scheduled run (ADR-0026 decision 2 as amended, #700).
+# The four load functions of the scheduled run (ADR-0026 decision 2 as amended, #700 and #675).
 L1, L2, L3, L4 = "41111111111111111", "42222222222222222", "43333333333333333", "44444444444444444"
 LOAD_IDS = (L1, L2, L3, L4)
 LOAD_CROSSWALK = "SELECT rows_before, rows_after FROM shared.load_owner_crosswalk(%s::text[], %s::text[])"
-LOAD_ROLES = "SELECT rows_before, rows_after FROM shared.load_app_roles(%s::text[], %s::text[])"
+LOAD_ROLES = "SELECT rows_before, rows_after FROM shared.load_app_roles(%s::text[], %s::text[], %s::text[])"
+LOAD_LEAGUES = ("SELECT rows_before, rows_after FROM shared.load_leagues("
+                "%s::text[], %s::text[], %s::text[], %s::text[])")
+LOAD_TEAMS = ("SELECT rows_before, rows_after FROM shared.load_teams("
+              "%s::text[], %s::text[], %s::text[], %s::text[], %s::text[])")
 LOAD_TABLES = {"shared.load_owner_crosswalk": ("shared.owner_crosswalk", "team_key, discord_user_id"),
-               "shared.load_app_roles": ("shared.app_role", "discord_user_id, role, league_key")}
+               "shared.load_app_roles": ("shared.app_role", "discord_user_id, role, league_key"),
+               "shared.load_leagues": ("shared.league", "league_key, sport, league_name, fantrax_league_id"),
+               "shared.load_teams": ("shared.fantasy_team", "team_key, league_key, fantrax_team_id, team_name, division")}
 
 
 def _load_world(conn):
     for team in ("T", "T2"):
         conn.execute("INSERT INTO football.dim_fantasy_teams (team_key) VALUES (%s)", (team,))
+    _lists(conn)
     conn.execute("INSERT INTO shared.owner_crosswalk (team_key, discord_user_id) VALUES ('T', %s), ('T2', %s)",
                  (L1, L2))
-    conn.execute("INSERT INTO shared.app_role (discord_user_id, role, league_key) VALUES (%s, 'commissioner', 'main')",
-                 (L1,))
+    conn.execute("INSERT INTO shared.app_role (discord_user_id, role, league_key) VALUES (%s, 'commissioner', %s)",
+                 (L1, FOOTBALL))
 
 
-def _load(conn, call, first, second):
+def _load(conn, call, *arrays):
     """(counts, None) or (None, the error), called as etl_writer inside a savepoint."""
     conn.execute("SELECT 1")
     try:
         with conn.transaction():
             conn.execute("SET LOCAL ROLE etl_writer")
-            return conn.execute(call, (first, second)).fetchone(), None
+            return conn.execute(call, arrays).fetchone(), None
     except psycopg.errors.Error as exc:
         return None, exc
     finally:
@@ -1473,8 +1764,8 @@ def test_the_writer_alone_executes_each_load_function_and_it_is_a_definer_with_t
         assert conn.execute("SELECT has_function_privilege(%s, %s, 'EXECUTE')", (role, oid)).fetchone()[0] is expected, role
 
 
-def test_the_writer_holds_no_grant_on_either_table_and_is_refused_every_statement_on_them(conn):
-    for table in ("shared.owner_crosswalk", "shared.app_role"):
+def test_the_writer_holds_no_grant_on_any_of_the_four_tables_and_is_refused_every_statement_on_them(conn):
+    for table in ("shared.owner_crosswalk", "shared.app_role", "shared.league", "shared.fantasy_team"):
         assert not conn.execute("SELECT has_table_privilege('etl_writer', %s, 'SELECT,INSERT,UPDATE,DELETE')",
                                 (table,)).fetchone()[0]
         assert not conn.execute("SELECT count(*) FROM information_schema.column_privileges WHERE grantee = 'etl_writer' "
@@ -1491,21 +1782,56 @@ def test_a_good_set_replaces_the_crosswalk_rows_and_returns_the_two_counts(conn)
     assert _rows(conn, "shared.owner_crosswalk", "team_key, discord_user_id") == [("T", L1), ("T", L3), ("T2", L3)]
 
 
-def test_a_good_set_replaces_the_role_rows_gives_each_its_league_and_returns_the_two_counts(conn):
+def test_a_good_set_replaces_the_role_rows_with_their_leagues_and_returns_the_two_counts(conn):
     _load_world(conn)
-    counts, error = _load(conn, LOAD_ROLES, [L2, L3, L3], ["commissioner", "site_admin", "commissioner"])
-    assert error is None and counts == (1, 3)
+    counts, error = _load(conn, LOAD_ROLES, [L2, L3, L3, L3], ["commissioner", "app_admin", "commissioner", "commissioner"],
+                          [FOOTBALL, gm.ALL_LEAGUES, FOOTBALL, BASEBALL])
+    assert error is None and counts == (1, 4)
     assert _rows(conn, "shared.app_role", "discord_user_id, role, league_key") == sorted([
-        (L2, "commissioner", gm.LEAGUE_PLACEHOLDER), (L3, "site_admin", gm.ALL_LEAGUES),
-        (L3, "commissioner", gm.LEAGUE_PLACEHOLDER)])
+        (L2, "commissioner", FOOTBALL), (L3, "app_admin", gm.ALL_LEAGUES),
+        (L3, "commissioner", FOOTBALL), (L3, "commissioner", BASEBALL)])
+
+
+def test_an_owner_row_loads_with_its_league_like_a_commissioner_row(conn):
+    _load_world(conn)
+    counts, error = _load(conn, LOAD_ROLES, [L2, L2], ["owner", "commissioner"], [BASEBALL, FOOTBALL])
+    assert error is None and counts == (1, 2)
+    assert _rows(conn, "shared.app_role", "discord_user_id, role, league_key") == sorted([
+        (L2, "commissioner", FOOTBALL), (L2, "owner", BASEBALL)])
+
+
+def test_a_good_set_replaces_the_leagues_and_the_teams_and_the_crosswalk_takes_any_leagues_team(conn):
+    _load_world(conn)
+    counts, error = _load(conn, LOAD_LEAGUES, [FOOTBALL, BASEBALL, "basketball"], ["Football", "Baseball", "Basketball"],
+                          ["F", "B", "K"], ["made-up-f", "made-up-b", "made-up-k"])
+    assert error is None and counts == (2, 3)
+    counts, error = _load(conn, LOAD_TEAMS, ["T", "T2", "B1", "K1"], [FOOTBALL, FOOTBALL, BASEBALL, "basketball"],
+                          ["f1", None, "f3", "f4"], ["n1", None, "n3", "n4"], ["D1", None, "D3", "D4"])
+    assert error is None and counts == (3, 4)
+    assert _rows(conn, "shared.fantasy_team", "team_key, league_key") == [
+        ("B1", BASEBALL), ("K1", "basketball"), ("T", FOOTBALL), ("T2", FOOTBALL)]
+    assert _load(conn, LOAD_CROSSWALK, ["T", "K1"], [L1, L3])[0] == (2, 2)
+    conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+
+def test_a_crosswalk_or_team_row_whose_parent_is_not_in_the_lists_is_refused_at_commit(conn):
+    _load_world(conn)
+    conn.execute("INSERT INTO shared.owner_crosswalk (team_key, discord_user_id) VALUES ('NOT_LISTED', %s)", (L3,))
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    conn.rollback()
+    _load_world(conn)
+    conn.execute(TEAM_INSERT, ("X1", "no_such_league"))
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
 def test_a_set_that_drops_a_row_removes_it_so_a_removed_owner_or_role_is_gone(conn):
     _load_world(conn)
     assert _load(conn, LOAD_CROSSWALK, ["T"], [L1])[0] == (2, 1)
-    assert _load(conn, LOAD_ROLES, [L2], ["site_admin"])[0] == (1, 1)
+    assert _load(conn, LOAD_ROLES, [L2], ["app_admin"], [gm.ALL_LEAGUES])[0] == (1, 1)
     assert _rows(conn, "shared.owner_crosswalk", "team_key, discord_user_id") == [("T", L1)]
-    assert _rows(conn, "shared.app_role", "discord_user_id, role, league_key") == [(L2, "site_admin", "*")]
+    assert _rows(conn, "shared.app_role", "discord_user_id, role, league_key") == [(L2, "app_admin", "*")]
 
 
 REFUSED_CROSSWALK = {
@@ -1516,13 +1842,52 @@ REFUSED_CROSSWALK = {
     "one bad row among good": (["T", "T2"], [L3, "4" * 16]),
 }
 REFUSED_ROLES = {
-    "empty": ([], []), "null arrays": (None, None), "unequal": ([L3, L4], ["site_admin"]),
-    "short id": (["4" * 16], ["site_admin"]), "long id": (["4" * 21], ["site_admin"]),
-    "letter in id": (["4" * 16 + "x"], ["site_admin"]), "null id": ([None], ["site_admin"]),
-    "unknown role word": ([L3], ["owner"]), "wrong case": ([L3], ["Commissioner"]), "null role": ([L3], [None]),
-    "repeated pair": ([L3, L3], ["site_admin", "site_admin"]),
-    "one bad row among good": ([L3, L4], ["site_admin", "root"]),
+    "empty": ([], [], []), "null arrays": (None, None, None), "unequal": ([L3, L4], ["app_admin"], ["*"]),
+    "no leagues": ([L3], ["app_admin"], []),
+    "short id": (["4" * 16], ["app_admin"], ["*"]), "long id": (["4" * 21], ["app_admin"], ["*"]),
+    "letter in id": (["4" * 16 + "x"], ["app_admin"], ["*"]), "null id": ([None], ["app_admin"], ["*"]),
+    "the old admin word": ([L3], ["site_admin"], ["*"]), "a fourth word": ([L3], ["root"], [FOOTBALL]),
+    "wrong case": ([L3], ["Commissioner"], [FOOTBALL]), "null role": ([L3], [None], [FOOTBALL]),
+    "an app admin of one league": ([L3], ["app_admin"], [FOOTBALL]),
+    "an owner of every league": ([L3], ["owner"], ["*"]),
+    "a commissioner of every league": ([L3], ["commissioner"], ["*"]),
+    "a league the table does not have": ([L3], ["commissioner"], ["main"]),
+    "a null league": ([L3], ["commissioner"], [None]),
+    "repeated row": ([L3, L3], ["app_admin", "app_admin"], ["*", "*"]),
+    "one bad row among good": ([L3, L4], ["app_admin", "root"], ["*", FOOTBALL]),
 }
+REFUSED_LEAGUES = {
+    "empty": ([], [], [], []), "null arrays": (None, None, None, None),
+    "unequal": ([FOOTBALL, BASEBALL], ["F"], ["F", "B"], ["f", "b"]),
+    "the all leagues mark": (["*"], ["x"], ["x"], ["x"]), "a capital": (["Football"], ["F"], ["F"], ["f"]),
+    "a space": (["ice hockey"], ["I"], ["I"], ["i"]), "null key": ([None], ["F"], ["F"], ["f"]),
+    "no fantrax id": ([FOOTBALL], ["F"], ["F"], [" "]), "repeated key": ([FOOTBALL, FOOTBALL], ["F", "F"], ["F", "G"], ["f", "g"]),
+    "repeated fantrax id": ([FOOTBALL, BASEBALL], ["F", "B"], ["F", "B"], ["f", "f"]),
+}
+REFUSED_TEAMS = {
+    "empty": ([], [], [], [], []), "null arrays": (None, None, None, None, None),
+    "unequal": (["T", "T2"], [FOOTBALL], [None, None], [None, None], [None, None]),
+    "no team key": ([" "], [FOOTBALL], [None], [None], [None]),
+    "a league the table does not have": (["T"], ["main"], [None], [None], [None]),
+    "null league": (["T"], [None], [None], [None], [None]),
+    "repeated team key across leagues": (["T", "T"], [FOOTBALL, BASEBALL], [None, None], [None, None], [None, None]),
+}
+
+
+@pytest.mark.parametrize("call,table,columns,cases", [
+    (LOAD_LEAGUES, "shared.league", "league_key, fantrax_league_id", REFUSED_LEAGUES),
+    (LOAD_TEAMS, "shared.fantasy_team", "team_key, league_key", REFUSED_TEAMS)])
+def test_the_league_and_team_functions_refuse_a_bad_set_change_nothing_and_name_no_value(conn, call, table, columns,
+                                                                                       cases):
+    for case, arrays in cases.items():
+        _load_world(conn)
+        before = _rows(conn, table, columns)
+        counts, error = _load(conn, call, *arrays)
+        assert counts is None and isinstance(error, psycopg.errors.RaiseException), case
+        assert "nothing changed" in error.diag.message_primary, case
+        assert not any(v in _words(error) for v in ("made-up", "T2", "football")), (case, _words(error))
+        assert _rows(conn, table, columns) == before, case
+        conn.rollback()
 
 
 @pytest.mark.parametrize("case", REFUSED_CROSSWALK)
@@ -1547,11 +1912,12 @@ def test_the_role_function_refuses_a_bad_set_changes_nothing_and_names_no_value(
     assert _rows(conn, "shared.app_role", "discord_user_id, role, league_key") == before
 
 
-@pytest.mark.parametrize("name,call,first,second", [
-    ("shared.load_owner_crosswalk", LOAD_CROSSWALK, ["T", "T2", "T"], [L2, L3, L4]),
-    ("shared.load_app_roles", LOAD_ROLES, [L2, L3, L4], ["site_admin", "commissioner", "commissioner"])])
+@pytest.mark.parametrize("name,call,arrays", [
+    ("shared.load_owner_crosswalk", LOAD_CROSSWALK, (["T", "T2", "T"], [L2, L3, L4])),
+    ("shared.load_app_roles", LOAD_ROLES, ([L2, L3, L4], ["app_admin", "commissioner", "commissioner"],
+                                           ["*", FOOTBALL, BASEBALL]))])
 def test_a_set_that_fails_part_way_leaves_the_table_unchanged_and_the_message_names_no_id(
-        conn, name, call, first, second):
+        conn, name, call, arrays):
     table, columns = LOAD_TABLES[name]
     _load_world(conn)
     conn.execute("CREATE FUNCTION public.boom_on_the_third() RETURNS trigger LANGUAGE plpgsql AS $b$ "
@@ -1559,17 +1925,19 @@ def test_a_set_that_fails_part_way_leaves_the_table_unchanged_and_the_message_na
                  "RAISE EXCEPTION 'the row holding % broke', NEW.discord_user_id; END IF; RETURN NEW; END $b$")
     conn.execute(f"CREATE TRIGGER boom BEFORE INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION public.boom_on_the_third()")
     before = _rows(conn, table, columns)
-    counts, error = _load(conn, call, first, second)
+    counts, error = _load(conn, call, *arrays)
     assert counts is None and isinstance(error, psycopg.errors.RaiseException)
     assert error.diag.message_primary.endswith("(SQLSTATE P0001); nothing changed")
     assert not any(i in _words(error) for i in LOAD_IDS), _words(error)
     assert _rows(conn, table, columns) == before
 
 
-def test_the_returned_value_of_both_functions_is_two_integers_and_nothing_else(conn):
+def test_the_returned_value_of_each_function_is_two_integers_and_nothing_else(conn):
     _load_world(conn)
-    for call, first, second in ((LOAD_CROSSWALK, ["T"], [L3]), (LOAD_ROLES, [L3], ["site_admin"])):
-        counts, error = _load(conn, call, first, second)
+    for call, arrays in ((LOAD_LEAGUES, ([FOOTBALL, BASEBALL], ["F", "B"], ["F", "B"], ["f", "b"])),
+                         (LOAD_TEAMS, (["T", "T2"], [FOOTBALL, FOOTBALL], [None, None], [None, None], [None, None])),
+                         (LOAD_CROSSWALK, (["T"], [L3])), (LOAD_ROLES, ([L3], ["app_admin"], ["*"]))):
+        counts, error = _load(conn, call, *arrays)
         assert error is None and len(counts) == 2 and all(type(c) is int for c in counts)
         assert not any(i in str(counts) for i in LOAD_IDS)
     columns = conn.execute("SELECT p.proname, pg_get_function_result(p.oid) FROM pg_proc p "
@@ -1581,7 +1949,7 @@ def test_the_returned_value_of_both_functions_is_two_integers_and_nothing_else(c
 def test_a_role_holder_loaded_through_the_function_reaches_the_pii_hash_list_and_the_two_checks(conn):
     import hashlib
     _load_world(conn)
-    assert _load(conn, LOAD_ROLES, [L3], ["site_admin"])[0] == (1, 1)
+    assert _load(conn, LOAD_ROLES, [L3], ["app_admin"], ["*"])[0] == (1, 1)
     conn.execute("INSERT INTO auth.identities (user_id, provider, provider_id) VALUES (%s, 'discord', %s)",
                  ("00000000-0000-0000-0000-0000000000c3", L3))
     with conn.cursor() as cur:
@@ -1590,4 +1958,4 @@ def test_a_role_holder_loaded_through_the_function_reaches_the_pii_hash_list_and
         got = {r[0] for r in cur.fetchall()}
     conn.execute("RESET ROLE")
     assert hashlib.sha256(L3.encode("utf-8")).hexdigest() in got and L3 not in got
-    assert _read(conn, "00000000-0000-0000-0000-0000000000c3", "SELECT shared.caller_is_site_admin()") is True
+    assert _read(conn, "00000000-0000-0000-0000-0000000000c3", "SELECT shared.caller_is_app_admin()") is True

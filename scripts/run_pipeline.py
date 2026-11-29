@@ -3,7 +3,8 @@
 Runs the scheduled slice of the pipeline in dependency order, gates each
 Chain, surfaces review-queue counts, commits the passing Chains' refreshed
 data (allowlisted `data/*.parquet` ONLY) by its own data PR, which it merges
-itself once pii-scan, tests and bot-tests pass (#361; see CONTRIBUTING.md),
+itself once pii-scan, tests, bot-tests, checks, storage-pg and validate pass
+(#361, #736; see CONTRIBUTING.md),
 and notifies a private Discord channel via webhook.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
@@ -17,7 +18,10 @@ Chain and is all or nothing. A table holding a gsis_id of a Chain that did not
 run or was held goes back to its published rows, has each old gsis_id of
 dim_gsis_link put on its newest id and publishes with the nflverse Chain's link
 row, or neither does (one table refusing, one Gate failing or a step raising
-puts every remapped table back and holds nflverse). A run never
+puts every remapped table back and holds nflverse). When nflverse is not a
+passing Chain, a passing Chain's table that an in-step writer already put on a
+link row that does not publish is put back on its published ids (#697), or its
+Chain is held. A run never
 stages a manual-only table (no Chain). It reaches main by a PR of its own or,
 on the owner's command only, by `--publish-manual TABLE ...` (#616): an
 allowlisted manual-only table is Gate-checked and exported from the store,
@@ -38,7 +42,10 @@ NOT scheduled, by design: live-draft chain (04w -> 02d -> 02e -> 05a), the
 03-group rookie chain (manual Excel gates), and review applies (03z; a
 crosswalk decision is the Record a crosswalk override workflow). Nothing here writes to Fantrax: the one
 write-side path (`04v --apply`) was removed under ADR-0011 and stays removed
-(ADR-0019: Fantrax sets the `Minor` contract itself).
+(ADR-0019: Fantrax sets the `Minor` contract itself). Nothing here signs in to
+Fantrax either (the owner's ruling of 2026-11-28, #760): a step that names a
+signed-in script, and every step that needs one, is retired by
+`retired_steps` and never runs; their tables keep their last published rows.
 
 Run:  .\\run_weekly.ps1            (Task Scheduler wrapper, logs console)
       .\\run.ps1 scripts\\run_pipeline.py --dry-run --phase OFFSEASON
@@ -80,7 +87,7 @@ VENV_PY = _find_python(REPO)
 NB = REPO / "notebooks"
 OUT_DIR = REPO / "data" / "outputs"
 STEP_TIMEOUT_S = 1800
-REQUIRED_CHECKS = ("pii-scan", "tests", "bot-tests")
+REQUIRED_CHECKS = ("pii-scan", "tests", "bot-tests", "checks", "storage-pg", "validate")
 CHECKS_TIMEOUT_S = 1800
 CHECKS_POLL_S = 30
 
@@ -183,6 +190,42 @@ def fantrax_blocked(folder: Path | None) -> list[str]:
     return _ledger(folder, FANTRAX_BLOCKED_LEDGER)
 
 
+# The owner's ruling of 2026-11-28 (#760, #429 round 8): no scheduled run or
+# PC task signs in to Fantrax. A step whose command names one of these scripts
+# never runs from here, nor does any step that needs one (transitively); their
+# tables are not written, so they keep their last published rows.
+LOGIN_SCRIPTS = frozenset({
+    "04a_fantrax_weekly_scrape.py", "04s_fantrax_inseason_capture.py",
+    "04t_fantrax_transaction_history.py", "04v_minor_contracts.py",
+    "04w_fantrax_draft_results.py"})
+RETIRED_TEXT = ("Fantrax logged-in pulls retired by the owner's ruling of 2026-11-28 (#760): "
+                "{names} not run; their tables keep their last published rows")
+
+
+def signs_in(step: dict) -> bool:
+    return any(Path(str(c)).name in LOGIN_SCRIPTS for c in step.get("cmd", ()))
+
+
+def retired_steps(steps: list[dict]) -> set[str]:
+    """The steps that sign in to Fantrax and every step that needs one of them."""
+    retired = {s["name"] for s in steps if signs_in(s)}
+    grew = True
+    while grew:
+        more = {s["name"] for s in steps
+                if s["name"] not in retired and set(s.get("needs", ())) & retired}
+        retired |= more
+        grew = bool(more)
+    return retired
+
+
+def retired_line(steps: list[dict], phase: str, only: set[str] | None,
+                 groups: set[str] | None) -> str | None:
+    """The run log's one line on the retired steps this run would have run."""
+    retired = retired_steps(steps)
+    names = [s["name"] for s in steps if s["name"] in retired and _selected(s, phase, only, groups)]
+    return RETIRED_TEXT.format(names=", ".join(names)) if names else None
+
+
 def _script(p: str, *args: str) -> list[str]:
     return [str(VENV_PY), str(NB / p), *args]
 
@@ -236,6 +279,14 @@ def build_steps(profile: str | None) -> list[dict]:
         # follows 04r. A closed period is skipped.
         {"name": "04s_scoring", "cmd": _script("04s_fantrax_inseason_capture.py"),
          "phases": {"INSEASON"}, "needs": ["04r_roster_state"], "chain": "fantrax_core", "group": "regular_season"},
+        # Public getMatchupScores (no login; #520): Matchups from fxea, in
+        # shadow beside 04s. It compares every ended period's rows, closed
+        # ones included, with fact_matchup as published, prints `[shadow]`
+        # count lines (kept by run_steps for the notice) and writes nothing;
+        # a shadow error never fails the step. Going live is `--live`, its
+        # own change.
+        {"name": "04m_matchup_scores", "cmd": _script("04m_fantrax_matchup_scores.py"),
+         "phases": {"INSEASON"}, "needs": ["04p_league_info"], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "01e_dim_nfl_players", "cmd": _nbconvert("01e_dim_nfl_players_seed.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "nflverse", "group": "pre_season"},
         # Combine / pro-day metrics (nflverse, no login). Rebuilt right after
@@ -308,8 +359,10 @@ def build_steps(profile: str | None) -> list[dict]:
             {"name": "04y_composite", "cmd": _nbconvert("04y_composite_dynasty_metrics.ipynb"),
              "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
         ]
+    retired = retired_steps(steps)
     for s in steps:
         s["cadence"] = "close_day" if s["name"] in CLOSE_DAY_STEPS else "daily"
+        s["retired"] = s["name"] in retired
     return steps
 
 
@@ -414,9 +467,10 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
     results = []
     status = {}   # name -> ok|failed|skipped
     env = {**os.environ, "PYTHONUTF8": "1"}
+    retired = retired_steps(steps)
     for s in steps:
         name = s["name"]
-        if not _selected(s, phase, only, groups):
+        if name in retired or not _selected(s, phase, only, groups):
             continue
         bad_dep = next((d for d in s["needs"] if status.get(d) in ("failed", "skipped")), None)
         if bad_dep:
@@ -437,16 +491,28 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
                                   timeout=STEP_TIMEOUT_S)
             ok = proc.returncode == 0
             tail = "\n".join((proc.stderr or proc.stdout or "").splitlines()[-8:])
+            shadow = shadow_lines(proc.stdout)
         except subprocess.TimeoutExpired:
-            ok, tail = False, f"timeout after {STEP_TIMEOUT_S}s"
+            ok, tail, shadow = False, f"timeout after {STEP_TIMEOUT_S}s", []
         status[name] = "ok" if ok else "failed"
         secs = (datetime.now() - t0).total_seconds()
         results.append({"name": name, "status": status[name],
-                        "detail": "" if ok else tail, "secs": round(secs)})
+                        "detail": "\n".join(shadow) if ok else tail, "secs": round(secs)})
         print(f"[{'ok' if ok else 'FAIL'}] {name} ({secs:.0f}s)")
-        if not ok:
-            print(tail)
+        for line in shadow if ok else tail.splitlines():
+            print(line)
     return results
+
+
+SHADOW_PREFIX = "[shadow]"
+
+
+def shadow_lines(text: str | None) -> list[str]:
+    """A passing step's shadow-check lines (#520): counts a shadow build prints
+    beside the build it may replace. A step's other output is kept only when it
+    fails; these are kept when it passes, so the run log and the notice carry
+    them."""
+    return [line.strip() for line in (text or "").splitlines() if line.startswith(SHADOW_PREFIX)]
 
 
 ACCESS_STEP = "access_loads"
@@ -483,9 +549,10 @@ def run_access_loads(dry_run: bool, no_commit: bool, only: set[str] | None,
                    capture_output=True, text=True, timeout=ACCESS_TIMEOUT_S)
         ok, lines = proc.returncode == 0, access_lines(proc.stdout)
         if not ok and not lines:
-            lines = [f"{ACCESS_PREFIX} load stopped before it reported (exit {proc.returncode}); both tables are as they were"]
+            lines = [f"{ACCESS_PREFIX} load stopped before it reported (exit {proc.returncode}); "
+                     "the four tables are as they were"]
     except subprocess.TimeoutExpired:
-        ok, lines = False, [f"{ACCESS_PREFIX} load timed out after {ACCESS_TIMEOUT_S}s; both tables are as they were"]
+        ok, lines = False, [f"{ACCESS_PREFIX} load timed out after {ACCESS_TIMEOUT_S}s; the four tables are as they were"]
     for line in lines:
         print(line)
     print(f"[{'ok' if ok else 'FAIL'}] {ACCESS_STEP}")
@@ -532,6 +599,13 @@ def plan_publish(steps: list[dict], results: list[dict],
 
 def _git(*args: str, cwd: Path = REPO) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+
+
+def _git_bytes(*args: str, cwd: Path = REPO) -> bytes:
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {args[0]} failed")
+    return r.stdout
 
 
 def _parquet_paths(tables: list[str]) -> list[str]:
@@ -596,7 +670,8 @@ def _pr_body(staged: list[str], run_id: str | None, rows: dict | None,
              intro: str = PR_INTRO) -> str:
     lines = [f"{intro} "
              "(allowlisted data-only commit). Opened and merged by the pipeline "
-             "once pii-scan, tests and bot-tests pass.", "",
+             "once pii-scan, tests, bot-tests, checks, storage-pg and validate "
+             "pass.", "",
              f"Run log: {run_id or 'not written'}", "", "Tables:"]
     for path in staged:
         table = Path(path).stem
@@ -934,6 +1009,102 @@ def hold_with(plan: dict, chains: dict[str, list[str]], reason: str) -> list[str
     return []
 
 
+def put_back_unpublished_ids(plan: dict, chains: dict[str, list[str]],
+                             put_back: Callable[[list[str], bool], dict],
+                             gate: Callable[[list[str]], list[str]]) -> list[str]:
+    """#697, the other half of the ADR-0008 amendment (#639): when nflverse is
+    not a passing Chain, no table publishes an id from a link row that does not
+    publish. An in-step writer (04z, the dynasty crosswalk) has already applied
+    the run's link row from the store, so each passing Chain's gsis tables are
+    put back on the ids the published rows knew (`put_back(tables, dry_run)`
+    must return the put_back_gsis_tables dict).
+
+    Does nothing when nflverse passes: `rekey_all_or_nothing` owns that case.
+    The dry run decides first: a Chain with a table that refuses (a key that
+    would break, a loop) is held, and so is a Chain whose put-back table then
+    fails its Gate (`gate` returns the tables that fail) or any Chain when a
+    step raises; a held Chain's tables go back to the published rows with it
+    (`hold_chain`), and the other Chains publish as before. Returns the tables
+    put back that still publish."""
+    if GSIS_CHAIN in plan["passed"]:
+        return []
+    chain_of = {t: c for c, ts in chains.items() for t in ts}
+
+    def passing() -> list[str]:
+        return [t for c in plan["passed"] for t in chains.get(c, ())]
+
+    def hold(why: dict[str, str]) -> None:
+        for chain in sorted({chain_of[t] for t in why}):
+            if chain in plan["passed"]:
+                reasons = "; ".join(sorted(r for t, r in why.items() if chain_of[t] == chain))
+                hold_chain(plan, chain, f"gsis put-back held: {reasons}", chains)
+
+    targets = passing()
+    try:
+        dry = put_back(targets, True)
+        hold(dry["refused"])
+        targets = passing()
+        if dry["refused"]:
+            dry = put_back(targets, True)
+            hold(dry["refused"])
+            targets = passing()
+        if not dry["changed"]:
+            return []
+        done = put_back(targets, False)
+        hold({t: "Gate failed after the id change" for t in gate(list(done["changed"]))})
+        kept = [t for t in done["changed"] if chain_of[t] in plan["passed"]]
+    except Exception as exc:
+        hold({t: f"a step raised ({type(exc).__name__})" for t in targets})
+        return []
+    for t in kept:
+        print(f"[gsis] {t}: ids of a link row that does not publish put back on the published ids")
+    return kept
+
+
+def read_published(tables: list[str], cwd: Path = REPO) -> dict[str, pd.DataFrame | None]:
+    """The rows HEAD publishes for each of `tables` (git show, so no file of the
+    store is touched), None for a table HEAD holds no snapshot of. Raises when
+    git cannot say."""
+    tracked = tracked_at_head(tables, cwd)
+    out: dict[str, pd.DataFrame | None] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for t in tables:
+            if f"data/{t}.parquet" not in tracked:
+                out[t] = None
+                continue
+            (Path(tmp) / f"{t}.parquet").write_bytes(_git_bytes("show", f"HEAD:data/{t}.parquet", cwd=cwd))
+            out[t] = etl_helpers.read_stored(t, tmp)
+    return out
+
+
+def put_back_links(plan: dict, chains: dict[str, list[str]], accept_shrink: list[str],
+                   read_from: dict) -> None:
+    """#697: `put_back_unpublished_ids` over the real store. The published rows
+    are read from HEAD (git show), so no file of the store is touched here."""
+    cache: dict = {}
+
+    def load() -> tuple:
+        if not cache:
+            published = read_published([etl_helpers.GSIS_LINK_TABLE, "dim_nfl_players"])
+            stored = (etl_helpers.read_table(etl_helpers.GSIS_LINK_TABLE)
+                      if etl_helpers.table_exists(etl_helpers.GSIS_LINK_TABLE)
+                      else pd.DataFrame(columns=etl_helpers.GSIS_LINK_COLUMNS))
+            players = published["dim_nfl_players"]
+            cache["unpublished"] = etl_helpers.unpublished_gsis_links(stored, published[etl_helpers.GSIS_LINK_TABLE])
+            cache["valid"] = set() if players is None else set(players["gsis_id"].dropna())
+        return cache["unpublished"], cache["valid"]
+
+    def put_back(tables, dry_run):
+        unpublished, valid = load()
+        return etl_helpers.put_back_gsis_tables(unpublished, valid, only=tables, dry_run=dry_run)
+
+    def gate(tables):
+        suite = etl_checks.run_suite(tables, accept_shrink, **read_from)
+        return sorted({r.table for r in suite if r.tier == "gate" and not r.ok})
+
+    put_back_unpublished_ids(plan, chains, put_back, gate)
+
+
 def rekey_report(result: dict) -> None:
     """Print what a `rekey_gsis_tables` call changed, names and counts only."""
     for name in result["changed"]:
@@ -947,6 +1118,7 @@ def rekey_gsis_links(plan: dict, chains: dict[str, list[str]], accept_shrink: li
     restore or an undo that fails ends the run as failed, its notice sent."""
     if GSIS_CHAIN not in plan["passed"]:
         print(f"[gsis] {GSIS_CHAIN} did not pass: no gsis_id is re-keyed from this run's links")
+        put_back_links(plan, chains, accept_shrink, read_from)
         return
     chain_of = {t: c for c, ts in chains.items() for t in ts}
     listed = [t for t in etl_helpers.gsis_id_tables()
@@ -1272,12 +1444,14 @@ def terms_line() -> str:
 def summarize(phase: str, week: str, results: list[dict], reviews: dict,
               commit_line: str, plan: dict | None = None,
               filed: dict | None = None, cadence: dict | None = None,
-              access: dict | None = None) -> str:
+              access: dict | None = None, retired: str | None = None) -> str:
     lines = [f"**Pipeline {date.today().isoformat()}** — phase {phase}, week {week}"]
     if cadence:
         lines.append(f"🗓️ {cadence_line(cadence)}")
         if cadence_warning(cadence):
             lines.append(cadence_warning(cadence))
+    if retired:
+        lines.append(f"🔒 {retired}")
     for r in results:
         mark = {"ok": "✅", "dry-run": "▫️", "skipped": "⏭️"}.get(r["status"], "❌")
         lines.append(f"{mark} {r['name']}" + (f" — {r['detail']}" if r["detail"] else ""))
@@ -1414,6 +1588,9 @@ def main() -> int:
         steps, cadence = apply_cadence(steps, phase, only, groups, args.cadence, state,
                                        today, etl_run_log.steps_done)
         print(f"[cadence] {cadence_line(cadence)}")
+        retired = retired_line(steps, phase, only, groups)
+        if retired:
+            print(f"[retired] {retired}")
         if not args.dry_run and not args.no_commit:
             contract_before = read_contract_list()
         results = run_steps(steps, phase, only, args.dry_run, groups)
@@ -1504,7 +1681,8 @@ def main() -> int:
     finally:
         close_fantrax_session(session)
 
-    summary = summarize(phase, week, results, reviews, commit_line, plan, filed, cadence, access)
+    summary = summarize(phase, week, results, reviews, commit_line, plan, filed, cadence, access,
+                        retired)
     if blocked:
         summary = (f"⚠️ Fantrax login cap reached: {len(blocked)} step(s) blocked "
                    f"({', '.join(blocked)}); they catch up at the next run.\n{summary}")

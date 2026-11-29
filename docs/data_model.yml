@@ -67,7 +67,7 @@
 #   `fill` on a required column: the value the rows that exist take when the
 #   column is added to a table that has rows (ADD COLUMN ... DEFAULT <fill>, no
 #   UPDATE; then DROP DEFAULT in the migration of its own that holds the drops,
-#   which the destructive gate holds for the owner's dispatch).
+#   which the destructive gate holds for the owner's approval).
 #   check_data_model.py reports the generator's refusal.
 #   Declaring shared.owner_crosswalk also makes the generator write the two
 #   SECURITY DEFINER functions of `shared` that policies call (ADR-0025
@@ -75,12 +75,34 @@
 #   kind), the latter returning none, open, passed or final (ADR-0026 decision 6).
 #   Declaring shared.app_role (ADR-0026 decisions 1 to 3) adds two more, for
 #   authenticated only: shared.caller_is_commissioner_for(team_key) and
-#   shared.caller_is_site_admin(), and puts the table's ids in
+#   shared.caller_is_app_admin(), and puts the table's ids in
 #   shared.pii_token_hashes().
-#   Each of shared.owner_crosswalk and shared.app_role also brings a load function
-#   (shared.load_owner_crosswalk, shared.load_app_roles; ADR-0026 decision 2 as
-#   amended, #700): SECURITY DEFINER, EXECUTE for etl_writer only, which holds no
-#   grant on either table. The scheduled run calls it with the whole set.
+#   moves   : on a table, `[{column, from, to, ticket}]` (#675, ADR-0018 decision 3
+#             as amended 2026-11-26): one plain word of a text column becomes
+#             another in every row, as one UPDATE written once (the state file
+#             keeps it). On that table the checks that leave are dropped before
+#             the move and the new ones added after. The gate holds it, so it goes
+#             in a held file with only what cannot apply apart from it. The entry
+#             stays as history.
+#   Each of shared.owner_crosswalk, shared.app_role, shared.league and
+#   shared.fantasy_team also brings a load function (shared.load_owner_crosswalk,
+#   shared.load_app_roles, shared.load_leagues, shared.load_teams; ADR-0026 decision
+#   2 as amended, #700 and #675): SECURITY DEFINER, EXECUTE for etl_writer only,
+#   which holds no grant on any of the four tables. The scheduled run calls all four
+#   in one transaction with the whole set of each. Declaring shared.app_role needs
+#   shared.league and shared.fantasy_team declared: the commissioner check reads
+#   the team's league from the team list.
+#   The crosswalk also brings shared.choice_windows(), for authenticated only: each
+#   row of ops.choice_deadline with its state (#670).
+#   views   : top level, the views the page reads (ADR-0026 decision 10 point 1,
+#             #670), each {name, schema: app, reads, columns, grants}. `reads` is
+#             one shared function of no argument granted to authenticated alone
+#             (and listed in the generator's VIEW_FUNCTION_COLUMNS), or one app
+#             table; `columns` are what it returns, in order; `grants` is exactly
+#             [{role: authenticated, privileges: [SELECT]}]. The generator writes
+#             it WITH (security_invoker = true), after the function or table it
+#             reads, and refuses anything else, a later change (unless its
+#             REPLACEABLE_VIEWS names the view) and a drop.
 #   drops   : on a table, columns removed on purpose, each {column, ticket}
 #             (#534, ADR-0018 decision 3 amendment). The column leaves
 #             `columns:`; the generator writes DROP COLUMN for it. The entry
@@ -548,6 +570,38 @@ tables:
       default, a position it does not know, or one category listed twice
       with different points.
 
+  - name: dim_scoring_category
+    type: dim
+    grain: category_id
+    pk: [category_id]
+    required_keys: [category_id, category_code, category_name, category_group, group_sort_order, unit]
+    checks:
+      - "category_group IN ('Passing', 'Rushing', 'Receiving', 'Special teams', 'Defense, tackles', 'Defense, big plays', 'Other')"
+      - "group_sort_order BETWEEN 1 AND 7"
+    columns:
+      - { name: category_id, dtype: str, sql_type: text }
+      - { name: category_code, dtype: str, sql_type: text }
+      - { name: category_name, dtype: str, sql_type: text }
+      - { name: category_group, dtype: str, sql_type: text }
+      - { name: group_sort_order, dtype: int64, sql_type: integer }
+      - { name: unit, dtype: str, sql_type: text }
+      - { name: nflverse_columns, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The transformer table for Scoring Categories (#473 brief 3, ADR-0023
+      decision 5), hand-kept like dim_position: one row per Fantrax
+      category_id, seeded by 01h, which reaches main by PR. category_group
+      is one of the seven Category Groups, sorted 1 to 7 by
+      group_sort_order. category_code, category_name and the Fantrax block
+      are read from dim_fantrax_scoring_rule's newest season, never typed.
+      unit is Special Teams for the Special teams group (return yards,
+      blocked kicks), else the Fantrax block (CONTEXT.md, Unit).
+      nflverse_columns names the load_player_stats columns whose sum is the
+      count, joined by a plus sign; it is null for a count nflverse's season
+      file is not known to hold, and the baseline scores such a category 0.
+      01h fails on a rules category with no row here. No FK: category_id is
+      one column of the rules table's composite key.
+
   # ----------------------------------------------------------- resolvers
   - name: dim_fantrax_crosswalk
     type: resolver
@@ -677,6 +731,33 @@ tables:
       scripts/load_draft_and_overrides.py (origin csv, apply_script); a new
       decision is one row from the Record a crosswalk override workflow
       (origin form, note = the run id). The pattern of dim_player_alias.
+
+  - name: dim_fantasy_team_alias
+    type: resolver
+    schema: ops
+    grain: name_clean
+    pk: [name_clean]
+    required_keys: [name_clean, fantrax_team_id, decision, recorded_at]
+    checks:
+      - "decision IN ('seed', 'guess', 'owner')"
+    columns:
+      - { name: name_clean, dtype: str, sql_type: text }
+      - { name: fantrax_team_id, dtype: str, sql_type: text }
+      - { name: decision, dtype: str, sql_type: text }
+      - { name: score, dtype: Int64, sql_type: integer }
+      - { name: source, dtype: str, sql_type: text }
+      - { name: recorded_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges: []
+    notes: >
+      Every name a fantasy team has carried, to its fantrax_team_id (#770):
+      teams change their names often, and a source that names a team only by
+      its name (the owner's hand download, a pick's owner hint) resolves
+      through this table first, then the current names of dim_fantasy_teams.
+      name_clean is etl.clean_team_name of the name. decision seed is a name
+      a stored table or the 04t capture pairs with its id; guess a fuzzy
+      match of 90 or more the owner saw in his Review file; owner a name he
+      filled in. Written by scripts/load_team_names.py only (the seed, and
+      --apply of the Review file). Private: its rows are team names.
 
   - name: fact_startup_draft_slot
     type: fact
@@ -1620,37 +1701,81 @@ other_tables:
       - { name: email, sql_type: text }
       - { name: fantrax_username, sql_type: text }
 
+  # The leagues (ADR-0026 decision 2 as amended 2026-11-26, #675): one row per row
+  # of the League Associations tab. `league_key` is the project's own key, the tab's
+  # Sport trimmed and lowercased, and never changes once set. Holds no Discord id,
+  # so it is not owner PII; RLS on, no grant, no policy. Loaded by the scheduled run
+  # through shared.load_leagues, which etl_writer alone may call.
+  - name: league
+    schema: shared
+    pk: [league_key]
+    required_keys: [fantrax_league_id]
+    indexes:
+      - { columns: [fantrax_league_id], unique: true, name: league_fantrax_league_id_key }
+    columns:
+      - { name: league_key, sql_type: text }
+      - { name: sport, sql_type: text }
+      - { name: league_name, sql_type: text }
+      - { name: fantrax_league_id, sql_type: text }
+
+  # One team list for every league (ADR-0026 decision 2 as amended 2026-11-26,
+  # #675), from the team tab. `team_key` is unique across leagues. Holds no Discord
+  # id; RLS on, no grant, no policy. The crosswalk and the commissioner check point
+  # here; football's dim_fantasy_teams stays the pipeline's table, and the scheduled
+  # run reports whether football's rows of the two agree. Loaded through
+  # shared.load_teams, which etl_writer alone may call.
+  - name: fantasy_team
+    schema: shared
+    pk: [team_key]
+    required_keys: [league_key]
+    fk:
+      - { columns: [league_key], to: league, ref: [league_key] }
+    columns:
+      - { name: team_key, sql_type: text }
+      - { name: league_key, sql_type: text }
+      - { name: fantrax_team_id, sql_type: text }
+      - { name: team_name, sql_type: text }
+      - { name: division, sql_type: text }
+
   # Which Discord users own which team (ADR-0025 decision 5, #548 brief 3). Owner
   # PII: database only, never exported, never committed, no grant to any role.
   # Only the definer functions of `shared` read it. Loaded by the scheduled run
   # (scripts/load_access_tables.py, through shared.load_owner_crosswalk); the
   # manual fallback is scripts/load_owner_crosswalk.py, which writes a SQL file.
+  # Its team is a team of any league in shared.fantasy_team (#675; the key was
+  # retargeted from dim_fantasy_teams, generator RETARGETED_FKS).
   - name: owner_crosswalk
     schema: shared
     pk: [team_key, discord_user_id]
     checks:
       - "length(discord_user_id) BETWEEN 17 AND 20 AND discord_user_id !~ '[^0-9]'"
     fk:
-      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+      - { columns: [team_key], to: fantasy_team, ref: [team_key] }
     columns:
       - { name: team_key, sql_type: text }
       - { name: discord_user_id, sql_type: text }
 
-  # Who holds an app role (ADR-0026 decisions 1 and 2, #662): one row per person
-  # and role. Owner PII, like the crosswalk: database only, never exported,
-  # never committed, no grant to any role; only the definer functions of `shared`
-  # read it. `league_key` is in the key so the league key #658 decides changes
-  # values and one function body, never a key: `main` is the one league until
-  # then, and `*` (every league) is the site admin's. Loaded by the scheduled run
-  # (scripts/load_access_tables.py, through shared.load_app_roles); the manual
-  # fallback is scripts/load_app_roles.py, which writes a SQL file.
+  # Who holds an app role (ADR-0026 decisions 1 and 2, #662; three role words,
+  # #675): one row per person, role and league. Owner PII, like the crosswalk:
+  # database only, never exported, never committed, no grant to any role; only the
+  # definer functions of `shared` read it. An `owner` or `commissioner` row names
+  # one league by its key in shared.league; an `app_admin` row holds `*`, every
+  # league, which is no league. An `owner` row grants nothing yet. Loaded by the
+  # scheduled run (scripts/load_access_tables.py, through shared.load_app_roles,
+  # which refuses a league shared.league does not hold); the manual fallback is
+  # scripts/load_app_roles.py, which writes a SQL file. `moves`: the admin's old
+  # word became `app_admin`, and the placeholder league `main` became `football`, in
+  # the rows already there.
   - name: app_role
     schema: shared
     pk: [discord_user_id, role, league_key]
     checks:
       - "length(discord_user_id) BETWEEN 17 AND 20 AND discord_user_id !~ '[^0-9]'"
-      - "role IN ('commissioner', 'site_admin')"
-      - "(role = 'site_admin' AND league_key = '*') OR (role = 'commissioner' AND league_key <> '*')"
+      - "role IN ('owner', 'commissioner', 'app_admin')"
+      - "(role = 'app_admin' AND league_key = '*') OR (role IN ('owner', 'commissioner') AND league_key <> '*')"
+    moves:
+      - { column: role, from: site_admin, to: app_admin, ticket: 675 }
+      - { column: league_key, from: main, to: football, ticket: 675 }
     columns:
       - { name: discord_user_id, sql_type: text }
       - { name: role, sql_type: text }
@@ -1832,8 +1957,27 @@ other_tables:
       # that exists when this column is added takes (the season's last day, the
       # end of 2027-02-28 in America/New_York); it is a default for that ADD COLUMN
       # only and is dropped by the migration of its own that follows. That one is
-      # held by the destructive gate and applies on the owner's dispatch.
+      # held by the destructive gate and applies on the owner's approval.
       - { name: final_at, sql_type: timestamptz, fill: "timestamptz '2027-03-01 04:59:59+00'" }
+
+# The page's read path (ADR-0026 decision 10 point 1, #670). Each view runs as the
+# caller over a shared function granted to authenticated by name; no definer
+# function sits in `app`. Neither returns a Discord id.
+views:
+  # Every choice window with its state (none has no row) and its two instants.
+  - name: choice_windows
+    schema: app
+    reads: shared.choice_windows
+    columns: [season_id, choice_kind, state, deadline_at, final_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The caller's own teams, one row per team; a co-owner sees the shared team.
+  - name: my_teams
+    schema: app
+    reads: shared.caller_team_keys
+    columns: [team_key]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
 
 # Trigger functions (ADR-0025 decision 10 point 3 and the brief's point 6). The
 # generator renders each as `CREATE FUNCTION ... RETURNS trigger LANGUAGE plpgsql

@@ -79,7 +79,7 @@ import etl_helpers as etl
 class LeagueConfig:
     """Central config — Fantrax API, auth, scheduling. Edit here only."""
     # --- Fantrax API (recovered from HAR) ---
-    league_id: str = "v744203wmmvjqzv6"
+    league_id: str = etl.LeagueConfig.fantrax_league_id
     endpoint: str = "https://www.fantrax.com/fxpa/req"
     login_url: str = "https://www.fantrax.com/login"
     # Stat timeframe is phase-aware (see resolve_season_or_projection):
@@ -93,14 +93,14 @@ class LeagueConfig:
     # refUrl for the RETIRED getDraftRanks call (see main_scrape). Kept only so
     # the dead code still reads coherently; nothing live sends it.
     ref_url: str = (
-        "https://www.fantrax.com/fantasy/league/v744203wmmvjqzv6/draft-ranking;"
+        f"https://www.fantrax.com/fantasy/league/{etl.LeagueConfig.fantrax_league_id}/draft-ranking;"
         "seasonOrProjection=SEASON_23l_YEAR_TO_DATE?sortKey=ADP&sortDir=-1"
         "&rookie=false&view=RANKING&groupId=1010&posId="
     )
     # refUrl for the live Players-grid call (getPlayerStats). This is the page
     # the grid is actually rendered from, so it's what the real UI sends.
     players_ref_url: str = (
-        "https://www.fantrax.com/fantasy/league/v744203wmmvjqzv6/players;"
+        f"https://www.fantrax.com/fantasy/league/{etl.LeagueConfig.fantrax_league_id}/players;"
         "statusOrTeamFilter=ALL;miscDisplayType=1;pageNumber=1"
     )
     # --- Playwright / auth ---
@@ -225,6 +225,10 @@ class TotpCodeRefused(TotpLoginError):
     pass
 
 
+class SessionStillDead(RuntimeError):
+    pass
+
+
 class FantraxScraper:
     """
     Headless-browser scraper for the Fantrax draft-ranking board.
@@ -244,12 +248,34 @@ class FantraxScraper:
     SESSION_DIR_ENV = "FANTRAX_SESSION_DIR"
     LOGIN_LEDGER = "logins"
     BLOCKED_LEDGER = "blocked"
+    FAILED_LEDGER = "failed"
     LOGIN_CAP_PER_RUN = 2
     SESSION_FILE = "session.json"
+    STILL_DEAD = ("Still WARNING_NOT_LOGGED_IN after login. Check .env creds, or run once "
+                  "with CFG.headless=False to clear a Cloudflare/captcha gate.")
+    LOGIN_ERROR_SELECTOR = "mat-error, [role='alert']"
+    # What a login left on /login can show. Reported as yes/no only: the run log
+    # is public, so no page text and no value ever leaves the page.
+    LOGIN_PAGE_SIGNALS = (
+        ("Cloudflare challenge", "iframe[src*='challenges.cloudflare.com']"),
+        ("captcha frame", "iframe[src*='captcha']"),
+        ("error message", LOGIN_ERROR_SELECTOR),
+        ("code prompt", CODE_FIELD),
+        ("login form", "input[formcontrolname='password']"),
+    )
+    LOGIN_ERROR_KINDS = (
+        ("robot check", ("captcha", "robot", "human", "recaptcha")),
+        ("too many attempts", ("too many", "try again later", "rate limit", "attempts")),
+        ("locked", ("locked", "suspended", "disabled", "blocked")),
+        ("wrong password", ("password", "incorrect", "invalid", "wrong",
+                            "not match", "not recognized")),
+    )
 
     def __init__(self, cfg: LeagueConfig = CFG):
         self.cfg = cfg
         self.code_sent_by = None
+        self.code_typed = False
+        self.last_login_flags = None
         self._seeded = False
         self._fresh_login = False
         Path(cfg.raw_dir).mkdir(parents=True, exist_ok=True)
@@ -264,9 +290,17 @@ class FantraxScraper:
     def _note_login(self) -> None:
         folder = self._session_dir()
         if folder is not None:
+            script = Path(sys.argv[0]).name
+            failed = folder / self.FAILED_LEDGER
+            if failed.exists() and failed.read_text(encoding="utf-8").strip():
+                with (folder / self.BLOCKED_LEDGER).open("a", encoding="utf-8") as f:
+                    f.write(script + "\n")
+                raise LoginCapReached(
+                    "Fantrax login refused: a login already failed in this run, so no "
+                    "further login was tried. The step catches up at the next run."
+                )
             ledger = folder / self.LOGIN_LEDGER
             used = len(ledger.read_text(encoding="utf-8").splitlines()) if ledger.exists() else 0
-            script = Path(sys.argv[0]).name
             if used >= self.LOGIN_CAP_PER_RUN:
                 with (folder / self.BLOCKED_LEDGER).open("a", encoding="utf-8") as f:
                     f.write(script + "\n")
@@ -277,6 +311,12 @@ class FantraxScraper:
             with ledger.open("a", encoding="utf-8") as f:
                 f.write(script + "\n")
         self._fresh_login = True
+
+    def _note_failed_login(self) -> None:
+        folder = self._session_dir()
+        if folder is not None:
+            with (folder / self.FAILED_LEDGER).open("a", encoding="utf-8") as f:
+                f.write(Path(sys.argv[0]).name + "\n")
 
     def _seed_session(self, ctx) -> None:
         self._seeded = True
@@ -333,6 +373,8 @@ class FantraxScraper:
         fixing if Fantrax changes the form.
         """
         self.code_sent_by = None
+        self.code_typed = False
+        self.last_login_flags = None
         email, pwd = self._creds()
         self._note_login()
         page.goto(self.cfg.login_url, wait_until="domcontentloaded",
@@ -355,14 +397,61 @@ class FantraxScraper:
         # between the two steps: tell the prompt from a finished login by the
         # code field, not by a navigation. Auth is verified for real by the
         # retry-probe in fetch().
-        if not self._await_code_prompt(page):
-            return
-        self._answer_code_prompt(page)
+        prompted = self._await_code_prompt(page)
+        if prompted:
+            self._answer_code_prompt(page)
+            try:
+                page.wait_for_url(lambda u: "/login" not in u,
+                                  timeout=self.cfg.nav_timeout_ms)
+            except Exception:
+                page.wait_for_timeout(3000)
+        on_login = "/login" in page.url
+        seen = self._login_page_signals(page)
+        self.last_login_flags = {
+            "code prompt appeared": "yes" if prompted else "no",
+            "code typed": "yes" if self.code_typed else "no",
+            "still on the login address": "yes" if on_login else "no",
+            **seen,
+        }
+        if not prompted and on_login:
+            self._report_unfinished_login(seen)
+
+    def _still_dead_message(self) -> str:
+        if not self.last_login_flags:
+            return self.STILL_DEAD
+        return (f"{self.STILL_DEAD} Last login: "
+                + ", ".join(f"{name} {flag}" for name, flag in self.last_login_flags.items()))
+
+    def _login_page_signals(self, page) -> dict[str, str]:
+        seen = {}
+        for name, selector in self.LOGIN_PAGE_SIGNALS:
+            try:
+                seen[name] = "yes" if page.locator(selector).first.is_visible() else "no"
+            except Exception:
+                seen[name] = "unknown"
         try:
-            page.wait_for_url(lambda u: "/login" not in u,
-                              timeout=self.cfg.nav_timeout_ms)
+            if (page.title() or "").lower().startswith("just a moment"):
+                seen["Cloudflare challenge"] = "yes"
         except Exception:
-            page.wait_for_timeout(3000)
+            pass
+        seen["error kind"] = (self._login_error_kind(page)
+                              if seen.get("error message") == "yes" else "none")
+        return seen
+
+    def _login_error_kind(self, page) -> str:
+        try:
+            text = (page.locator(self.LOGIN_ERROR_SELECTOR).first.inner_text() or "").lower()
+        except Exception:
+            return "other"
+        for kind, words in self.LOGIN_ERROR_KINDS:
+            if any(word in text for word in words):
+                return kind
+        return "other"
+
+    def _report_unfinished_login(self, seen: dict[str, str]) -> None:
+        print(f"[warn] Fantrax login did not finish: still on the login page after "
+              f"{self.cfg.nav_timeout_ms // 1000} s. Seen on the page: "
+              + ", ".join(f"{name} {flag}" for name, flag in seen.items()))
 
     def _polls(self, wait_ms: int) -> int:
         return max(1, wait_ms // self.cfg.code_poll_ms)
@@ -412,6 +501,7 @@ class FantraxScraper:
         try:
             field.click()
             field.press_sequentially(code, delay=self.cfg.code_key_delay_ms)
+            self.code_typed = True
         except Exception:
             raise TotpLoginError(
                 "Could not type the second-factor code into the Fantrax prompt."
@@ -482,9 +572,17 @@ class FantraxScraper:
             self._keep_session(ctx)
         return raw
 
-    def _post_draftranks(self, ctx) -> dict:
-        """POST getDraftRanks via the authenticated request context."""
-        return self._post_json(ctx, self._payload(), "getDraftRanks")
+    def _post_authed(self, ctx, page, payload: dict, what: str = "request") -> dict:
+        """POST; on WARNING_NOT_LOGGED_IN log in once and POST again. A reply
+        still not logged in raises SessionStillDead, so no caller parses it."""
+        raw = self._post_json(ctx, payload, what)
+        if self._session_dead(raw):
+            self._login(page)
+            raw = self._post_json(ctx, payload, what)
+            if self._session_dead(raw):
+                self._note_failed_login()
+                raise SessionStillDead(self._still_dead_message())
+        return raw
 
     # --- players-grid (getPlayerStats) backfill ------------------------------
     def _player_stats_payload(self, season_code: str, timeframe: str,
@@ -540,10 +638,7 @@ class FantraxScraper:
                 while True:
                     payload = self._player_stats_payload(
                         season_code, timeframe, pos_group, page_no, date_range)
-                    raw = self._post_json(ctx, payload, "getPlayerStats")
-                    if self._session_dead(raw):
-                        self._login(page)
-                        raw = self._post_json(ctx, payload, "getPlayerStats")
+                    raw = self._post_authed(ctx, page, payload, "getPlayerStats")
                     responses.append(raw)
                     prs = raw["responses"][0]["data"].get("paginatedResultSet", {})
                     total_pages = prs.get("totalNumPages", 1)
@@ -577,18 +672,10 @@ class FantraxScraper:
             page = ctx.new_page()
             page.set_default_timeout(self.cfg.nav_timeout_ms)
 
-            raw = self._post_draftranks(ctx)
-            if self._session_dead(raw):
-                self._login(page)
-                raw = self._post_draftranks(ctx)
-                if self._session_dead(raw):
-                    ctx.close()
-                    raise RuntimeError(
-                        "Still WARNING_NOT_LOGGED_IN after login. Check .env "
-                        "creds, or run once with CFG.headless=False to clear a "
-                        "Cloudflare/captcha gate (see data/raw/login_debug.png)."
-                    )
-            ctx.close()
+            try:
+                raw = self._post_authed(ctx, page, self._payload(), "getDraftRanks")
+            finally:
+                ctx.close()
 
         Path(out_path).write_text(json.dumps(raw, indent=2), encoding="utf-8")
         print(f"[ok] season={self.cfg.snapshot_season} week={week} -> {out_path}")

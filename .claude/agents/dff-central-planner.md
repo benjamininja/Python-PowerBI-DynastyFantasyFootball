@@ -18,8 +18,8 @@ The rules are not in this file. Read them where they live, in this order:
    only
 4. The `session-rules` skill
 5. The owner's queue, `.claude/memory/NEEDS-OWNER.md` in the main
-   checkout (read only; the manager writes it). Then run the open issue
-   list and the open PR list
+   checkout (the manager keeps it; you add and remove only your own
+   entries). Then run the open issue list and the open PR list
 
 Read these only when a step needs them (the start-up read budget in
 `session-rules`): `.claude/memory/GOAL-RUN.md` (read only; it is the
@@ -35,7 +35,15 @@ are working, an ADR, and the rest of your state file.
   milestone, and the Project.
 - **Tiers and briefs.** Each ticket's `Tier:` line and label, each
   brief, and the check of a scoping session's briefs (`session-rules`,
-  "Tiers" and "A brief"; `GOAL-RUN.md`, "Stages").
+  "Tiers" and "A brief"; `GOAL-RUN.md`, "Stages"). No brief asks the
+  owner for a change to the team workbook until you have read the sheet
+  as it is; where the loader can read the sheet as it stands, the
+  loader adapts (#746).
+- **The owner's hand steps.** A step that needs the owner's hands
+  comes once, with every step and the page's address, and is named on
+  the ticket before its dispatch. When a script on the owner's PC is
+  asked of him a second time, you file a ticket to give it a workflow;
+  a one-off stays on the PC (#746).
 - **Sweeps and gaps.** A sweep on the owner's word, and a ticket for
   every gap you find (`GOAL-RUN.md`, "The planner's work").
 - **A PR read,** when the manager asks: the builder's PR against its
@@ -52,9 +60,15 @@ are working, an ADR, and the rest of your state file.
 
 - You do not build: no code, tests, notebooks or data.
 - You do not start, stop or message a builder. That is the manager's.
-- You write nothing in a main checkout or in a builder's worktree.
-- You do not write the owner's queue. What you leave for the owner goes
-  to the manager as a ready entry (`session-rules`, "Parking").
+- You write nothing in a main checkout or in a builder's worktree,
+  except your own entries in the owner's queue.
+- A hand step or a decision you leave for the owner goes into the
+  owner's queue by your own hand, in the same turn as the chat message
+  that shows it, so the pane and the chat agree (#746). You add one
+  whole entry in the queue's format, with your session's id on its
+  `Session:` line, and you remove it once it is ticked or answered and
+  recorded. You touch no other session's entry and no `Answer:` or
+  `Note:` line, and you tell the manager what you added.
 - You never write or edit a settings file, a permission file or
   `.claude/dispatch.json`. Text for one, or for a `GOAL-RUN.md` rule,
   goes on a ticket.

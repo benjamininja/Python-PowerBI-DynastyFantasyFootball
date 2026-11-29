@@ -65,6 +65,16 @@ class LeagueConfig:
     team_sheet_gid: str = "178660131"
     owner_sheet_gid: str = "1895987887"
     app_roles_sheet_gid: str = "1489461039"
+    league_assoc_sheet_gid: str = "294450686"
+    # The football league's Fantrax id: the one copy. 04a's LeagueConfig.league_id
+    # and 01c's league filter both read it from here.
+    fantrax_league_id: str = "v744203wmmvjqzv6"
+    # The football league's key in shared.league (ADR-0026 decision 2 as amended
+    # 2026-11-26, #675): the League Associations tab's Sport, lowercased, for the row
+    # of fantrax_league_id. The access load stops when the tab and this disagree.
+    football_league_key: str = "football"
+    # The App roles tab's word for every league; the access tables store it as `*`.
+    app_roles_all_leagues: str = "_ALL"
     # Table-name handles (crosswalk / alias notebooks reference CFG.<name>):
     fact_name: str = "fact_fantrax_adp"
     crosswalk_name: str = "dim_fantrax_crosswalk"
@@ -143,6 +153,88 @@ def clean_name_for_match(name: str) -> str:
     n = name.lower().replace(".", "").replace("'", "").replace("\u2019", "")
     n = _MATCH_SUFFIX.sub("", n)
     return re.sub(r"\s+", " ", n).strip()
+
+# ── Team names -> team ids (#770) ────────────────────────────────────
+# Teams change their names often, so a source that names a team only by its
+# name resolves it through the crosswalk dim_fantasy_team_alias, then the
+# current names of dim_fantasy_teams, and only then by a fuzzy guess, in the
+# project's bands: 90 or more is taken, 70 to 89 goes to the owner's list
+# with its best guess, under 70 to the list with none, and two teams in one
+# band always go to the list. A name is a row in the crosswalk, never an `if`.
+TEAM_ALIAS_TABLE = "dim_fantasy_team_alias"
+TEAM_NAME_TAKE, TEAM_NAME_REVIEW = 90, 70
+TEAM_NAME_REVIEW_PATH = REVIEW / "review_team_names.csv"
+TEAM_NAME_REVIEW_COLS = ["name", "rows", "reason", "best_guess_team_key", "best_guess_team_name",
+                         "best_guess_score", "fantrax_team_id"]
+TEAM_NAME_REASONS = ("two_teams", "no_guess", "guess_70_89", "guess_90")
+
+
+def clean_team_name(name) -> str:
+    """A team name as the crosswalk keys it: trimmed, case-folded, its inner
+    spaces collapsed. Anything but text is the empty name."""
+    if not isinstance(name, str):
+        return ""
+    return " ".join(name.split()).casefold()
+
+
+class TeamNames(NamedTuple):
+    """The names that resolve a team with no guess."""
+    lookup: dict      # name_clean -> (fantrax_team_id, "crosswalk" | "current")
+    ambiguous: set    # name_clean the stored rows give to more than one team
+    known: list       # every stored (name_clean, fantrax_team_id), for the fuzzy match
+
+
+def team_names(teams: pd.DataFrame, aliases: pd.DataFrame | None = None) -> TeamNames:
+    """The crosswalk's rows, then the current names of `teams`
+    (dim_fantasy_teams). A name they give to two teams is ambiguous: it
+    resolves to neither."""
+    pairs = []
+    if aliases is not None:
+        pairs += [(n, f, "crosswalk") for n, f in zip(aliases["name_clean"], aliases["fantrax_team_id"])]
+    pairs += [(clean_team_name(n), f, "current") for n, f in zip(teams["team_name"], teams["fantrax_team_id"])]
+    ids, lookup = {}, {}
+    for name, team_id, origin in pairs:
+        if not name or not isinstance(team_id, str) or not team_id:
+            continue
+        ids.setdefault(name, set()).add(team_id)
+        lookup.setdefault(name, (team_id, origin))
+    ambiguous = {n for n, found in ids.items() if len(found) > 1}
+    return TeamNames({n: v for n, v in lookup.items() if n not in ambiguous}, ambiguous,
+                     sorted({(n, t) for n, found in ids.items() for t in found}))
+
+
+class TeamMatch(NamedTuple):
+    """A fuzzy match of one name. `fantrax_team_id` is set only when the guess
+    is taken; `best_guess` is the best team, shown on a list row."""
+    fantrax_team_id: str | None
+    reason: str                    # one of TEAM_NAME_REASONS
+    score: int | None
+    best_guess: str | None
+
+
+def _team_band(score) -> str:
+    return "take" if score >= TEAM_NAME_TAKE else "review" if score >= TEAM_NAME_REVIEW else "none"
+
+
+def match_team_name(name, known) -> TeamMatch:
+    """`name` against every (name_clean, fantrax_team_id) in `known` with
+    fuzz.token_sort_ratio, each team scored by its best name."""
+    clean = clean_team_name(name)
+    best = {}
+    for candidate, team_id in known:
+        score = fuzz.token_sort_ratio(clean, candidate)
+        if score > best.get(team_id, -1):
+            best[team_id] = score
+    ranked = sorted(best.items(), key=lambda kv: (-kv[1], kv[0]))
+    if not ranked or _team_band(ranked[0][1]) == "none":
+        return TeamMatch(None, "no_guess", None, None)
+    team_id, score = ranked[0]
+    if len(ranked) > 1 and _team_band(ranked[1][1]) == _team_band(score):
+        return TeamMatch(None, "two_teams", int(score), team_id)
+    if _team_band(score) == "take":
+        return TeamMatch(team_id, "guess_90", int(score), team_id)
+    return TeamMatch(None, "guess_70_89", int(score), team_id)
+
 
 def generate_player_key(name: str, position: str, school: str) -> str:
     # Deterministic 12-char MD5 hash -- matches keys generated in 01.
@@ -1670,21 +1762,27 @@ class RekeyRefused(Exception):
     """A table's remap would break a check; the table is left as it is."""
 
 
-def rekey_frame(name: str, df: pd.DataFrame, links: pd.DataFrame) -> pd.DataFrame:
-    """`df` with each old gsis_id of dim_gsis_link `links` replaced by its newest
-    id (#639). On the Composite rows of fact_dynasty_ranking_metrics,
-    source_player_id and the id after "Composite|" in source_uid move with it,
-    as 04y builds them. Only id columns change."""
+def _move_gsis_ids(name: str, df: pd.DataFrame, move: Callable[[pd.Series], pd.Series]) -> pd.DataFrame:
+    """`df` with `move` applied to every id column of table `name`: gsis_id and,
+    on the Composite rows of fact_dynasty_ranking_metrics, source_player_id and
+    the id after "Composite|" in source_uid, as 04y builds them. Only id
+    columns change. The one place both directions of a remap go through."""
     out = df.copy()
-    out["gsis_id"] = current_gsis(out["gsis_id"], links)
+    out["gsis_id"] = move(out["gsis_id"])
     if name == REKEY_COMPOSITE_TABLE:
         comp = out["source_name"] == REKEY_COMPOSITE
-        out.loc[comp, "source_player_id"] = current_gsis(out.loc[comp, "source_player_id"], links)
+        out.loc[comp, "source_player_id"] = move(out.loc[comp, "source_player_id"])
         uid = out.loc[comp, "source_uid"]
         tagged = uid.str.startswith(REKEY_COMPOSITE_PREFIX)
-        moved = REKEY_COMPOSITE_PREFIX + current_gsis(uid.str[len(REKEY_COMPOSITE_PREFIX):], links)
+        moved = REKEY_COMPOSITE_PREFIX + move(uid.str[len(REKEY_COMPOSITE_PREFIX):])
         out.loc[comp, "source_uid"] = uid.where(~tagged, moved)
     return out
+
+
+def rekey_frame(name: str, df: pd.DataFrame, links: pd.DataFrame) -> pd.DataFrame:
+    """`df` with each old gsis_id of dim_gsis_link `links` replaced by its newest
+    id (#639). Only id columns change; see `_move_gsis_ids`."""
+    return _move_gsis_ids(name, df, lambda ids: current_gsis(ids, links))
 
 
 def rekey_id_columns(name: str) -> list[str]:
@@ -1777,14 +1875,25 @@ def rekey_gsis_tables(only: Sequence[str] | None = None, dry_run: bool = False,
     except ValueError:
         out["refused"] = {n: f"{n}: the links in {GSIS_LINK_TABLE} loop" for n in names}
         return out
-    old = set(links["old_gsis_id"])
     valid = set(read_table("dim_nfl_players")["gsis_id"].dropna())
+    return _remap_tables(names, set(links["old_gsis_id"]),
+                         lambda name, df: rekey_frame(name, df, links), links, valid, dry_run, undo)
+
+
+def _remap_tables(names: list[str], moving: set,
+                  remap: Callable[[str, pd.DataFrame], pd.DataFrame], links: pd.DataFrame,
+                  valid: set, dry_run: bool, undo: dict | None) -> dict:
+    """The loop both directions share: a table of `names` whose gsis_id column
+    holds an id of `moving` is read whole, remapped, checked with `rekey_check`
+    and written through the seam only when its id columns change; a refused
+    table stays as it is. Returns the dict of `rekey_gsis_tables`."""
+    out: dict = {"changed": [], "refused": {}, "stats": {}}
     for name in names:
-        if not old & set(read_table(name, ["gsis_id"])["gsis_id"].dropna()):
+        if not moving & set(read_table(name, ["gsis_id"])["gsis_id"].dropna()):
             continue
         before = read_table(name)
         try:
-            after = rekey_frame(name, before, links)
+            after = remap(name, before)
             stats = rekey_check(name, before, after, valid, links)
         except RekeyRefused as exc:
             out["refused"][name] = str(exc)
@@ -1797,6 +1906,64 @@ def rekey_gsis_tables(only: Sequence[str] | None = None, dry_run: bool = False,
                 write_table(name, after)
             out["changed"].append(name)
     return out
+
+
+def unpublished_gsis_links(stored: pd.DataFrame, published: pd.DataFrame | None) -> pd.DataFrame:
+    """The rows of the stored dim_gsis_link `stored` that the published one
+    does not hold, matched on (old_gsis_id, new_gsis_id) (#697). With no
+    published table every stored row is unpublished."""
+    stored = stored[GSIS_LINK_COLUMNS].reset_index(drop=True)
+    if published is None or published.empty:
+        return stored
+    have = set(zip(published["old_gsis_id"], published["new_gsis_id"]))
+    kept = [pair not in have for pair in zip(stored["old_gsis_id"], stored["new_gsis_id"])]
+    return stored[kept].reset_index(drop=True)
+
+
+def _published_ends(unpublished: pd.DataFrame) -> dict:
+    """new_gsis_id of an unpublished link -> the id the published snapshot
+    knew, found by walking back along unpublished links until the id is no
+    unpublished link's new id. A loop raises ValueError."""
+    back = dict(zip(unpublished["new_gsis_id"], unpublished["old_gsis_id"]))
+    ends = {}
+    for new in back:
+        seen, cur = {new}, back[new]
+        while cur in back:
+            if cur in seen:
+                raise ValueError(f"{GSIS_LINK_TABLE}: the links ending at {new!r} loop")
+            seen.add(cur)
+            cur = back[cur]
+        ends[new] = cur
+    return ends
+
+
+def put_back_gsis_tables(unpublished: pd.DataFrame, valid: set,
+                         only: Sequence[str] | None = None, dry_run: bool = False) -> dict:
+    """Put every id that is the new id of an `unpublished` link row (see
+    `unpublished_gsis_links`) back on the id the published rows knew (#697): the
+    inverse of `rekey_gsis_tables`, for a run whose `nflverse` Chain does not
+    publish, so its link row and `dim_nfl_players` go back to HEAD. An in-step
+    writer (04z, the dynasty crosswalk) that already applied the link
+    otherwise leaves a table that publishes on an id the published
+    `dim_nfl_players` lacks. `valid` is the published dim_nfl_players gsis_ids;
+    `only`, `dry_run` and the checks are those of `rekey_gsis_tables`.
+
+    Returns the same dict. Counts and names only, never an id."""
+    out: dict = {"changed": [], "refused": {}, "stats": {}}
+    names = [n for n in gsis_id_tables() if only is None or n in set(only)]
+    if unpublished.empty or not names:
+        return out
+    try:
+        ends = _published_ends(unpublished)
+    except ValueError:
+        out["refused"] = {n: f"{n}: the links in {GSIS_LINK_TABLE} loop" for n in names}
+        return out
+
+    def move(ids: pd.Series) -> pd.Series:
+        return ids.where(~ids.isin(list(ends)), ids.map(ends))
+
+    return _remap_tables(names, set(ends), lambda name, df: _move_gsis_ids(name, df, move),
+                         unpublished, valid, dry_run, None)
 
 
 PRICE_LIST_TABLE = "fact_salary_price_list"

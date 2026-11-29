@@ -14,7 +14,7 @@ per pull request. Merge by squash and delete the branch
 **Allowlisted data-PR exception (2026-07-13, changed by #361):** the scheduled
 pipeline (`scripts/run_pipeline.py`, via `run_weekly.ps1`) lands its
 **machine-generated `data/*.parquet` refreshes by its own data PR**, gated by
-the three required checks below, and merges that PR itself. Nothing is pushed to
+the six checks it waits for (named below), and merges that PR itself. Nothing is pushed to
 `main`, no ruleset or repository setting is changed and nothing is bypassed.
 This is deliberate and narrowly scoped: the orchestrator stages only the
 tracked parquet of the Chains that passed their steps and Gate checks (ADR-0008
@@ -28,7 +28,8 @@ the `nflverse` Chain's link row, or neither is. It then commits to a new branch
 `data/<date>-<phase>-wk<NN>` (with a `-2`, `-3` suffix when an earlier run's
 branch still exists), rebases it on `origin/main`, pushes the branch and
 opens a PR titled `data: pipeline refresh <date> (<phase>, wk <NN>)`. It polls
-the PR for `pii-scan`, `tests` and `bot-tests` for up to 30 minutes, then merges
+the PR for `pii-scan`, `tests`, `bot-tests`, `checks`, `storage-pg` and
+`validate` for up to 30 minutes (a skipped check counts as done), then merges
 with `gh pr merge --rebase --delete-branch`. The run log reads `published` only
 once the PR has merged, and its `snapshot_commit_sha` is the commit as it
 landed on `main`. A failed check, a timeout or a refused merge leaves the PR
@@ -44,13 +45,20 @@ becomes a problem.
 
 ## Required checks
 
-A ruleset on `main` blocks the merge until all three pass:
+A ruleset on `main` blocks the merge until all six pass (a job that skips
+for a PR's paths counts as passed):
 
 | Check | Workflow | What it guards |
 |---|---|---|
 | `pii-scan` | `.github/workflows/pii-scan.yml` | No owner personal data in a public repo (`scripts/check_pii.py`) |
 | `tests` | `.github/workflows/tests.yml` | The regression suite in `tests/` ([ADR-0008](docs/adr/0008-regression-testing-standard.md)) |
 | `bot-tests` | `.github/workflows/tests.yml` | The Discord bot's tests |
+| `checks` | `.github/workflows/tests.yml` | The data model file, the sources file and the Gates on the published tables |
+| `storage-pg` | `.github/workflows/tests.yml` | The storage seam and every migration, on a throwaway database |
+| `validate` | `.github/workflows/migrate.yml` | A new migration's order, and the role, grant and policy tests |
+
+Which PRs then merge without the owner's word is in
+`.claude/memory/GOAL-RUN.md`, "CI checks and what merges on Green".
 
 ## Session workflow
 
@@ -64,7 +72,7 @@ git add <files>
 git commit -m "docs: #<ticket> short summary"
 git push -u origin docs/short-slug
 gh pr create --base main --title "docs: #<ticket> short summary" --body "..."
-gh pr merge <n> --squash --delete-branch   # once the three checks pass
+gh pr merge <n> --squash --delete-branch   # once the six checks pass
 ```
 
 Agent sessions that run side by side each work in their own git worktree,
@@ -126,8 +134,14 @@ the `validate` job in `.github/workflows/migrate.yml` applies every migration
 to a throwaway Postgres and tests it. When the PR merges to `main`, the `push`
 job runs `supabase db push` against the real project, using the Actions secret
 `SUPABASE_MIGRATE_DB_URL` in the `etl` environment (limited to `main`). A
-failed push run is not re-run: it goes to the planner with the log, because it
-may have applied part of a migration.
+migration with a destructive statement is held: the rest apply, the `push`
+job ends green naming it, and the held files apply in the `apply-held` job
+once the owner approves the waiting run in the `migrate-held` environment
+([ADR-0018](docs/adr/0018-supabase-schema-and-rls.md) decision 12). The
+owner's hand run of the workflow from `main` is the fallback. No agent
+approves or starts either. A failed `push` or `apply-held` run is not re-run:
+it goes to the planner with the log, because it may have applied part of a
+migration.
 
 ### A column change on a published table
 

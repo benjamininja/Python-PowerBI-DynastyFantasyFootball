@@ -24,10 +24,11 @@ registry's `shared.owner_crosswalk` brings the two SECURITY DEFINER functions of
 FUNCTION_ACCESS, EXECUTE for authenticated only, and the first grant to
 authenticated on `app` revokes what anon could inherit there. The registry's
 `shared.app_role` (#662) brings two more of them, the commissioner check per team
-and the site admin check, and puts its ids in `shared.pii_token_hashes()` (a
+and the app admin check, and puts its ids in `shared.pii_token_hashes()` (a
 replacement of that function). Each of the two tables also brings a load function
 (#700, LOAD_CROSSWALK_FUNCTION and LOAD_ROLES_FUNCTION), EXECUTE for etl_writer
-only. A column may
+only, and so do `shared.league` and `shared.fantasy_team` (#675, LOAD_LEAGUES_FUNCTION
+and LOAD_TEAMS_FUNCTION). A column may
 carry a `default`, a table `triggers`, and the registry `trigger_functions`
 (each in `ops`, `search_path` pinned empty, EXECUTE revoked from PUBLIC, and
 SECURITY DEFINER only with `definer: true`, #661). On a table that exists, a
@@ -35,10 +36,25 @@ trigger of a new name is added too; a change to or a drop of an existing one is
 refused. A required column carries a `fill` (#661) when it is added to a table
 that has rows: ADD COLUMN with the fill as its default, so no UPDATE runs and no
 trigger is touched, then DROP DEFAULT in the migration of its own that holds the
-drops (#534; the gate holds it for the owner's dispatch). The one policy of
-REPLACEABLE_POLICIES is changed in place with ALTER POLICY, and
-`shared.choice_window` is replaced with CREATE OR REPLACE (REPLACEABLE_FUNCTIONS).
-Other later changes to those fields on an existing table are refused. No change
+drops (#534; the gate holds it for the owner's approval). The one policy of
+REPLACEABLE_POLICIES is changed in place with ALTER POLICY, and the functions
+of REPLACEABLE_FUNCTIONS are replaced with CREATE OR REPLACE.
+Other later changes to those fields on an existing table are refused. A table's
+`moves` (#675, ADR-0018 decision 3 as amended 2026-11-26) turn one plain word of a
+text column into another, as one UPDATE, once: on that table the checks that leave
+are dropped before the move and the new ones added after it, so a check may narrow
+there and nowhere else. A function of RETIRED_FUNCTIONS is dropped after its
+successor; one of RECREATED_FUNCTIONS whose argument list changed is dropped by its
+old list and created again; a foreign key of RETARGETED_FKS is dropped and added
+with its new target, its table emptied between when the entry says so. The gate
+holds each of these, so they go in a held file of their own (`_held`), with only
+what cannot apply apart from them (`tied`); every other addition goes first in the
+unheld file and the drops last. The
+registry's `views` (#670, ADR-0026 decision 10 point 1) are views in `app` with
+security_invoker on, each over one `shared` function of no argument granted to
+authenticated alone (listed in VIEW_FUNCTION_COLUMNS) or one `app` table, SELECT to
+authenticated only; they render after every function, grant and policy. A changed
+view is refused unless REPLACEABLE_VIEWS names it, and a dropped view is refused. No change
 writes nothing and exits 0. A registry that breaks a rule exits 2.
 
 Writes `<out>/migrations/<14-digit UTC time>_<name>.sql` and the state file.
@@ -143,6 +159,15 @@ AS $fn$
          WHERE d.season_id = p_season_id AND d.choice_kind = p_choice_kind),
         'none')
 $fn$;"""
+# Every window and its state, for the view the page reads (ADR-0026 decision 10
+# point 1, #670). The state is shared.choice_window's answer, so the rule lives once.
+WINDOWS_FUNCTION = "shared.choice_windows"
+WINDOWS_FUNCTION_SQL = """CREATE FUNCTION shared.choice_windows() RETURNS TABLE (season_id text, choice_kind text, state text, deadline_at timestamptz, final_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+    SELECT d.season_id, d.choice_kind, shared.choice_window(d.season_id, d.choice_kind), d.deadline_at, d.final_at
+    FROM ops.choice_deadline d
+$fn$;"""
 # With the role table declared (ADR-0026 decision 2, #662) the list holds its ids too.
 PII_FUNCTION_ROLES_SQL = PII_FUNCTION_CROSSWALK_SQL.replace(
     "        SELECT c.discord_user_id FROM shared.owner_crosswalk c\n",
@@ -151,51 +176,139 @@ PII_FUNCTION_ROLES_SQL = PII_FUNCTION_CROSSWALK_SQL.replace(
     "        SELECT r.discord_user_id FROM shared.app_role r\n")
 
 # The role table and the two checks policies will call (ADR-0026 decisions 1 to 3,
-# #662). A commissioner row names its league; a site admin row holds ALL_LEAGUES.
-# LEAGUE_PLACEHOLDER is the one league there is until #658 decides the key. That
-# issue changes the values the loader writes and the body of COMMISSIONER_FUNCTION_SQL
-# (the literal becomes the team's league), and no key and no policy. The function
-# is not in REPLACEABLE_FUNCTIONS today, so the generator refuses a changed body:
-# #658 adds COMMISSIONER_FUNCTION to that tuple in the same change.
+# #662; as amended 2026-11-26, #675). An owner or commissioner row names one league
+# by its key in LEAGUE_TABLE; an app admin row holds ALL_LEAGUES, which is no league.
+# An owner row grants nothing yet: no function reads it. The commissioner check asks
+# about a team: the caller's commissioner row must name that team's league in
+# TEAM_LIST, so a row whose league no team has gives no power.
 ROLE_TABLE = "shared.app_role"
 COMMISSIONER_FUNCTION = "shared.caller_is_commissioner_for"
-ADMIN_FUNCTION = "shared.caller_is_site_admin"
-LEAGUE_PLACEHOLDER = "main"
+ADMIN_FUNCTION = "shared.caller_is_app_admin"
+ADMIN_ROLE = "app_admin"
+ROLE_WORDS = ("owner", "commissioner", ADMIN_ROLE)
 ALL_LEAGUES = "*"
-TEAMS_TABLE = "football.dim_fantasy_teams"
-COMMISSIONER_FUNCTION_SQL = f"""CREATE FUNCTION shared.caller_is_commissioner_for(p_team_key text) RETURNS boolean
+# The league table and the one team list for every league (ADR-0026 decision 2 as
+# amended 2026-11-26, #675). Neither holds a Discord id. The crosswalk and the
+# commissioner check point at the team list.
+LEAGUE_TABLE = "shared.league"
+TEAM_LIST = "shared.fantasy_team"
+COMMISSIONER_FUNCTION_SQL = """CREATE FUNCTION shared.caller_is_commissioner_for(p_team_key text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
     SELECT EXISTS (
         SELECT 1
         FROM shared.app_role r
         JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id
-        JOIN football.dim_fantasy_teams t ON t.team_key = p_team_key
-        WHERE r.role = 'commissioner' AND r.league_key = '{LEAGUE_PLACEHOLDER}' AND i.user_id = auth.uid()
+        JOIN shared.fantasy_team t ON t.team_key = p_team_key AND t.league_key = r.league_key
+        WHERE r.role = 'commissioner' AND i.user_id = auth.uid()
     )
 $fn$;"""
-ADMIN_FUNCTION_SQL = f"""CREATE FUNCTION shared.caller_is_site_admin() RETURNS boolean
+ADMIN_FUNCTION_SQL = f"""CREATE FUNCTION shared.caller_is_app_admin() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
     SELECT EXISTS (
         SELECT 1
         FROM shared.app_role r
         JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id
-        WHERE r.role = 'site_admin' AND r.league_key = '{ALL_LEAGUES}' AND i.user_id = auth.uid()
+        WHERE r.role = '{ADMIN_ROLE}' AND r.league_key = '{ALL_LEAGUES}' AND i.user_id = auth.uid()
     )
 $fn$;"""
-# The two load functions (ADR-0026 decision 2 as amended, #700): the scheduled run
-# replaces each table's rows through one of them, as `etl_writer`, which holds no
-# grant on either table. Each takes the whole set as two parallel arrays, refuses
-# without changing anything (an empty set, a malformed id, an unknown role word, a
-# team the database does not have, a repeated row) and returns row counts only. A
-# refusal message holds a count and never a value, and the write sits in an inner
-# block whose handler re-raises with the SQLSTATE alone, so a constraint's DETAIL
-# (which quotes the row) never leaves the function. The two names are the only
-# function bodies scripts/migration_gate.py lets hold a DELETE FROM.
+# The four load functions (ADR-0026 decision 2 as amended, #700 and #675): the
+# scheduled run replaces each table's rows through one of them, as `etl_writer`,
+# which holds no grant on any of the four tables, in one transaction: the leagues,
+# the teams, the crosswalk, the roles. Each takes the whole set as parallel arrays,
+# refuses without changing anything (an empty set, unequal arrays, a malformed id or
+# key, an unknown role word, a team or league the lists do not have, a repeated
+# row) and returns row counts only. A refusal message holds a count and never a
+# value, and the write sits in an inner block whose handler re-raises with the
+# SQLSTATE alone, so a constraint's DETAIL (which quotes the row) never leaves the
+# function. The four names are the only function bodies scripts/migration_gate.py
+# lets hold a DELETE FROM (ADR-0018 decision 12 as amended).
 LOAD_CROSSWALK_FUNCTION = "shared.load_owner_crosswalk"
 LOAD_ROLES_FUNCTION = "shared.load_app_roles"
+LOAD_LEAGUES_FUNCTION = "shared.load_leagues"
+LOAD_TEAMS_FUNCTION = "shared.load_teams"
 LOAD_ARGS = "(text[], text[])"
+LOAD_ROLES_ARGS = "(text[], text[], text[])"
+LOAD_LEAGUES_ARGS = "(text[], text[], text[], text[])"
+LOAD_TEAMS_ARGS = "(text[], text[], text[], text[], text[])"
+LOAD_LEAGUES_FUNCTION_SQL = """CREATE FUNCTION shared.load_leagues(p_league_keys text[], p_sports text[], p_league_names text[], p_fantrax_ids text[]) RETURNS TABLE (rows_before integer, rows_after integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+    v_keys integer := coalesce(cardinality(p_league_keys), 0);
+    v_bad integer;
+BEGIN
+    IF v_keys = 0 OR v_keys <> coalesce(cardinality(p_sports), 0) OR v_keys <> coalesce(cardinality(p_league_names), 0)
+            OR v_keys <> coalesce(cardinality(p_fantrax_ids), 0) THEN
+        RAISE EXCEPTION 'League Associations tab: refused, % key(s) and arrays of unequal length or none; nothing changed', v_keys;
+    END IF;
+    SELECT count(*) INTO v_bad FROM unnest(p_league_keys) AS u(k)
+    WHERE u.k IS NULL OR u.k !~ '^[a-z][a-z0-9_]*$';
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'League Associations tab: refused, % key(s) are not a plain lowercase word; nothing changed', v_bad;
+    END IF;
+    SELECT count(*) INTO v_bad FROM unnest(p_fantrax_ids) AS u(f)
+    WHERE u.f IS NULL OR btrim(u.f) = '';
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'League Associations tab: refused, % row(s) have no Fantrax league id; nothing changed', v_bad;
+    END IF;
+    SELECT (count(*) - count(DISTINCT u.k)) + (count(*) - count(DISTINCT u.f)) INTO v_bad
+    FROM unnest(p_league_keys, p_fantrax_ids) AS u(k, f);
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'League Associations tab: refused, % repeated key(s) or Fantrax id(s); nothing changed', v_bad;
+    END IF;
+    SELECT count(*) INTO rows_before FROM shared.league;
+    BEGIN
+        DELETE FROM shared.league WHERE true;
+        INSERT INTO shared.league (league_key, sport, league_name, fantrax_league_id)
+        SELECT u.k, u.s, u.n, u.f FROM unnest(p_league_keys, p_sports, p_league_names, p_fantrax_ids) AS u(k, s, n, f);
+    EXCEPTION WHEN OTHERS THEN
+        RAISE EXCEPTION 'League Associations tab: the load failed (SQLSTATE %); nothing changed', SQLSTATE;
+    END;
+    SELECT count(*) INTO rows_after FROM shared.league;
+    RETURN NEXT;
+END
+$fn$;"""
+LOAD_TEAMS_FUNCTION_SQL = """CREATE FUNCTION shared.load_teams(p_team_keys text[], p_league_keys text[], p_fantrax_team_ids text[], p_team_names text[], p_divisions text[]) RETURNS TABLE (rows_before integer, rows_after integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+    v_keys integer := coalesce(cardinality(p_team_keys), 0);
+    v_bad integer;
+BEGIN
+    IF v_keys = 0 OR v_keys <> coalesce(cardinality(p_league_keys), 0)
+            OR v_keys <> coalesce(cardinality(p_fantrax_team_ids), 0)
+            OR v_keys <> coalesce(cardinality(p_team_names), 0) OR v_keys <> coalesce(cardinality(p_divisions), 0) THEN
+        RAISE EXCEPTION 'team tab: refused, % team key(s) and arrays of unequal length or none; nothing changed', v_keys;
+    END IF;
+    SELECT count(*) INTO v_bad FROM unnest(p_team_keys) AS u(t)
+    WHERE u.t IS NULL OR btrim(u.t) = '';
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'team tab: refused, % row(s) have no team key; nothing changed', v_bad;
+    END IF;
+    SELECT count(*) INTO v_bad FROM unnest(p_league_keys) AS u(k)
+    WHERE u.k IS NULL OR NOT EXISTS (SELECT 1 FROM shared.league l WHERE l.league_key = u.k);
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'team tab: refused, % row(s) name a league the league table does not have; nothing changed', v_bad;
+    END IF;
+    SELECT count(*) - count(DISTINCT u.t) INTO v_bad FROM unnest(p_team_keys) AS u(t);
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'team tab: refused, % repeated team key(s); nothing changed', v_bad;
+    END IF;
+    SELECT count(*) INTO rows_before FROM shared.fantasy_team;
+    BEGIN
+        DELETE FROM shared.fantasy_team WHERE true;
+        INSERT INTO shared.fantasy_team (team_key, league_key, fantrax_team_id, team_name, division)
+        SELECT u.t, u.k, u.f, u.n, u.d
+        FROM unnest(p_team_keys, p_league_keys, p_fantrax_team_ids, p_team_names, p_divisions) AS u(t, k, f, n, d);
+    EXCEPTION WHEN OTHERS THEN
+        RAISE EXCEPTION 'team tab: the load failed (SQLSTATE %); nothing changed', SQLSTATE;
+    END;
+    SELECT count(*) INTO rows_after FROM shared.fantasy_team;
+    RETURN NEXT;
+END
+$fn$;"""
 LOAD_CROSSWALK_FUNCTION_SQL = """CREATE FUNCTION shared.load_owner_crosswalk(p_team_keys text[], p_discord_ids text[]) RETURNS TABLE (rows_before integer, rows_after integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
@@ -213,9 +326,9 @@ BEGIN
         RAISE EXCEPTION 'owner tab: refused, % id(s) are not 17 to 20 digits; nothing changed', v_bad;
     END IF;
     SELECT count(*) INTO v_bad FROM unnest(p_team_keys) AS u(t)
-    WHERE u.t IS NULL OR NOT EXISTS (SELECT 1 FROM football.dim_fantasy_teams d WHERE d.team_key = u.t);
+    WHERE u.t IS NULL OR NOT EXISTS (SELECT 1 FROM shared.fantasy_team d WHERE d.team_key = u.t);
     IF v_bad > 0 THEN
-        RAISE EXCEPTION 'owner tab: refused, % row(s) name a team the database does not have; nothing changed', v_bad;
+        RAISE EXCEPTION 'owner tab: refused, % row(s) name a team the team list does not have; nothing changed', v_bad;
     END IF;
     SELECT count(*) - count(DISTINCT (u.t, u.i)) INTO v_bad FROM unnest(p_team_keys, p_discord_ids) AS u(t, i);
     IF v_bad > 0 THEN
@@ -233,16 +346,17 @@ BEGIN
     RETURN NEXT;
 END
 $fn$;"""
-LOAD_ROLES_FUNCTION_SQL = f"""CREATE FUNCTION shared.load_app_roles(p_discord_ids text[], p_roles text[]) RETURNS TABLE (rows_before integer, rows_after integer)
+LOAD_ROLES_FUNCTION_SQL = f"""CREATE FUNCTION shared.load_app_roles(p_discord_ids text[], p_roles text[], p_league_keys text[]) RETURNS TABLE (rows_before integer, rows_after integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE
     v_ids integer := coalesce(cardinality(p_discord_ids), 0);
     v_roles integer := coalesce(cardinality(p_roles), 0);
+    v_leagues integer := coalesce(cardinality(p_league_keys), 0);
     v_bad integer;
 BEGIN
-    IF v_ids = 0 OR v_ids <> v_roles THEN
-        RAISE EXCEPTION 'App roles tab: refused, % id(s) and % role(s); nothing changed', v_ids, v_roles;
+    IF v_ids = 0 OR v_ids <> v_roles OR v_ids <> v_leagues THEN
+        RAISE EXCEPTION 'App roles tab: refused, % id(s), % role(s) and % league(s); nothing changed', v_ids, v_roles, v_leagues;
     END IF;
     SELECT count(*) INTO v_bad FROM unnest(p_discord_ids) AS u(i)
     WHERE u.i IS NULL OR length(u.i) NOT BETWEEN 17 AND 20 OR u.i ~ '[^0-9]';
@@ -250,11 +364,21 @@ BEGIN
         RAISE EXCEPTION 'App roles tab: refused, % id(s) are not 17 to 20 digits; nothing changed', v_bad;
     END IF;
     SELECT count(*) INTO v_bad FROM unnest(p_roles) AS u(r)
-    WHERE u.r IS NULL OR u.r NOT IN ('commissioner', 'site_admin');
+    WHERE u.r IS NULL OR u.r NOT IN ('owner', 'commissioner', '{ADMIN_ROLE}');
     IF v_bad > 0 THEN
-        RAISE EXCEPTION 'App roles tab: refused, % role(s) are neither commissioner nor site_admin; nothing changed', v_bad;
+        RAISE EXCEPTION 'App roles tab: refused, % role(s) are not owner, commissioner or {ADMIN_ROLE}; nothing changed', v_bad;
     END IF;
-    SELECT count(*) - count(DISTINCT (u.i, u.r)) INTO v_bad FROM unnest(p_discord_ids, p_roles) AS u(i, r);
+    SELECT count(*) INTO v_bad FROM unnest(p_roles, p_league_keys) AS u(r, k)
+    WHERE u.k IS NULL OR (u.r = '{ADMIN_ROLE}') <> (u.k = '{ALL_LEAGUES}');
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'App roles tab: refused, % row(s) pair a role and a league wrongly ({ADMIN_ROLE} holds every league, the others one); nothing changed', v_bad;
+    END IF;
+    SELECT count(*) INTO v_bad FROM unnest(p_league_keys) AS u(k)
+    WHERE u.k <> '{ALL_LEAGUES}' AND NOT EXISTS (SELECT 1 FROM shared.league l WHERE l.league_key = u.k);
+    IF v_bad > 0 THEN
+        RAISE EXCEPTION 'App roles tab: refused, % row(s) name a league the league table does not have; nothing changed', v_bad;
+    END IF;
+    SELECT count(*) - count(DISTINCT (u.i, u.r, u.k)) INTO v_bad FROM unnest(p_discord_ids, p_roles, p_league_keys) AS u(i, r, k);
     IF v_bad > 0 THEN
         RAISE EXCEPTION 'App roles tab: refused, % repeated row(s); nothing changed', v_bad;
     END IF;
@@ -262,8 +386,8 @@ BEGIN
     BEGIN
         DELETE FROM shared.app_role WHERE true;
         INSERT INTO shared.app_role (discord_user_id, role, league_key)
-        SELECT u.i, u.r, CASE u.r WHEN 'site_admin' THEN '{ALL_LEAGUES}' ELSE '{LEAGUE_PLACEHOLDER}' END
-        FROM unnest(p_discord_ids, p_roles) AS u(i, r);
+        SELECT u.i, u.r, u.k
+        FROM unnest(p_discord_ids, p_roles, p_league_keys) AS u(i, r, k);
     EXCEPTION WHEN OTHERS THEN
         RAISE EXCEPTION 'App roles tab: the load failed (SQLSTATE %); nothing changed', SQLSTATE;
     END;
@@ -273,8 +397,28 @@ END
 $fn$;"""
 # The functions whose body a later registry may change: generator-owned text,
 # written as CREATE OR REPLACE, which keeps the grants. shared.choice_window()
-# gained its fourth state, `final`, this way (ADR-0026 decision 6, #661).
-REPLACEABLE_FUNCTIONS = (PII_FUNCTION, OPEN_FUNCTION)
+# gained its fourth state, `final`, this way (ADR-0026 decision 6, #661),
+# shared.load_app_roles its three role words, and the crosswalk loader and the
+# commissioner check the team list (#675).
+REPLACEABLE_FUNCTIONS = (PII_FUNCTION, OPEN_FUNCTION, LOAD_ROLES_FUNCTION, LOAD_CROSSWALK_FUNCTION,
+                         COMMISSIONER_FUNCTION)
+# The functions whose argument list may change (ADR-0018 decision 3 as amended
+# 2026-11-26, #675): name -> (the old argument list, the ticket). When the state holds
+# the function under that old list, it is dropped by it and created again with its
+# revoke and grant, in the held file. Any other change of an argument list is refused.
+RECREATED_FUNCTIONS = {LOAD_ROLES_FUNCTION: (LOAD_ARGS, 675)}
+# The foreign keys that may change their target (ADR-0018 decision 3 as amended
+# 2026-11-26, #675): (table, key name) -> (empties, the ticket). The key is dropped and
+# added again with its new target, in the held file; with `empties` the table's rows
+# are deleted between, because the new target has none yet and the next load fills
+# both. Any other change of a foreign key is refused.
+RETARGETED_FKS = {("shared.owner_crosswalk", "owner_crosswalk_team_key_fkey"): (True, 675)}
+# The functions that may leave (ADR-0018 decision 3 as amended 2026-11-26, #675):
+# name -> (the argument list its DROP names, its successor, the ticket). It is
+# dropped only when the state holds it, the model no longer does, and the successor
+# is in the model; it is written after the successor, in the held file of the move
+# or function change it belongs to. Any other function that leaves is refused.
+RETIRED_FUNCTIONS = {"shared.caller_is_site_admin": ("()", ADMIN_FUNCTION, 675)}
 # The one policy a later registry may change in place (ADR-0026 decision 6, #661):
 # written as ALTER POLICY, which keeps its name, role and command. A change to any
 # other policy, or to this one's role or command, stays refused.
@@ -285,11 +429,27 @@ FUNCTION_ACCESS = {
     PII_FUNCTION: ("()", ("etl_writer",)),
     TEAMS_FUNCTION: ("()", ("authenticated",)),
     OPEN_FUNCTION: ("(text, text)", ("authenticated",)),
+    WINDOWS_FUNCTION: ("()", ("authenticated",)),
     COMMISSIONER_FUNCTION: ("(text)", ("authenticated",)),
     ADMIN_FUNCTION: ("()", ("authenticated",)),
     LOAD_CROSSWALK_FUNCTION: (LOAD_ARGS, ("etl_writer",)),
-    LOAD_ROLES_FUNCTION: (LOAD_ARGS, ("etl_writer",)),
+    LOAD_ROLES_FUNCTION: (LOAD_ROLES_ARGS, ("etl_writer",)),
+    LOAD_LEAGUES_FUNCTION: (LOAD_LEAGUES_ARGS, ("etl_writer",)),
+    LOAD_TEAMS_FUNCTION: (LOAD_TEAMS_ARGS, ("etl_writer",)),
 }
+# Views (ADR-0026 decision 10 point 1, #670): each lives in `app`, runs as the caller
+# (security_invoker), reads one `shared` function of no argument granted to
+# authenticated alone or one `app` table, and is granted SELECT to authenticated only.
+# A function a view may read lists here the columns it returns, in order.
+VIEW_SCHEMAS = ("app",)
+VIEW_GRANT = {"role": "authenticated", "privileges": ["SELECT"]}
+VIEW_FUNCTION_COLUMNS = {
+    TEAMS_FUNCTION: ("team_key",),
+    WINDOWS_FUNCTION: ("season_id", "choice_kind", "state", "deadline_at", "final_at"),
+}
+# The views a later registry may change, written as CREATE OR REPLACE VIEW: the same
+# grant, the old columns first and in order. Any other change or a drop is refused.
+REPLACEABLE_VIEWS = ()
 
 
 class RegistryError(Exception):
@@ -469,6 +629,42 @@ def _triggers(entry, where):
     return triggers
 
 
+MOVE_WORD = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def _moves(entry, where, types):
+    """The table's value moves, `[{column, from, to, ticket}]` (ADR-0018 decision 3
+    as amended 2026-11-26, #675): one plain word of a text column becomes another,
+    in every row. The words are plain lowercase words, so the UPDATE names no id."""
+    raw = entry.get("moves")
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise RegistryError(f"{where}: moves: expected a list")
+    moves = []
+    for move in raw:
+        if not isinstance(move, dict):
+            raise RegistryError(f"{where}: move {move!r}: expected a mapping")
+        column = move.get("column")
+        _known(types, [column], f"{where} move")
+        if types[column] != "text":
+            raise RegistryError(f"{where}: move on {column}: a move is for a text column")
+        words = []
+        for key in ("from", "to"):
+            word = move.get(key)
+            if not isinstance(word, str) or not MOVE_WORD.match(word):
+                raise RegistryError(f"{where}: move on {column}: {key} {word!r} is not a plain lowercase word")
+            words.append(word)
+        if words[0] == words[1]:
+            raise RegistryError(f"{where}: move on {column}: from and to are the same word")
+        spec = {"column": column, "from": words[0], "to": words[1],
+                "ticket": _ticket(move, f"{where} move on {column}")}
+        if spec in moves:
+            raise RegistryError(f"{where}: move on {column} from {words[0]} is declared twice")
+        moves.append(spec)
+    return moves
+
+
 def _table_spec(entry, default_schema):
     if not isinstance(entry, dict):
         raise RegistryError(f"table entry {entry!r}: expected a mapping")
@@ -513,6 +709,7 @@ def _table_spec(entry, default_schema):
         if expr in checks:
             raise RegistryError(f"{where}: check {expr!r} is declared twice")
         checks.append(expr)
+    moves = _moves(entry, where, types)
     fks, fk_names = [], set()
     for fk in entry.get("fk") or []:
         if not isinstance(fk, dict):
@@ -537,6 +734,8 @@ def _table_spec(entry, default_schema):
                         "unique": bool(idx.get("unique")), "where": predicate})
     spec = {"schema": schema, "name": name, "columns": columns, "pk": pk,
             "checks": checks, "fks": fks, "indexes": indexes}
+    if moves:
+        spec["moves"] = moves
     roles = _own_roles(schema, name)
     grants = _grants(entry, where, roles, types)
     for key, items in (("grants", grants), ("policies", _policies(entry, where, roles, grants)),
@@ -568,6 +767,57 @@ def _trigger_function(entry):
     sql = (f"CREATE FUNCTION {name}() RETURNS trigger\nLANGUAGE plpgsql{security} SET search_path = ''\n"
            f"AS $fn$\n{body.strip()}\n$fn$;")
     return name, sql
+
+
+def _view(entry, specs, functions):
+    """One `views` entry as (schema.name, spec). The spec holds the CREATE VIEW text."""
+    if not isinstance(entry, dict):
+        raise RegistryError(f"view entry {entry!r}: expected a mapping")
+    name = _ident(entry.get("name"), "view name")
+    schema = entry.get("schema")
+    if schema not in VIEW_SCHEMAS:
+        raise RegistryError(f"view {name}: schema {schema!r}: a view lives in {', '.join(VIEW_SCHEMAS)} only")
+    where = f"{schema}.{name}"
+    if any(s["name"] == name for s in specs.values()):
+        raise RegistryError(f"{where}: a table has the same name")
+    reads = entry.get("reads")
+    if reads in functions:
+        sig, roles = FUNCTION_ACCESS[reads]
+        if roles != ("authenticated",):
+            raise RegistryError(f"{where}: reads {reads}, which is not granted to authenticated by name")
+        if sig != "()":
+            raise RegistryError(f"{where}: reads {reads}, which takes arguments")
+        if reads not in VIEW_FUNCTION_COLUMNS:
+            raise RegistryError(f"{where}: reads {reads}, whose columns the generator does not list for a view")
+        available = list(VIEW_FUNCTION_COLUMNS[reads])
+        source = f"{reads}() AS r({', '.join(available)})"
+    elif isinstance(reads, str) and reads.split(".")[0] in VIEW_SCHEMAS and reads in specs:
+        available = [c["name"] for c in specs[reads]["columns"]]
+        source = f"{reads} AS r"
+    else:
+        raise RegistryError(f"{where}: reads {reads!r}: a view reads a shared function granted to "
+                            f"authenticated or a table of {', '.join(VIEW_SCHEMAS)}, nothing else")
+    columns = _names(entry.get("columns"), f"{where} columns")
+    _known(available, columns, f"{where} columns")
+    raw = entry.get("grants")
+    if not isinstance(raw, list) or not raw:
+        raise RegistryError(f"{where}: a view needs its grant, SELECT to authenticated")
+    for grant in raw:
+        if not isinstance(grant, dict):
+            raise RegistryError(f"{where}: grant {grant!r}: expected a mapping")
+        role = grant.get("role")
+        if role in NEVER_GRANTED:
+            raise RegistryError(f"{where}: grant to {role}: {role} is never granted anything")
+        if role != VIEW_GRANT["role"]:
+            raise RegistryError(f"{where}: grant to {role!r}: a view is granted to authenticated only")
+    if len(raw) != 1:
+        raise RegistryError(f"{where}: two grants to authenticated")
+    if _names(raw[0].get("privileges"), f"{where} grant to authenticated") != VIEW_GRANT["privileges"]:
+        raise RegistryError(f"{where}: grant to authenticated: a view is granted SELECT only")
+    sql = (f"CREATE VIEW {where} WITH (security_invoker = true) AS\n"
+           f"    SELECT {', '.join(f'r.{c}' for c in columns)}\n    FROM {source};")
+    return where, {"schema": schema, "name": name, "reads": reads, "columns": columns,
+                   "grants": [copy.deepcopy(VIEW_GRANT)], "sql": sql}
 
 
 def desired_model(registry):
@@ -620,19 +870,32 @@ def desired_model(registry):
         functions[PII_FUNCTION] = PII_FUNCTION_CROSSWALK_SQL
         functions[TEAMS_FUNCTION] = TEAMS_FUNCTION_SQL
         functions[OPEN_FUNCTION] = OPEN_FUNCTION_SQL
+        functions[WINDOWS_FUNCTION] = WINDOWS_FUNCTION_SQL
         functions[LOAD_CROSSWALK_FUNCTION] = LOAD_CROSSWALK_FUNCTION_SQL
     roles = specs.get(ROLE_TABLE)
     if roles is not None:
         if crosswalk is None:
             raise RegistryError(f"{ROLE_TABLE}: the owner crosswalk is not declared")
         _known({c["name"] for c in roles["columns"]}, ["discord_user_id", "role", "league_key"], ROLE_TABLE)
-        if TEAMS_TABLE not in specs:
-            raise RegistryError(f"{ROLE_TABLE}: the commissioner check reads {TEAMS_TABLE}, which is not declared")
-        _known({c["name"] for c in specs[TEAMS_TABLE]["columns"]}, ["team_key"], TEAMS_TABLE)
+        for table in (LEAGUE_TABLE, TEAM_LIST):
+            if table not in specs:
+                raise RegistryError(f"{ROLE_TABLE}: the role functions read {table}, which is not declared")
         functions[PII_FUNCTION] = PII_FUNCTION_ROLES_SQL
         functions[COMMISSIONER_FUNCTION] = COMMISSIONER_FUNCTION_SQL
         functions[ADMIN_FUNCTION] = ADMIN_FUNCTION_SQL
         functions[LOAD_ROLES_FUNCTION] = LOAD_ROLES_FUNCTION_SQL
+    leagues = specs.get(LEAGUE_TABLE)
+    if leagues is not None:
+        _known({c["name"] for c in leagues["columns"]},
+               ["league_key", "sport", "league_name", "fantrax_league_id"], LEAGUE_TABLE)
+        functions[LOAD_LEAGUES_FUNCTION] = LOAD_LEAGUES_FUNCTION_SQL
+    teams = specs.get(TEAM_LIST)
+    if teams is not None:
+        if leagues is None:
+            raise RegistryError(f"{TEAM_LIST}: the team load reads {LEAGUE_TABLE}, which is not declared")
+        _known({c["name"] for c in teams["columns"]},
+               ["team_key", "league_key", "fantrax_team_id", "team_name", "division"], TEAM_LIST)
+        functions[LOAD_TEAMS_FUNCTION] = LOAD_TEAMS_FUNCTION_SQL
     raw_functions = registry.get("trigger_functions") or []
     if not isinstance(raw_functions, list):
         raise RegistryError("trigger_functions: expected a list")
@@ -647,12 +910,24 @@ def desired_model(registry):
             if trigger["function"] not in trigger_functions:
                 raise RegistryError(f"{spec['schema']}.{spec['name']} trigger {trigger['name']}: "
                                     f"unknown trigger function {trigger['function']!r}")
+    raw_views = registry.get("views") or []
+    if not isinstance(raw_views, list):
+        raise RegistryError("views: expected a list")
+    views = {}
+    for entry in raw_views:
+        key, spec = _view(entry, specs, functions)
+        if key in views:
+            raise RegistryError(f"view {key} is declared twice")
+        views[key] = spec
     return {"schemas": list(SCHEMAS), "roles": list(ROLES),
             "tables": dict(sorted(specs.items())), "functions": functions,
-            "trigger_functions": dict(sorted(trigger_functions.items()))}
+            "trigger_functions": dict(sorted(trigger_functions.items())),
+            "views": dict(sorted(views.items()))}
 
 
-EMPTY_MODEL = {"schemas": [], "roles": [], "tables": {}, "functions": {}, "trigger_functions": {}}
+EMPTY_MODEL = {"schemas": [], "roles": [], "tables": {}, "functions": {}, "trigger_functions": {}, "views": {}}
+# Keys a state file written before them may lack; each loads as empty.
+LATER_STATE_KEYS = ("trigger_functions", "views")
 NO_DROPS = {"columns": {}, "tables": {}}
 
 
@@ -772,6 +1047,12 @@ def _table_changes(key, old, new, out, flagged):
         refuse.append(f"{key}: change of primary key from {old['pk']} to {new['pk']}")
     gone = [e for e in old["checks"] if e not in new["checks"]]
     fresh = [e for e in new["checks"] if e not in old["checks"]]
+    pending = [m for m in new.get("moves", []) if m not in old.get("moves", [])]
+    if pending:
+        out["check_drops"] += [(key, e) for e in gone]
+        out["moves"] += [(key, m) for m in pending]
+        out["checks"] += [(key, e) for e in fresh]
+        gone, fresh = [], []
     partners = {e: [f for f in fresh if _widens(e, f)] for e in gone}
     swapped = set()
     for expr in gone:
@@ -790,10 +1071,26 @@ def _table_changes(key, old, new, out, flagged):
             if name not in after:
                 refuse.append(f"{key}: drop of {label} {name}")
             elif after[name] != item:
-                refuse.append(f"{key}: change of {label} {name}")
+                if kind == "fks" and (key, name) in RETARGETED_FKS and after[name]["columns"] == item["columns"]:
+                    out["fk_retargets"].append((key, after[name]))
+                else:
+                    refuse.append(f"{key}: change of {label} {name}")
         for name, item in after.items():
             if name not in before:
                 out[kind].append((key, item))
+
+
+_ARGS = re.compile(r"CREATE (?:OR REPLACE )?FUNCTION [a-z_]+\.[a-z0-9_]+\(([^)]*)\)")
+
+
+def _arg_types(sql):
+    """The argument list of a generator function's CREATE line, as its types:
+    `(text[], text[])`, or `()`."""
+    found = _ARGS.match(sql)
+    if found is None:
+        return None
+    args = [a.strip() for a in found.group(1).split(",") if a.strip()]
+    return "(" + ", ".join(a.split()[-1] for a in args) + ")"
 
 
 def diff(old, new, drops=NO_DROPS):
@@ -802,7 +1099,9 @@ def diff(old, new, drops=NO_DROPS):
     out = {"schemas": [], "roles": [], "tables": [], "columns": [], "check_swaps": [],
            "checks": [], "fks": [], "indexes": [], "functions": [], "trigger_functions": [],
            "column_drops": [], "table_drops": [], "grants": [], "policies": [], "function_replacements": [],
-           "triggers": [], "policy_replacements": [], "default_drops": [], "refusals": []}
+           "triggers": [], "policy_replacements": [], "default_drops": [], "views": [],
+           "view_replacements": [], "check_drops": [], "moves": [], "function_drops": [], "fk_retargets": [],
+           "function_recreations": [], "refusals": []}
     for kind in ("schemas", "roles"):
         out[kind] = [n for n in new[kind] if n not in old[kind]]
         out["refusals"] += [f"drop of {kind[:-1]} {n}" for n in old[kind] if n not in new[kind]]
@@ -827,11 +1126,22 @@ def diff(old, new, drops=NO_DROPS):
         if name not in old["functions"]:
             out["functions"].append((name, sql))
         elif old["functions"][name] != sql:
-            if name in REPLACEABLE_FUNCTIONS:
+            before, after = _arg_types(old["functions"][name]), _arg_types(sql)
+            if before != after and name in RECREATED_FUNCTIONS and RECREATED_FUNCTIONS[name][0] == before:
+                out["function_recreations"].append((name, sql))
+            elif before != after:
+                out["refusals"].append(f"{name}: change of argument list from {before} to {after}")
+            elif name in REPLACEABLE_FUNCTIONS:
                 out["function_replacements"].append((name, sql))
             else:
                 out["refusals"].append(f"{name}: change of function body")
-    out["refusals"] += [f"{n}: drop of function" for n in old["functions"] if n not in new["functions"]]
+    for name in old["functions"]:
+        if name in new["functions"]:
+            continue
+        if name in RETIRED_FUNCTIONS and RETIRED_FUNCTIONS[name][1] in new["functions"]:
+            out["function_drops"].append(name)
+        else:
+            out["refusals"].append(f"{name}: drop of function")
     old_triggers, new_triggers = old.get("trigger_functions", {}), new.get("trigger_functions", {})
     for name, sql in new_triggers.items():
         if name not in old_triggers:
@@ -839,6 +1149,18 @@ def diff(old, new, drops=NO_DROPS):
         elif old_triggers[name] != sql:
             out["refusals"].append(f"{name}: change of function body")
     out["refusals"] += [f"{n}: drop of function" for n in old_triggers if n not in new_triggers]
+    old_views, new_views = old.get("views", {}), new.get("views", {})
+    for key, spec in new_views.items():
+        before = old_views.get(key)
+        if before is None:
+            out["views"].append(spec)
+        elif before != spec:
+            if (key in REPLACEABLE_VIEWS and before["grants"] == spec["grants"]
+                    and spec["columns"][:len(before["columns"])] == before["columns"]):
+                out["view_replacements"].append(spec)
+            else:
+                out["refusals"].append(f"{key}: change of view")
+    out["refusals"] += [f"{k}: drop of view" for k in old_views if k not in new_views]
     return out
 
 
@@ -879,11 +1201,22 @@ def render(changes):
         table_name = key.split(".")[1]
         out.append(f"ALTER TABLE {key} DROP CONSTRAINT {_check_name(table_name, old_expr)};")
         out.append(f"ALTER TABLE {key} ADD CONSTRAINT {_check_name(table_name, new_expr)} CHECK ({new_expr});")
+    for key, expr in changes.get("check_drops", []):
+        out.append(f"ALTER TABLE {key} DROP CONSTRAINT {_check_name(key.split('.')[1], expr)};")
+    for key, move in changes.get("moves", []):
+        out.append(f"UPDATE {key} SET {move['column']} = '{move['to']}' WHERE {move['column']} = '{move['from']}';")
     for key, expr in changes["checks"]:
         out.append(f"ALTER TABLE {key} ADD CONSTRAINT {_check_name(key.split('.')[1], expr)} CHECK ({expr});")
-    for key, fk in changes["fks"]:
-        out.append(f"ALTER TABLE {key} ADD CONSTRAINT {fk['name']} FOREIGN KEY ({', '.join(fk['columns'])}) "
-                   f"REFERENCES {fk['to']} ({', '.join(fk['ref'])}) DEFERRABLE INITIALLY DEFERRED;")
+    def fk_line(key, fk):
+        return (f"ALTER TABLE {key} ADD CONSTRAINT {fk['name']} FOREIGN KEY ({', '.join(fk['columns'])}) "
+                f"REFERENCES {fk['to']} ({', '.join(fk['ref'])}) DEFERRABLE INITIALLY DEFERRED;")
+
+    out += [fk_line(key, fk) for key, fk in changes["fks"]]
+    for key, fk in changes.get("fk_retargets", []):
+        out.append(f"ALTER TABLE {key} DROP CONSTRAINT {fk['name']};")
+        if RETARGETED_FKS[(key, fk["name"])][0]:
+            out.append(f"DELETE FROM {key} WHERE true;")
+        out.append(fk_line(key, fk))
     out += [f"ALTER TABLE {s['schema']}.{s['name']} ENABLE ROW LEVEL SECURITY;" for s in changes["tables"]]
     out += [f"GRANT USAGE ON SCHEMA {s} TO etl_writer, etl_reader;" for s in changes["schemas"] if s in GRANTED_SCHEMAS]
     for spec in changes["tables"]:
@@ -895,9 +1228,12 @@ def render(changes):
                 f"CREATE POLICY etl_writer_all ON {qualified} FOR ALL TO etl_writer USING (true) WITH CHECK (true);",
                 f"CREATE POLICY etl_reader_select ON {qualified} FOR SELECT TO etl_reader USING (true);"]
     usage = []
-    for name, sql in changes["functions"]:
+    recreated = [(name, sql, True) for name, sql in changes.get("function_recreations", [])]
+    for name, sql, drop_first in recreated + [(n, s, False) for n, s in changes["functions"]]:
         sig, roles = FUNCTION_ACCESS[name]
         schema = name.split(".")[0]
+        if drop_first:
+            out.append(f"DROP FUNCTION {name}{RECREATED_FUNCTIONS[name][0]};")
         out += [sql, f"REVOKE EXECUTE ON FUNCTION {name}{sig} FROM PUBLIC;"]
         for role in roles:
             if (schema, role) not in usage:
@@ -906,16 +1242,21 @@ def render(changes):
             out.append(f"GRANT EXECUTE ON FUNCTION {name}{sig} TO {role};")
     out += [sql.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1)
             for _, sql in changes.get("function_replacements", [])]
+    out += [f"DROP FUNCTION {name}{RETIRED_FUNCTIONS[name][0]};" for name in changes.get("function_drops", [])]
 
-    def grant_lines(schema, qualified, grant):
+    def usage_lines(schema, role):
         lines = []
-        if schema not in GRANTED_SCHEMAS and (schema, grant["role"]) not in usage:
-            usage.append((schema, grant["role"]))
-            lines.append(f"GRANT USAGE ON SCHEMA {schema} TO {grant['role']};")
-            if grant["role"] == "authenticated" and schema in OWN_GRANT_SCHEMAS:
+        if schema not in GRANTED_SCHEMAS and (schema, role) not in usage:
+            usage.append((schema, role))
+            lines.append(f"GRANT USAGE ON SCHEMA {schema} TO {role};")
+            if role == "authenticated" and schema in OWN_GRANT_SCHEMAS:
                 lines += [f"REVOKE ALL ON SCHEMA {schema} FROM anon;",
                           f"REVOKE ALL ON ALL TABLES IN SCHEMA {schema} FROM anon;",
                           f"ALTER DEFAULT PRIVILEGES IN SCHEMA {schema} REVOKE ALL ON TABLES FROM anon;"]
+        return lines
+
+    def grant_lines(schema, qualified, grant):
+        lines = usage_lines(schema, grant["role"])
         columns = grant.get("columns", {})
         whole = [p for p in grant["privileges"] if p not in columns]
         if whole:
@@ -941,6 +1282,13 @@ def render(changes):
         clauses = "".join(f" {word} ({policy[field]})" for field, word in (("using", "USING"), ("check", "WITH CHECK"))
                           if field in policy)
         out.append(f"ALTER POLICY {policy['name']} ON {key}{clauses};")
+    for spec in changes.get("views", []):
+        qualified, role = f"{spec['schema']}.{spec['name']}", spec["grants"][0]["role"]
+        out += usage_lines(spec["schema"], role)
+        out += [spec["sql"], f"REVOKE ALL ON {qualified} FROM PUBLIC, anon, authenticated;",
+                f"GRANT SELECT ON {qualified} TO {role};"]
+    out += [spec["sql"].replace("CREATE VIEW", "CREATE OR REPLACE VIEW", 1)
+            for spec in changes.get("view_replacements", [])]
     for name, sql in changes.get("trigger_functions", []):
         out += [sql, f"REVOKE EXECUTE ON FUNCTION {name}() FROM PUBLIC;"]
 
@@ -982,17 +1330,79 @@ def _with_dropped(old, new, changes):
     return state
 
 
+# A flagged change that is not a drop (ADR-0018 decision 3 as amended 2026-11-26,
+# #675): a value move and a retired function. The gate holds both, so each goes in
+# a held file with only the statements that cannot apply apart from it.
+TIED_KINDS = ("check_drops", "moves", "function_drops", "fk_retargets", "function_recreations")
+
+
+def _names_table(sql, tables):
+    return any(re.search(rf"(?<![a-z0-9_.]){re.escape(t)}(?![a-z0-9_])", sql) for t in tables)
+
+
+def tied(changes):
+    """The part of `changes` that goes in the held file of a flagged change: the
+    moves and every check dropped and added on a moved table, the retargeted foreign
+    keys, the recreated functions, the retired functions, their successors, and every
+    new or replaced function whose body names a moved table or one whose foreign key
+    is retargeted (it writes or reads what the flagged change moves). Empty when
+    nothing is flagged."""
+    out = {k: [] for k in changes}
+    moved = {key for key, _ in changes.get("moves", [])} | {key for key, _ in changes.get("fk_retargets", [])}
+    successors = {RETIRED_FUNCTIONS[n][1] for n in changes.get("function_drops", [])}
+    if not moved and not successors and not changes.get("function_recreations"):
+        return out
+    for kind in TIED_KINDS:
+        out[kind] = list(changes.get(kind, []))
+    out["checks"] = [(k, e) for k, e in changes["checks"] if k in moved]
+    for kind in ("functions", "function_replacements"):
+        out[kind] = [(n, s) for n, s in changes.get(kind, []) if n in successors or _names_table(s, moved)]
+    return out
+
+
+def _without_tied(old, state, held):
+    """`state` with the held file's changes not yet applied: the state after the
+    unheld file and before the held one."""
+    state = copy.deepcopy(state)
+    for key in {k for k, _ in held["moves"]}:
+        spec = state["tables"][key]
+        spec["checks"] = copy.deepcopy(old["tables"][key]["checks"])
+        if old["tables"][key].get("moves"):
+            spec["moves"] = copy.deepcopy(old["tables"][key]["moves"])
+        else:
+            spec.pop("moves", None)
+    for name, _ in held["functions"]:
+        del state["functions"][name]
+    for kind in ("function_replacements", "function_recreations"):
+        for name, _ in held[kind]:
+            state["functions"][name] = old["functions"][name]
+    for name in held["function_drops"]:
+        state["functions"][name] = old["functions"][name]
+    for key, fk in held["fk_retargets"]:
+        before = _by_name(old["tables"][key]["fks"])[fk["name"]]
+        state["tables"][key]["fks"] = [copy.deepcopy(before) if f["name"] == fk["name"] else f
+                                       for f in state["tables"][key]["fks"]]
+    return state
+
+
 def split_drops(old, new, changes):
     """[(changes, state it produces)], one per migration file. A drop sits in a
     migration of its own (#534, planner ruling on PR #536): when a run holds
     drops and other changes, the ordinary changes come first and the drops
-    alone follow, so the push gate holds only the drops."""
-    drops = {k: changes[k] for k in DROP_KINDS}
-    ordinary = {**changes, **{k: [] for k in DROP_KINDS}}
-    if not any(drops.values()) or not has_changes(ordinary):
+    alone follow, so the push gate holds only the drops. A flagged move or
+    retired function (ADR-0018 decision 3 as amended 2026-11-26, #675) goes in a
+    held file of its own between them, with only what cannot apply apart from it,
+    so the gate still never holds an addition that could apply alone."""
+    held = tied(changes)
+    drops = {**{k: [] for k in changes}, **{k: changes[k] for k in DROP_KINDS}}
+    ordinary = {k: ([] if k in DROP_KINDS else [i for i in v if i not in held[k]]) for k, v in changes.items()}
+    ordinary["refusals"] = changes.get("refusals", [])
+    if not has_changes(held) and (not has_changes(drops) or not has_changes(ordinary)):
         return [(changes, new)]
-    only_drops = {**{k: [] for k in changes}, **drops}
-    return [(ordinary, _with_dropped(old, new, changes)), (only_drops, new)]
+    held_state = _with_dropped(old, new, changes) if has_changes(drops) else new
+    ordinary_state = _without_tied(old, held_state, held) if has_changes(held) else held_state
+    parts = [(ordinary, ordinary_state), (held, held_state), (drops, new)]
+    return [(part, state) for part, state in parts if has_changes(part)]
 
 
 def newest_stamp(folder):
@@ -1022,8 +1432,8 @@ def load_state(path):
         model = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as exc:
         raise RegistryError(f"{path.name}: not valid JSON ({exc})") from exc
-    if isinstance(model, dict) and set(model) == set(EMPTY_MODEL) - {"trigger_functions"}:
-        model = {**model, "trigger_functions": {}}
+    if isinstance(model, dict) and set(EMPTY_MODEL) - set(LATER_STATE_KEYS) <= set(model) <= set(EMPTY_MODEL):
+        model = {**{k: {} for k in LATER_STATE_KEYS}, **model}
     if not isinstance(model, dict) or set(model) != set(EMPTY_MODEL):
         raise RegistryError(f"{path.name}: not a registry state")
     return model
@@ -1056,13 +1466,18 @@ def main(argv=None, now=None):
         return 0
     start = now or datetime.now(timezone.utc)
     newest = newest_stamp(out / "migrations")
-    files = []
+    files, last = [], None
     for i, (part, state) in enumerate(split_drops(old, new, changes)):
         when = start + timedelta(seconds=i)
-        if any(part[k] for k in DROP_KINDS) and newest is not None and when <= newest:
+        is_drop = any(part[k] for k in DROP_KINDS)
+        is_held = any(part[k] for k in TIED_KINDS)
+        if (is_drop or is_held) and newest is not None and when <= newest:
             when = newest + timedelta(seconds=1)
+        if last is not None and when <= last:
+            when = last + timedelta(seconds=1)
+        last = when
         stamp = when.strftime("%Y%m%d%H%M%S")
-        suffix = "_drops" if i else ""
+        suffix = "" if not i else "_drops" if is_drop else "_held"
         files.append((out / "migrations" / f"{stamp}_{name}{suffix}.sql", part, state))
     try:
         files[0][0].parent.mkdir(parents=True, exist_ok=True)
