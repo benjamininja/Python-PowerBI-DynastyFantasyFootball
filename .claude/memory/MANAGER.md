@@ -56,72 +56,44 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-28, twenty-sixth save, before a CLEAR at Ben's word; session `10ea8a98-91e0-445b-bef3-77cb005def21`)
+## CURRENT STATE (2026-11-29, twenty-seventh save; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
-- **Saved:** 2026-11-28 ~19:40 UTC by session `10ea8a98-91e0-445b-bef3-77cb005def21`, before a clear. The next session has a new id: Ben must invoke session-dispatch again before any dispatch, merge or closeout.
-- **Heads.** origin/main at `8aaaf1b` (#777), after #776 `ce67c6c` and #775 `6a00ab1`. Data PR #778 (etl-daily) merged 4 parquet files.
+- **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, first save after the clear. Ben invoked session-dispatch in this session.
+- **Heads.** origin/main at `aa9c37d` (#634, state PR, merged on Ben's word 2026-11-29), after `65694a1` (etl-daily data, wk 12) and `8aaaf1b` (#777).
+- **State branch.** The repo deletes a head branch on merge, so `docs/state-2026-11-22` left the remote at #634's merge. The state worktree keeps it locally, with origin/main merged in; this push recreates it on the remote. The planner shares the branch.
 - **Rules in force.**
   - Six required checks. GOAL-RUN.md's closed list merges on Green alone; a ledger change also needs cap-ledger-auditor clean.
-  - No-go trial to 2026-12-12 for low and haiku tickets that are not held or backlog. **Dispatched under it: #773 (b773-keepids). It went right:** merged on Green, closed out, review clean with 4 advisories.
-- **Ben's rulings of 2026-11-28 (this session):**
-  - Delete the Fantrax secrets, spike copies too (#760).
-  - #473's brief 4 bar is Ben's 2026-11-09 bar.
-  - Declare the category_id FK (merged as ADR-0018, #776).
-  - The 2025 comparison is printed only (#473 issuecomment-7244229278).
-  - Chase the TE cause rather than write at 3% (#473 issuecomment-7244312913).
+  - No-go trial to 2026-12-12 for low and haiku tickets that are not held or backlog. Dispatched under it: #773 (b773-keepids), went right.
 
 ### Next
-1. **#473 brief 4 (b473-history, session `24575614-f591-4e0c-a050-0086adf40baa`, medium, this session's dispatch; branch worktree-b473-history, head `ef4b9f1`, part 2 uncommitted in its worktree).** Parked.
-   - The manager ran 02i at ef4b9f1 from a temp worktree with junctions to `.venv` and `data/raw`. The junctions were removed first and the worktree is gone.
-   - TE cause found (#473 issuecomment-7244388593):
-     - 70 of TE's +100.5 points are tackles, FF and FR that ours score and Fantrax scores 0;
-     - 16.5 is TE receptions at 1.485 per unit against 1.5 (slot pay);
-     - offensive players' tackles score 0 at Fantrax;
-     - IDP solo tackle counts are lower in ours;
-     - BK is unmapped.
-   - Sent to the planner. Await its ruling, then relay the next brief to b473-history: SendMessage while it is listed, else resume_plain.ps1.
-   - Any rerun needing data/raw is the manager's, by the same junction method (rmdir the junctions before `git worktree remove`).
-   - Brief 4's PR will touch docs/data_model.yml, so supabase-auditor reviews it and it needs Ben's word.
-2. **--live for 04m (#520).** Tonight's scheduled etl-daily (run 46178434728) succeeded:
-   - 04m `[shadow]` periods 1 to 10 all matched, and `fantrax logins: 0` (#520 issuecomment-7244325722);
-   - the condition is met;
-   - asked the planner for a tier and a brief for the one-line --live PR;
-   - dispatch on receipt (Ben's go, unless the trial applies); the planner reads; it merges on Ben's word, target before 2026-12-03;
-   - check the --live advisories (#764 issuecomment-7240955453).
-3. **PR #777's four advisories** (F1 to F4, #777 issuecomment-7244237445): the planner disposes of them after the tier review Ben asked for through the personal-assistant (32 tickets).
-4. **#522**, then **#523**, then **#524**, each on Ben's go. #522's brief gets the one-figure-per-scorer rule from the planner.
-5. **State PR #634** shows CLEAN now; ask Ben's merge word at a check-in.
+1. **#473 brief 4 (b473-history, session `24575614-f591-4e0c-a050-0086adf40baa`, medium, dispatched by session `10ea8a98`; any stop, resume or closeout needs Ben's direct word; branch worktree-b473-history, head `ef4b9f1`, part 2 uncommitted).** Parked on the planner's TE ruling (#473 issuecomment-7244388593). On the ruling, relay the next brief. Its PR touches docs/data_model.yml: supabase-auditor reviews, Ben's word merges.
+2. **--live for 04m (#520).** Condition met (#520 issuecomment-7244325722). Dispatch on the planner's brief; Ben's word merges; before 2026-12-03. Check #764 issuecomment-7240955453.
+3. **PR #777's four advisories** (#777 issuecomment-7244237445): planner disposes.
+4. **#522**, then **#523**, then **#524**, each on Ben's go.
 
 ### Waiting
-- On Ben: the queue entry "Delete the Fantrax sign-in secrets" (#760). His hand step. Its Session line names this session: re-key it after the clear.
-- On the planner: the #473 ruling on the TE cause; the #520 --live brief; the #777 advisories.
-
-- On the planner's clear (2026-11-28 ~19:45Z): its new id arrives by message. Re-key its three queue entries (#429, #412, #673) from `36235893-...` to the new id.
-- Tier review (planner): #462 and #464 are low, and #463, #475, #476, #478 and #491 are medium. All are HELD. #529 and #655 are low and backlog. #506 and #512 are closed. A new label, tier:none, marks owner-led tickets.
+- On Ben: "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`. Ben's answer (delete, spike copies too) is on #760; the hand step remains.
+- Planner's entries #429, #412, #673, re-keyed to `8387f534-64b1-46c0-9b0c-9ea43fce74e5`.
+- On the planner: the #473 TE ruling, the #520 --live brief, the #777 advisories (promised in one message).
 
 ### In flight
 - b473-history (above), parked.
-- Open PRs: #634 (state, CLEAN), #595 (b589, parked), #563 (b556, Power BI backlog).
+- Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
 
 ### Peers
-dff-central-planner `36235893-7875-4548-9384-a950ad72d75d`; Tools-builder-manager `0e714f8a-9e39-453b-aa53-f3f91e9431ec`; Tools-central-planner `ad27c4f7-ccae-4f9d-aab0-2be31444a3f3`; personal-assistant (now `9892259d-36fe-4e53-a301-2cfcac1df068`). SendMessage by name.
+dff-central-planner `8387f534-64b1-46c0-9b0c-9ea43fce74e5`; Tools-builder-manager `27099e78-7447-4c65-9f33-826fa09bed48`; Tools-central-planner `ad27c4f7-ccae-4f9d-aab0-2be31444a3f3`; personal-assistant `9892259d-36fe-4e53-a301-2cfcac1df068`. SendMessage by name.
 
 ### Reads and checks due
-- Saturday mornings: after Ben's export, run `.venv/Scripts/python.exe scripts/load_fantrax_history.py` and post counts on #770. #773 is merged, so a loader run between a fill and `--apply` is now safe.
-- Advisor baseline: security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2. #776 was a doc only, so no check was due.
+- Saturday mornings: after Ben's export, run `.venv/Scripts/python.exe scripts/load_fantrax_history.py` and post counts on #770.
+- Advisor baseline: security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
 - Before a local full test run, ask Tools-builder-manager for the machine line.
-- Tools PR #336 merged: session-rules' text on compact and clear changed (the start line is a committed constant, no reset prompt file). This session still keeps the local reset prompt, until the planner says the role file carries the new start line.
+- Tools PR #326 moved the owner-queue mod (4ca097d, 2026-11-29): a closeout-pull notice of a mod change, so the next boundary is a clear.
+- The local reset prompt is kept until the planner says the role file carries the new start line.
 
 ### Decided since the last merged state PR
-- Earlier items (to the twenty-fifth save) are on their tickets; see this file's git history.
-- PR #776 merged (`ce67c6c`) on Ben's word: ADR-0018 decision 6 gains category_id.
-- PR #777 merged (`8aaaf1b`) on Green, under the closed list and the trial. Re-proof is #777 issuecomment-7244237445. b773-keepids is closed out.
-- Planner rulings on #473:
-  - the second rows are correct, one per Conference (issuecomment-7244107877);
-  - where rows disagree, the higher counts (issuecomment-7244163995).
-- etl-daily 2026-11-28 succeeded; counts are on #520 and #764.
+- PR #634 merged (`aa9c37d`) on Ben's word, 2026-11-29 (#634 issuecomment-7255530263).
 
 ## Queue entries raised
 
