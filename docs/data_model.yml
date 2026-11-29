@@ -737,8 +737,8 @@ tables:
   - name: dim_fantasy_team_alias
     type: resolver
     schema: ops
-    grain: name_clean
-    pk: [name_clean]
+    grain: "(name_clean, fantrax_team_id)"
+    pk: [name_clean, fantrax_team_id]
     required_keys: [name_clean, fantrax_team_id, decision, recorded_at]
     checks:
       - "decision IN ('seed', 'guess', 'owner')"
@@ -755,7 +755,11 @@ tables:
       teams change their names often, and a source that names a team only by
       its name (the owner's hand download, a pick's owner hint) resolves
       through this table first, then the current names of dim_fantasy_teams.
-      name_clean is etl.clean_team_name of the name. decision seed is a name
+      One row per name and team (#819): a name two teams have carried has a
+      row for each, and it never resolves on its own; each row that carries
+      it goes to the owner's list. The key widened in place from name_clean
+      (WIDENED_KEYS in the generator, ADR-0018 decision 3 as amended
+      2026-11-29). name_clean is etl.clean_team_name of the name. decision seed is a name
       a stored table or the 04t capture pairs with its id; guess a fuzzy
       match of 90 or more the owner saw in his Review file; owner a name he
       filled in. Written by scripts/load_team_names.py only (the seed, and

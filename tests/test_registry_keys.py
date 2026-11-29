@@ -182,6 +182,11 @@ class TestTheRegistry:
         for t in TABLES:
             assert t["pk"] == [c.strip() for c in t["grain"].strip("()").split(",")], t["name"]
 
+    def test_the_team_name_crosswalk_holds_a_name_for_each_team_that_carried_it(self):
+        alias = BY_NAME["dim_fantasy_team_alias"]
+        assert alias["pk"] == ["name_clean", "fantrax_team_id"]
+        assert {"name_clean", "fantrax_team_id"} <= set(alias["required_keys"])
+
     def test_the_other_tables_are_the_ones_the_adr_names(self):
         assert sorted((t["schema"], t["name"]) for t in OTHERS) == [
             ("app", "contract_choice_history"), ("app", "contract_choices"), ("app", "team_choice_sharing"),

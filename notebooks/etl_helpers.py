@@ -189,21 +189,25 @@ class TeamNames(NamedTuple):
 
 def team_names(teams: pd.DataFrame, aliases: pd.DataFrame | None = None) -> TeamNames:
     """The crosswalk's rows, then the current names of `teams`
-    (dim_fantasy_teams). A name they give to two teams is ambiguous: it
-    resolves to neither."""
+    (dim_fantasy_teams). A name they give to two teams is ambiguous for good
+    (#819): it resolves to neither. It is judged over every row, so a crosswalk
+    row whose team id `teams` no longer holds still makes its name ambiguous;
+    such a row neither resolves a name nor seeds a guess."""
     pairs = []
     if aliases is not None:
         pairs += [(n, f, "crosswalk") for n, f in zip(aliases["name_clean"], aliases["fantrax_team_id"])]
     pairs += [(clean_team_name(n), f, "current") for n, f in zip(teams["team_name"], teams["fantrax_team_id"])]
+    held = set(teams["fantrax_team_id"])
     ids, lookup = {}, {}
     for name, team_id, origin in pairs:
         if not name or not isinstance(team_id, str) or not team_id:
             continue
         ids.setdefault(name, set()).add(team_id)
-        lookup.setdefault(name, (team_id, origin))
+        if team_id in held:
+            lookup.setdefault(name, (team_id, origin))
     ambiguous = {n for n, found in ids.items() if len(found) > 1}
     return TeamNames({n: v for n, v in lookup.items() if n not in ambiguous}, ambiguous,
-                     sorted({(n, t) for n, found in ids.items() for t in found}))
+                     sorted({(n, t) for n, found in ids.items() for t in found if t in held}))
 
 
 class TeamMatch(NamedTuple):

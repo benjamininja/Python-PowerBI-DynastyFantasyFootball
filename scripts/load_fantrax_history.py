@@ -13,7 +13,10 @@ storage seam. It makes no network request.
   same way twice.
 - A team name resolves through the crosswalk dim_fantasy_team_alias, then
   the current names of dim_fantasy_teams, then a fuzzy guess of 90 or more
-  (#770). Every name not resolved by a stored name is listed, once, in
+  (#770). A name the crosswalk and the current names give two teams, a team
+  id no longer held included, resolves to neither: it is listed as
+  two_teams, and each row that carries it is left out (#819). Every name not
+  resolved by a stored name is listed, once, in
   data/review/review_team_names.csv for the owner: the names that need his
   team id first, the taken guesses last. `scripts/load_team_names.py --apply`
   writes that file into the crosswalk. A team id the owner filled survives a
@@ -122,12 +125,11 @@ class Names:
         self.team_key = dict(zip(teams["fantrax_team_id"], teams["team_key"]))
         self.team_name = dict(zip(teams["team_key"], teams["team_name"]))
         # A crosswalk row whose team id dim_fantasy_teams no longer holds is
-        # left out and counted, so it can neither resolve nor seed a guess.
+        # counted. etl.team_names still judges its name ambiguous by it (#819),
+        # and it neither resolves nor seeds a guess.
         self.stale_aliases = 0
         if aliases is not None:
-            live = aliases["fantrax_team_id"].isin(set(self.team_key))
-            self.stale_aliases = int((~live).sum())
-            aliases = aliases[live]
+            self.stale_aliases = int((~aliases["fantrax_team_id"].isin(set(self.team_key))).sum())
         self.known = etl.team_names(teams, aliases)
         self.resolved = {}      # name_clean -> crosswalk | current | guess
         self.listed = {}        # name_clean -> [name as first seen, rows, TeamMatch]
@@ -458,7 +460,8 @@ def team_names_review(names: Names) -> None:
           f"{counts['listed']} on the owner's list")
     if names.stale_aliases:
         print(f"[warn] {names.stale_aliases} crosswalk row(s) name a team id dim_fantasy_teams no "
-              f"longer holds -- left out of the lookup")
+              f"longer holds -- they resolve nothing, and a name one of them gives another team "
+              f"stays on the owner's list")
     if len(filled):
         print(f"[info] {TEAM_REVIEW_PATH.name}: {int(carry.sum())} team id(s) the owner filled carried "
               f"onto the new list, {len(keep)} kept until the crosswalk holds them"

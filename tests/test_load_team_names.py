@@ -49,6 +49,17 @@ class TestTeamNames:
         assert "team bravo" in known.ambiguous and "team bravo" not in known.lookup
         assert {("team bravo", "f1"), ("team bravo", "f2")} <= set(known.known)
 
+    def test_a_row_of_a_team_id_no_longer_held_keeps_its_name_ambiguous(self):
+        known = etl.team_names(TEAMS, aliases(("team bravo", "f9"), ("gone club", "f9")))
+        assert "team bravo" in known.ambiguous and "team bravo" not in known.lookup
+        assert "gone club" not in known.ambiguous and "gone club" not in known.lookup
+        assert not {t for _, t in known.known} - {"f1", "f2", "f3"}
+
+    def test_two_crosswalk_rows_keep_a_name_ambiguous_after_its_holder_renames(self):
+        renamed = TEAMS.assign(team_name=["Team Omega", "Team Bravo", "Team Charlie"])
+        known = etl.team_names(renamed, aliases(("team alpha", "f1"), ("team alpha", "f2")))
+        assert "team alpha" in known.ambiguous and "team alpha" not in known.lookup
+
 
 class TestMatchTeamName:
     KNOWN = [("alpha", "f1"), ("alpha two", "f1"), ("bravo", "f2"), ("charlie", "f3")]
@@ -109,6 +120,18 @@ def crosswalk(data):
     return pd.read_parquet(data / f"{etl.TEAM_ALIAS_TABLE}.parquet").set_index("name_clean")
 
 
+def pairs(data):
+    """The stored (name_clean, fantrax_team_id) pairs."""
+    table = pd.read_parquet(data / f"{etl.TEAM_ALIAS_TABLE}.parquet")
+    return set(zip(table["name_clean"], table["fantrax_team_id"]))
+
+
+def store_rows(*rows):
+    """Crosswalk rows (name_clean, fantrax_team_id, decision) into the temp store."""
+    etl.write_table(etl.TEAM_ALIAS_TABLE, ln._frame(
+        [(n, t, d, None, "test", pd.Timestamp("2026-11-28", tz="UTC")) for n, t, d in rows]))
+
+
 class TestSeed:
     def test_the_current_names_seed_with_no_capture(self, store, capsys):
         counts = ln.main([])
@@ -128,21 +151,41 @@ class TestSeed:
         assert table.loc["team bravo", "source"] == "dim_fantasy_teams"
         assert counts["unknown_id"] == 1 and "gone team" not in table.index
 
-    def test_a_name_two_teams_carried_is_counted_not_written(self, store, capsys):
+    def test_a_name_the_capture_gives_one_team_while_another_holds_it_is_stored_for_both(self, store, capsys):
         capture(store / "raw" / "fantrax_txn_history_2026.json", [("team", "f2", "Team Alpha")])
         counts = ln.main([])
-        assert counts["reused"] == 1 and "team alpha" not in crosswalk(store).index
-        assert "carried by two teams" in capsys.readouterr().out
+        assert {("team alpha", "f1"), ("team alpha", "f2")} <= pairs(store)
+        assert counts["two_teams"] == 1 and "1 name(s) held for two teams" in capsys.readouterr().out
+        stored = pd.read_parquet(store / f"{etl.TEAM_ALIAS_TABLE}.parquet")
+        assert "team alpha" in etl.team_names(TEAMS, stored).ambiguous
+        renamed = TEAMS.assign(team_name=["Team Omega", "Team Bravo", "Team Charlie"])
+        assert "team alpha" in etl.team_names(renamed, stored).ambiguous
+
+    def test_a_name_stored_for_its_holder_gains_a_second_team_from_a_later_capture(self, store):
+        ln.main([])
+        assert ("team bravo", "f2") in pairs(store)
+        capture(store / "raw" / "fantrax_txn_history_2026.json", [("to", "f3", "Team Bravo")])
+        counts = ln.main([])
+        assert counts["new"] == 1 and counts["two_teams"] == 1
+        assert {("team bravo", "f2"), ("team bravo", "f3")} <= pairs(store)
+        stored = pd.read_parquet(store / f"{etl.TEAM_ALIAS_TABLE}.parquet")
+        assert "team bravo" in etl.team_names(TEAMS, stored).ambiguous
 
     def test_the_seed_is_idempotent_and_never_changes_a_stored_row(self, store):
-        etl.write_table(etl.TEAM_ALIAS_TABLE, ln._frame([("team bravo", "f3", "owner", None, "review_file",
-                                                         pd.Timestamp.now(tz="UTC"))]))
+        store_rows(("team bravo", "f3", "owner"))
         first = ln.main([])
-        before = crosswalk(store)
+        before = pd.read_parquet(store / f"{etl.TEAM_ALIAS_TABLE}.parquet")
         second = ln.main([])
-        pd.testing.assert_frame_equal(crosswalk(store), before)
-        assert first["conflict"] == 1 and second["new"] == 0 and second["stored"] == 2
-        assert before.loc["team bravo", "fantrax_team_id"] == "f3"
+        pd.testing.assert_frame_equal(pd.read_parquet(store / f"{etl.TEAM_ALIAS_TABLE}.parquet"), before)
+        assert first["new"] == 3 and first["two_teams"] == 1
+        assert second["new"] == 0 and second["stored"] == 3 and second["two_teams"] == 1
+        owner = before[before["decision"] == "owner"]
+        assert list(zip(owner["name_clean"], owner["fantrax_team_id"])) == [("team bravo", "f3")]
+
+    def test_no_two_team_name_says_so_and_asks_for_nothing(self, store, capsys):
+        counts = ln.main([])
+        out = capsys.readouterr().out
+        assert counts["two_teams"] == 0 and "0 name(s) held for two teams" in out and "#819" not in out
 
     def test_the_output_names_no_team(self, store, capsys):
         capture(store / "raw" / "fantrax_txn_history_2026.json", [("team", "f1", "Old Alpha")])
@@ -183,12 +226,45 @@ class TestApply:
         assert counts["unknown_id"] == 1 and counts["two_ids"] == 2
         assert not (store / f"{etl.TEAM_ALIAS_TABLE}.parquet").exists()
 
-    def test_apply_replaces_a_stored_row_and_twice_changes_nothing(self, store):
+    @pytest.mark.parametrize("decision", ["owner", "guess"])
+    def test_a_correction_replaces_the_one_owner_or_guess_row_and_twice_changes_nothing(self, store, decision):
+        store_rows(("zulu club", "f1", decision))
+        review_file(ln.REVIEW_PATH, [("Zulu Club", 1, "no_guess", None, None, None, "f2")])
+        counts = ln.main(["--apply"])
+        assert counts["replaced"] == 1 and counts["added"] == 0
+        assert pairs(store) == {("zulu club", "f2")}
+        assert crosswalk(store).loc["zulu club", "decision"] == "owner"
+        assert ln.main(["--apply"])["unchanged"] == 1 and pairs(store) == {("zulu club", "f2")}
+
+    def test_an_answer_that_gives_a_seed_name_another_team_is_a_second_row(self, store):
         ln.main([])
         review_file(ln.REVIEW_PATH, [("Team Bravo", 1, "two_teams", None, None, None, "f3")])
-        assert ln.main(["--apply"])["replaced"] == 1
-        assert crosswalk(store).loc["team bravo", "fantrax_team_id"] == "f3"
-        assert ln.main(["--apply"])["unchanged"] == 1
+        counts = ln.main(["--apply"])
+        assert counts["added"] == 1 and counts["replaced"] == 0
+        assert {("team bravo", "f2"), ("team bravo", "f3")} <= pairs(store)
+        seed = crosswalk(store).loc["team bravo"].set_index("fantrax_team_id")
+        assert seed.loc["f2", "decision"] == "seed" and seed.loc["f3", "decision"] == "owner"
+
+    def test_a_name_the_crosswalk_holds_for_two_teams_is_refused_and_counted(self, store, capsys):
+        store_rows(("yankee", "f1", "seed"), ("yankee", "f2", "owner"))
+        review_file(ln.REVIEW_PATH, [("Yankee", 1, "two_teams", None, None, None, "f3"),
+                                     ("Yankee", 1, "two_teams", None, None, None, "f3")])
+        counts = ln.main(["--apply"])
+        assert counts["two_teams"] == 2 and counts["owner"] == 0
+        assert pairs(store) == {("yankee", "f1"), ("yankee", "f2")}
+        out = capsys.readouterr().out
+        assert "2 row(s) of a name held for two teams" in out
+        for value in ("Yankee", "yankee", "f1", "f2", "f3"):
+            assert value not in out
+
+    def test_a_name_one_row_gives_one_team_while_another_holds_it_now_is_refused(self, store):
+        store_rows(("zulu club", "f1", "owner"))
+        TEAMS.assign(conference="A", team_name=["Team Alpha", "Zulu Club", "Team Charlie"]).to_parquet(
+            store / "dim_fantasy_teams.parquet", index=False)
+        review_file(ln.REVIEW_PATH, [("Zulu Club", 1, "two_teams", None, None, None, "f2")])
+        counts = ln.main(["--apply"])
+        assert counts["two_teams"] == 1 and counts["replaced"] == 0 and counts["owner"] == 0
+        assert pairs(store) == {("zulu club", "f1")}
 
     def test_no_list_stops_with_a_message(self, store):
         with pytest.raises(SystemExit, match="no review_team_names.csv"):
