@@ -271,7 +271,7 @@ class TestUnreachable:
         first = pipe.summary().splitlines()[0]
         assert first.startswith("⚠️ run log not written: ")
         assert first.endswith("The Supabase project may be paused; resume it from the dashboard.")
-        assert pipe.notified == []
+        assert len(pipe.notified) == 1 and pipe.notified[0].splitlines()[0] == first
         shown = capsys.readouterr()
         assert "hunter2-pw" not in shown.out + shown.err + "".join(pipe.notified)
 

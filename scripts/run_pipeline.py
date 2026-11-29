@@ -5,8 +5,8 @@ Chain, surfaces review-queue counts, commits the passing Chains' refreshed
 data (allowlisted `data/*.parquet` ONLY) by its own data PR, which it merges
 itself once pii-scan, tests, bot-tests, checks, storage-pg and validate pass
 (#361, #736; see CONTRIBUTING.md),
-and posts to a private Discord channel via webhook: a failed run or a held
-Chain the same day, and one weekly digest of counts from the first daily run
+and posts to a private Discord channel via webhook: a failed run, a held
+Chain or a run-log warning the same day, and one weekly digest of counts from the first daily run
 of CFG.digest_weekday (ADR-0015 as amended 2026-11-29, #785). The full
 summary goes to the console and pipeline_summary.md every run.
 
@@ -1518,6 +1518,13 @@ def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
     return "\n".join(lines)
 
 
+def warning_post(warning: str) -> str:
+    """The same-day post of a run that passed with a run-log warning: the log
+    not written, or earlier runs still marked running (the owner's answer on
+    #785, 2026-11-29). The other warnings of a passing run wait for the digest."""
+    return f"{warning}\n**Pipeline {date.today().isoformat()}**: the run itself passed."
+
+
 def raise_post(exc: BaseException, warning: str | None = None) -> str:
     """The same-day post of a run that raised: the exception's type only."""
     lines = [warning] if warning else []
@@ -1825,6 +1832,8 @@ def main() -> int:
     if not args.dry_run:
         if code:
             notify(failure_post(phase, week, results, plan, commit_line, access, runlog.warning))
+        elif runlog.warning:
+            notify(warning_post(runlog.warning))
         digest = weekly_digest(args.trigger, today, runlog.run_id, reviews)
         if digest:
             notify(digest)

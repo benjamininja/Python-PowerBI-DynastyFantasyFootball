@@ -229,6 +229,52 @@ class TestWhatARunPosts:
         assert "📦 ABORTED: data PR #9 left open" in pipe.notified[0]
 
 
+class TestWarningsOfAPassingRun:
+    """The owner's answer on #785 (2026-11-29, relayed by the manager): the run
+    log not written and earlier runs still marked running post the same day;
+    the login cap, calendar and access-table warnings wait for the digest."""
+
+    def test_a_run_log_not_written_posts_the_same_day(self, pipe, on_day, monkeypatch):
+        pipe.set_day(WEDNESDAY)
+        monkeypatch.setenv(rl.URL_ENV, "postgresql://digest_user:digest-pw-77@127.0.0.1:1/none")
+
+        def refused():
+            raise OSError("connection refused")
+        monkeypatch.setattr(rl, "_connect", refused)
+        assert pipe.run("--trigger", "daily") == 0
+        assert len(pipe.notified) == 1
+        post = pipe.notified[0]
+        assert post.startswith("⚠️ run log not written: connection refused")
+        assert post.endswith("the run itself passed.")
+        assert "✅" not in post and "📦" not in post and "digest-pw-77" not in post
+
+    def test_earlier_runs_still_marked_running_post_the_same_day(self, pipe, on_day, monkeypatch):
+        pipe.set_day(WEDNESDAY)
+        monkeypatch.setattr(rl, "enabled", lambda: True)
+        monkeypatch.setattr(rl, "_count", lambda sql: 2)
+        monkeypatch.setattr(rl, "_write", lambda sql, params: None)
+        assert pipe.run("--trigger", "daily") == 0
+        assert len(pipe.notified) == 1
+        assert pipe.notified[0].startswith("⚠️ 2 earlier run(s) still marked running")
+
+    def test_a_failed_run_carries_the_warning_in_its_one_post(self, pipe, on_day, monkeypatch):
+        pipe.set_day(WEDNESDAY)
+        monkeypatch.setattr(rl, "enabled", lambda: True)
+        monkeypatch.setattr(rl, "_count", lambda sql: 2)
+        monkeypatch.setattr(rl, "_write", lambda sql, params: None)
+        pipe.results = [{"name": "s1", "status": "failed", "detail": "boom"}]
+        assert pipe.run("--trigger", "daily") == 1
+        assert len(pipe.notified) == 1
+        assert pipe.notified[0].startswith("⚠️ 2 earlier run(s)") and "❌ s1 — boom" in pipe.notified[0]
+
+    def test_a_clean_run_with_two_fantrax_logins_waits_for_the_digest(self, pipe, on_day, monkeypatch):
+        pipe.set_day(WEDNESDAY)
+        monkeypatch.setattr(rp, "fantrax_logins", lambda session: ["04a", "04t"])
+        assert pipe.run("--trigger", "daily") == 0
+        assert pipe.notified == []
+        assert pipe.summary().startswith("⚠️ 2 Fantrax logins in this run")
+
+
 class TestDigestParts:
     def test_unreadable_parts_say_not_available(self, monkeypatch):
         monkeypatch.setattr(rp, "terms_line", lambda: "📜 Terms checks due: 0")
