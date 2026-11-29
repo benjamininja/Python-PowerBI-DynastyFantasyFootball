@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-11-29 about 12:50Z, session 8387f534-64b1-46c0-9b0c-9ea43fce74e5 (started from the role's start line after the clear of 2026-11-28). Compacts since the last clear: 0. **A clear is due at the next boundary:** the Tools manager's closeout pull notice of 2026-11-29 says the `owner-queue` mod changed (tools PR #326, `4ca097d`). State branch `docs/state-2026-11-22`: state PR #634 merged as `aa9c37d` on 2026-11-29 and the manager recreated the branch at `1f256e4`; no new state PR is open. This block holds open items only (#711); the last commit that carried the long history is `6d86821` on this branch's old line, now in `main`.
+**Saved:** 2026-11-29 about 14:40Z, session 8387f534-64b1-46c0-9b0c-9ea43fce74e5, PREPARED FOR A COMPACT at Ben's ask. Compacts since the last clear: 0 before it, 1 after. **A clear is due by rule** and Ben was told so with the hand-over: two closeout pull notices of 2026-11-29 say the `owner-queue` mod changed (tools PR #326, `4ca097d`) and `session-dispatch` changed (tools PR #338, `c73b8b2`, plugin 0.7.1). If he typed a compact, the next boundary is a clear. No background task is running and no button is open. State branch `docs/state-2026-11-22`: state PR #634 merged as `aa9c37d` on 2026-11-29 and the manager recreated the branch at `1f256e4`; no new state PR is open. Planner worktrees: state, and planner-review-queue (branch `docs/adr-review-queue`, PR #792). This block holds open items only (#711).
 
 ### Next (in order)
 
@@ -26,11 +26,11 @@ are in git: the last commit with them is `53104a9` on the state branch.
 7. **Dated:** before 2026-12-03 the `02d` switch question to Ben, with the `minor_drift` data since 2026-11-15; by 2026-12-12 the go-word trial's count from the manager on #746 and Ben's button (stands, runs again or ends).
 8. **Owed to Ben by button, no date:** the rules-file lines for dynasty (a PR on two auditors' lists, the reviewer line, the extra gate paths; text on a ticket, the file is the manager's; tools PR #290's read, issuecomment-7191805581); the waiting-approval pattern for the other hand-run workflows, now that #744 works; the draft advisory's new day once tools PR #211 and the design of tools #295 have merged (#564 issuecomment-7239843007).
 9. **The app chain:** check each body once more against `main` before its dispatch (#682, then #676, #663, #664, #665). The after-deadline copy brief has no ticket (#548 issuecomment-7104493151): file it when it is next. #682 and the copy land outside 2026-12-03 to 2027-01-07.
-10. **Tools reads:** PR #338 read at `22beb8a`, no objection (PR #338 issuecomment-7255580159); a new head gets a new read. The Windows check: part 2 measures, then the workflow PR and the tools table of checks come for a read (tools #187).
+10. **Tools reads:** PR #338 was read at `22beb8a`, no objection (PR #338 issuecomment-7255580159), and merged as `c73b8b2`; the dynasty manager was told. The Windows check: part 2 measures, then the workflow PR and the tools table of checks come for a read (tools #187).
 11. **Parked or held, no action until lifted:** the cut of 2026-11-27 (#746 issuecomment-7219555230): #620, #749, #746; #655's lighter setup; Power BI in backlog (#563, #567, #624, #556, #211, #399, #511, #512); #592 held; #462, #463 (before 2027-05-01), #491 until #454's B5 merges; #683, #687, #604, #590 on Ben's go to the manager.
 12. **No ticket yet, noted so they are not lost:** the other steps that match a team by name (from #770's plan); per-league settings on map #658; what a stored `owner` role gives, after the commissioner role; the generator tying every named successor into a held file (PR #734 issuecomment-7217217148); dynasty's stage-builder file against tools PR #270; the consultant line for the manager's rules file.
 
-A lesson kept: before refreshing a brief, read the owner's answers block on its ticket again; read a topic's tickets before writing that something has no ticket; check a first reading against the table before ruling on it.
+A lesson kept: before refreshing a brief, read the owner's answers block on its ticket again; read a topic's tickets before writing that something has no ticket; check a first reading against the table before ruling on it. In a grill, Ben reads a whole round laid out in chat (facts, then pros and cons per option, then the recommendation) and answers by typing the question numbers; a pop-up put over the layout hid it from him once (2026-11-29).
 
 ### Waiting on Ben
 
