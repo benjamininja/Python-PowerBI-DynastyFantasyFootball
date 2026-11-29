@@ -1,4 +1,4 @@
--- registry_state sha256: bc8abb8fda2a0beb48bf2e2fe22c17ed23be85a10287a354e95218f0b9a1c05d
+-- registry_state sha256: 0a60357f52b1a3baa638cbffa419b400c46896bf8a82e26a8a588c50de342f69
 
 CREATE TABLE app.review_decision (
     decision_id uuid NOT NULL DEFAULT gen_random_uuid(),
