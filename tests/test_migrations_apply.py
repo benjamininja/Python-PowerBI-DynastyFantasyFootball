@@ -700,8 +700,9 @@ def test_the_crosswalk_is_unreadable_and_unwritable_to_every_role_but_its_owner(
                                   "SELECT shared.choice_window('S', 'fa_keep')",
                                   "SELECT shared.caller_is_commissioner_for('T')",
                                   "SELECT shared.caller_is_app_admin()",
-                                  "SELECT * FROM shared.choice_windows()"])
-def test_the_five_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
+                                  "SELECT * FROM shared.choice_windows()",
+                                  "SELECT * FROM shared.caller_roles()"])
+def test_the_six_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
     _world(conn)
     _denied(conn, U1, call, role=role)
 
@@ -846,22 +847,22 @@ def test_the_etl_roles_keep_their_posture_on_app(conn):
                                 "'SELECT,INSERT,UPDATE,DELETE')", (role,)).fetchone()[0]
 
 
-DEFINERS = ("caller_is_app_admin", "caller_is_commissioner_for", "caller_team_keys", "choice_window",
-            "choice_windows")
+DEFINERS = ("caller_is_app_admin", "caller_is_commissioner_for", "caller_roles", "caller_team_keys",
+            "choice_window", "choice_windows")
 LOAD_FUNCTIONS = ("load_app_roles", "load_leagues", "load_owner_crosswalk", "load_teams")
 SHARED_FUNCTIONS_TODAY = 1 + len(LOAD_FUNCTIONS)
 
 
-def test_the_functions_in_shared_are_the_pii_hash_the_four_loaders_and_the_five_definers_and_no_others(conn):
+def test_the_functions_in_shared_are_the_pii_hash_the_four_loaders_and_the_six_definers_and_no_others(conn):
     names = [r[0] for r in conn.execute("SELECT proname FROM pg_proc WHERE pronamespace = 'shared'::regnamespace "
                                         "ORDER BY proname").fetchall()]
-    assert names == ["caller_is_app_admin", "caller_is_commissioner_for", "caller_team_keys", "choice_window",
-                     "choice_windows", "load_app_roles", "load_leagues", "load_owner_crosswalk", "load_teams",
-                     "pii_token_hashes"]
-    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS) == 10
+    assert names == ["caller_is_app_admin", "caller_is_commissioner_for", "caller_roles", "caller_team_keys",
+                     "choice_window", "choice_windows", "load_app_roles", "load_leagues", "load_owner_crosswalk",
+                     "load_teams", "pii_token_hashes"]
+    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS) == 11
 
 
-def test_no_function_in_shared_but_the_five_definers_is_executable_by_authenticated_anon_or_public(conn):
+def test_no_function_in_shared_but_the_six_definers_is_executable_by_authenticated_anon_or_public(conn):
     rows = conn.execute("SELECT p.proname, p.oid FROM pg_proc p WHERE p.pronamespace = 'shared'::regnamespace").fetchall()
     others = [(name, oid) for name, oid in rows if name not in DEFINERS]
     assert others
@@ -871,7 +872,7 @@ def test_no_function_in_shared_but_the_five_definers_is_executable_by_authentica
                 (name, role)
 
 
-def test_the_five_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
+def test_the_six_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
     rows = conn.execute("SELECT p.proname, p.prosecdef, p.proconfig, p.oid FROM pg_proc p "
                         "WHERE p.pronamespace = 'shared'::regnamespace AND p.proname = ANY(%s)",
                         (list(DEFINERS),)).fetchall()
@@ -930,12 +931,14 @@ def test_the_owner_policies_are_the_eleven_named_and_all_for_authenticated(conn)
     assert all(r[3] == ["authenticated"] for r in rows)
 
 
-# --- the page's read path: two views in app over shared functions (ADR-0026 decision 10 point 1; #670) ---
+# --- the page's read path: views in app over shared functions (ADR-0026 decision 10 point 1; #670, #801) ---
 VIEWS = STATE["views"]
 VIEW_WRITES = ("INSERT INTO app.choice_windows (season_id, choice_kind, state) VALUES ('S', 'resign', 'open')",
                "UPDATE app.choice_windows SET state = 'final'", "DELETE FROM app.choice_windows",
                "INSERT INTO app.my_teams (team_key) VALUES ('T9')", "UPDATE app.my_teams SET team_key = 'T9'",
-               "DELETE FROM app.my_teams")
+               "DELETE FROM app.my_teams",
+               "INSERT INTO app.my_roles (role, league_key) VALUES ('app_admin', '*')",
+               "UPDATE app.my_roles SET role = 'app_admin'", "DELETE FROM app.my_roles")
 
 
 def _rows_as(conn, uid, sql):
@@ -946,10 +949,10 @@ def _rows_as(conn, uid, sql):
         conn.execute("RESET ROLE")
 
 
-def test_app_holds_the_two_views_every_one_with_security_invoker_on_and_no_function(conn):
+def test_app_holds_the_three_views_every_one_with_security_invoker_on_and_no_function(conn):
     rows = conn.execute("SELECT c.relname, c.reloptions FROM pg_class c WHERE c.relnamespace = 'app'::regnamespace "
                         "AND c.relkind IN ('v', 'm') ORDER BY 1").fetchall()
-    assert [r[0] for r in rows] == ["choice_windows", "my_teams"]
+    assert [r[0] for r in rows] == ["choice_windows", "my_roles", "my_teams"]
     assert sorted(f"app.{r[0]}" for r in rows) == sorted(VIEWS)
     for name, options in rows:
         assert "security_invoker=true" in (options or []), name
@@ -1526,7 +1529,11 @@ ACTIONS = {
     "read_windows": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.choice_windows", fetch=True),
     "read_my_teams": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.my_teams WHERE team_key = 'T'",
                                                 fetch=True),
+    "read_my_roles": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.my_roles", fetch=True),
 }
+# The actions that are a role's own and touch no team's data (#806): only these may give a commissioner or an
+# app admin more than a stranger.
+ROLE_OWN_ACTIONS = frozenset({"read_my_roles"})
 
 
 def _outcome(conn, who, action, phase):
@@ -1560,7 +1567,23 @@ def test_a_commissioner_and_an_app_admin_hold_exactly_a_strangers_powers_on_the_
     by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
     for action in ACTIONS:
         for persona in ("commissioner", "app_admin", "owner_of_other_team"):
+            if persona != "owner_of_other_team" and action in ROLE_OWN_ACTIONS:
+                continue
             assert by[(persona, action)] == by[("stranger", action)], (persona, action)
+
+
+def test_the_actions_where_a_role_differs_from_a_stranger_are_exactly_the_role_own_actions():
+    by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
+    differs = {action for (_, action) in by for persona in ("commissioner", "app_admin")
+               if by[(persona, action)] != by[("stranger", action)]}
+    assert differs == ROLE_OWN_ACTIONS
+
+
+@pytest.mark.parametrize("action", sorted(ROLE_OWN_ACTIONS))
+def test_a_role_own_action_is_refused_to_everyone_without_the_role_in_every_window_state(action):
+    by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
+    for persona in ("stranger", "owner_of_team", "owner_of_other_team", "signed_out"):
+        assert by[(persona, action)] == ["refused"] * len(PHASES), (persona, action)
 
 
 # A person whose only row is an `owner` role row (#675): the role grants nothing yet, so every cell is the
@@ -1586,6 +1609,112 @@ def test_an_owner_role_row_passes_neither_check(conn, monkeypatch):
     assert _read(conn, uid, "SELECT shared.caller_is_commissioner_for('T')") is False
     assert _read(conn, uid, "SELECT shared.caller_is_app_admin()") is False
     assert _read(conn, uid, "SELECT count(*) FROM app.my_teams") == 0
+
+
+# --- app.my_roles over shared.caller_roles(): the caller's own commissioner and app admin rows (#801) ---
+MY_ROLES = "SELECT role, league_key FROM app.my_roles ORDER BY 1, 2"
+
+
+def test_a_commissioner_of_one_league_gets_one_row_with_that_league(conn):
+    _roles_world(conn)
+    assert _rows_as(conn, PERSONAS["commissioner"][0], MY_ROLES) == [("commissioner", FOOTBALL)]
+
+
+def test_the_app_admin_gets_one_row_with_every_league(conn):
+    _roles_world(conn)
+    assert _rows_as(conn, PERSONAS["app_admin"][0], MY_ROLES) == [("app_admin", gm.ALL_LEAGUES)]
+
+
+def test_a_person_holding_both_roles_gets_both_rows(conn):
+    _roles_world(conn)
+    uid, discord_id = PERSONAS["stranger"]
+    conn.execute(ROLE_INSERT, (discord_id, "commissioner", FOOTBALL))
+    conn.execute(ROLE_INSERT, (discord_id, "app_admin", gm.ALL_LEAGUES))
+    assert _rows_as(conn, uid, MY_ROLES) == [("app_admin", gm.ALL_LEAGUES), ("commissioner", FOOTBALL)]
+
+
+def test_a_commissioner_of_two_leagues_gets_a_row_for_each(conn):
+    _roles_world(conn)
+    uid, discord_id = PERSONAS["commissioner"]
+    conn.execute(ROLE_INSERT, (discord_id, "commissioner", BASEBALL))
+    assert _rows_as(conn, uid, MY_ROLES) == [("commissioner", BASEBALL), ("commissioner", FOOTBALL)]
+
+
+def test_an_owner_in_the_crosswalk_with_no_role_row_gets_no_row(conn):
+    _roles_world(conn)
+    for who in ("owner_of_team", "owner_of_other_team"):
+        uid = PERSONAS[who][0]
+        assert _read(conn, uid, "SELECT count(*) FROM app.my_teams") == 1, who
+        assert _rows_as(conn, uid, MY_ROLES) == [], who
+
+
+def test_a_person_with_only_a_stored_owner_row_gets_no_row(conn, monkeypatch):
+    monkeypatch.setitem(PERSONAS, "owner_role_only", OWNER_ROLE_ONLY)
+    monkeypatch.setitem(ROLES_OF, "owner_role_only", ("owner", FOOTBALL))
+    _roles_world(conn)
+    assert conn.execute("SELECT count(*) FROM shared.app_role WHERE role = 'owner'").fetchone()[0] == 1
+    assert _rows_as(conn, OWNER_ROLE_ONLY[0], MY_ROLES) == []
+    assert _read(conn, OWNER_ROLE_ONLY[0], "SELECT count(*) FROM shared.caller_roles()") == 0
+
+
+def test_a_discord_identity_with_no_row_anywhere_and_a_caller_with_no_identity_get_no_row(conn):
+    _roles_world(conn)
+    assert _rows_as(conn, PERSONAS["stranger"][0], MY_ROLES) == []
+    assert _rows_as(conn, "00000000-0000-0000-0000-0000000000b2", MY_ROLES) == []
+    assert _rows_as(conn, "", MY_ROLES) == []
+
+
+def test_a_role_row_is_reached_through_the_discord_identity_and_never_another_provider(conn):
+    _roles_world(conn)
+    other = "00000000-0000-0000-0000-0000000000b1"
+    conn.execute("INSERT INTO auth.identities (user_id, provider, provider_id) VALUES (%s, 'github', %s)",
+                 (other, PERSONAS["app_admin"][1]))
+    assert _rows_as(conn, other, MY_ROLES) == []
+
+
+def test_anon_and_the_etl_roles_cannot_select_the_roles_view_or_call_its_function(conn):
+    _roles_world(conn)
+    uid = PERSONAS["app_admin"][0]
+    for role in ("anon", "etl_writer", "etl_reader"):
+        _denied(conn, uid, "SELECT * FROM app.my_roles", role=role)
+        _denied(conn, uid, "SELECT * FROM shared.caller_roles()", role=role)
+    for role in ("anon", "public", "etl_writer", "etl_reader"):
+        assert not conn.execute("SELECT has_table_privilege(%s, 'app.my_roles', 'SELECT')", (role,)).fetchone()[0], role
+
+
+def test_authenticated_still_cannot_read_the_role_table_and_the_view_has_only_the_two_columns(conn):
+    _roles_world(conn)
+    _denied(conn, PERSONAS["app_admin"][0], "SELECT * FROM shared.app_role")
+    assert not conn.execute("SELECT has_table_privilege('authenticated', 'shared.app_role', "
+                            "'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')").fetchone()[0]
+    cols = conn.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = 'app' "
+                        "AND table_name = 'my_roles' ORDER BY ordinal_position").fetchall()
+    assert [c[0] for c in cols] == ["role", "league_key"]
+    (returned,) = conn.execute("SELECT pg_get_function_result('shared.caller_roles()'::regprocedure)").fetchone()
+    assert returned == "TABLE(role text, league_key text)"
+
+
+def test_no_discord_id_is_reachable_through_app(conn):
+    _roles_world(conn)
+    ids = {discord_id for _, discord_id in PERSONAS.values()}
+    for name in VIEWS:
+        for uid, _ in PERSONAS.values():
+            for row in _rows_as(conn, uid, f"SELECT * FROM {name}"):
+                assert not ids & {str(v) for v in row}, (name, uid)
+    held = conn.execute("SELECT table_name, column_name FROM information_schema.columns "
+                        "WHERE table_schema = 'app' AND column_name LIKE '%%discord%%'").fetchall()
+    assert held == []
+
+
+def test_the_sign_in_pages_two_reads_give_each_of_its_four_people_their_own_roles(conn):
+    """#786: the rows the browser test answers app.html with are the rows this database gives."""
+    import app_page_personas as pages
+    _roles_world(conn)
+    for person, world_name in pages.IN_THE_ROLES_WORLD.items():
+        uid = PERSONAS[world_name][0]
+        teams = [{"team_key": t} for (t,) in _rows_as(conn, uid, "SELECT team_key FROM app.my_teams ORDER BY 1")]
+        roles = [{"role": r, "league_key": k} for r, k in _rows_as(conn, uid, MY_ROLES)]
+        assert {"my_teams": teams, "my_roles": roles} == pages.READS[person], person
 
 
 ROLE_WORDS_MIGRATION = "_app_admin_role_words.sql"

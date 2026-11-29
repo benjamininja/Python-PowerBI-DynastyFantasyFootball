@@ -76,7 +76,9 @@
 #   Declaring shared.app_role (ADR-0026 decisions 1 to 3) adds two more, for
 #   authenticated only: shared.caller_is_commissioner_for(team_key) and
 #   shared.caller_is_app_admin(), and puts the table's ids in
-#   shared.pii_token_hashes().
+#   shared.pii_token_hashes(). It also brings shared.caller_roles(), for
+#   authenticated only: the caller's own commissioner and app admin rows, as role
+#   and league_key, which app.my_roles reads (#801).
 #   moves   : on a table, `[{column, from, to, ticket}]` (#675, ADR-0018 decision 3
 #             as amended 2026-11-26): one plain word of a text column becomes
 #             another in every row, as one UPDATE written once (the state file
@@ -2005,6 +2007,14 @@ views:
     schema: app
     reads: shared.caller_team_keys
     columns: [team_key]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The caller's own commissioner and app admin rows, one row per role and league;
+  # a caller with neither gets no row, and a stored owner row is left out (#801).
+  - name: my_roles
+    schema: app
+    reads: shared.caller_roles
+    columns: [role, league_key]
     grants:
       - { role: authenticated, privileges: [SELECT] }
 

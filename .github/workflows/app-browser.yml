@@ -1,0 +1,60 @@
+# The app's pages in a real browser (#803, ADR-0026 decision 7). Runs on a pull
+# request that touches trade-bud's site, the browser tests' own files or this
+# file, and runs exactly the tests marked `browser` (tests.yml deselects them).
+# One browser: Playwright's headless shell of Chromium, installed with its OS
+# packages and never cached. Read-only token, no secret, no live service: every
+# backend call goes to the test's fake, with made-up people only. On a failure
+# the run keeps the Playwright traces as an artifact. Not a required check: a
+# required check that a paths filter skips never reports (#665).
+name: app-browser
+
+on:
+  pull_request:
+    paths:
+      - 'mouserat_trade-bud/**'
+      - 'tests/test_*_browser.py'
+      - 'tests/app_page_*.py'
+      - '.github/workflows/app-browser.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-browser-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  app-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Install Chromium's headless shell
+        run: python -m playwright install --with-deps --only-shell chromium
+
+      - name: Browser tests (no Chromium fails the job)
+        env:
+          REQUIRE_BROWSER: '1'
+          BROWSER_TRACE_DIR: ${{ runner.temp }}/browser-traces
+        run: python -m pytest tests/ -m browser -v -rs
+
+      - name: Keep the Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-traces
+          path: ${{ runner.temp }}/browser-traces
+          if-no-files-found: ignore
+          retention-days: 7

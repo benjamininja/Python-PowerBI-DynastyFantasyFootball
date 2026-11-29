@@ -44,9 +44,19 @@ line under that skill's "Never".
   `run_pipeline.py --check-only`, so the manager runs none of them by
   hand. `--check-only` fails on a Gate failure only; Review findings are
   listed in the job's log and never fail it;
-- for a cap or ledger change, `cap-ledger-auditor` has no unresolved finding;
 - for a code PR, no blocking finding the manager upheld is still open.
-  One reviewer reads a code PR, never two;
+  **One reviewer reads it, by this test on the changed paths** (owner,
+  2026-11-29, #805): where every changed path, tests aside, is on one
+  auditor's list, that auditor reads; otherwise `pr-code-reviewer` reads,
+  and its packet names `mrp-dff-code-review` and, as a further ruleset,
+  the agent file of each auditor whose list the PR is on. The lists are
+  the auditors' descriptions in `.claude/agents/`.
+  `notebooks/etl_helpers.py` alone puts a PR on no list for the first
+  half of the test: it holds shared code past the storage seam, so the
+  code reviewer reads it with the supabase-auditor's file named;
+- a finding under an auditor's rules counts the same whichever reviewer
+  raised it: for a cap or ledger change, no finding under the
+  cap-ledger-auditor's rules is unresolved;
 - for a PR that adds a migration, the required `validate` job of
   `migrate.yml` (#688, #731) is the proof that its file sorts after the
   newest one on `main`: the check at the head is the proof, and the
@@ -160,12 +170,13 @@ Times are whole-job times at the heads of PR #727 and PR #728, read
 | Check | What it protects | Which PRs run it | Time | Required |
 |---|---|---|---|---|
 | `pii-scan` | no owner's personal data in a tracked file. Once published it cannot be taken back | every PR, each push to `main` | 0.2 min | yes |
-| `tests` | the whole test suite outside the database marks: the helpers, the pipeline, the cap math, trade-bud, the Power BI reference tests | every PR except one whose changed paths all end in `.md` or sit under `.claude/memory/`; each push to `main` | 2.4 min | yes |
+| `tests` | the whole test suite outside the database and browser marks: the helpers, the pipeline, the cap math, trade-bud, the Power BI reference tests | every PR except one whose changed paths all end in `.md` or sit under `.claude/memory/`; each push to `main` | 2.4 min | yes |
 | `bot-tests` | the Discord bot's own tests | the same PRs as `tests` | 0.4 min | yes |
 | `checks` | the data model file agrees with the generator and the registry, the sources file is valid, and no Gate fails on the published tables | every PR, each push to `main` | 0.6 min | yes |
 | `storage-pg` | the storage seam and every migration, applied on a throwaway database with the real roles. It stops a migration that cannot apply, and a merged migration is applied, not reverted | every PR except one whose changed paths all make `tests` skip or sit under `pbi/`, `mouserat_trade-bud/`, `discord_bot/` or `docs/site/`; each push to `main` | 6.3 min | yes |
 | `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`); it also runs when its scope job fails | 1.2 min | yes |
 | `docs-build` | the docs site and the trade-bud export still build | a PR that changes the site, trade-bud, or the two files the site reads | not measured | no: a broken site build is undone by a revert |
+| `app-browser` | the app's pages in a real browser: the sign-in, the tab-only session and what each role sees, against a fake of the one backend | a PR that changes trade-bud, a browser test or its helper files (`tests/app_page_*.py`), or the workflow file | 1.0 min | no: #665 decides, with measured times |
 | Windows | nothing runs on Windows in CI | none | none | not run. Every job that publishes, applies or schedules runs on `ubuntu-latest`: the scheduled run, the migrations, the site. Windows is only the owner's machine, where the manager's local scripts run; a fault there publishes nothing and a fix undoes it |
 
 - **`validate` runs from a list of paths, not a skip list.** `storage-pg`
@@ -186,9 +197,14 @@ Times are whole-job times at the heads of PR #727 and PR #728, read
 Green with no owner's word when every changed path is under one of:
 
 - `notebooks/`
-- `scripts/`, except `scripts/generate_migrations.py`,
-  `scripts/migration_gate.py`, `scripts/run_pipeline.py` and
-  `scripts/check_pii.py`
+- `scripts/`, except a script that a file under `.github/workflows/` or
+  the hook configuration names (owner, 2026-11-29, #805). On 2026-11-29
+  that is fourteen: the generator, the migration gate, the pipeline
+  script and the scan, and `check_data_model.py`, `check_sources.py`,
+  `check_migration_order.py`, `backfill_postgres.py`,
+  `record_crosswalk_override.py`, `write_sheets_key.py`,
+  `check_sheets_key.py`, `build_schedule_page.py`, `runner_spike.py` and
+  `normalize_notebooks.py`. The test decides, not this list.
 - `tests/`
 - `discord_bot/`
 
@@ -207,9 +223,8 @@ skipped, at its head.
   decision;
 - a PR that changes `pbi/` or `mouserat_trade-bud/`: no required check
   proves a report or the published site;
-- the four scripts left out above: the generator and the gate write
-  migrations, the pipeline script publishes, the scan is the
-  personal-data guard;
+- a script a workflow or a hook names: it is a judge inside a check, or
+  it runs with the live database, the published data or a secret;
 - anything the shared rule already keeps: a parked item, a planner's or
   a manager's own PR.
 
