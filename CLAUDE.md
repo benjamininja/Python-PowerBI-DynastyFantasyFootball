@@ -278,10 +278,9 @@ database, no secrets. The owners' app is the one exception
 (`frontend/app.html` and `app.js`;
 [ADR-0025](docs/adr/0025-owner-write-path-contract-choices.md),
 [ADR-0026](docs/adr/0026-app-roles-commissioner-actions-and-phases.md)): a
-signed-in
-page that reads and writes the `app` schema through the Supabase Data API,
-holding the publishable key and no other. Production still has no server of
-its own and no secret.
+signed-in page that reads and writes the `app` schema through the Supabase
+Data API, holding the publishable key and no other. Production still has no
+server of its own and no secret.
 
 - **One source of truth**: `export_static.py` precomputes every GET endpoint by
   **calling the router functions directly**. Never reimplement endpoint logic
