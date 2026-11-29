@@ -1,6 +1,7 @@
 # Role, phase and action (ADR-0026 decision 7; #662). The one table the policy tests read.
 # Each row: who (persona) may do what (action) in each of the four window states of a choice.
-# Every action is aimed at one team, T. The persona is named by how it stands to T:
+# Every action is aimed at one team, T. read_my_roles reads the caller's own rows of app.my_roles and is
+# aimed at no team (#806). The persona is named by how it stands to T:
 #   stranger            signed in, no role, owns no team
 #   owner_of_team       signed in, owns T
 #   owner_of_other_team signed in, owns another team, not T
@@ -50,3 +51,9 @@ owner_of_other_team,read_my_teams,refused,refused,refused,refused
 commissioner,read_my_teams,refused,refused,refused,refused
 app_admin,read_my_teams,refused,refused,refused,refused
 signed_out,read_my_teams,refused,refused,refused,refused
+stranger,read_my_roles,refused,refused,refused,refused
+owner_of_team,read_my_roles,refused,refused,refused,refused
+owner_of_other_team,read_my_roles,refused,refused,refused,refused
+commissioner,read_my_roles,allowed,allowed,allowed,allowed
+app_admin,read_my_roles,allowed,allowed,allowed,allowed
+signed_out,read_my_roles,refused,refused,refused,refused
