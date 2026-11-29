@@ -1499,7 +1499,6 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
 
 
 DIGEST_DAYS = 7
-REVIEW_FINDINGS_TABLE = "review_check"
 RAISED = "raised before the run finished"
 
 
@@ -1532,7 +1531,7 @@ def review_finding_counts(since: datetime) -> dict | None:
     ops.review_check through the seam (#784). A table with no rows is none of
     each; None when it cannot be read. Never raises."""
     try:
-        stamps = etl_helpers.read_table(REVIEW_FINDINGS_TABLE, ["created_at", "resolved_at"])
+        stamps = etl_helpers.read_table(etl_checks.REVIEW_TABLE,["created_at", "resolved_at"])
     except etl_helpers.TableNotFound:
         return {"new": 0, "cleared": 0, "open": 0}
     except Exception as exc:
