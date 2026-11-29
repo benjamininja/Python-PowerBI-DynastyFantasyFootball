@@ -72,6 +72,7 @@
    - A role is never read from the sign-in token or from user metadata.
    - *(planner)* **A policy asks about a team, never about a person alone.** The check is whether the caller may act as commissioner for this team, so that a league scope changes one function body and no policy. A commissioner's row records its league. The form of that column is the foundations brief's to propose, because the league key itself is #658's.
      - *Amended 2026-11-26: settled in the note above. The check is a `commissioner` row whose league is the team's league in the shared team list.*
+     - *Amended 2026-11-29 by the owner's answer by button in the planner's chat ([#787](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/787#issuecomment-7259337514)): a policy asks about a team or a league, never about a person alone. A review-queue row has no team, so its check asks about a league: `shared.caller_is_league_commissioner(league_key)`, named in decision 10 point 1. The reason stands: a change of scope changes one function body and no policy.*
 
 3. **Live view-as is masked** (question 2).
    - A site admin sees, for a team: how many identities the crosswalk links, how many of those have signed in, each choice window's state, and how many choice rows exist. Never a Discord id, and never another team's choice values before that row's deadline has passed or the team shares.
@@ -134,6 +135,12 @@
            - The function returns the caller's own `commissioner` and `app_admin` rows of `shared.app_role` as two columns, `role` and `league_key`, and nothing else. A caller with neither role gets no row.
            - A stored `owner` row is left out: what that row gives is not decided, and the owner standing stays `app.my_teams` (decision 1).
            - The sign-in page (#786) and the review queue's read and page (#787, #788) read this view. The two yes-or-no checks, `shared.caller_is_commissioner_for(team_key)` and `shared.caller_is_app_admin()`, stay what the policies read.
+         - **The review queue's read, its resolver check and its decision rows** (ADR-0025 decisions 1, 3 and 6, as amended for [#412](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/412)). *Named 2026-11-29 on the owner's answer by button in the planner's chat ([#787](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/787#issuecomment-7259337514)), from the plan the planner read there; built by #787.*
+           - **`shared.caller_is_league_commissioner(league_key)`** joins the allowed definers. It answers yes or no: the caller holds a `commissioner` row of that league. A policy reads it where a row has no team (decision 2).
+           - **Four read functions join the allowed definers:** `shared.review_open_fuzzy_matches()`, `shared.review_open_fantrax_crosswalk()`, `shared.review_open_dynasty_crosswalk()` and `shared.review_open_checks()`. Each returns the open rows of one `ops.review_*` table, and no row unless the caller is a commissioner of the football league or an app admin. A view of the same name in `app` reads each.
+           - **The decision rows are `app.review_decision`:** one row per decision, with who and when set by the database, and none deleted. A decision is withdrawn by an update of one column.
+           - **`ops.guard_review_decision`** is the table's trigger function, a definer in `ops` because the caller holds nothing on `ops`. It refuses a decision on a review row that does not exist or is not open, and a withdrawal once a run has applied the decision. No function is added to `app`.
+           - The columns, grants, policies and tests are the build ticket's plan, read by the supabase-auditor (ADR-0025 decision 3, as amended).
          - A new function of this kind is named in this ADR, or in the one that asks for it, before it is built.
     2. **The `final` instant of the one deadline row that exists** (counted 2026-11-23: one row, already passed). The date is the owner's, as the deadline's was.
     3. **How long an open action accepts items.** The commissioner brief proposes it.
