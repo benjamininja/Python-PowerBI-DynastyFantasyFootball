@@ -1811,6 +1811,46 @@ def test_the_lists_migrations_move_the_placeholder_empty_the_crosswalk_and_recre
             admin.execute(f"DROP DATABASE IF EXISTS {name}")
 
 
+ALIAS_WIDENING = "_team_alias_two_teams.sql"
+ALIAS_INSERT = ("INSERT INTO ops.dim_fantasy_team_alias (name_clean, fantrax_team_id, decision, recorded_at) "
+                "VALUES (%s, %s, 'seed', now())")
+
+
+def test_the_team_name_crosswalk_key_widens_over_stored_rows_and_then_holds_a_name_for_two_teams():
+    """A throwaway database made here (never the one under test): every migration before
+    the widening applies, rows of the old key are put in, then the held file applies (#819)."""
+    from psycopg import conninfo
+    files = sorted((REPO / "supabase" / "migrations").glob("*.sql"))
+    (widening,) = [f for f in files if f.name.endswith(ALIAS_WIDENING)]
+    name = "migration_before_alias_key"
+    with psycopg.connect(URL, autocommit=True) as admin:
+        admin.execute(f"DROP DATABASE IF EXISTS {name}")
+        admin.execute(f"CREATE DATABASE {name}")
+    try:
+        with psycopg.connect(conninfo.make_conninfo(URL, dbname=name), autocommit=True) as c:
+            c.execute(AUTH_STUB.read_text(encoding="utf-8"))
+            for path in files[:files.index(widening)]:
+                c.execute(path.read_text(encoding="utf-8"))
+            c.execute(ALIAS_INSERT, ("old alpha", "f1"))
+            c.execute(ALIAS_INSERT, ("old bravo", "f2"))
+            with pytest.raises(psycopg.errors.UniqueViolation):
+                c.execute(ALIAS_INSERT, ("old alpha", "f2"))
+            c.execute(widening.read_text(encoding="utf-8"))
+            assert c.execute("SELECT count(*) FROM ops.dim_fantasy_team_alias").fetchone()[0] == 2
+            c.execute(ALIAS_INSERT, ("old alpha", "f2"))
+            with pytest.raises(psycopg.errors.UniqueViolation):
+                c.execute(ALIAS_INSERT, ("old alpha", "f2"))
+            key = c.execute(
+                "SELECT array_agg(a.attname ORDER BY k.n) FROM pg_index i "
+                "CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, n) "
+                "JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum "
+                "WHERE i.indrelid = 'ops.dim_fantasy_team_alias'::regclass AND i.indisprimary").fetchone()[0]
+            assert key == ["name_clean", "fantrax_team_id"]
+    finally:
+        with psycopg.connect(URL, autocommit=True) as admin:
+            admin.execute(f"DROP DATABASE IF EXISTS {name}")
+
+
 def test_the_league_table_and_the_team_list_are_unreadable_and_unwritable_to_every_role_but_their_owner(conn):
     _roles_world(conn)
     uid = PERSONAS["commissioner"][0]

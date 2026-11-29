@@ -526,10 +526,36 @@ class TestTeamNameCrosswalk:
         twins = TestNames().names()                          # two current teams share a name
         assert "team alpha" not in twins.pick_hints() and "team alpha " not in twins.pick_hints()
 
-    def test_a_crosswalk_row_of_a_team_id_no_longer_held_is_left_out(self):
+    def test_a_crosswalk_row_of_a_team_id_no_longer_held_resolves_nothing(self):
         names = self.renamed_into_a_crosswalk_name()
         assert names.stale_aliases == 1 and ("gone club", "f9") not in names.known.known
         assert names.team("Gone Club") == (None, "unknown_team")
+
+    def test_a_crosswalk_row_of_a_team_id_no_longer_held_keeps_its_name_ambiguous(self):
+        teams = pd.DataFrame([(k, f, n) for k, (f, n) in TEAMS.items()],
+                             columns=["team_key", "fantrax_team_id", "team_name"])
+        names = lf.Names(teams, pd.DataFrame(columns=["scorer_id", "player_name", "nfl_team", "position_raw"]),
+                         set(), pd.DataFrame([("team bravo", "f9")], columns=["name_clean", "fantrax_team_id"]))
+        assert names.stale_aliases == 1
+        assert names.team("Team Bravo") == (None, "ambiguous_team")
+        assert "team bravo" not in names.pick_hints()
+
+    @pytest.mark.parametrize("holder_renamed", [False, True], ids=["while the holder keeps it", "after he renames"])
+    def test_every_row_of_a_name_two_teams_carried_goes_to_the_owner_s_list(self, data, holder_renamed):
+        alias(("team bravo", "f2", "seed"), ("team bravo", "f3", "seed"))
+        if holder_renamed:
+            teams = pd.read_parquet(data / "data" / "dim_fantasy_teams.parquet")
+            teams.loc[teams["team_key"] == "A02", "team_name"] = "Team Omega"
+            teams.to_parquet(data / "data" / "dim_fantasy_teams.parquet", index=False)
+        download(data / "raw", "20261128_0752")
+        result = run(data)
+        review = pd.read_csv(lf.REVIEW_PATH)
+        assert review["reason"].tolist().count("ambiguous_team") == 3
+        assert result["review"] == 4                        # three Team Bravo rows and the unknown player
+        listed = pd.read_csv(lf.TEAM_REVIEW_PATH, dtype=str)
+        assert listed["reason"].tolist() == ["two_teams"] and listed.loc[0, "rows"] == "3"
+        shadow = moves(table(data, "fact_roster_transactions", shadow=True))
+        assert "s4" not in set(shadow.loc[shadow["event_type"] == "claim", "scorer_id"])
 
     def test_a_name_as_the_run_saw_it_reaches_the_pick_hints(self):
         names = TestIds().names()
