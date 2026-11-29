@@ -402,12 +402,16 @@ def _read(name):
 def owner_filled(names: Names) -> pd.DataFrame:
     """The rows of the list already on disk with a team id the owner filled
     (#773): every filled row but a taken guess the loader filled itself, by
-    the test `load_team_names.py --apply` uses. Keyed by the clean name."""
+    the test `load_team_names.py --apply` uses. Keyed by the clean name; a
+    name the owner gave two team ids keeps a row per id (#779). A list that
+    lacks a column stops the run before the file is rewritten."""
     if not TEAM_REVIEW_PATH.exists():
         return pd.DataFrame(columns=etl.TEAM_NAME_REVIEW_COLS)
     old = pd.read_csv(TEAM_REVIEW_PATH, dtype=str)
-    if any(c not in old.columns for c in etl.TEAM_NAME_REVIEW_COLS):
-        return pd.DataFrame(columns=etl.TEAM_NAME_REVIEW_COLS)
+    missing = [c for c in etl.TEAM_NAME_REVIEW_COLS if c not in old.columns]
+    if missing:
+        raise SystemExit(f"[error] {TEAM_REVIEW_PATH.name} lacks column(s) {missing} -- the file was "
+                         f"left as it is; put the column(s) back and run again")
     old = old[etl.TEAM_NAME_REVIEW_COLS].copy()
     old["fantrax_team_id"] = old["fantrax_team_id"].fillna("").str.strip()
     id_of = {key: team_id for team_id, key in names.team_key.items()}
@@ -415,24 +419,34 @@ def owner_filled(names: Names) -> pd.DataFrame:
     old = old[(old["fantrax_team_id"] != "") & ~guess]
     old.index = old["name"].map(etl.clean_team_name)
     old = old[old.index != ""]
-    return old[~old.index.duplicated(keep="first")]
+    return old[~old.assign(clean=old.index).duplicated(["clean", "fantrax_team_id"])]
 
 
 def team_names_review(names: Names) -> None:
     """Write the owner's list of team names (#770) and print its counts.
     The file is rebuilt on every run. A team id the owner filled is carried
     onto its name while the name is still listed, and its row is kept while
-    the crosswalk does not hold it yet (#773). A run with nothing to list or
-    keep removes it."""
+    the crosswalk does not hold it yet (#773). A name the owner gave two team
+    ids keeps every row he filled in place of its listed row, so `--apply`
+    refuses the pair (#779). A run with nothing to list or keep removes it."""
     filled = owner_filled(names)
     frame = names.review_frame()
+    two_ids = set(filled.index[filled.index.duplicated()])
+    frame = frame[~frame["name"].map(etl.clean_team_name).isin(two_ids)].reset_index(drop=True)
     clean = frame["name"].map(etl.clean_team_name)
     carry = clean.isin(filled.index)
-    frame.loc[carry, "fantrax_team_id"] = clean[carry].map(filled["fantrax_team_id"])
+    conflict = filled.index.isin(two_ids)
+    frame.loc[carry, "fantrax_team_id"] = clean[carry].map(filled.loc[~conflict, "fantrax_team_id"])
     held = {name: team_id for name, (team_id, _) in names.known.lookup.items()}
     stored = filled.index.map(lambda name: held.get(name)).to_numpy() == filled["fantrax_team_id"].to_numpy()
-    keep = filled[~filled.index.isin(set(clean)) & ~stored]
-    need = int((frame["reason"] != "guess_90").sum())
+    keep = filled[conflict | (~filled.index.isin(set(clean)) & ~stored)]
+    why = {"given two team ids": int(keep.index.isin(two_ids).sum()),
+           "still ambiguous in the crosswalk": int((~keep.index.isin(two_ids)
+                                                    & keep.index.isin(names.known.ambiguous)).sum())}
+    why["not yet in the crosswalk"] = len(keep) - sum(why.values())
+    blank = frame["fantrax_team_id"].fillna("").astype(str).str.strip() == ""
+    need = int(((frame["reason"] != "guess_90") & blank).sum())
+    owner_ids = int(((frame["reason"] != "guess_90") & ~blank).sum())
     if len(keep):
         keep = keep.assign(rows=pd.to_numeric(keep["rows"], errors="coerce").astype("Int64"),
                            best_guess_score=pd.to_numeric(keep["best_guess_score"],
@@ -447,8 +461,8 @@ def team_names_review(names: Names) -> None:
               f"longer holds -- left out of the lookup")
     if len(filled):
         print(f"[info] {TEAM_REVIEW_PATH.name}: {int(carry.sum())} team id(s) the owner filled carried "
-              f"onto the new list, {len(keep)} kept for names no longer listed until the crosswalk "
-              f"holds them")
+              f"onto the new list, {len(keep)} kept until the crosswalk holds them"
+              + "".join(f", {n} {reason}" for reason, n in why.items() if n))
     if not len(frame):
         TEAM_REVIEW_PATH.unlink(missing_ok=True)
         return
@@ -456,8 +470,9 @@ def team_names_review(names: Names) -> None:
     frame.to_csv(TEAM_REVIEW_PATH, index=False)
     listed = frame.iloc[:len(frame) - len(keep)]
     by_reason = listed["reason"].value_counts().to_dict()
-    print(f"[warn] {TEAM_REVIEW_PATH.name}: {need} name(s) need the owner's team id, "
-          f"{len(listed) - need} taken guess(es) are only for him to look over {by_reason}")
+    print(f"[warn] {TEAM_REVIEW_PATH.name}: {need} name(s) need the owner's team id, {owner_ids} "
+          f"filled by him, {len(listed) - need - owner_ids} taken guess(es) are only for him to look "
+          f"over {by_reason}")
 
 
 def pick_gaps(shadow_dir, left_picks: list) -> dict:
