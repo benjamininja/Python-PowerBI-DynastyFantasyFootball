@@ -98,7 +98,8 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - run: python -m pytest tests/
+      # The browser tests run in app-browser.yml, where Chromium is installed (#803).
+      - run: python -m pytest tests/ -m "not browser"
 
   # The storage seam's contract on Postgres (#135, ADR-0014). A throwaway
   # postgres:17 gets the migrations, then the tests connect as etl_writer, the
