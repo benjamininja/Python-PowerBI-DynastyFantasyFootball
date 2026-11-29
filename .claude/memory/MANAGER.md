@@ -56,13 +56,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-29, thirty-ninth save, before a compact at Ben's word; session `7591870c-7365-4c37-8fde-cc90985849f1`)
+## CURRENT STATE (2026-11-29, fortieth save, after the third compact; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
-- **Saved:** 2026-11-29 by session `7591870c-7365-4c37-8fde-cc90985849f1`, before a third compact. Compacts since the last clear: 2 (this makes 3, so the next boundary must be a clear). Ben invoked session-dispatch in this session; a compact keeps it armed.
+- **Saved:** 2026-11-29 ~17:30Z by session `7591870c-7365-4c37-8fde-cc90985849f1`. Compacts since the last clear: 3, so the next boundary MUST be a clear. Ben invoked session-dispatch in this session.
 - **Boundary due.** Tools PRs #326 (owner-queue mod), #338 (session-dispatch 0.7.1) and #341 (session-rules) changed since this session started: by session-rules the next boundary should be a clear. Ben chose a compact again; the clear is due at the next boundary after this one. Tools PR #211 (git-guardrails hook, e9270b6) also moved a hook. Tools #348 (owner-queue mod, 7bbe295) also changed.
-- **Heads.** origin/main at `f525b44` (#800), after `05db733` (#815), `85c91db` (#812), `d9f3583` (#813), `7b65367` (#810), `39339e2` (#808), `5da6a1c` (#809), `29ffd9e` (#807), `01d9799` (#804), `7003d2a` (#802), `e268aa3` (#799), `522309b` (#795), `46fa9a1` (#797), `065a7fe` (#798), `9a4b17f` (#796), `a3df887` (#782), `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634).
+- **Heads.** origin/main at `9d305cf` (#818, planner ADR-0026 names), after `f525b44` (#800), `05db733` (#815), `85c91db` (#812), `d9f3583` (#813), `7b65367` (#810), `39339e2` (#808), `5da6a1c` (#809), `29ffd9e` (#807), `01d9799` (#804), `7003d2a` (#802), `e268aa3` (#799), `522309b` (#795), `46fa9a1` (#797), `065a7fe` (#798), `9a4b17f` (#796), `a3df887` (#782), `0cd55ad` (#783), `75c8fad` (#792), `aa9c37d` (#634).
 - **State branch.** `state/dff-central-builder-manager` (worktree `.claude/worktrees/state-manager`, with a `.venv` junction: cmd /c rmdir it before any worktree remove). After a state PR merges, push the branch again from main. The shared `docs/state-2026-11-22` and its worktree are removed; the reset prompt file is deleted. Start line: the role file's.
 - **Rules in force.**
   - Six required checks. GOAL-RUN.md's closed list merges on Green alone; a ledger change also needs cap-ledger-auditor clean.
@@ -72,18 +72,19 @@ Done items left this block: their records are on GitHub.
 ### Next
 1. **#786** live proof done: smoke test passed after the exposed-schema save (#786 issuecomment-7258588348); planner told #682 is unblocked.
 2. **#473 brief 4, round step 1 (manager's).** Post on #473 the capture-comparison lines for DL, LB and DB under each Offense-group category, Fantrax count and points only, from 02i at `ef4b9f1`. This session lacks the earlier printed block, so make the run again: a temp worktree at ef4b9f1, junctions `.venv` and `data\raw` (cmd /c mklink /J), ETL_STORAGE unset, no Fantrax call; cmd /c rmdir both junctions BEFORE git worktree remove. All 0: wake b473-history (session `24575614-f591-4e0c-a050-0086adf40baa`, dispatched by an earlier session: its resume needs Ben's direct word) with the round (#473 issuecomment-7256425844). Any above 0: tell the planner; the builder stays parked.
-3. **#784** merged (PR #800, f525b44, Ben's word), b784 closed out. The builder's state-back asks the manager to read the next two scheduled runs in a row (review tables filed, no publish held); post the read on #784. **#787:** b787-reviewread dispatched (`b464ce5c-bfe2-4cc2-a00d-3eaa2b9777b4`); its plan is posted and parked for the planner's read (#787 issuecomment-7259215835; six open points, first: an ADR-0026 amendment naming five shared definers and four app views before the build); planner told. At #787's merge tell the planner (#789 body check).
-4. **#811** (low, F1 of PR #809, app.js wording; planner's note: after #803, not beside another app.js ticket such as #788): dispatch under the trial; merges on Ben's word (mouserat_trade-bud/). **#682** restated by the planner: waits on the #786 smoke test passing; merges outside 2026-12-03 to 2027-01-07.
+3. **#784** merged (PR #800, f525b44, Ben's word), b784 closed out. The builder's state-back asks the manager to read the next two scheduled runs in a row (review tables filed, no publish held); post the read on #784. **#787:** planner read no breach (#787 issuecomment-7259337514); PR #818 merged on Ben's word (9d305cf); b787-reviewread (`b464ce5c-bfe2-4cc2-a00d-3eaa2b9777b4`) released and building (#787 issuecomment-7259410856). On its green: pr-code-reviewer plus supabase-auditor, merge on Ben's word. At #787's merge tell the planner (#789 body check).
+4. **#811** (low, under the trial): first dispatch stopped halfway (Claude's 2>&1 wrapper made git stderr fatal; never wrap dispatch.ps1 in 2>&1); worktree removed on Ben's word; branch `worktree-b811-signinwording` still there (hook refuses -D with no merged PR): Ben deletes it, then dispatch again with the brief pointing at the ticket. Merges on Ben's word (mouserat_trade-bud/). **#682** restated by the planner: waits on the #786 smoke test passing; merges outside 2026-12-03 to 2027-01-07.
 5. **#520:** after the first scheduled run past a3df887 writes a period from 04m --live, post its counts on #520 and close it.
-6. **Ben's go (#412 issuecomment-7258793227)** for #780, #785, #787 to #790, #522, #523, each when ready, without asking again. **#785:** PR #817 green at 2ff1065; Ben answered its Decision "Two post same day" (#785 issuecomment-7259303551), relayed; b785-digest (`a52904ed-c32d-47c8-98b4-1e75e41cbe54`) adds one commit. On its green: pr-code-reviewer with supabase-auditor's file named (etl_helpers, etl_run_log, run_pipeline), effort high; merge on Ben's word (run_pipeline.py). #780: PR #816 (af133d1) parked on F1; Ben answered (a), a grain change as its own ticket (#780 issuecomment-7259177841); the planner files it, then #816 is closed or reshaped; b780-teamnames (`e3582ec3-0f7e-4650-8241-bef38acb51ca`) parked. Next: #788 after #787; #789 after #787, merges with #788; #790 after #789 (workflow: planner read). #522 needs #473 b3/b4 and the planner's restatement; #523 needs #521 (no go yet) and restatement. #524 waits on Ben in the planner's chat.
+6. **Ben's go (#412 issuecomment-7258793227)** for #780, #785, #787 to #790, #522, #523, each when ready, without asking again. **#785:** PR #817 green at 2ff1065; Ben answered its Decision "Two post same day" (#785 issuecomment-7259303551), relayed; b785-digest (`a52904ed-c32d-47c8-98b4-1e75e41cbe54`) adds one commit. On its green: pr-code-reviewer with supabase-auditor's file named (etl_helpers, etl_run_log, run_pipeline), effort high; merge on Ben's word (run_pipeline.py). #780: PR #816 (af133d1) parked on F1; Ben chose the crosswalk shape (#780 issuecomment-7259307438: a name two teams have carried always goes to his list); the planner owes the new ticket, then #816 is closed or reshaped; b780-teamnames (`e3582ec3-0f7e-4650-8241-bef38acb51ca`) parked. Next: #788 after #787; #789 after #787, merges with #788; #790 after #789 (workflow: planner read). #522 needs #473 b3/b4 and the planner's restatement; #523 needs #521 (no go yet) and restatement. #524 waits on Ben in the planner's chat.
 7. **Tools #193 and #235** (the manager's own): read.
 
 ### Waiting
 - On Ben (queue): "Delete the Fantrax sign-in secrets" (#760), Session `7591870c-7365-4c37-8fde-cc90985849f1`; his answer (delete, spike copies too) is on #760; the old note on it was answered in chat. Planner entries #429 and #673, Session `35aa613c-ab5b-4a03-9821-37f33e4181d7`.
-- On b784-reviewtables to report green (PR #800 checks green at f1e36cb, no report yet).
+- On Ben: delete branch `worktree-b811-signinwording` (git branch -D, hook-refused for Claude), then #811 is dispatched.
+- On the planner: the #780 crosswalk-grain ticket. The planner is clearing; find it by name.
 
 ### In flight
-- Running: b785-digest (#785); b787-reviewread (#787). Parked: b780-teamnames (#780, PR #816).
+- Running: b785-digest (#785, PR #817 at 2ff1065, one commit owed); b787-reviewread (#787, building). Lesson: resume_plain only after `claude stop`; an idle bg session still counts as running and a resume then starts a copy without builder settings. Parked: b780-teamnames (#780, PR #816).
 - Parked: b473-history (#473, until step 1 above).
 - Open PRs: #595 (b589, parked), #563 (b556, Power BI backlog).
 - Worktrees (closeout --list): merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 3; outside the folder 3.
@@ -98,6 +99,7 @@ dff-central-planner `35aa613c-ab5b-4a03-9821-37f33e4181d7`; Tools-builder-manage
 - Before a local full test run, ask Tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
+- PR #818 (planner, ADR-0026 names for #787) merged on Ben\'s word (9d305cf); b787 released; b811 half-dispatch cleaned on Ben\'s word (branch delete left to Ben).
 - PR #800 (#784) merged on Ben's word (f525b44), b784 closed out; #787 dispatched; #780 Decision answered (a) by Ben; #506 and #512 closed on the planner's rulings.
 - #786 smoke test passed on the live page (Ben, 2026-11-29); both #786 queue entries removed.
 - PR #812 (#803) merged on Ben's word (85c91db), b803-browserci closed out; GOAL-RUN table of checks PR #815 merged on Ben's word (05db733); planner PR #813 merged on Ben's word (d9f3583). Tools #363 count posted (issuecomment-7258341479).
