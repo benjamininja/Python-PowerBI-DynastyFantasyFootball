@@ -42,10 +42,11 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 
 ### Waiting on Ben
 
-Two planner entries in the owner's queue; a clear changes this session's id, so the new session sends the manager its id to have them re-keyed:
+Three planner entries in the owner's queue; a clear changes this session's id, so the new session sends the manager its id to have them re-keyed:
 
 - Send the Fantrax letter and say it went (#429): then record only sent, date and scope, and remind him of the copy for his private correspondence repository.
 - Sign the collaboration agreement and say so (#673): then the planner's one-sentence licence PR; #678 waits on it.
+- Read the planner's draft PR for the ADR line and say merge or change (#789, PR #828): a third entry, sent to the manager as a ready Action at 2026-11-29 18:57Z; check that it stands in the queue file. On Ben's merge word: mark the PR ready, merge it, and say so on #789.
 
 The planner sends a queue entry to the manager and does not write the queue by hand, until Ben chooses between the role file's line and the shared rule (#746 issuecomment-7260279462).
 
