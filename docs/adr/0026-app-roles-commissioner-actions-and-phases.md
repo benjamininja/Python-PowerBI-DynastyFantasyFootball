@@ -130,6 +130,10 @@
          - **The function is the gate, and it is a definer:** in `shared`, `search_path` empty, EXECUTE revoked from `PUBLIC`, after the pattern of ADR-0025 decision 6. It returns public facts, the caller's own rows, or nothing unless the caller holds the role the view is for. It never returns a Discord id. No function is created in `app`.
          - **`shared.choice_windows()` joins the allowed definers.** It returns each row of `ops.choice_deadline` with its state. Every signed-in user may read it, a stranger included: a deadline is a date the whole league is told, and it holds no id, team or choice.
          - **`app.my_teams`** reads `shared.caller_team_keys()`, which ADR-0025 decision 6 already allows.
+         - **`app.my_roles`** reads **`shared.caller_roles()`**, which joins the allowed definers. *Named 2026-11-29 on the owner's answer by button in the planner's chat ([#786](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/786#issuecomment-7257127675)); built by [#801](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/801).*
+           - The function returns the caller's own `commissioner` and `app_admin` rows of `shared.app_role` as two columns, `role` and `league_key`, and nothing else. A caller with neither role gets no row.
+           - A stored `owner` row is left out: what that row gives is not decided, and the owner standing stays `app.my_teams` (decision 1).
+           - The sign-in page (#786) and the review queue's read and page (#787, #788) read this view. The two yes-or-no checks, `shared.caller_is_commissioner_for(team_key)` and `shared.caller_is_app_admin()`, stay what the policies read.
          - A new function of this kind is named in this ADR, or in the one that asks for it, before it is built.
     2. **The `final` instant of the one deadline row that exists** (counted 2026-11-23: one row, already passed). The date is the owner's, as the deadline's was.
     3. **How long an open action accepts items.** The commissioner brief proposes it.
