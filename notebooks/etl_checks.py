@@ -5,7 +5,8 @@ Two tiers (decision 2):
   Gate   — our pipeline produced something broken. The owning Chain does not
            publish; its parquet is restored from git HEAD (run_pipeline.py).
   Review — the data mirrors Fantrax but disagrees with an expectation. Filed
-           to data/review/review_check.csv; the publish goes ahead.
+           to ops.review_check through the seam (#784), and written to
+           data/review/review_check.csv for the PC; the publish goes ahead.
 
 Table Gates take their parameters from docs/data_model.yml (decision 16):
 grain uniqueness, required keys, schema (columns + dtypes) and shrink limit.
@@ -21,8 +22,7 @@ closing to closed.
 
 The gate functions are pure (DataFrame + registry entry in, verdict out) so
 tests drive them without parquet. `run_suite` does the I/O; `file_review`
-applies the filing lifecycle (decision 8) to the local CSV until the #77
-seam swaps it for ops.review_check.
+applies the filing lifecycle (decision 8) to ops.review_check.
 
 Run the whole suite against the current snapshot:
     .\\run.ps1 scripts\\run_pipeline.py --check-only
@@ -30,10 +30,10 @@ Run the whole suite against the current snapshot:
 from __future__ import annotations
 
 import io
+import json
 import logging
 import subprocess
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -43,12 +43,14 @@ import yaml
 
 import etl_cap as cap
 import etl_contract_moves as contract_moves
+import etl_helpers as etl
 from etl_helpers import DATA, REVIEW, TableNotFound, is_private, read_stored
 
 log = logging.getLogger(__name__)
 REPO = Path(__file__).resolve().parent.parent
 MODEL_YML = REPO / "docs" / "data_model.yml"
 REVIEW_CSV = REVIEW / "review_check.csv"
+REVIEW_TABLE = "review_check"
 
 DEFAULT_SHRINK_LIMIT = 0.20   # decision 6: >20% drop vs last published snapshot
 TEAMS_TOTAL = 28
@@ -945,16 +947,57 @@ def review_findings(results: list[Result]) -> tuple[list[dict], set[tuple[str, s
     return findings, ran
 
 
+STAMPS = ("created_at", "last_seen_at", "resolved_at")
+JSON_COLUMNS = ("row_key", "detail")
+
+
+def filing_as_text(stored: pd.DataFrame) -> pd.DataFrame:
+    """ops.review_check as `file_findings` reads it: row_key and detail
+    decoded from their JSON text, each stamp ISO text, a null ''."""
+    out = stored.reindex(columns=FILING_COLUMNS).astype(object)
+    for col in JSON_COLUMNS:
+        out[col] = [v if pd.isna(v) else json.loads(v) for v in out[col]]
+    for col in STAMPS:
+        out[col] = [v.isoformat() if pd.notna(v) else "" for v in out[col]]
+    return out.where(out.notna(), "")
+
+
+def filing_as_rows(out: pd.DataFrame) -> pd.DataFrame:
+    """`file_findings`' text frame as ops.review_check rows. row_key and
+    detail go back as JSON text, never a JSON null: a top-level null and SQL
+    NULL read back alike."""
+    rows = out[FILING_COLUMNS].copy()
+    for col in JSON_COLUMNS:
+        rows[col] = [None if col == "detail" and v == "" else json.dumps(v, ensure_ascii=False)
+                     for v in rows[col]]
+    for col in STAMPS:
+        rows[col] = pd.to_datetime([v or None for v in rows[col]], utc=True,
+                                   format="ISO8601").astype("datetime64[us, UTC]")
+    rows["pending"] = [str(v) == "True" for v in rows["pending"]]
+    rows["resolution"] = rows["resolution"].mask(rows["resolution"].eq(""))
+    return rows
+
+
 def file_review(results: list[Result], run_id: str,
-                path: Path = REVIEW_CSV, now: str | None = None) -> dict:
-    """Read the filing CSV, apply this run's Review findings, write it back.
-    Returns {opened, repeated, cleared, open}."""
-    now = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
+                path: Path = REVIEW_CSV, now=None, store: bool = True) -> dict:
+    """Apply this run's Review findings to ops.review_check through the seam
+    (#784), write back the rows it touched, and write the whole filing to the
+    CSV for the PC. The first filing into an empty table starts from that
+    CSV, so the PC's history carries over. With `store` False the CSV alone
+    is the filing, read and written as before #784. Returns {opened,
+    repeated, cleared, open}."""
+    now = etl.review_stamp(now).isoformat()
     path = Path(path)
-    existing = (pd.read_csv(path, dtype=str, keep_default_na=False)
-                if path.exists() else pd.DataFrame(columns=FILING_COLUMNS))
+    held = store and etl.table_exists(REVIEW_TABLE)
+    seeded = store and not held and path.exists()
+    existing = (filing_as_text(etl.read_table(REVIEW_TABLE)) if held
+                else pd.read_csv(path, dtype=str, keep_default_na=False) if path.exists()
+                else pd.DataFrame(columns=FILING_COLUMNS))
     findings, ran = review_findings(results)
     out, stats = file_findings(existing, findings, ran, run_id, now)
+    touched = out if seeded else out[(out[list(STAMPS)] == now).any(axis=1)]
+    if store and len(touched):
+        etl.write_table(REVIEW_TABLE, filing_as_rows(touched), mode="upsert")
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, index=False)
     return stats

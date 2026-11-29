@@ -858,18 +858,99 @@ def ingest_ranking_source(
     print(f"  fact_rookie_rankings total: {len(combined)}")
     return new_df
 
+# ── Review queues in the store (#784) ────────────────────────────────
+
+QUEUE_STAMPS = ("created_at", "resolved_at", "resolution")
+
+
+def review_stamp(when=None) -> pd.Timestamp:
+    """`when` (default now) as a UTC stamp to the second: the filing clock of
+    the review tables. A naive value is taken as UTC."""
+    stamp = pd.Timestamp.now(tz="UTC") if when is None else pd.Timestamp(when)
+    if stamp.tzinfo is None:
+        stamp = stamp.tz_localize("UTC")
+    return stamp.tz_convert("UTC").floor("s")
+
+
+def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
+               within: Mapping[str, Collection] | None = None, now=None) -> dict:
+    """File the rows a review queue raised this run into its table `name`
+    (ADR-0015 decision 5; the lifecycle of ADR-0008 decision 8).
+
+    One open row per `key`. A row raised again keeps its created_at and takes
+    the new fields, except a filled `action`, which an empty one never wipes.
+    An open row not raised again is stamped resolved_at, resolution
+    'cleared', but only inside `within` ({column: values}; default the whole
+    table), so a source that did not run clears nothing. An empty string is
+    stored as null. Writes only the rows it touched. Returns {opened,
+    repeated, cleared, open}."""
+    entry = _table_entry(name)
+    columns = [c["name"] for c in entry["columns"]]
+    fields = [c for c in columns if c not in QUEUE_STAMPS]
+    now = review_stamp(now)
+    stored = read_table(name) if table_exists(name) else empty_frame(entry)
+    held = stored[stored["resolved_at"].isna()]
+
+    def keys(df):
+        return [tuple(map(str, k)) for k in df[list(key)].itertuples(index=False, name=None)]
+
+    rows = rows.reindex(columns=fields).astype(object)
+    rows = rows.mask(rows.eq("")).drop_duplicates(subset=list(key), keep="last").reset_index(drop=True)
+    raised = keys(rows)
+    first = dict(zip(keys(held), held["created_at"]))
+    if "action" in fields:
+        decided = dict(zip(keys(held), held["action"]))
+        rows["action"] = [decided.get(k) if pd.isna(a) else a for a, k in zip(rows["action"], raised)]
+    rows["created_at"] = pd.Series([first.get(k, now) for k in raised], dtype="datetime64[us, UTC]")
+    rows["resolved_at"] = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[us, UTC]")
+    rows["resolution"] = None
+
+    seen = set(raised)
+    gone = held[pd.Series([k not in seen for k in keys(held)], index=held.index, dtype=bool)]
+    for col, values in (within or {}).items():
+        gone = gone[gone[col].isin(list(values))]
+    gone = gone.assign(resolved_at=now, resolution="cleared")
+
+    touched = [f[columns] for f in (rows, gone) if len(f)]
+    if touched:
+        write_table(name, pd.concat(touched, ignore_index=True), mode="upsert")
+    opened = sum(k not in first for k in raised)
+    return {"opened": opened, "repeated": len(raised) - opened,
+            "cleared": len(gone), "open": len(held) - len(gone) + opened}
+
+
+def open_queue_rows(name: str) -> int:
+    """The open rows (no resolved_at) of the review table `name`; 0 when it
+    holds none."""
+    if not table_exists(name):
+        return 0
+    return int(read_table(name, ["resolved_at"])["resolved_at"].isna().sum())
+
+
 # ── Review file writer ───────────────────────────────────────────────
 
-def append_review(reviews: list, path: Path | None = None) -> None:
+def append_review(reviews: list, path: Path | None = None,
+                  sources: Collection[str] | None = None) -> None:
     """Merge per-source review frames into the review CSV, preserving any
-    already-filled `action` values (keep='first' on [new_name, source])."""
+    already-filled `action` values (keep='first' on [new_name, source]), and
+    file them into ops.review_fuzzy_matches (#784). Only the rows of
+    `sources` (default: the sources the frames hold) can clear there, so pass
+    every source that was matched this run, flagged or not."""
     if path is None:
         path = REVIEW / "review_fuzzy_matches.csv"
     path = Path(path)
+    raised = (pd.concat(reviews, ignore_index=True) if reviews
+              else pd.DataFrame(columns=["new_name", "source"]))
+    scope = set(raised["source"]) if sources is None else set(sources)
+    if scope:
+        filed = file_queue("review_fuzzy_matches", raised, ["new_name", "source"],
+                           within={"source": scope})
+        print(f"Review table ops.review_fuzzy_matches: {filed['open']} open "
+              f"({filed['opened']} new, {filed['cleared']} cleared)")
     if not reviews:
         print("No fuzzy review items — all players matched cleanly.")
         return
-    new = pd.concat(reviews, ignore_index=True)
+    new = raised
     if path.exists():
         existing = pd.read_csv(path)
         new = pd.concat([existing, new], ignore_index=True)
@@ -2019,10 +2100,12 @@ def write_dynasty_review(crosswalk, path):
     """Rebuild the dynasty crosswalk review CSV as a projection of ALL unresolved
     rows across the full crosswalk (not an accumulator, and source-agnostic so no
     notebook clobbers another's rows). Removes the file when nothing is unresolved.
-    Returns the unresolved count."""
+    Files the same rows into ops.review_dynasty_crosswalk (#784), where a row no
+    longer unresolved clears. Returns the unresolved count."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     unresolved = crosswalk[crosswalk["match_method"].isin(["review", "unmatched"])].copy()
+    file_queue("review_dynasty_crosswalk", unresolved, ["source_uid"])
     if len(unresolved):
         unresolved["action"] = ""          # user fills: a gsis_id, or "new"
         unresolved.to_csv(path, index=False)

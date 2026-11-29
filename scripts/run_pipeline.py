@@ -100,11 +100,12 @@ import etl_run_log  # noqa: E402
 CLOSE_DAY_STEPS = frozenset({"03b_walterfootball", "03d_draftsharks_rookie"})
 CADENCES = ("due", "all")
 
-# Review queues surfaced (never blocking): file -> the action that drains it.
+# Review queues surfaced (never blocking): ops table -> the action that drains
+# it. The counts are the table's open rows (#784).
 REVIEW_QUEUES = {
-    "review_fuzzy_matches.csv": "run 03z_apply_fuzzy_review",
-    "review_fantrax_crosswalk.csv": "GitHub Actions: Record a crosswalk override",
-    "review_dynasty_crosswalk.csv": "manual (no apply script exists yet)",
+    "review_fuzzy_matches": "run 03z_apply_fuzzy_review",
+    "review_fantrax_crosswalk": "GitHub Actions: Record a crosswalk override",
+    "review_dynasty_crosswalk": "manual (no apply script exists yet)",
 }
 
 
@@ -560,16 +561,15 @@ def run_access_loads(dry_run: bool, no_commit: bool, only: set[str] | None,
 
 
 def review_counts() -> dict:
-    """Row counts (minus header) per review queue. Never raises."""
+    """Open rows per review queue, read from its ops table through the seam
+    (#784). Never raises: a table that cannot be read counts -1."""
     counts = {}
-    rd = REPO / "data" / "review"
-    for fname, action in REVIEW_QUEUES.items():
-        p = rd / fname
+    for name, action in REVIEW_QUEUES.items():
         try:
-            n = max(0, sum(1 for _ in p.open(encoding="utf-8")) - 1) if p.exists() else 0
+            n = etl_helpers.open_queue_rows(name)
         except Exception:
             n = -1
-        counts[fname] = {"rows": n, "action": action}
+        counts[name] = {"rows": n, "action": action}
     return counts
 
 
@@ -1484,17 +1484,21 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
 def check_only(accepted_shrink: list[str]) -> int:
     """--check-only: the whole suite against the current snapshot (every
     registered table, manual ones included). No steps, no commit, no Discord.
-    Files Review findings to the local CSV. Exit 1 on any Gate failure."""
+    Files Review findings to the local CSV, and to ops.review_check only on
+    the parquet store: the suite reads the snapshot, which never files to the
+    database. Exit 1 on any Gate failure."""
     results = etl_checks.run_suite(accepted_shrink=accepted_shrink)
     for r in results:
         mark = "ok  " if r.ok else ("FAIL" if r.tier == "gate" else "FIND")
         extra = r.detail or "; ".join(d for _, d in r.findings)
         print(f"[{mark}] {r.tier:6} {r.check:15} {r.table}" + (f" — {extra}" if extra else ""))
-    filed = etl_checks.file_review(results, run_id=_run_id())
+    store = not storage_is_postgres()
+    filed = etl_checks.file_review(results, run_id=_run_id(), store=store)
     gate_fail = [r for r in results if r.tier == "gate" and not r.ok]
+    where = f"ops.{etl_checks.REVIEW_TABLE} and " if store else ""
     print(f"\n{len(results)} checks, {len(gate_fail)} Gate failure(s); review findings "
           f"{filed['open']} open ({filed['opened']} new, {filed['repeated']} repeat, "
-          f"{filed['cleared']} cleared) -> {etl_checks.REVIEW_CSV}")
+          f"{filed['cleared']} cleared) -> {where}{etl_checks.REVIEW_CSV}")
     return 1 if gate_fail else 0
 
 
