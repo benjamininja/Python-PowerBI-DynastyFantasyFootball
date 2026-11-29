@@ -71,7 +71,7 @@ Done items left this block: their records are on GitHub.
 1. **#473 brief 4 (b473-history, session `24575614-f591-4e0c-a050-0086adf40baa`, medium, dispatched by session `10ea8a98`; any stop, resume or closeout needs Ben's direct word; branch worktree-b473-history, head `ef4b9f1`, part 2 uncommitted).** Parked on the planner's TE ruling (#473 issuecomment-7244388593). On the ruling, relay the next brief. Its PR touches docs/data_model.yml: supabase-auditor reviews, Ben's word merges.
 2. **--live for 04m (#520)**: b520-live, session `e2dd9ac6-1e9d-47b9-815c-78ab3e792da6`, dispatched 2026-11-29 (#520 issuecomment-7255820380). On its green report: re-prove, pr-code-reviewer, the planner's read at the head, then Ben's word merges. Before 2026-12-03. The ticket closes after the first scheduled run writes a period, with counts posted.
 3. **#779** (PR #777 advisories F1 to F4, plus F7 of PR #772): b779-loaderfixes, session `7d8a0d65-cae7-4eba-989f-770b91a5f4f1`, dispatched 2026-11-29 (#779 issuecomment-7255820682). On its green report: re-prove, cap-ledger-auditor, then merge on Green (closed list). Before Saturday's hand load.
-4. **#784** (review tables, build 1 of #412): b784-reviewtables, session `03ad6c08-5a3c-4567-85d3-080893ca7a7a`, medium, Ben's go 2026-11-29, venv light on Ben's word (#784 issuecomment-7256275827). On green: supabase-auditor, Ben's word merges; after the merge read two scheduled runs (0 new on the second) and post counts. Behind it: #785 (after #792, now merged), #786 (not ready), #787, #788, #789, #790, each on Ben's go.
+4. **#784** (review tables, build 1 of #412): b784-reviewtables, session `03ad6c08-5a3c-4567-85d3-080893ca7a7a`, medium, Ben's go 2026-11-29, venv light on Ben's word (#784 issuecomment-7256275827). PARKED before code: the four ops.review_* tables sit under other_tables. Ben chose a registry PR moving them into tables (#784 issuecomment-7256327142); the planner sets its ticket, tier and order, then #784 resumes. On green: supabase-auditor, Ben's word merges; after the merge read two scheduled runs (0 new on the second) and post counts. Behind it: #785 (after #792, now merged), #786 (not ready), #787, #788, #789, #790, each on Ben's go.
 5. **#780** (medium, PR #772 F2 and F3; may need the manager's one run against the raw folder): Ben's go. It comes before the leave-shadow decision. #781 is backlog: no dispatch.
 6. **#522**, then **#523**, then **#524**, each on Ben's go.
 7. **Tools #193 and #235** (the manager's own, passed on by the Tools planner): read them.
@@ -100,6 +100,7 @@ dff-central-planner `8387f534-64b1-46c0-9b0c-9ea43fce74e5`; Tools-builder-manage
 - PR #634 merged (`aa9c37d`) on Ben's word, 2026-11-29 (#634 issuecomment-7255530263).
 - PR #792 merged (`75c8fad`) on Ben's word, both readings standing (#792 issuecomment-7256232640). #412 closed by the manager.
 - #784 dispatched on Ben's go, venv light on his word.
+- #784 park: Ben chose to move the four review tables into tables (registry PR first).
 
 ## Queue entries raised
 
