@@ -14,6 +14,8 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
 import generate_migrations as gm
+from test_generate_migrations import table
+from test_generate_migrations_app import refused
 
 REAL = yaml.safe_load((REPO / "docs" / "data_model.yml").read_text(encoding="utf-8"))
 RESOLVER = ("(SELECT shared.caller_is_app_admin()) OR "
@@ -24,17 +26,13 @@ READS = {"review_fuzzy_matches": "shared.review_open_fuzzy_matches",
          "review_check": "shared.review_open_checks"}
 
 
-@pytest.fixture()
+@pytest.fixture(scope="module")
 def model():
     return gm.desired_model(copy.deepcopy(REAL))
 
 
 def real():
     return copy.deepcopy(REAL)
-
-
-def table(reg, name):
-    return next(t for section in ("tables", "other_tables") for t in reg[section] if t["name"] == name)
 
 
 def without(reg, *names):
@@ -48,7 +46,7 @@ def without_views(reg, *names):
     return reg
 
 
-REVIEW_VIEWS = tuple(f"review_open_{n}" for n in ("fuzzy_matches", "fantrax_crosswalk", "dynasty_crosswalk", "checks"))
+REVIEW_VIEWS = tuple(f.split(".")[1] for f in READS.values())
 
 
 class TestTheReads:
@@ -147,7 +145,7 @@ class TestTheDecisionTable:
         assert not [e for e in checks if "review_check" in e]
         assert "decision IN ('same_player', 'another_candidate', 'new_player', 'not_sure')" in checks
 
-    def test_the_tables_that_take_decisions_are_the_three_queues(self, model):
+    def test_the_registry_check_names_exactly_the_tables_the_guard_takes(self, model):
         check = next(e for e in model["tables"][gm.DECISION_TABLE]["checks"] if e.startswith("review_table IN"))
         named = re.findall(r"'([a-z_]+)'", check)
         assert sorted(f"ops.{n}" for n in named) == sorted(gm.DECIDED_TABLES)
@@ -166,9 +164,7 @@ class TestTheDecisionTable:
                        "unique": True, "where": "NOT withdrawn"}
 
     def test_the_decision_table_needs_the_role_table(self):
-        reg = without_views(without(real(), "app_role"), "my_roles", *REVIEW_VIEWS)
-        with pytest.raises(gm.RegistryError, match="need shared.app_role"):
-            gm.desired_model(reg)
+        refused(without_views(without(real(), "app_role"), "my_roles", *REVIEW_VIEWS), "need shared.app_role")
 
 
 class TestTheGuard:
@@ -189,6 +185,7 @@ class TestTheGuard:
             assert f"WHEN '{spec['name']}' THEN ARRAY[{quoted}]" in sql
             for c in key:
                 assert f"r.{c} = NEW.row_key ->> '{c}'" in sql
+        assert sql.count("AND r.created_at = NEW.row_created_at FOR SHARE)") == len(gm.DECIDED_TABLES)
 
     def test_a_changed_key_in_the_registry_changes_the_guard_with_no_hand_list(self):
         reg = real()
@@ -201,19 +198,16 @@ class TestTheGuard:
     def test_a_key_column_that_is_not_text_is_refused(self):
         reg = real()
         table(reg, "review_fuzzy_matches")["pk"] = ["new_name", "fuzzy_score", "created_at"]
-        with pytest.raises(gm.RegistryError, match="key columns are text"):
-            gm.desired_model(reg)
+        refused(reg, "key columns are text")
 
     def test_a_decided_table_left_out_is_refused(self):
         reg = without_views(without(real(), "review_dynasty_crosswalk"), "review_open_dynasty_crosswalk")
-        with pytest.raises(gm.RegistryError, match="ops.review_dynasty_crosswalk, which is not declared"):
-            gm.desired_model(reg)
+        refused(reg, "ops.review_dynasty_crosswalk, which is not declared")
 
     def test_the_registry_cannot_declare_the_guard_itself(self):
         reg = real()
         reg["trigger_functions"].append({"name": gm.GUARD_FUNCTION, "body": "BEGIN\n    RETURN NEW;\nEND;"})
-        with pytest.raises(gm.RegistryError, match="is the generator's"):
-            gm.desired_model(reg)
+        refused(reg, "is the generator's")
 
     def test_every_key_value_is_a_json_string_in_exactly_the_tables_keys(self, model):
         sql = model["trigger_functions"][gm.GUARD_FUNCTION]
@@ -243,4 +237,5 @@ class TestTheCommittedState:
         assert {f"app.{f.split('.')[1]}" for f in READS.values()} <= set(state["views"])
 
     def test_the_registry_and_the_committed_state_agree(self, model):
-        assert gm.diff(gm.load_state(REPO / "supabase" / gm.STATE_FILE), model) == gm.diff(model, model)
+        changes = gm.diff(gm.load_state(REPO / "supabase" / gm.STATE_FILE), model)
+        assert not gm.has_changes(changes) and changes["refusals"] == []

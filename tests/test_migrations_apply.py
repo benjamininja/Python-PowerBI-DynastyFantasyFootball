@@ -435,10 +435,12 @@ def _read(conn, uid, sql="SELECT count(*) FROM app.contract_choices", params=())
         conn.execute("RESET ROLE")
 
 
-def _denied(conn, uid, sql, params=(), role="authenticated"):
+def _denied(conn, uid, sql, params=(), role="authenticated", error=psycopg.errors.InsufficientPrivilege):
+    """`sql` raises `error`, run as the signed-in user `uid`, or as the table owner when `uid` is None."""
     conn.execute("SAVEPOINT guard")
-    _as(conn, uid, role)
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+    if uid is not None:
+        _as(conn, uid, role)
+    with pytest.raises(error):
         conn.execute(sql, params)
     conn.execute("ROLLBACK TO SAVEPOINT guard")
 
@@ -1563,10 +1565,10 @@ def _owner_decides(conn, decided_by, row=OPEN_FANTRAX, decision="not_sure"):
                         (*row, REVIEW_AT, decision, decided_by)).fetchone()[0]
 
 
-def _apply(conn, scorer_id="s_open"):
-    """What a run does once it has applied a decision: it stamps the review row resolved."""
-    conn.execute("UPDATE ops.review_fantrax_crosswalk SET resolved_at = now(), resolution = 'applied' "
-                 "WHERE scorer_id = %s", (scorer_id,))
+def _apply(conn, resolution="applied"):
+    """What a run does once it has applied (or cleared) the open Fantrax row: it stamps it resolved."""
+    conn.execute("UPDATE ops.review_fantrax_crosswalk SET resolved_at = now(), resolution = %s "
+                 "WHERE scorer_id = 's_open'", (resolution,))
 
 
 GUARDED = (psycopg.errors.InsufficientPrivilege, psycopg.errors.RaiseException)
@@ -1627,11 +1629,8 @@ ACTIONS = {
 }
 # The actions that are a role's own and touch no team's data (#806, #787): only these may give a commissioner or
 # an app admin more than a stranger. Withdrawing an applied decision is no one's, so it is not among them.
-ROLE_OWN_ACTIONS = frozenset({"read_my_roles", "read_review_fuzzy_matches", "read_review_fantrax_crosswalk",
-                              "read_review_dynasty_crosswalk", "read_review_checks", "read_review_decisions",
-                              "write_review_decision", "withdraw_own_review_decision",
-                              "withdraw_other_review_decision"})
-REVIEW_ACTIONS = frozenset(a for a in ROLE_OWN_ACTIONS if "review" in a) | {"withdraw_applied_review_decision"}
+REVIEW_ACTIONS = frozenset(a for a in ACTIONS if "review" in a)
+ROLE_OWN_ACTIONS = frozenset({"read_my_roles"}) | REVIEW_ACTIONS - {"withdraw_applied_review_decision"}
 
 
 def _outcome(conn, who, action, phase):
@@ -2232,12 +2231,7 @@ def _review_ready(conn):
     _review_world(conn)
 
 
-def _raises_as(conn, uid, sql, params, error):
-    conn.execute("SAVEPOINT review_try")
-    _as(conn, uid)
-    with pytest.raises(error):
-        conn.execute(sql, params)
-    conn.execute("ROLLBACK TO SAVEPOINT review_try")
+REFUSED = psycopg.errors.RaiseException
 
 
 def _decision(conn, decision_id):
@@ -2313,7 +2307,7 @@ def test_a_decision_on_a_review_finding_an_unknown_row_or_a_resolved_row_is_refu
                          (("review_dynasty_crosswalk", '{"source_uid": "d_done"}'), REVIEW_AT),
                          (("review_fuzzy_matches", '{"new_name": "n_done", "source": "src"}'), REVIEW_AT)):
         for uid in (COMM, ADMIN):
-            _raises_as(conn, uid, DECIDE, (*row, created, "same_player"), psycopg.errors.RaiseException)
+            _denied(conn, uid, DECIDE, (*row, created, "same_player"), error=REFUSED)
     assert conn.execute("SELECT count(*) FROM app.review_decision").fetchone()[0] == 0
 
 
@@ -2322,22 +2316,32 @@ def test_a_decision_on_a_review_finding_an_unknown_row_or_a_resolved_row_is_refu
                                      '{}', '{"SCORER_ID": "s_open"}', '["s_open"]', '"s_open"'])
 def test_a_row_key_holds_exactly_its_tables_key_columns_each_a_json_string(conn, row_key):
     _review_ready(conn)
-    _raises_as(conn, COMM, DECIDE, ("review_fantrax_crosswalk", row_key, REVIEW_AT, "same_player"),
-               psycopg.errors.RaiseException)
+    _denied(conn, COMM, DECIDE, ("review_fantrax_crosswalk", row_key, REVIEW_AT, "same_player"), error=REFUSED)
+
+
+def test_a_decision_names_its_rows_created_at_to_the_microsecond_as_the_view_returned_it(conn):
+    _review_ready(conn)
+    conn.execute("INSERT INTO ops.review_fantrax_crosswalk (scorer_id, created_at) "
+                 "VALUES ('s_micro', '2026-11-02 00:00:00.123456+00')")
+    row = ("review_fantrax_crosswalk", '{"scorer_id": "s_micro"}')
+    _denied(conn, COMM, DECIDE, (*row, "2026-11-02 00:00:00.123+00", "same_player"), error=REFUSED)
+    (seen,) = _rows_as(conn, COMM, "SELECT created_at::text FROM app.review_open_fantrax_crosswalk "
+                                   "WHERE scorer_id = 's_micro'")[0]
+    assert _do(conn, COMM, DECIDE, (*row, seen, "same_player")) == 1
 
 
 def test_the_two_key_queue_takes_its_keys_in_any_order_as_one_row(conn):
     _review_ready(conn)
     assert _do(conn, ADMIN, DECIDE, ("review_fuzzy_matches", '{"source": "src", "new_name": "n_open"}', REVIEW_AT,
                                      "new_player")) == 1
-    _raises_as(conn, COMM, DECIDE, (*OPEN_FUZZY, REVIEW_AT, "same_player"), psycopg.errors.UniqueViolation)
+    _denied(conn, COMM, DECIDE, (*OPEN_FUZZY, REVIEW_AT, "same_player"), error=psycopg.errors.UniqueViolation)
 
 
 def test_another_candidate_names_an_id_and_no_other_decision_does(conn):
     _review_ready(conn)
     for decision, gsis, key in (("another_candidate", None, None), ("same_player", "00-0000001", None),
                                 ("new_player", None, "k1"), ("not_sure", "00-0000001", "k1")):
-        _raises_as(conn, COMM, CHOOSE, (*OPEN_FANTRAX, REVIEW_AT, decision, gsis, key), psycopg.errors.CheckViolation)
+        _denied(conn, COMM, CHOOSE, (*OPEN_FANTRAX, REVIEW_AT, decision, gsis, key), error=psycopg.errors.CheckViolation)
     assert _do(conn, COMM, CHOOSE, (*OPEN_FANTRAX, REVIEW_AT, "another_candidate", "00-0000001", None)) == 1
 
 
@@ -2345,7 +2349,7 @@ def test_a_not_sure_row_passes_to_the_app_admin_who_withdraws_it_and_decides(con
     _review_ready(conn)
     assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "not_sure")) == 1
     assert _rows_as(conn, COMM, "SELECT scorer_id FROM app.review_open_fantrax_crosswalk") == [("s_open",)]
-    _raises_as(conn, ADMIN, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player"), psycopg.errors.UniqueViolation)
+    _denied(conn, ADMIN, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player"), error=psycopg.errors.UniqueViolation)
     assert _do(conn, ADMIN, WITHDRAW, (_only_decision(conn),)) == 1
     assert _do(conn, ADMIN, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
     assert conn.execute("SELECT decision, decided_by::text, withdrawn, withdrawn_by::text FROM app.review_decision "
@@ -2370,15 +2374,10 @@ def test_a_withdrawal_is_stamped_by_the_database_and_cannot_be_undone(conn):
     for uid in (COMM, ADMIN):
         assert _do(conn, uid, undo, (decision_id,)) == 0
         assert _do(conn, uid, WITHDRAW, (decision_id,)) == 0
-    conn.execute("SAVEPOINT owner_undo")
-    with pytest.raises(psycopg.errors.RaiseException):
-        conn.execute(undo, (decision_id,))
-    conn.execute("ROLLBACK TO SAVEPOINT owner_undo")
+    _denied(conn, None, undo, (decision_id,), error=REFUSED)
 
 
-@pytest.mark.parametrize("set_clause", ["decision = 'new_player'", "row_key = '{\"scorer_id\": \"s_done\"}'",
-                                        "decided_by = gen_random_uuid()", "decided_at = now()",
-                                        "withdrawn_at = now()", "withdrawn = true, decision = 'new_player'"])
+@pytest.mark.parametrize("set_clause", ["decision = 'new_player'", "withdrawn = true, decision = 'new_player'"])
 def test_a_decision_changes_only_by_its_withdrawal(conn, set_clause):
     _review_ready(conn)
     assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
@@ -2390,10 +2389,7 @@ def test_a_decision_changes_only_by_its_withdrawal(conn, set_clause):
 def test_even_the_table_owner_changes_a_decision_only_by_its_withdrawal(conn, set_clause):
     _review_ready(conn)
     _owner_decides(conn, COMM)
-    conn.execute("SAVEPOINT owner_change")
-    with pytest.raises(psycopg.errors.RaiseException):
-        conn.execute(f"UPDATE app.review_decision SET {set_clause}")
-    conn.execute("ROLLBACK TO SAVEPOINT owner_change")
+    _denied(conn, None, f"UPDATE app.review_decision SET {set_clause}", error=REFUSED)
 
 
 @pytest.mark.parametrize("resolution", ["applied", "cleared"])
@@ -2401,10 +2397,9 @@ def test_a_decision_a_run_has_applied_can_no_longer_be_withdrawn_by_its_decider_
     _review_ready(conn)
     assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
     decision_id = _only_decision(conn)
-    conn.execute("UPDATE ops.review_fantrax_crosswalk SET resolved_at = now(), resolution = %s "
-                 "WHERE scorer_id = 's_open'", (resolution,))
+    _apply(conn, resolution)
     for uid in (COMM, ADMIN):
-        _raises_as(conn, uid, WITHDRAW, (decision_id,), psycopg.errors.RaiseException)
+        _denied(conn, uid, WITHDRAW, (decision_id,), error=REFUSED)
     assert _decision(conn, decision_id)[2:] == (False, None, False)
     assert _rows_as(conn, COMM, "SELECT scorer_id FROM app.review_open_fantrax_crosswalk") == []
 

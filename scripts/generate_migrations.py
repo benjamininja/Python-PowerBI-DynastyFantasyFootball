@@ -26,13 +26,13 @@ authenticated on `app` revokes what anon could inherit there. The registry's
 `shared.app_role` (#662) brings two more of them, the commissioner check per team
 and the app admin check, and a third (#801), the caller's own commissioner and app
 admin rows for `app.my_roles`, and puts its ids in `shared.pii_token_hashes()` (a
-replacement of that function). With the role table, each declared `ops.review_*` table brings
-a read of its open rows for a resolver, built from its registry columns, and the league check
-the reads and the decision policies call; `app.review_decision` brings its trigger function,
-built from the decided tables' registry keys (#787, REVIEW_READS and GUARD_FUNCTION). Each of the two tables also brings a load function
+replacement of that function). Each of the two tables also brings a load function
 (#700, LOAD_CROSSWALK_FUNCTION and LOAD_ROLES_FUNCTION), EXECUTE for etl_writer
 only, and so do `shared.league` and `shared.fantasy_team` (#675, LOAD_LEAGUES_FUNCTION
-and LOAD_TEAMS_FUNCTION). A column may
+and LOAD_TEAMS_FUNCTION). With the role table, each declared `ops.review_*` table brings
+a read of its open rows for a resolver, built from its registry columns, and the league check
+the reads and the decision policies call; `app.review_decision` brings its trigger function,
+built from the decided tables' registry keys (#787, REVIEW_READS and GUARD_FUNCTION). A column may
 carry a `default`, a table `triggers`, and the registry `trigger_functions`
 (each in `ops`, `search_path` pinned empty, EXECUTE revoked from PUBLIC, and
 SECURITY DEFINER only with `definer: true`, #661). On a table that exists, a
@@ -56,7 +56,7 @@ what cannot apply apart from them (`tied`); every other addition goes first in t
 unheld file and the drops last. The
 registry's `views` (#670, ADR-0026 decision 10 point 1) are views in `app` with
 security_invoker on, each over one `shared` function of no argument granted to
-authenticated alone (listed in VIEW_FUNCTION_COLUMNS) or one `app` table, SELECT to
+authenticated alone (listed in VIEW_FUNCTION_COLUMNS, or a review read) or one `app` table, SELECT to
 authenticated only; they render after every function, grant and policy. A changed
 view is refused unless REPLACEABLE_VIEWS names it, and a dropped view is refused. No change
 writes nothing and exits 0. A registry that breaks a rule exits 2.
@@ -257,7 +257,8 @@ REVIEW_READS = {"ops.review_fuzzy_matches": "shared.review_open_fuzzy_matches",
 REVIEW_STAMPS = ("resolved_at", "resolution")
 REVIEW_FIRST_SEEN = "created_at"
 DECISION_TABLE = "app.review_decision"
-DECIDED_TABLES = ("ops.review_fuzzy_matches", "ops.review_fantrax_crosswalk", "ops.review_dynasty_crosswalk")
+REVIEW_FINDINGS = "ops.review_check"
+DECIDED_TABLES = tuple(t for t in REVIEW_READS if t != REVIEW_FINDINGS)
 DECISION_ROW = ("review_table", "row_key", "row_created_at")
 DECISION_WITHDRAWAL = ("withdrawn", "withdrawn_by", "withdrawn_at")
 GUARD_FUNCTION = "ops.guard_review_decision"
@@ -841,8 +842,9 @@ def _guard(specs):
     """The trigger function of the decision table (#787): a definer in `ops`, since the caller
     holds nothing there. Each decided table's key is its primary key without REVIEW_FIRST_SEEN,
     from the registry; a decision names it as a JSON object of exactly those keys, each value a
-    JSON string. The row must exist and be open. An update only withdraws a live decision, while
-    the row is open, and the database stamps who and when."""
+    JSON string. The row must exist and be open, read under FOR SHARE so a run's stamp of the row
+    and a decision or a withdrawal on it wait for each other. An update only withdraws a live
+    decision, while the row is open, and the database stamps who and when."""
     decision = specs[DECISION_TABLE]
     columns = [c["name"] for c in decision["columns"]]
     _known(columns, [*DECISION_ROW, *DECISION_WITHDRAWAL], DECISION_TABLE)
@@ -861,10 +863,10 @@ def _guard(specs):
                                 f"as JSON strings")
         name = spec["name"]
         quoted = ", ".join("'" + c + "'" for c in key)
-        keys.append(f"        WHEN '{name}' THEN ARRAY[{quoted}]")
+        keys.append(f"            WHEN '{name}' THEN ARRAY[{quoted}]")
         match = " AND ".join(f"r.{c} = NEW.row_key ->> '{c}'" for c in key)
         lookups.append(f"        WHEN '{name}' THEN (SELECT r.resolved_at IS NULL FROM {table} r\n"
-                       f"            WHERE {match} AND r.{REVIEW_FIRST_SEEN} = NEW.row_created_at)")
+                       f"            WHERE {match} AND r.{REVIEW_FIRST_SEEN} = NEW.row_created_at FOR SHARE)")
     kept = [c for c in columns if c not in DECISION_WITHDRAWAL]
     new_row = ", ".join(f"NEW.{c}" for c in kept)
     old_row = ", ".join(f"OLD.{c}" for c in kept)
@@ -884,15 +886,17 @@ BEGIN
             RAISE EXCEPTION 'a decision changes only by its withdrawal';
         END IF;
     END IF;
-    v_keys := CASE NEW.review_table
+    IF TG_OP = 'INSERT' THEN
+        v_keys := CASE NEW.review_table
 {key_cases}
-    END;
-    IF v_keys IS NULL OR jsonb_typeof(NEW.row_key) IS DISTINCT FROM 'object' THEN
-        RAISE EXCEPTION 'a decision names a review table that takes decisions, and its row as a JSON object';
-    END IF;
-    IF ARRAY(SELECT k FROM jsonb_object_keys(NEW.row_key) AS k ORDER BY k COLLATE "C") IS DISTINCT FROM v_keys
-            OR EXISTS (SELECT 1 FROM jsonb_each(NEW.row_key) AS e WHERE jsonb_typeof(e.value) <> 'string') THEN
-        RAISE EXCEPTION 'a decision names its row by the key columns of its table, each a JSON string';
+        END;
+        IF v_keys IS NULL OR jsonb_typeof(NEW.row_key) IS DISTINCT FROM 'object' THEN
+            RAISE EXCEPTION 'a decision names a review table that takes decisions, and its row as a JSON object';
+        END IF;
+        IF ARRAY(SELECT k FROM jsonb_object_keys(NEW.row_key) AS k ORDER BY k COLLATE "C") IS DISTINCT FROM v_keys
+                OR EXISTS (SELECT 1 FROM jsonb_each(NEW.row_key) AS e WHERE jsonb_typeof(e.value) <> 'string') THEN
+            RAISE EXCEPTION 'a decision names its row by the key columns of its table, each a JSON string';
+        END IF;
     END IF;
     v_open := CASE NEW.review_table
 {row_cases}
@@ -912,9 +916,10 @@ END
 $fn$;"""
 
 
-def _view(entry, specs, functions, read_columns=None):
+def _view(entry, specs, functions, view_columns):
     """One `views` entry as (schema.name, spec). The spec holds the CREATE VIEW text.
-    `read_columns` names the columns of the functions the registry brings (#787)."""
+    `view_columns` names the columns of each function a view may read: VIEW_FUNCTION_COLUMNS
+    and the review reads the registry brings (#787)."""
     if not isinstance(entry, dict):
         raise RegistryError(f"view entry {entry!r}: expected a mapping")
     name = _ident(entry.get("name"), "view name")
@@ -931,10 +936,9 @@ def _view(entry, specs, functions, read_columns=None):
             raise RegistryError(f"{where}: reads {reads}, which is not granted to authenticated by name")
         if sig != "()":
             raise RegistryError(f"{where}: reads {reads}, which takes arguments")
-        listed = {**(read_columns or {}), **VIEW_FUNCTION_COLUMNS}
-        if reads not in listed:
+        if reads not in view_columns:
             raise RegistryError(f"{where}: reads {reads}, whose columns the generator does not list for a view")
-        available = list(listed[reads])
+        available = list(view_columns[reads])
         source = f"{reads}() AS r({', '.join(available)})"
     elif isinstance(reads, str) and reads.split(".")[0] in VIEW_SCHEMAS and reads in specs:
         available = [c["name"] for c in specs[reads]["columns"]]
@@ -1030,13 +1034,13 @@ def desired_model(registry):
         functions[ADMIN_FUNCTION] = ADMIN_FUNCTION_SQL
         functions[ROLES_FUNCTION] = ROLES_FUNCTION_SQL
         functions[LOAD_ROLES_FUNCTION] = LOAD_ROLES_FUNCTION_SQL
-    read_columns = {}
-    reviewed = [t for t in REVIEW_READS if t in specs]
-    if reviewed and roles is not None:
+    view_columns = dict(VIEW_FUNCTION_COLUMNS)
+    reviewed = [t for t in REVIEW_READS if t in specs] if roles is not None else []
+    if reviewed:
         functions[LEAGUE_COMMISSIONER_FUNCTION] = LEAGUE_COMMISSIONER_FUNCTION_SQL
-        for table in reviewed:
-            functions[REVIEW_READS[table]], read_columns[REVIEW_READS[table]] = _review_read(
-                specs[table], REVIEW_READS[table])
+    for table in reviewed:
+        read = REVIEW_READS[table]
+        functions[read], view_columns[read] = _review_read(specs[table], read)
     leagues = specs.get(LEAGUE_TABLE)
     if leagues is not None:
         _known({c["name"] for c in leagues["columns"]},
@@ -1059,7 +1063,7 @@ def desired_model(registry):
             raise RegistryError(f"function {name} is declared twice")
         trigger_functions[name] = sql
     if DECISION_TABLE in specs:
-        if roles is None or LEAGUE_COMMISSIONER_FUNCTION not in functions:
+        if not reviewed:
             raise RegistryError(f"{DECISION_TABLE}: its policies read the resolver checks, which need "
                                 f"{ROLE_TABLE} and the review tables declared")
         if GUARD_FUNCTION in trigger_functions:
@@ -1075,7 +1079,7 @@ def desired_model(registry):
         raise RegistryError("views: expected a list")
     views = {}
     for entry in raw_views:
-        key, spec = _view(entry, specs, functions, read_columns)
+        key, spec = _view(entry, specs, functions, view_columns)
         if key in views:
             raise RegistryError(f"view {key} is declared twice")
         views[key] = spec

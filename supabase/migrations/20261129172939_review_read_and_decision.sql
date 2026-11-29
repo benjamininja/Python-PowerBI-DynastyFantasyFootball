@@ -1,4 +1,4 @@
--- registry_state sha256: bbc38dafd1e1dd4bc389cf9cbb3d98dc799a089917b712a3eac0fd4fc412ee98
+-- registry_state sha256: bc8abb8fda2a0beb48bf2e2fe22c17ed23be85a10287a354e95218f0b9a1c05d
 
 CREATE TABLE app.review_decision (
     decision_id uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -161,25 +161,27 @@ BEGIN
             RAISE EXCEPTION 'a decision changes only by its withdrawal';
         END IF;
     END IF;
-    v_keys := CASE NEW.review_table
-        WHEN 'review_fuzzy_matches' THEN ARRAY['new_name', 'source']
-        WHEN 'review_fantrax_crosswalk' THEN ARRAY['scorer_id']
-        WHEN 'review_dynasty_crosswalk' THEN ARRAY['source_uid']
-    END;
-    IF v_keys IS NULL OR jsonb_typeof(NEW.row_key) IS DISTINCT FROM 'object' THEN
-        RAISE EXCEPTION 'a decision names a review table that takes decisions, and its row as a JSON object';
-    END IF;
-    IF ARRAY(SELECT k FROM jsonb_object_keys(NEW.row_key) AS k ORDER BY k COLLATE "C") IS DISTINCT FROM v_keys
-            OR EXISTS (SELECT 1 FROM jsonb_each(NEW.row_key) AS e WHERE jsonb_typeof(e.value) <> 'string') THEN
-        RAISE EXCEPTION 'a decision names its row by the key columns of its table, each a JSON string';
+    IF TG_OP = 'INSERT' THEN
+        v_keys := CASE NEW.review_table
+            WHEN 'review_fuzzy_matches' THEN ARRAY['new_name', 'source']
+            WHEN 'review_fantrax_crosswalk' THEN ARRAY['scorer_id']
+            WHEN 'review_dynasty_crosswalk' THEN ARRAY['source_uid']
+        END;
+        IF v_keys IS NULL OR jsonb_typeof(NEW.row_key) IS DISTINCT FROM 'object' THEN
+            RAISE EXCEPTION 'a decision names a review table that takes decisions, and its row as a JSON object';
+        END IF;
+        IF ARRAY(SELECT k FROM jsonb_object_keys(NEW.row_key) AS k ORDER BY k COLLATE "C") IS DISTINCT FROM v_keys
+                OR EXISTS (SELECT 1 FROM jsonb_each(NEW.row_key) AS e WHERE jsonb_typeof(e.value) <> 'string') THEN
+            RAISE EXCEPTION 'a decision names its row by the key columns of its table, each a JSON string';
+        END IF;
     END IF;
     v_open := CASE NEW.review_table
         WHEN 'review_fuzzy_matches' THEN (SELECT r.resolved_at IS NULL FROM ops.review_fuzzy_matches r
-            WHERE r.new_name = NEW.row_key ->> 'new_name' AND r.source = NEW.row_key ->> 'source' AND r.created_at = NEW.row_created_at)
+            WHERE r.new_name = NEW.row_key ->> 'new_name' AND r.source = NEW.row_key ->> 'source' AND r.created_at = NEW.row_created_at FOR SHARE)
         WHEN 'review_fantrax_crosswalk' THEN (SELECT r.resolved_at IS NULL FROM ops.review_fantrax_crosswalk r
-            WHERE r.scorer_id = NEW.row_key ->> 'scorer_id' AND r.created_at = NEW.row_created_at)
+            WHERE r.scorer_id = NEW.row_key ->> 'scorer_id' AND r.created_at = NEW.row_created_at FOR SHARE)
         WHEN 'review_dynasty_crosswalk' THEN (SELECT r.resolved_at IS NULL FROM ops.review_dynasty_crosswalk r
-            WHERE r.source_uid = NEW.row_key ->> 'source_uid' AND r.created_at = NEW.row_created_at)
+            WHERE r.source_uid = NEW.row_key ->> 'source_uid' AND r.created_at = NEW.row_created_at FOR SHARE)
     END;
     IF v_open IS NULL THEN
         RAISE EXCEPTION 'no review row has this key';
