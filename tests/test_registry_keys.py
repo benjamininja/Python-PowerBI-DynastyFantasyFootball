@@ -233,7 +233,12 @@ class TestTheRegistry:
                          ("fact_team_cap", "fantrax_captured_at"),
                          ("dim_fantrax_crosswalk_override", "recorded_at"),
                          ("dim_fantasy_team_alias", "recorded_at"),
-                         ("fact_startup_draft_slot", "picked_at")}
+                         ("fact_startup_draft_slot", "picked_at"),
+                         ("review_fantrax_crosswalk", "created_at"), ("review_fantrax_crosswalk", "resolved_at"),
+                         ("review_dynasty_crosswalk", "created_at"), ("review_dynasty_crosswalk", "resolved_at"),
+                         ("review_fuzzy_matches", "created_at"), ("review_fuzzy_matches", "resolved_at"),
+                         ("review_check", "created_at"), ("review_check", "last_seen_at"),
+                         ("review_check", "resolved_at")}
         for t in TABLES:
             for c in t["columns"]:
                 if (t["name"], c["name"]) in aware:
