@@ -800,6 +800,108 @@ tables:
       short name, rookie flag. Fills 04z's draft-only scorer_ids (players in
       no ADP capture). Loaded once beside fact_startup_draft_slot.
 
+  # The review queue (ADR-0015 decision 5 and ADR-0025 decision 1 as amended
+  # by PR #792; ADR-0018 decision 11; #793): the run files its queues and
+  # findings here through the seam. One row per sighting; created_at is stamped
+  # at the first, resolved_at and resolution when it is settled or cleared. A
+  # jsonb column is dtype object and holds each value as JSON text.
+  - name: review_fantrax_crosswalk
+    type: fact
+    schema: ops
+    grain: "(scorer_id, created_at)"
+    pk: [scorer_id, created_at]
+    columns:
+      - { name: scorer_id, dtype: str, sql_type: text }
+      - { name: player_name, dtype: str, sql_type: text }
+      - { name: position_raw, dtype: str, sql_type: text }
+      - { name: nfl_team, dtype: str, sql_type: text }
+      - { name: is_rookie, dtype: bool, sql_type: boolean }
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: player_key, dtype: str, sql_type: text }
+      - { name: match_method, dtype: str, sql_type: text }
+      - { name: match_score, dtype: Int64, sql_type: integer }
+      - { name: resolved_date, dtype: str, sql_type: date }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      04z's Fantrax crosswalk queue: one row per scorer_id it could not match
+      for certain, with its best guess.
+
+  - name: review_dynasty_crosswalk
+    type: fact
+    schema: ops
+    grain: "(source_uid, created_at)"
+    pk: [source_uid, created_at]
+    columns:
+      - { name: source, dtype: str, sql_type: text }
+      - { name: source_player_id, dtype: str, sql_type: text }
+      - { name: source_player_name, dtype: str, sql_type: text }
+      - { name: source_position, dtype: str, sql_type: text }
+      - { name: source_team, dtype: str, sql_type: text }
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: player_key, dtype: str, sql_type: text }
+      - { name: match_method, dtype: str, sql_type: text }
+      - { name: match_score, dtype: Int64, sql_type: integer }
+      - { name: resolved_date, dtype: str, sql_type: date }
+      - { name: source_uid, dtype: str, sql_type: text }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The dynasty crosswalk queue (etl.write_dynasty_review): one row per
+      source player it could not match for certain.
+
+  - name: review_fuzzy_matches
+    type: fact
+    schema: ops
+    grain: "(new_name, source, created_at)"
+    pk: [new_name, source, created_at]
+    columns:
+      - { name: new_name, dtype: str, sql_type: text }
+      - { name: new_name_clean, dtype: str, sql_type: text }
+      - { name: new_position, dtype: str, sql_type: text }
+      - { name: new_school, dtype: str, sql_type: text }
+      - { name: best_match_name, dtype: str, sql_type: text }
+      - { name: best_match_key, dtype: str, sql_type: text }
+      - { name: fuzzy_score, dtype: Int64, sql_type: integer }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: source, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The rookie name-match queue (etl.append_review, read by 03z): one row
+      per new name and source with its best fuzzy match.
+
+  - name: review_check
+    type: fact
+    schema: ops
+    grain: "(check_name, table_name, row_key, created_at)"
+    pk: [check_name, table_name, row_key, created_at]
+    indexes:
+      - { name: review_check_one_open_idx, columns: [check_name, table_name, row_key], unique: true, where: "resolved_at IS NULL" }
+    columns:
+      - { name: check_name, dtype: str, sql_type: text }
+      - { name: table_name, dtype: str, sql_type: text }
+      - { name: row_key, dtype: object, sql_type: jsonb }
+      - { name: detail, dtype: object, sql_type: jsonb }
+      - { name: run_id, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: last_seen_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: pending, dtype: bool, sql_type: boolean }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The publish gate's Review findings (etl_checks.file_review): one open
+      row per check, table and row key, the partial unique index holds it.
+
   # --------------------------------------------------------------- facts
   - name: fact_nfl_combine_pro_day_metrics
     type: fact
@@ -1617,79 +1719,6 @@ other_tables:
       - { name: last_polled_at, sql_type: timestamptz }
       - { name: hash_changed_at, sql_type: timestamptz }
       - { name: pending_since, sql_type: timestamptz }
-
-  - name: review_fantrax_crosswalk
-    schema: ops
-    pk: [scorer_id, created_at]
-    columns:
-      - { name: scorer_id, sql_type: text }
-      - { name: player_name, sql_type: text }
-      - { name: position_raw, sql_type: text }
-      - { name: nfl_team, sql_type: text }
-      - { name: is_rookie, sql_type: boolean }
-      - { name: gsis_id, sql_type: text }
-      - { name: player_key, sql_type: text }
-      - { name: match_method, sql_type: text }
-      - { name: match_score, sql_type: integer }
-      - { name: resolved_date, sql_type: date }
-      - { name: action, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_dynasty_crosswalk
-    schema: ops
-    pk: [source_uid, created_at]
-    columns:
-      - { name: source, sql_type: text }
-      - { name: source_player_id, sql_type: text }
-      - { name: source_player_name, sql_type: text }
-      - { name: source_position, sql_type: text }
-      - { name: source_team, sql_type: text }
-      - { name: gsis_id, sql_type: text }
-      - { name: player_key, sql_type: text }
-      - { name: match_method, sql_type: text }
-      - { name: match_score, sql_type: integer }
-      - { name: resolved_date, sql_type: date }
-      - { name: source_uid, sql_type: text }
-      - { name: action, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_fuzzy_matches
-    schema: ops
-    pk: [new_name, source, created_at]
-    columns:
-      - { name: new_name, sql_type: text }
-      - { name: new_name_clean, sql_type: text }
-      - { name: new_position, sql_type: text }
-      - { name: new_school, sql_type: text }
-      - { name: best_match_name, sql_type: text }
-      - { name: best_match_key, sql_type: text }
-      - { name: fuzzy_score, sql_type: integer }
-      - { name: action, sql_type: text }
-      - { name: source, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_check
-    schema: ops
-    pk: [check_name, table_name, row_key, created_at]
-    indexes:
-      - { name: review_check_one_open_idx, columns: [check_name, table_name, row_key], unique: true, where: "resolved_at IS NULL" }
-    columns:
-      - { name: check_name, sql_type: text }
-      - { name: table_name, sql_type: text }
-      - { name: row_key, sql_type: jsonb }
-      - { name: detail, sql_type: jsonb }
-      - { name: run_id, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: last_seen_at, sql_type: timestamptz }
-      - { name: pending, sql_type: boolean }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
 
   - name: owner
     schema: shared
