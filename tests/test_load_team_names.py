@@ -253,9 +253,18 @@ class TestApply:
         assert counts["two_teams"] == 2 and counts["owner"] == 0
         assert pairs(store) == {("yankee", "f1"), ("yankee", "f2")}
         out = capsys.readouterr().out
-        assert "2 row(s) of a name the crosswalk holds for two teams" in out
+        assert "2 row(s) of a name held for two teams" in out
         for value in ("Yankee", "yankee", "f1", "f2", "f3"):
             assert value not in out
+
+    def test_a_name_one_row_gives_one_team_while_another_holds_it_now_is_refused(self, store):
+        store_rows(("zulu club", "f1", "owner"))
+        TEAMS.assign(conference="A", team_name=["Team Alpha", "Zulu Club", "Team Charlie"]).to_parquet(
+            store / "dim_fantasy_teams.parquet", index=False)
+        review_file(ln.REVIEW_PATH, [("Zulu Club", 1, "two_teams", None, None, None, "f2")])
+        counts = ln.main(["--apply"])
+        assert counts["two_teams"] == 1 and counts["replaced"] == 0 and counts["owner"] == 0
+        assert pairs(store) == {("zulu club", "f1")}
 
     def test_no_list_stops_with_a_message(self, store):
         with pytest.raises(SystemExit, match="no review_team_names.csv"):

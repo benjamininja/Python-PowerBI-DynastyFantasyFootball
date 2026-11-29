@@ -20,8 +20,9 @@ owner's list as two_teams.
   loader wrote it and the owner filled it. Each row with a team id is
   written: `guess` for a taken guess left as the loader filled it, else
   `owner`. An id not in dim_fantasy_teams, a name the file gives two ids, or
-  a name the crosswalk holds for two teams is refused and counted: a team id
-  answers a name, so it cannot settle a name two teams carried. An answer
+  a name etl.team_names holds ambiguous (the crosswalk and the current names
+  give it two teams) is refused and counted: a team id answers a name, so it
+  cannot settle a name two teams carried. An answer
   for a name whose one stored row is `owner` or `guess` replaces that row; an
   answer that gives a `seed` name another team is a second row. A blank row
   writes nothing.
@@ -137,6 +138,7 @@ def apply_rows(review: pd.DataFrame, teams: pd.DataFrame, held: pd.DataFrame, no
     counts = {"blank": len(review) - len(filled), "unknown_id": 0, "two_ids": 0, "two_teams": 0,
               "unchanged": 0, "replaced": 0, "added": 0, "guess": 0, "owner": 0}
     two_ids = set(filled.groupby("name_clean")["fantrax_team_id"].nunique().loc[lambda s: s > 1].index)
+    ambiguous = etl.team_names(teams, held).ambiguous
     have = {}
     for r in held[COLUMNS].itertuples(index=False):
         have.setdefault(r.name_clean, []).append(tuple(r))
@@ -145,10 +147,10 @@ def apply_rows(review: pd.DataFrame, teams: pd.DataFrame, held: pd.DataFrame, no
         if r.name_clean in two_ids:
             counts["two_ids"] += 1
             continue
-        stored_rows = have.get(r.name_clean, [])
-        if len({row[1] for row in stored_rows}) > 1:
+        if r.name_clean in ambiguous:
             counts["two_teams"] += 1
             continue
+        stored_rows = have.get(r.name_clean, [])
         if r.fantrax_team_id not in valid:
             counts["unknown_id"] += 1
             continue
@@ -196,7 +198,7 @@ def main(argv=None) -> dict:
         if counts["unknown_id"] or counts["two_ids"] or counts["two_teams"]:
             print(f"[warn] refused: {counts['unknown_id']} row(s) whose team id is not in "
                   f"dim_fantasy_teams, {counts['two_ids']} row(s) of a name given two team ids, "
-                  f"{counts['two_teams']} row(s) of a name the crosswalk holds for two teams")
+                  f"{counts['two_teams']} row(s) of a name held for two teams")
         write = {"mode": "replace_partition", "keys": ["name_clean"]}
     else:
         capture, files = capture_pairs()
