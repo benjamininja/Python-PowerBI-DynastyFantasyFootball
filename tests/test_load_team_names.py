@@ -128,11 +128,45 @@ class TestSeed:
         assert table.loc["team bravo", "source"] == "dim_fantasy_teams"
         assert counts["unknown_id"] == 1 and "gone team" not in table.index
 
-    def test_a_name_two_teams_carried_is_counted_not_written(self, store, capsys):
+    def test_a_name_the_capture_alone_gives_two_teams_is_counted_not_written(self, store, capsys):
+        capture(store / "raw" / "fantrax_txn_history_2026.json",
+                [("team", "f2", "Old Name"), ("to", "f3", "Old Name")])
+        counts = ln.main([])
+        assert counts["reused"] == 1 and counts["held_now"] == 0
+        assert "old name" not in crosswalk(store).index
+        assert "carried by two teams" in capsys.readouterr().out
+
+    def test_a_name_another_team_holds_now_is_written_for_the_capture_s_team(self, store, capsys):
+        capture(store / "raw" / "fantrax_txn_history_2026.json",
+                [("team", "f3", "Team Alpha"), ("from", "f2", "Team Alpha")])
+        counts = ln.main([])
+        table = crosswalk(store)
+        assert counts["held_now"] == 1 and counts["held_now_stored"] == 0 and counts["reused"] == 0
+        assert table.loc["team alpha", "fantrax_team_id"] == "f2"
+        assert table.loc["team alpha", "source"] == "txn_capture"
+        assert "another holds it now" in capsys.readouterr().out
+        known = etl.team_names(TEAMS, table.reset_index())
+        assert "team alpha" in known.ambiguous and "team alpha" not in known.lookup
+        again = ln.main([])
+        pd.testing.assert_frame_equal(crosswalk(store), table)
+        assert again["new"] == 0 and again["held_now_stored"] == 0 and again["stored"] == 3
+
+    def test_a_name_another_team_holds_now_stored_for_the_holder_is_counted_apart(self, store):
+        ln.main([])
+        capture(store / "raw" / "fantrax_txn_history_2026.json", [("team", "f2", "Team Alpha")])
+        before = crosswalk(store)
+        counts = ln.main([])
+        assert counts["held_now"] == 1 and counts["held_now_stored"] == 1 and counts["new"] == 0
+        pd.testing.assert_frame_equal(crosswalk(store), before)
+
+    @pytest.mark.parametrize("stored_id, apart", [("f1", 0), ("f9", 1)])
+    def test_an_owner_answer_is_left_and_a_gone_team_id_is_counted_apart(self, store, stored_id, apart):
+        etl.write_table(etl.TEAM_ALIAS_TABLE, ln._frame([("team alpha", stored_id, "owner", None,
+                                                         "review_file", pd.Timestamp.now(tz="UTC"))]))
         capture(store / "raw" / "fantrax_txn_history_2026.json", [("team", "f2", "Team Alpha")])
         counts = ln.main([])
-        assert counts["reused"] == 1 and "team alpha" not in crosswalk(store).index
-        assert "carried by two teams" in capsys.readouterr().out
+        assert counts["held_now"] == 1 and counts["held_now_stored"] == apart
+        assert crosswalk(store).loc["team alpha", "fantrax_team_id"] == stored_id
 
     def test_the_seed_is_idempotent_and_never_changes_a_stored_row(self, store):
         etl.write_table(etl.TEAM_ALIAS_TABLE, ln._frame([("team bravo", "f3", "owner", None, "review_file",
@@ -145,10 +179,12 @@ class TestSeed:
         assert before.loc["team bravo", "fantrax_team_id"] == "f3"
 
     def test_the_output_names_no_team(self, store, capsys):
-        capture(store / "raw" / "fantrax_txn_history_2026.json", [("team", "f1", "Old Alpha")])
+        capture(store / "raw" / "fantrax_txn_history_2026.json",
+                [("team", "f1", "Old Alpha"), ("to", "f3", "Team Bravo")])
         ln.main([])
         out = capsys.readouterr().out
-        for value in ("Alpha", "alpha", "Bravo", "f1", "f2", "A01"):
+        assert "another holds it now" in out
+        for value in ("Alpha", "alpha", "Bravo", "bravo", "f1", "f2", "f3", "A01"):
             assert value not in out
 
 
