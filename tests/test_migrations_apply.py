@@ -1529,7 +1529,11 @@ ACTIONS = {
     "read_windows": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.choice_windows", fetch=True),
     "read_my_teams": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.my_teams WHERE team_key = 'T'",
                                                 fetch=True),
+    "read_my_roles": lambda conn, who: _attempt(conn, who, "SELECT 1 FROM app.my_roles", fetch=True),
 }
+# The actions that are a role's own and touch no team's data (#806): only these may give a commissioner or an
+# app admin more than a stranger.
+ROLE_OWN_ACTIONS = frozenset({"read_my_roles"})
 
 
 def _outcome(conn, who, action, phase):
@@ -1563,7 +1567,23 @@ def test_a_commissioner_and_an_app_admin_hold_exactly_a_strangers_powers_on_the_
     by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
     for action in ACTIONS:
         for persona in ("commissioner", "app_admin", "owner_of_other_team"):
+            if persona != "owner_of_other_team" and action in ROLE_OWN_ACTIONS:
+                continue
             assert by[(persona, action)] == by[("stranger", action)], (persona, action)
+
+
+def test_the_actions_where_a_role_differs_from_a_stranger_are_exactly_the_role_own_actions():
+    by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
+    differs = {action for (_, action) in by for persona in ("commissioner", "app_admin")
+               if by[(persona, action)] != by[("stranger", action)]}
+    assert differs == ROLE_OWN_ACTIONS
+
+
+@pytest.mark.parametrize("action", sorted(ROLE_OWN_ACTIONS))
+def test_a_role_own_action_is_refused_to_everyone_without_the_role_in_every_window_state(action):
+    by = {(r["persona"], r["action"]): [r[p] for p in PHASES] for r in _table_rows()}
+    for persona in ("stranger", "owner_of_team", "owner_of_other_team", "signed_out"):
+        assert by[(persona, action)] == ["refused"] * len(PHASES), (persona, action)
 
 
 # A person whose only row is an `owner` role row (#675): the role grants nothing yet, so every cell is the
