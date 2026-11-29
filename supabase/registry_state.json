@@ -2,6 +2,7 @@
   "functions": {
     "shared.caller_is_app_admin": "CREATE FUNCTION shared.caller_is_app_admin() RETURNS boolean\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT EXISTS (\n        SELECT 1\n        FROM shared.app_role r\n        JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id\n        WHERE r.role = 'app_admin' AND r.league_key = '*' AND i.user_id = auth.uid()\n    )\n$fn$;",
     "shared.caller_is_commissioner_for": "CREATE FUNCTION shared.caller_is_commissioner_for(p_team_key text) RETURNS boolean\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT EXISTS (\n        SELECT 1\n        FROM shared.app_role r\n        JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id\n        JOIN shared.fantasy_team t ON t.team_key = p_team_key AND t.league_key = r.league_key\n        WHERE r.role = 'commissioner' AND i.user_id = auth.uid()\n    )\n$fn$;",
+    "shared.caller_roles": "CREATE FUNCTION shared.caller_roles() RETURNS TABLE (role text, league_key text)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.role, r.league_key\n    FROM shared.app_role r\n    JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = r.discord_user_id\n    WHERE r.role IN ('commissioner', 'app_admin') AND i.user_id = auth.uid()\n$fn$;",
     "shared.caller_team_keys": "CREATE FUNCTION shared.caller_team_keys() RETURNS SETOF text\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT c.team_key\n    FROM shared.owner_crosswalk c\n    JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = c.discord_user_id\n    WHERE i.user_id = auth.uid()\n$fn$;",
     "shared.choice_window": "CREATE FUNCTION shared.choice_window(p_season_id text, p_choice_kind text) RETURNS text\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT coalesce(\n        (SELECT CASE WHEN d.final_at <= clock_timestamp() THEN 'final'\n                     WHEN d.deadline_at > clock_timestamp() THEN 'open'\n                     ELSE 'passed' END\n         FROM ops.choice_deadline d\n         WHERE d.season_id = p_season_id AND d.choice_kind = p_choice_kind),\n        'none')\n$fn$;",
     "shared.choice_windows": "CREATE FUNCTION shared.choice_windows() RETURNS TABLE (season_id text, choice_kind text, state text, deadline_at timestamptz, final_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT d.season_id, d.choice_kind, shared.choice_window(d.season_id, d.choice_kind), d.deadline_at, d.final_at\n    FROM ops.choice_deadline d\n$fn$;",
@@ -4676,6 +4677,24 @@
       "reads": "shared.choice_windows",
       "schema": "app",
       "sql": "CREATE VIEW app.choice_windows WITH (security_invoker = true) AS\n    SELECT r.season_id, r.choice_kind, r.state, r.deadline_at, r.final_at\n    FROM shared.choice_windows() AS r(season_id, choice_kind, state, deadline_at, final_at);"
+    },
+    "app.my_roles": {
+      "columns": [
+        "role",
+        "league_key"
+      ],
+      "grants": [
+        {
+          "privileges": [
+            "SELECT"
+          ],
+          "role": "authenticated"
+        }
+      ],
+      "name": "my_roles",
+      "reads": "shared.caller_roles",
+      "schema": "app",
+      "sql": "CREATE VIEW app.my_roles WITH (security_invoker = true) AS\n    SELECT r.role, r.league_key\n    FROM shared.caller_roles() AS r(role, league_key);"
     },
     "app.my_teams": {
       "columns": [
