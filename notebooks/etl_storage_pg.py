@@ -178,6 +178,9 @@ def has_rows(entry: dict) -> bool:
 
 
 def _series(values: list, sql_type: str, declared: str) -> pd.Series:
+    if sql_type == "jsonb":                             # decoded by psycopg; back to JSON text
+        return pd.Series([None if v is None else json.dumps(v, ensure_ascii=False) for v in values],
+                         dtype=object)
     if declared.startswith("datetime64"):
         stamps = pd.to_datetime(pd.Series(values, dtype=object), utc="," in declared)
         return stamps.astype(declared)
@@ -192,7 +195,8 @@ def read(entry: dict, columns=None):
     """The table as a frame in registry column order (or `columns`), rows
     ordered by primary key; None when it holds no rows. Values are mapped to
     the registry dtype where the SQL type differs: date to an ISO string,
-    integer to float, timestamp to the declared unit, timestamptz to UTC."""
+    integer to float, timestamp to the declared unit, timestamptz to UTC,
+    jsonb to its JSON text."""
     with _db_errors(), _connect() as conn:
         return read_on(conn, entry, columns)
 

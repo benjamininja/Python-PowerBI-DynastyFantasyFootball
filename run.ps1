@@ -8,7 +8,7 @@
   ships a broken pyarrow ("Repetition level histogram size mismatch"). This
   launcher always uses .venv\Scripts\python.exe, so scrapers (04a/04w) and the
   ledger builders (02d/02e) run against the full env. See the ENV note in
-  PLAN.md and Environment Gotchas in ~/.claude/memory/preferences.md.
+  PLAN.md and the Environment section of ~/.claude/memory/preferences.md.
 
   The repo has two venv folders (venv\ and .venv\); this pins the correct one.
 
