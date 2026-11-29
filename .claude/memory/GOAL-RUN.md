@@ -44,9 +44,19 @@ line under that skill's "Never".
   `run_pipeline.py --check-only`, so the manager runs none of them by
   hand. `--check-only` fails on a Gate failure only; Review findings are
   listed in the job's log and never fail it;
-- for a cap or ledger change, `cap-ledger-auditor` has no unresolved finding;
 - for a code PR, no blocking finding the manager upheld is still open.
-  One reviewer reads a code PR, never two;
+  **One reviewer reads it, by this test on the changed paths** (owner,
+  2026-11-29, #805): where every changed path, tests aside, is on one
+  auditor's list, that auditor reads; otherwise `pr-code-reviewer` reads,
+  and its packet names `mrp-dff-code-review` and, as a further ruleset,
+  the agent file of each auditor whose list the PR is on. The lists are
+  the auditors' descriptions in `.claude/agents/`.
+  `notebooks/etl_helpers.py` alone puts a PR on no list for the first
+  half of the test: it holds shared code past the storage seam, so the
+  code reviewer reads it with the supabase-auditor's file named;
+- a finding under an auditor's rules counts the same whichever reviewer
+  raised it: for a cap or ledger change, no finding under the
+  cap-ledger-auditor's rules is unresolved;
 - for a PR that adds a migration, the required `validate` job of
   `migrate.yml` (#688, #731) is the proof that its file sorts after the
   newest one on `main`: the check at the head is the proof, and the
@@ -186,9 +196,14 @@ Times are whole-job times at the heads of PR #727 and PR #728, read
 Green with no owner's word when every changed path is under one of:
 
 - `notebooks/`
-- `scripts/`, except `scripts/generate_migrations.py`,
-  `scripts/migration_gate.py`, `scripts/run_pipeline.py` and
-  `scripts/check_pii.py`
+- `scripts/`, except a script that a file under `.github/workflows/` or
+  the hook configuration names (owner, 2026-11-29, #805). On 2026-11-29
+  that is fourteen: the generator, the migration gate, the pipeline
+  script and the scan, and `check_data_model.py`, `check_sources.py`,
+  `check_migration_order.py`, `backfill_postgres.py`,
+  `record_crosswalk_override.py`, `write_sheets_key.py`,
+  `check_sheets_key.py`, `build_schedule_page.py`, `runner_spike.py` and
+  `normalize_notebooks.py`. The test decides, not this list.
 - `tests/`
 - `discord_bot/`
 
@@ -207,9 +222,8 @@ skipped, at its head.
   decision;
 - a PR that changes `pbi/` or `mouserat_trade-bud/`: no required check
   proves a report or the published site;
-- the four scripts left out above: the generator and the gate write
-  migrations, the pipeline script publishes, the scan is the
-  personal-data guard;
+- a script a workflow or a hook names: it is a judge inside a check, or
+  it runs with the live database, the published data or a secret;
 - anything the shared rule already keeps: a parked item, a planner's or
   a manager's own PR.
 
