@@ -43,7 +43,11 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
   pareto.py           asset valuation + trade asymmetry math
   routers/            teams, assets, positional, trade
 frontend/index.html Single dependency-free page. No build step, no framework.
-export_static.py    Renders every GET endpoint to JSON; copies index.html
+frontend/app.html   The app's signed-in shell (#786): Discord sign-in through Supabase
+  app.js              Auth, the session kept for the tab only, the caller's roles read
+                      from app.my_teams and app.my_roles. Loads one pinned supabase-js
+                      build; its CSP pins network calls to the one backend.
+export_static.py    Renders every GET endpoint to JSON; copies index.html, app.html, app.js
 _site/              Build output. Gitignored - never committed.
 ```
 
