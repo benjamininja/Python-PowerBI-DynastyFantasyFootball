@@ -444,7 +444,7 @@ class TestMain:
     @pytest.fixture
     def pipe(self, monkeypatch, tmp_path):
         FakeRunLog.instances = []
-        state = SimpleNamespace(notified=[], seen=[], line="", sha="c" * 40)
+        state = SimpleNamespace(notified=[], seen=[], line="", sha="c" * 40, out_dir=tmp_path)
         mp = monkeypatch
         mp.setattr(rp, "_load_04a", lambda: SimpleNamespace(CFG=None, derive_week_label=lambda cfg: "03"))
         mp.setattr(rp, "derive_phase", lambda: "OFFSEASON")
@@ -484,7 +484,9 @@ class TestMain:
                             rows_written={"dim_a": 3}, error=None)
         assert pipe.seen[0]["run_id"] == RUN_ID and pipe.seen[0]["rows"] == {"dim_a": 3}
         assert pipe.seen[0]["landed"] == {"pr": 9, "sha": pipe.sha}
-        assert "📦 committed + merged 1 parquet file(s) via data PR #9" in pipe.notified[0]
+        summary = (pipe.out_dir / "pipeline_summary.md").read_text(encoding="utf-8")
+        assert "📦 committed + merged 1 parquet file(s) via data PR #9" in summary
+        assert pipe.notified == []
 
     def test_a_pr_left_open_is_failed_not_published_and_the_notice_says_so(self, pipe):
         pipe.line = "ABORTED: data PR #9 left open, required check failed (tests)"
