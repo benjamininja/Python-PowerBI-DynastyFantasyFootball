@@ -17,7 +17,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ### Next (in order)
 
-1. **#412 grill: every question is answered and recorded; it waits on Ben's confirmation.** Records on #412, all of 2026-11-29: Q1 (issuecomment-7255740635), round 2 (issuecomment-7255877939), round 3 and the design whole (the comment after it). Decided: the four `ops.review_*` tables; a queue page as the app's first page, behind sign-in; commissioner by default and app admin too; one click with undo and a not-sure button; the app writes only the decision and a run applies it; a light scheduled check starts a short apply-only run; one weekly Discord digest on Tuesday, a failed run or held Chain posts the same day; the sign-in is split out of #682 and the page may land inside 2026-12-03 to 2027-01-07; the league-management direction gets one owner-led ticket. Three planner defaults are listed for him to confirm (findings shown and not resolved; football commissioners and app admins see the page; the PC route stays until the page lands). **After his confirmation:** planner PRs amending ADR-0025, ADR-0026 decision 3 and ADR-0015 (each on his word); build tickets with tiers (table wiring; Discord digest and stored run record; sign-in split from #682 and #682 restated; the page's grants and views; the page; the apply steps and the scheduled check); the owner-led ticket for the direction; map #375 points to them; remove the queue entry.
+1. **The review queue (grill #412, done and confirmed by Ben 2026-11-29; record #412 issuecomment-7256115656).** Planner PR #792 (ADR-0025, 0026, 0015, 0008; branch `docs/adr-review-queue`, worktree planner-review-queue) merges on Ben's word, asked by the manager; its body names two readings for his eye (which events move into the weekly digest; football only); remove the worktree after the merge. Builds, all medium: #784 tables, #785 digest, #786 sign-in split from #682, #787 read and decision write, #788 page, #789 apply steps, #790 scheduled check. **Owed:** write #786's Owner Actions onto it in full, with each page's address, after reading #682's list against ADR-0025 (it is not ready until then); the read of #787's plan when it parks; the read of #790's PR (a workflow file); order #785 against #137 if its find-out says so; restate #682's body after #786 merges. #791 is the owner-led grill on the app's direction (league management): hold it with Ben when he asks.
 2. **#473 brief 4: the TE cause is named** (#473 issuecomment-7255740267): `04p` fills a category's default across all seven positions, so the rules table pays pairs Fantrax never pays. **Owed: Ben by button, where the scope lives** (recommended: `04p` writes a rule row only where the category's group covers the position's side of the ball, by `dim_position.side_of_ball`; the other option: the table stays and `02i` joins on it). Then the round on #473 and one line to the manager (b473-history, medium, Profile none, parked): first step reads the capture for defenders' Offense-group stats; residuals named, not chased (slot pay, IDP solo tackle counts, WR fumbles lost, Blocked Kicks). Then the new figures to Ben by button: whether the bar (1 point plus 5 percent, 90 percent, 2 percent; #473 issuecomment-7243906914) tightens. Before #522 dispatches: its brief says a team figure stands as stored and a per-player figure is never a sum over teams.
 3. **The start line in the two role files (#711; closes with it).** Owed: Ben by button first, which state branch the start line names: fixed branches per role (`state/dff-central-planner`, `state/dff-central-builder-manager`, as `session-rules` has it; waited on PR #634's merge, which is done) or the dated shared branch as today. Then the planner PR to both role files; it merges on Ben's word, asked by the manager. Text for `GOAL-RUN.md` goes on a ticket for the manager.
 4. **#520 `--live`:** the ticket is `Tier: low` with its brief (#520 issuecomment-7255580495); the manager is told. Owed: the read of its PR at its head; it merges on Ben's word. Target before 2026-12-03; if it slips, ask Ben by button about switching in the playoffs.
@@ -34,10 +34,9 @@ A lesson kept: before refreshing a brief, read the owner's answers block on its 
 
 ### Waiting on Ben
 
-Three planner entries in the owner's queue, `Session:` 8387f534-64b1-46c0-9b0c-9ea43fce74e5 (re-keyed by the manager, 2026-11-29):
+Two planner entries in the owner's queue, `Session:` 8387f534-64b1-46c0-9b0c-9ea43fce74e5 (re-keyed by the manager, 2026-11-29):
 
 - Send the Fantrax letter and say it went (#429): then record only sent, date and scope, and remind him of the copy for his private correspondence repository.
-- Sit the review-queue grill with the planner (#412): answered; his confirmation of the record is left, item 1.
 - Sign the collaboration agreement and say so (#673): then the planner's one-sentence licence PR; #678 waits on it.
 
 Also his: the go for dispatches and every merge word, in the manager's chat.
@@ -66,7 +65,7 @@ Every peer cleared on 2026-11-28 or 2026-11-29; find each by name.
 
 - #412 Q1: the review work queue lives in the owners' app (#412 issuecomment-7255740635).
 - #520 is `Tier: low` for the `--live` switch (#520 issuecomment-7255580495).
-- #412 rounds 2 and 3: the write path, the lists, who resolves, the Discord cadence, the build order and the direction (#412 issuecomment-7255877939 and the comment after it).
+- #412 rounds 2 and 3: the write path, the lists, who resolves, the Discord cadence, the build order and the direction (#412 issuecomment-7255877939 and issuecomment-7255958524); confirmed by button, with three planner defaults (#412 issuecomment-7256115656).
 
 ## Reference
 
