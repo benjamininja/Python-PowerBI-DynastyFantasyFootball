@@ -8,6 +8,13 @@ League details: [README.md](README.md). Branch/PR/commit conventions:
 > **Always read overarching developer preferences from
 > `C:\Users\benha\.claude\memory\preferences.md` before generating code.**
 
+> **A contributor's agent (any checkout but the owner's):** that file, the
+> global memory, the session roles, `GOAL-RUN.md` and `NEEDS-OWNER.md` are the
+> owner's side; skip them. Follow
+> [CONTRIBUTING.md](CONTRIBUTING.md), "Contributors other than the owner" and
+> "Contributor agreement", and the code standards in this file. Commit under
+> the contributor's own noreply address, never the owner's.
+
 ## Memory layout
 
 Two memory stores, different scopes:
@@ -119,9 +126,10 @@ the parquet alone.
   [ADR-0001](docs/adr/0001-token-gated-grill-execute-loop.md). `PLAN.md` is the
   heartbeat, updated every seam; ADR/CONTEXT/memory crystallize on real signal.
 - **Git**: feature branch → `main` via PR, squash-merge,
-  `--delete-branch`. One logical change per PR. Commits use the GitHub noreply
-  author email (`38588919+benjamininja@users.noreply.github.com`) — repo
-  `user.email` is already set to it. Commit only when asked. **One codified
+  `--delete-branch`. One logical change per PR. The owner's commits use the
+  GitHub noreply author email
+  (`38588919+benjamininja@users.noreply.github.com`) — `user.email` is set to
+  it in the owner's checkout; a contributor uses their own. Commit only when asked. **One codified
   exception**: `scripts/run_pipeline.py` (the scheduled orchestrator) lands the
   machine-generated published snapshot (`data/*.parquet`) by its own data PR,
   gated by the required checks, which it merges itself — only the passing
