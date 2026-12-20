@@ -56,13 +56,33 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   once: git refuses a pull over the same edit left uncommitted.
 
 
-## CURRENT STATE (2026-11-29, fifty-fourth save, prepared for a CLEAR at Ben's word; session `7591870c-7365-4c37-8fde-cc90985849f1`)
+## CURRENT STATE (2026-12-20, refreshed by the planner for a new manager session)
+
+**Read this block first.** Ben's PC was reinstalled on 2026-12-18 and no manager has run since 2026-11-29. The planner (session `9fbf9480-d483-4a50-a752-4fea19aa52e4`) wrote this block on Ben's approved plan of 2026-12-20. The block below it is the last manager's own save: its open items are still work, its sessions, worktrees and paths are gone.
+
+- **Role:** dff-builder-manager (was dff-central-builder-manager; PR #847). **State branch:** `state/dff-builder-manager`, worktree state-manager. The old branch stays until Ben's word.
+- **main** is at `9d51aef`. Since #835 (2026-12-05) it gained only data refreshes.
+- **In flight:** nothing. No builder runs. Open PRs: #847 (the rename), #829 (the old planner state, to be closed), #827 (draft, b473), #595 and #563 (parked).
+- **Gone:** every old session and worktree, `data/raw/`, `NEEDS-OWNER.md`, and b473's uncommitted files. Its pushed commits are in #827. The old Next item 2 (#473, a comparison over raw captures) cannot run as written: wait for the planner's re-scope.
+- **The bot** ran on Ben's PC; as rebuilt, the PC has no file to run it with until Ben's `discord_bot` secrets and environment are back.
+- **Claude's program** is installed by WinGet. Type `claude.exe` with its ending, so the managers' allow rules match. Ben changed `claude` in `.claude/dispatch.json` to the bare name; that edit is uncommitted in the main checkout: copy it unchanged to a branch and a PR on his word.
+
+### First steps, in order
+
+1. Ben types the `session-dispatch` command. Until then, read only.
+2. Rebuild `NEEDS-OWNER.md` in the main checkout with the owner-queue command line, from what GitHub shows open: the planner's two entries (#429, #673) and the manager's (#760: delete `FANTRAX_EMAIL`, `FANTRAX_PASSWORD` and `FANTRAX_TOTP_SECRET` from the environments `etl` and `fantrax-spike`; Ben's answer is on the ticket).
+3. Check the ground: `C:\Users\benha\.claude\dispatch-projects.json` exists, `supabase-dynasty` is connected, the main checkout's `.venv` is there, and a dispatch dry run prints its plan with no refusal.
+4. Ask Ben's go for **#848** (medium), the first builder. It needs no key.
+5. **#849** (medium) waits for the football key and the planner's word. **#850** is low. **#851** comes after the daily run is green.
+6. Then the old Next list below, each item read against its ticket first.
+
+## LAST MANAGER'S OWN SAVE (2026-11-29, fifty-fourth save, prepared for a CLEAR at Ben's word; session `7591870c-7365-4c37-8fde-cc90985849f1`)
 
 Done items left this block: their records are on GitHub.
 
 - **Saved:** 2026-11-29 ~20:10Z by session `7591870c-7365-4c37-8fde-cc90985849f1`, prepared for a CLEAR (Ben asked; 4 compacts since the last clear). After the clear the count is 0. Ben must invoke session-dispatch again before any dispatch, resume, merge or closeout.
 - **Heads.** origin/main at `140fd83` (#828, planner ADR-0015 line), after `226119b` (#825), `6454356` (#822), `a022e67` (#824). Main green (tests at 226119b SUCCESS).
-- **State branch.** `state/dff-central-builder-manager` (worktree `.claude/worktrees/state-manager`, with a `.venv` junction: cmd /c rmdir it before any worktree remove). After a state PR merges, push the branch again from main. The shared `docs/state-2026-11-22` and its worktree are removed; the reset prompt file is deleted. Start line: the role file's.
+- **State branch.** `state/dff-builder-manager` (worktree `.claude/worktrees/state-manager`, with a `.venv` junction: cmd /c rmdir it before any worktree remove). After a state PR merges, push the branch again from main. The shared `docs/state-2026-11-22` and its worktree are removed; the reset prompt file is deleted. Start line: the role file's.
 - **Rules in force.**
   - Six required checks. GOAL-RUN.md's closed list merges on Green alone; a ledger change also needs cap-ledger-auditor clean.
   - No-go trial to 2026-12-12 for low and haiku tickets not held or backlog. Under it: #773, #520 and #779, all merged, all went right.
@@ -88,7 +108,7 @@ Done items left this block: their records are on GitHub.
 - Worktrees (closeout --list): merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 3; outside the folder 3.
 
 ### Peers
-dff-central-planner `2c3022b7-7a02-42e9-aa92-3d141c5150ae` (new after its clear); Tools-builder-manager `27099e78-7447-4c65-9f33-826fa09bed48`; Tools-central-planner `39d5ae79-2e67-480c-9def-187bfc12eff5`; personal-assistant `db3a19a7-8572-4e0a-84a0-226b42a747c3`. SendMessage by name.
+dff-planner `2c3022b7-7a02-42e9-aa92-3d141c5150ae` (new after its clear); Tools-builder-manager `27099e78-7447-4c65-9f33-826fa09bed48`; Tools-central-planner `39d5ae79-2e67-480c-9def-187bfc12eff5`; personal-assistant `db3a19a7-8572-4e0a-84a0-226b42a747c3`. SendMessage by name.
 
 ### Reads and checks due
 - Tools closeout pulls done (770bcb6, 2026-11-29): tools #369 added a builders' stop-check hook, so a clear is due (already due: third compact). Machine lock: ask Tools-builder-manager before the #473 02i rerun.
