@@ -167,7 +167,7 @@ tables:
       - { name: position, dtype: str, sql_type: text }
       - { name: position_group, dtype: str, sql_type: text }
       - { name: jersey_number, dtype: str, sql_type: text }
-      - { name: years_of_experience, dtype: int32, sql_type: integer }
+      - { name: years_of_experience, dtype: Int32, sql_type: integer }
       - { name: college_name, dtype: str, sql_type: text }
       - { name: college_conference, dtype: str, sql_type: text }
       - { name: entry_year, dtype: int32, sql_type: integer }
