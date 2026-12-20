@@ -57,11 +57,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-20, session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`, the first manager session after Ben's PC was reinstalled on 2026-12-18. Compacts since the last clear: 0. Ben typed the `session-dispatch` command in this session on 2026-12-20. The last manager's own save (2026-11-29) is in this file's history at `657c30d`; what was still open in it is carried below and marked where it was not re-checked.
+**Saved:** 2026-12-20, session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`, the first manager session after Ben's PC was reinstalled on 2026-12-18. Compacts since the last clear: 1. Ben typed the `session-dispatch` command in this session on 2026-12-20. The last manager's own save (2026-11-29) is in this file's history at `657c30d`; what was still open in it is carried below and marked where it was not re-checked.
 
 ### Next (in order)
 
-1. **#848** (medium): Ben chose "Rewrite the file" (2026-12-20, #848 issuecomment-7888697131). Waits for the planner to set `Profile: oneshot` on the ticket (asked by message). Then: check that the script on the ticket is unchanged, stop the old session by its id `08d44b66`, dry run and dispatch in the same worktree with `-Profile oneshot`. The worktree holds an uncommitted registry line and a new test: never remove it. The PR needs Ben's merge word. After the merge: read the next scheduled run and post the counts on #848.
+1. **#848** (medium, `Profile: oneshot`): Ben chose "Rewrite the file" (2026-12-20, #848 issuecomment-7888697131); the planner set the profile and the data line (issuecomment-7888726726). The builder was dispatched again the same day in the same worktree to run the posted script once and open the PR. Until that PR holds them, the worktree has an uncommitted registry line and a new test: never remove it. Then: read the script again, re-prove Green, the code review with `supabase-auditor`'s file named (the PR changes `docs/data_model.yml`), and Ben's merge word at the head. After the merge: read the next scheduled run and post the counts on #848.
 2. **The dispatch config** (#655): Ben saved the light `setup` list and a new `setupFull` list in the main checkout on 2026-12-20. The file is uncommitted: on his word, copy it unchanged to a branch and a PR. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **PR #847** (the role rename), head `3398850`, CLEAN: merges on Ben's word for that head.
 4. **#849** (medium): waits for the football key only. How the key is sent is answered on the ticket. Its PR changes a workflow file: the planner's read and Ben's word.
@@ -83,7 +83,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builders: `b848-nflverse` (#848), parked and idle, branch pushed at `8b2adf9`, no PR; session `08d44b66-8f8f-46ae-a897-9c64cf6fe122`, base `b640c12`, light environment. While it runs, the main checkout's packages do not change.
+- Builders: `b848-nflverse` (#848), running since 2026-12-20 with the `oneshot` profile, branch pushed at `8b2adf9`, no PR yet; session `7a5ddfbc-dad8-4100-8c57-0a3f09041447`, base `b640c12`, light environment. Its first session, `08d44b66-8f8f-46ae-a897-9c64cf6fe122`, is stopped. While it runs, the main checkout's packages do not change.
 - Open PRs: #847 (above); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 
 ### The ground, read 2026-12-20
