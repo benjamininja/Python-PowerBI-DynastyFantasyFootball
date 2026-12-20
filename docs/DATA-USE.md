@@ -69,7 +69,9 @@ run. That is the whole purpose.
 
 **Never published:**
 - owners' personal details;
-- real-money amounts (league salaries are game numbers and are published);
+- real-money amounts, apart from the buy-in, prizes and other prices written
+  in the league's own [bylaws](league/BYLAWS-2026-27.md) (league salaries are
+  game numbers and are published);
 - raw captures of other sites' pages;
 - source data that its terms do not allow us to publish.
 
