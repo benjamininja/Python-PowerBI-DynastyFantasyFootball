@@ -57,12 +57,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-20, session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`, the first manager session after Ben's PC was reinstalled on 2026-12-18. Compacts since the last clear: 0. Ben has not yet typed the `session-dispatch` command in this session: until he does, read only. The last manager's own save (2026-11-29) is in this file's history at `657c30d`; what was still open in it is carried below and marked where it was not re-checked.
+**Saved:** 2026-12-20, session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`, the first manager session after Ben's PC was reinstalled on 2026-12-18. Compacts since the last clear: 0. Ben typed the `session-dispatch` command in this session on 2026-12-20. The last manager's own save (2026-11-29) is in this file's history at `657c30d`; what was still open in it is carried below and marked where it was not re-checked.
 
 ### Next (in order)
 
-1. **Ben types the `session-dispatch` command.** Then one dispatch dry run on #848, with no `-Apply`, and its report. Look at the setup lines: the dispatch config holds only the full install, and the ticket says `venv: light` (#655). The planner has the replacement text for Ben.
-2. **#848** (medium, Profile none, venv light): the first builder, on Ben's go after the dry run. The `nflverse` Chain is held since 2026-12-01. After its merge: read the next scheduled run and post the counts on #848.
+1. **#848** (medium, Profile none, venv light): the first builder, name `b848-nflverse`. The dry run of 2026-12-20 was clean: base `b640c12`, no refusal. It waits for Ben's go. After its merge: read the next scheduled run and post the counts on #848.
+2. **The setup list** (#655): the dry run shows the config's light list is the full install (`python -m venv .venv`, then the `requirements.txt` install), and there is no full list. It works for a `venv: light` brief, only slower and larger; a `venv: full` brief (#851) cannot dispatch. The planner has the replacement text for Ben.
 3. **PR #847** (the role rename), head `3398850`, CLEAN: merges on Ben's word for that head.
 4. **#849** (medium): waits for the football key only. How the key is sent is answered on the ticket. Its PR changes a workflow file: the planner's read and Ben's word.
 5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green, and after the config has a full setup list.
@@ -78,7 +78,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - "Send the letter to Fantrax about the transaction history" (#429), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
   - "Delete the old Fantrax sign-in secrets from GitHub" (#760), Session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`
   - "Sign the collaboration agreement with the partner" (#673), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
-- **On Ben, in chat:** the `session-dispatch` command; his word on PR #847; a sign-in to `supabase-dynasty`.
+- **On Ben, in chat:** his go for #848; his word on PR #847; a sign-in to `supabase-dynasty`.
 - **Ben's uncommitted edit:** `.claude/dispatch.json` in the main checkout (the `claude` line). On his word, copy it unchanged to a branch and a PR.
 
 ### In flight
