@@ -61,7 +61,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **#848** (medium): parked on a Decision in the queue, 2026-12-20 (#848 issuecomment-7888610241). The manager re-ran the failing checks and read the script: both as the builder says. On (a): the planner sets `Profile: oneshot`; then check that the script on the ticket is unchanged, stop the old session by its id, and dispatch again in the same worktree with `-Profile oneshot`. On (b): the planner writes the rule first. The worktree holds an uncommitted registry line and a new test: never remove it. The PR needs Ben's merge word. After the merge: read the next scheduled run and post the counts on #848.
+1. **#848** (medium): Ben chose "Rewrite the file" (2026-12-20, #848 issuecomment-7888697131). Waits for the planner to set `Profile: oneshot` on the ticket (asked by message). Then: check that the script on the ticket is unchanged, stop the old session by its id `08d44b66`, dry run and dispatch in the same worktree with `-Profile oneshot`. The worktree holds an uncommitted registry line and a new test: never remove it. The PR needs Ben's merge word. After the merge: read the next scheduled run and post the counts on #848.
 2. **The dispatch config** (#655): Ben saved the light `setup` list and a new `setupFull` list in the main checkout on 2026-12-20. The file is uncommitted: on his word, copy it unchanged to a branch and a PR. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **PR #847** (the role rename), head `3398850`, CLEAN: merges on Ben's word for that head.
 4. **#849** (medium): waits for the football key only. How the key is sent is answered on the ticket. Its PR changes a workflow file: the planner's read and Ben's word.
@@ -73,8 +73,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben, the Decision:** "#848: may the fix rewrite the published player file once?" (#848), Session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`
-- **On Ben, in the queue** (rebuilt 2026-12-20; one Decision, four Actions):
+- **On Ben, in the queue** (rebuilt 2026-12-20; four Actions, no Decision):
   - "Request the three Fantrax API keys, football first" (#429, blocks #849), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
   - "Send the letter to Fantrax about the transaction history" (#429), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
   - "Delete the old Fantrax sign-in secrets from GitHub" (#760), Session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`
@@ -110,5 +109,6 @@ dff-planner (`9fbf9480-d483-4a50-a752-4fea19aa52e4`), tools-builder-manager, too
 
 ### Decided since the last merged state PR
 
+- 2026-12-20: #848 rewrites the published player file once, by the one-time script on the ticket (Ben, #848 issuecomment-7888697131).
 - 2026-12-20: PR #854 merged (`b640c12`), closing #850.
 - 2026-12-20: the queue file is rebuilt. #429, #673 and #760 were each read first, and none records its step as done. #760 is closed, but the deletion is Ben's hand step and nothing on the ticket says it was made.
