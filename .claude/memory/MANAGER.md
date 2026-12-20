@@ -61,11 +61,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **#848** (medium, Profile none, venv light): the first builder, name `b848-nflverse`. The dry run of 2026-12-20 was clean: base `b640c12`, no refusal. Ben chose "Fix setup first" (2026-12-20): item 2 goes first, then a second dry run, then his go. After its merge: read the next scheduled run and post the counts on #848.
-2. **The setup list** (#655): the dry run shows the config's light list is the full install (`python -m venv .venv`, then the `requirements.txt` install), and there is no full list. It works for a `venv: light` brief, only slower and larger; a `venv: full` brief (#851) cannot dispatch. Ben has the replacement text in this chat and edits `.claude/dispatch.json` himself. Its light lines and the first full line were run in a throwaway repository and passed; tests and a notebook ran in an existing light environment. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
+1. **#848** (medium, Profile none, venv light): the first builder, name `b848-nflverse`. The dry run of 2026-12-20 was clean: base `b640c12`, no refusal. Ben saved the new setup text; the second dry run is clean too and shows the light lines. It waits for his go. After its merge: read the next scheduled run and post the counts on #848.
+2. **The dispatch config** (#655): Ben saved the light `setup` list and a new `setupFull` list in the main checkout on 2026-12-20. The file is uncommitted: on his word, copy it unchanged to a branch and a PR. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **PR #847** (the role rename), head `3398850`, CLEAN: merges on Ben's word for that head.
 4. **#849** (medium): waits for the football key only. How the key is sent is answered on the ticket. Its PR changes a workflow file: the planner's read and Ben's word.
-5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green, and after the config has a full setup list.
+5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
 8. **#473 brief 4:** cannot run as written, since the raw captures are gone. Wait for the planner's re-scope. Its pushed commits are in draft PR #827.
@@ -79,7 +79,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - "Delete the old Fantrax sign-in secrets from GitHub" (#760), Session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`
   - "Sign the collaboration agreement with the partner" (#673), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
 - **On Ben, in chat:** his go for #848; his word on PR #847; a sign-in to `supabase-dynasty`.
-- **Ben's uncommitted edit:** `.claude/dispatch.json` in the main checkout (the `claude` line). On his word, copy it unchanged to a branch and a PR.
+- **Ben's uncommitted edit:** `.claude/dispatch.json` in the main checkout (the `claude` line and the two setup lists). On his word, copy it unchanged to a branch and a PR.
 
 ### In flight
 
