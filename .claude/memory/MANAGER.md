@@ -62,7 +62,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - **Role:** dff-builder-manager (was dff-central-builder-manager; PR #847). **State branch:** `state/dff-builder-manager`, worktree state-manager. The old branch stays until Ben's word.
 - **main** is at `9d51aef`. Since #835 (2026-12-05) it gained only data refreshes.
-- **In flight:** nothing. No builder runs. Open PRs: #847 (the rename), #829 (the old planner state, to be closed), #827 (draft, b473), #595 and #563 (parked).
+- **In flight:** nothing. No builder runs. Open PRs: #847 (the rename), #852 (draft, the planner state; it replaced #829), #827 (draft, b473), #595 and #563 (parked).
 - **Gone:** every old session and worktree, `data/raw/`, `NEEDS-OWNER.md`, and b473's uncommitted files. Its pushed commits are in #827. The old Next item 2 (#473, a comparison over raw captures) cannot run as written: wait for the planner's re-scope.
 - **The bot** ran on Ben's PC; as rebuilt, the PC has no file to run it with until Ben's `discord_bot` secrets and environment are back.
 - **Claude's program** is installed by WinGet. Type `claude.exe` with its ending, so the managers' allow rules match. Ben changed `claude` in `.claude/dispatch.json` to the bare name; that edit is uncommitted in the main checkout: copy it unchanged to a branch and a PR on his word.
