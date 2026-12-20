@@ -109,8 +109,10 @@ python -m venv .venv
 ```
 
 `requirements.txt` is the single list of dependencies. Run every notebook
-and script from the repository root. Fantrax credentials go in a gitignored
-`.env` file (template: `.env.example`); they are never committed.
+and script from the repository root. Local secrets go in a gitignored `.env`
+file (template: `.env.example`); they are never committed. No Fantrax login is
+needed: the project does not sign in to Fantrax
+([how we use other sites' data](docs/DATA-USE.md)).
 
 ---
 
