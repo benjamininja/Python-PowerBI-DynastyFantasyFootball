@@ -61,7 +61,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **#848** (medium, Profile none, venv light): the first builder, name `b848-nflverse`. The dry run of 2026-12-20 was clean: base `b640c12`, no refusal. Ben saved the new setup text; the second dry run is clean too and shows the light lines. It waits for his go. After its merge: read the next scheduled run and post the counts on #848.
+1. **#848** (medium): the builder `b848-nflverse` runs, started 2026-12-20 on Ben's go. When it reports its PR green: re-prove, run the code review, then merge; a PR that changes `docs/data_model.yml` needs Ben's word. After the merge: read the next scheduled run and post the counts on #848.
 2. **The dispatch config** (#655): Ben saved the light `setup` list and a new `setupFull` list in the main checkout on 2026-12-20. The file is uncommitted: on his word, copy it unchanged to a branch and a PR. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **PR #847** (the role rename), head `3398850`, CLEAN: merges on Ben's word for that head.
 4. **#849** (medium): waits for the football key only. How the key is sent is answered on the ticket. Its PR changes a workflow file: the planner's read and Ben's word.
@@ -78,12 +78,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - "Send the letter to Fantrax about the transaction history" (#429), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
   - "Delete the old Fantrax sign-in secrets from GitHub" (#760), Session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`
   - "Sign the collaboration agreement with the partner" (#673), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
-- **On Ben, in chat:** his go for #848; his word on PR #847; a sign-in to `supabase-dynasty`.
+- **On Ben, in chat:** his word on PR #847; a sign-in to `supabase-dynasty`.
 - **Ben's uncommitted edit:** `.claude/dispatch.json` in the main checkout (the `claude` line and the two setup lists). On his word, copy it unchanged to a branch and a PR.
 
 ### In flight
 
-- Builders: none.
+- Builders: `b848-nflverse` (#848), session `08d44b66-8f8f-46ae-a897-9c64cf6fe122`, base `b640c12`, light environment. While it runs, the main checkout's packages do not change.
 - Open PRs: #847 (above); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 
 ### The ground, read 2026-12-20
