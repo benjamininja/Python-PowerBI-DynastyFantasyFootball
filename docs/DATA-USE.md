@@ -1,10 +1,13 @@
 # How this project uses other sites' data
 
-Last updated: 2026-11-28
+Last updated: 2026-12-20
 
 Material changes are noted here, at the top. Every change to this page goes
 through a pull request.
 
+- 2026-12-20: The project is growing from one football league to three
+  leagues. Fantrax now issues a key for its published interface and updated
+  its terms on 2026-12-15. This page follows both.
 - 2026-11-28: Until this day a scheduled script signed in to Fantrax as a
   commissioner, at most once a day. That has stopped.
 
@@ -13,6 +16,14 @@ through a pull request.
 This page is signed by Benjamin Hanna, co-commissioner of the "Dead Money"
 Fantasy Football league. The league is one private league of 28 teams. This
 project, Mouserat, is its data pipeline, report, Discord bot and trade tool.
+
+The project is growing to a baseball and a basketball league, also private
+and also on Fantrax. A partner runs the baseball league's data work in a
+separate repository. The reading promises below cover the football project.
+
+The project supports leagues that are hosted on Fantrax. It hosts no leagues
+itself, and it does not use Fantrax's data to copy, move or recreate a
+league on another service.
 
 Members pay dues. Prizes come from the dues, and a small share covers the
 project's running costs. The project sells nothing, shows no ads and makes
@@ -32,9 +43,12 @@ run. That is the whole purpose.
    our agent.
 3. We run at most one scheduled run a day per source. No scheduled run
    signs in to Fantrax: our scheduled reads of Fantrax use only its
-   published `fxea` interface. A commissioner downloads the league's
-   transaction history by hand, with the site's own download button, about
-   once a week.
+   published `fxea` interface. Fantrax requires a key on each call; we never
+   publish ours. These reads are limited to the league's settings, rosters,
+   standings, matchup scores and draft picks, and the player ID list. We
+   write nothing to Fantrax: decisions made in our app are saved in our own
+   database. A commissioner downloads the league's transaction history by
+   hand, with the site's own download button, about once a week.
 4. A 403 is never retried. A 429 makes us back off.
 5. We check each site's terms before we build a reader for it, and again
    each season.
@@ -48,14 +62,17 @@ run. That is the whole purpose.
 
 **Never published:**
 - owners' personal details;
-- money amounts;
+- real-money amounts (league salaries are game numbers and are published);
 - raw captures of other sites' pages;
 - source data that its terms do not allow us to publish.
 
+Fantrax's ADP is no longer updated, and we are taking it out of our
+published files.
+
 ## 5. Credit
 
-Every place that shows a source's data credits that source by name and
-link.
+Every place that shows a source's data credits that source by name, and by
+link where the site's terms allow it.
 
 Credit that a source's licence requires on this page itself:
 
