@@ -30,10 +30,11 @@ not offer, such as our contract and dead money rules.
 Members pay dues, which pay for prizes and the league's site fees. Dues
 left over after that go back to all teams equally. The project's running
 costs are not paid from the dues or prizes held in the Fantrax Treasurer.
-Members may give to a separate fund for the project. Giving is voluntary,
-and the fund only pays back actual costs. Nobody is paid, or given free or
-reduced dues, for their work. So far, nothing has been paid out. The project
-sells nothing, shows no ads and makes no profit.
+This season Benjamin Hanna pays them. After this season, members may give to
+a separate fund for the project. Giving is voluntary, and the fund only pays
+back actual costs. Nobody is paid, or given free or reduced dues, for their
+work. So far, nothing has been paid out. The project sells nothing, shows no
+ads and makes no profit.
 
 ## 2. Why we publish
 
