@@ -63,7 +63,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 1. **#848** (medium): PR #856 is merged as `916f4f8` and the builder is closed out (2026-12-20). Open: read the next scheduled `etl-daily` run and post the `nflverse` Chain's counts on #848, from the published table (the run's log does not show them), then close it.
 2. **The dispatch config** (#655): Ben saved the light `setup` list and a new `setupFull` list in the main checkout on 2026-12-20. The file is uncommitted: on his word, copy it unchanged to a branch and a PR. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
-3. **PR #847** (the role rename), head `3398850`, CLEAN: merges on Ben's word for that head.
+3. **#859** (low, profile none, light): four small gaps from PR #856's review. After #848 closes, on Ben's go.
 4. **#849** (medium): waits for the football key only. How the key is sent is answered on the ticket. Its PR changes a workflow file: the planner's read and Ben's word.
 5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
@@ -77,18 +77,17 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - "Request the three Fantrax API keys, football first" (#429, blocks #849), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
   - "Send the letter to Fantrax about the transaction history" (#429), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
   - "Sign the collaboration agreement with the partner" (#673), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
-- **On Ben, in chat:** his word on PR #847.
-- **On the planner:** the tier for #859 (four small gaps from PR #856's review).
+- **On Ben, in chat:** nothing.
 - **Ben's uncommitted edit:** `.claude/dispatch.json` in the main checkout (the `claude` line and the two setup lists). On his word, copy it unchanged to a branch and a PR.
 
 ### In flight
 
 - Builders: none.
-- Open PRs: #847 (above); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Open PRs: #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 
 ### The ground, read 2026-12-20
 
-- `main` is at `916f4f8` (PR #856), and the main checkout is level with it.
+- `main` is at `cc43ec2` (PR #847), and the main checkout is level with it. The role files are now `dff-planner` and `dff-builder-manager`.
 - `etl-daily` is red: the last run, 50507537554 (2026-12-19), holds `nflverse` (#848) and `fantrax_core` (#849). `team_manifest` passed; `rookie` last published on 2026-12-18.
 - The main checkout's `.venv`: Python 3.15.3, `pip check` clean. The pre-commit hook is installed.
 - The owner's list of projects for the dispatch script names this repository.
@@ -111,6 +110,7 @@ dff-planner (`9fbf9480-d483-4a50-a752-4fea19aa52e4`), tools-builder-manager, too
 
 - 2026-12-20: #848 rewrites the published player file once, by the one-time script on the ticket (Ben, #848 issuecomment-7888697131).
 - 2026-12-20: PR #856 merged on Ben's word at `205fa66`, as `916f4f8`.
+- 2026-12-20: PR #847, the role rename, merged by the planner on Ben's word, as `cc43ec2`.
 - 2026-12-20: PR #854 merged (`b640c12`), closing #850.
 - 2026-12-20: Ben marked the old Fantrax sign-in secrets as deleted (#760 issuecomment-7888763634); not checked by an agent, which may not read the secrets list.
 - 2026-12-20: the queue file is rebuilt. #429, #673 and #760 were each read first.
