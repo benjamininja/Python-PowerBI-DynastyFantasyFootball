@@ -28,7 +28,7 @@ stages:
     tables: [dim_season, dim_scoring_period, dim_division, dim_fantrax_scoring_rule, fact_roster_state]
     steps:
       - {name: 01f_dim_season, summary: "Seeds the season calendar."}
-      - {name: 04p_league_info, summary: "Reads the league's scoring periods, divisions and scoring rules from Fantrax's public page."}
+      - {name: 04p_league_info, summary: "Reads the league's scoring periods, divisions and scoring rules from Fantrax's published API."}
       - {name: 04r_roster_state, summary: "Reads every team's roster for each period that has started and is not closed."}
 
   - id: nflverse
@@ -48,17 +48,19 @@ stages:
   - id: fantrax_pulls
     name: Fantrax pulls
     description: >-
-      Collects what only the league's Fantrax account can show: the player
-      grid with salaries and ADP, who is minors-eligible, and the full
+      Stopped on 2026-11-28: the project no longer signs in to Fantrax, so
+      these steps do not run and their tables keep their last published rows.
+      They collected what only the league's Fantrax account can show: the
+      player grid with salaries and ADP, who is minors-eligible, and the full
       transaction history. Owners see it as the contracts and moves that the
       cap and roster screens are built from.
     tables: [fact_fantrax_adp, dim_fantrax_crosswalk, fact_minor_eligibility]
     steps:
-      - {name: 04a_scrape, summary: "Signs in to Fantrax and reads the Players grid."}
+      - {name: 04a_scrape, summary: "Stopped. Read the Players grid from the league's Fantrax account."}
       - {name: 04z_crosswalk, summary: "Matches Fantrax player ids to the NFL player list."}
       - {name: 04a_backfill_gp, summary: "Fills in games played for the season so far."}
-      - {name: 04v_minor_contracts, summary: "Reads who Fantrax says is minors-eligible."}
-      - {name: 04t_txn_history, summary: "Captures the transaction history that the ledger is built from."}
+      - {name: 04v_minor_contracts, summary: "Stopped. Read who Fantrax says is minors-eligible."}
+      - {name: 04t_txn_history, summary: "Stopped. Captured the transaction history that the ledger is built from."}
 
   - id: scoring
     name: Scoring
@@ -69,8 +71,8 @@ stages:
       closing.
     tables: [fact_period_scoring, fact_matchup]
     steps:
-      - {name: 04s_scoring, summary: "Reads period scoring and matchups for every period whose games are final."}
-      - {name: 04m_matchup_scores, summary: "Reads matchup scores from Fantrax's public page and compares them with the recorded matchups, without writing them yet."}
+      - {name: 04s_scoring, summary: "Stopped. Read period scoring and matchups from the league's Fantrax account."}
+      - {name: 04m_matchup_scores, summary: "Reads matchup scores from Fantrax's published API and compares them with the recorded matchups, without writing them yet."}
 
   - id: derive
     name: Derive
@@ -114,8 +116,8 @@ publish:
     - {name: Discord, summary: "Posts a summary to a private channel."}
 
 manual:
-  - {name: 04w, summary: "Captures the live startup-draft results from Fantrax."}
-  - {name: 04u, summary: "Reads future draft pick ownership from Fantrax's public API."}
+  - {name: 04w, summary: "Stopped. Captured the live startup-draft results from Fantrax."}
+  - {name: 04u, summary: "Reads future draft pick ownership from Fantrax's published API."}
   - {name: 03x, summary: "Loads rankings that arrive as Excel files."}
   - {name: 03y, summary: "Backfills the player alias table from past reviews."}
   - {name: 03z, summary: "Applies the owner's decisions on uncertain player matches."}
