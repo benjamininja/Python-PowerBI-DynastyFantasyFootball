@@ -61,8 +61,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **#848** (medium, Profile none, venv light): the first builder, name `b848-nflverse`. The dry run of 2026-12-20 was clean: base `b640c12`, no refusal. It waits for Ben's go. After its merge: read the next scheduled run and post the counts on #848.
-2. **The setup list** (#655): the dry run shows the config's light list is the full install (`python -m venv .venv`, then the `requirements.txt` install), and there is no full list. It works for a `venv: light` brief, only slower and larger; a `venv: full` brief (#851) cannot dispatch. The planner has the replacement text for Ben.
+1. **#848** (medium, Profile none, venv light): the first builder, name `b848-nflverse`. The dry run of 2026-12-20 was clean: base `b640c12`, no refusal. Ben chose "Fix setup first" (2026-12-20): item 2 goes first, then a second dry run, then his go. After its merge: read the next scheduled run and post the counts on #848.
+2. **The setup list** (#655): the dry run shows the config's light list is the full install (`python -m venv .venv`, then the `requirements.txt` install), and there is no full list. It works for a `venv: light` brief, only slower and larger; a `venv: full` brief (#851) cannot dispatch. Ben has the replacement text in this chat and edits `.claude/dispatch.json` himself. Its light lines and the first full line were run in a throwaway repository and passed; tests and a notebook ran in an existing light environment. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **PR #847** (the role rename), head `3398850`, CLEAN: merges on Ben's word for that head.
 4. **#849** (medium): waits for the football key only. How the key is sent is answered on the ticket. Its PR changes a workflow file: the planner's read and Ben's word.
 5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green, and after the config has a full setup list.
