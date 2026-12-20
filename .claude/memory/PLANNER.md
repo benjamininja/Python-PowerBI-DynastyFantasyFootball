@@ -13,11 +13,19 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-20 about 15:35Z, session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 2. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
+**Saved:** 2026-12-20 about 15:45Z, End of Day, PREPARED FOR A CLEAR at Ben's ask; session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 2. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
 ### Next (in order)
+
+**First on 2026-12-21, in this order:**
+   1. If this session's id is not `9fbf9480-d483-4a50-a752-4fea19aa52e4`, see that the queue entries under "Waiting on Ben" carry the new one; if not, send the manager the new id and their titles.
+   2. Read #848 for the manager's counts from the first `etl-daily` run after `916f4f8`. The whole run stays red until #849 is built: what counts is that the `nflverse` Chain passed. If it did, tell Ben #859 can go; if not, find out why before anything else.
+   3. Ask Ben whether a Fantrax key or reply has come, and whether the partner's baseball job (due 11:00Z that day) was paused, so the baseball form can go.
+   4. Two checks are overdue since the PC was lost: **#520** was closed on 2026-11-28 while its last comment says it stays open for the `--live` counts (the manager is asked for them; item 3); and **#746**, the go-word trial's count and Ben's button, was due 2026-12-12. The shared rule on merging on Green may have settled the trial: check that first.
+   5. See that `main`'s tests passed at `cc43ec2`.
+
 
 R. **The reset (plan approved by Ben, 2026-12-20).**
    - **Roles:** renamed everywhere live (PR #847, `cc43ec2`). dff-builder-manager is running.
@@ -59,9 +67,12 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 
 ### Waiting on Ben
 
-- The baseball key form, after the partner's pause; and word when a key arrives (#429, #849).
-- The bylaws wording into the commissioners' document.
-- Sign the collaboration agreement and say so (#673): then the planner's one-sentence licence PR; #678 waits on it.
+Queue entries this session raised, each with the `Session:` id `9fbf9480-d483-4a50-a752-4fea19aa52e4` (sent to the manager on 2026-12-20, so check they are in the file). The first and third hold text that is on no ticket:
+
+- "Send the baseball Fantrax key form" (#429), after the partner's pause.
+- "Store the football Fantrax key when it arrives" (#849).
+- "Put the new site-fee wording into the bylaws Google Doc" (#429).
+- "Sign the collaboration agreement with the partner" (#673): then the planner's one-sentence licence PR; #678 waits on it.
 
 The planner sends a queue entry to the manager and does not write the queue by hand, until Ben chooses between the role file's line and the shared rule (#746 issuecomment-7260279462).
 
@@ -83,8 +94,8 @@ Find each by name. Every session from before 2026-12-18 is gone.
 | When the manager asks | The read of b473-history's next round; the reads of #790's and #826's PRs. |
 | When the seed's counts are on #819 | The read of the counts (item 4). |
 | At #682's, #663's and #664's merges | Check #665's body once more, before its dispatch. |
-| Before 2026-12-03 | #520 `--live` has written a period, or the playoffs question goes to Ben. |
-| By 2026-12-12 | The go-word trial's count on #746, and Ben's button. |
+| Overdue, 2026-12-21 | #520's `--live` counts (item 3). |
+| Overdue, was 2026-12-12 | The go-word trial's count on #746, and Ben's button. |
 | After 2026-12-03 | The #561 grill (the 2027-28 ledger's new events). Nothing switches between 2026-12-03 and 2027-01-07. |
 | Before 2027-03-01 | Every rollover ticket on map #557 is live. |
 | Before the 2027 trade deadline | The #560 grill (the 2028 ladder). |
