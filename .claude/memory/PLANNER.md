@@ -13,20 +13,23 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-20, session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 1. The role is now **dff-planner** (was dff-central-planner; Ben's button, 2026-12-20). **State branch: `state/dff-planner`** (worktree state-planner). The old branch `state/dff-central-planner` stays until Ben's word; its draft PR #829 is closed, replaced by #852. `main` stood at `9d51aef`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
+**Saved:** 2026-12-20 about 15:40Z, session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 2. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `0ce5981`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
 ### Next (in order)
 
 R. **The reset (plan approved by Ben, 2026-12-20).**
-   - **Roles:** PR #847 renames both roles; it waits for Ben's merge word. Then Ben starts dff-builder-manager, which rebuilds the owner's queue (the old file is lost) from what GitHub shows open: #429, #673, and the Fantrax sign-in secrets Ben chose to delete on #760, which are still in the environments `etl` and `fantrax-spike`.
-   - **Daily run:** red since 2026-12-01. #848 (player data; cause found, goes first, needs no key) and #849 (Fantrax API key; held since 2026-12-16; waits for the football key and for the developer page's words on how to send it).
-   - **Fantrax keys:** one single-league key for each of three leagues, no server, no cost (Ben's approved plan; #849). Ben sends all three requests himself. #850 makes the data-use page say three leagues; best merged before the requests go.
-   - **The letter (#429):** the last draft is recovered from a transcript and given to Ben in chat; his own Word edits are lost. It speaks for the football project only.
-   - **Python 3.15:** #851, after the daily run is green.
-   - **Lost with the old PC:** `data/raw/`, the queue file, b473-history's uncommitted files (its pushed commits are in draft PR #827). #473's comparison of captures must be re-scoped: item 2 below assumes raw files that are gone.
-   - **With the partner:** on 2026-12-19 the partner recorded one repository and one database for every league (SpunkyLlama/fantasy-baseball-etl#65); #658 here says two of each. Prepare that question for Ben before any baseball or basketball build.
+   - **Roles:** PR #847 renames both roles; clean and green at `3398850`, it waits for Ben's merge word. After it: post the Green line, remove the worktree planner-rename, tell the manager. dff-builder-manager is running.
+   - **Daily run:** red since 2026-12-01. #848: its fix is merged (PR #856, `916f4f8`); it closes when a scheduled run after the merge passes the `nflverse` Chain, and the manager posts the counts there. #849 (send the Fantrax key) is still held; it waits for the football key. The way to send the key is known (#849).
+   - **Fantrax keys (#849, #429):** one single-league key for each of three leagues. Ben sends every form himself. The text for football and basketball is with him; baseball goes after the partner says their internal-route job is paused. When Ben says a form is sent, record only sent, date and scope on #429. When the football key arrives, give Ben the steps to store it himself as a secret of the GitHub environment `etl`; a key never goes in chat.
+   - **Transaction history (#429):** the request went to Fantrax as a support ticket on 2026-12-20 and replaces the letter. #429 stays open for the reply.
+   - **Public pages:** they agree with the requests (PRs #854, #855, #858, #860). Search the whole public repository and the website before saying so again.
+   - **Bylaws:** the wording on site fees and project costs is with Ben for the commissioners' own document. When he says it is in, update the public copy by PR; its header says a new edition is a new file.
+   - **Small builds, for the manager on Ben's go:** #859 (low; after #848 closes), #857 (medium; removes the sign-in code nothing runs), #853 (low; source credits). #851 (Python 3.15) after the daily run is green.
+   - **Lost with the old PC:** `data/raw/`, the old queue file, b473-history's uncommitted files (its pushed commits are in draft PR #827). #473's comparison of captures must be re-scoped: item 2 below assumes raw files that are gone.
+   - **With the partner:** on 2026-12-19 the partner recorded one repository and one database for every league (SpunkyLlama/fantasy-baseball-etl#65); #658 here says two of each. Prepare that question for Ben before any baseball or basketball build. Their #66 is probably the key refusal too.
+   - **Clean up:** the worktree data-use-costs and the merged branches `docs/data-use-costs`, `docs/fantrax-pages-agree` and `docs/schedule-page-fantrax`.
 
 0. **A second contributor merges without Ben (Ben's ask, 2026-12-05; record #673 issuecomment-7439408210).** Merged: PR #835 as `fad53b2`, on Ben's word: `CONTRIBUTING.md` holds "Contributors other than the owner" and the "Contributor agreement" (Claude's proposed text), `CLAUDE.md` marks the owner-only lines, `LICENSE` points at the agreement. Its worktree and branch are removed; the worktree's empty folder (`p673-contrib`) is left on Ben's PC because Windows held it open; it holds nothing.
    - **Open, Ben's hand:** the invite. At 14:31Z the only collaborator on this repository was Ben, and the contributor's login still read `read`. The page is this repository's Settings, Collaborators (it must say Public repository; Ben first opened another, private repository's page). A personal repository has no role to choose: a collaborator gets write. **Next action:** on Ben's ask only, read `gh api repos/<repo>/collaborators` and say whether a second login is there.
@@ -56,28 +59,28 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 
 ### Waiting on Ben
 
-Two planner entries in the owner's queue; a clear changes this session's id, so the new session sends the manager its id to have them re-keyed:
-
-- Send the Fantrax letter and say it went (#429): then record only sent, date and scope, and remind him of the copy for his private correspondence repository.
+- The Fantrax key forms: football and basketball now, baseball after the partner's pause (#429, #849).
+- The merge word for PR #847.
+- The bylaws wording into the commissioners' document.
 - Sign the collaboration agreement and say so (#673): then the planner's one-sentence licence PR; #678 waits on it.
 
 The planner sends a queue entry to the manager and does not write the queue by hand, until Ben chooses between the role file's line and the shared rule (#746 issuecomment-7260279462).
 
-Also his: the read and merge word for the draft state PR #829; the go for dispatches and every merge word, in the manager's chat.
+Also his: the read and merge word for the draft state PR #852; the go for dispatches and every merge word, in the manager's chat.
 
 ### Peers
 
 Find each by name. Every session from before 2026-12-18 is gone.
 
 - personal-assistant: running. It reads only, keeps the Projects boards, and rebuilds Ben's PC.
-- dff-builder-manager: not started yet.
+- dff-builder-manager: running since 2026-12-20; it watches the next daily run for #848.
 - The tools and Dugout planners: running, as the personal-assistant reports; by name.
 
 ### Reads and checks due
 
 | When | What |
 |---|---|
-| When the manager is up | Send it the planner's two entries (#429, #673) for the new queue file. |
+| After the next daily run (11:17Z, often hours late) | The manager's counts on #848; then #859 can go. |
 | When the manager asks | The read of b473-history's next round; the reads of #790's and #826's PRs. |
 | When the seed's counts are on #819 | The read of the counts (item 4). |
 | At #682's, #663's and #664's merges | Check #665's body once more, before its dispatch. |
@@ -92,6 +95,9 @@ Find each by name. Every session from before 2026-12-18 is gone.
 
 - 2026-12-20: the roles are dff-planner and dff-builder-manager, everywhere (PR #847).
 - 2026-12-20: one Fantrax key per league for football, baseball and basketball; Ben applies for all three; no paid server (#849).
+- 2026-12-20: league money. Dues do not pay the project's costs; the owner carries this season's; after that members may contribute to a separate fund that pays back actual costs only; what is left of dues goes back to all teams evenly; nobody is paid (#429; PR #855).
+- 2026-12-20: the Fantrax letter is replaced by a support ticket asking for a transaction call (#429).
+- 2026-12-20, the planner's ruling: #859 leaves the `01e` blank counts in the executed notebook.
 - #412 Q1: the review work queue lives in the owners' app (#412 issuecomment-7255740635).
 - #520 is `Tier: low` for the `--live` switch (#520 issuecomment-7255580495).
 - #473: the TE fix lives in `04p`, the table says only what Fantrax pays (#473 issuecomment-7256425844).
