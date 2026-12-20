@@ -79,7 +79,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - "Send the letter to Fantrax about the transaction history" (#429), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
   - "Delete the old Fantrax sign-in secrets from GitHub" (#760), Session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`
   - "Sign the collaboration agreement with the partner" (#673), Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`
-- **On Ben, in chat:** his word on PR #847; a sign-in to `supabase-dynasty`.
+- **On Ben, in chat:** his word on PR #847.
 - **Ben's uncommitted edit:** `.claude/dispatch.json` in the main checkout (the `claude` line and the two setup lists). On his word, copy it unchanged to a branch and a PR.
 
 ### In flight
@@ -93,7 +93,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 - `etl-daily` is red: the last run, 50507537554 (2026-12-19), holds `nflverse` (#848) and `fantrax_core` (#849). `team_manifest` passed; `rookie` last published on 2026-12-18.
 - The main checkout's `.venv`: Python 3.15.3, `pip check` clean. The pre-commit hook is installed.
 - The owner's list of projects for the dispatch script names this repository.
-- **`supabase-dynasty` is configured read-only and is not signed in.** #848 expects no database change, so it does not block that dispatch. A merge that changes the schema needs the advisor check, and that check needs the sign-in.
+- `supabase-dynasty` (read-only) is signed in since this session's start: its tools are loaded here. The advisor check after a schema merge can run.
 - The bot has no environment on this PC until Ben's `discord_bot` secrets are back (the planner's note; not checked here).
 
 ### Peers
