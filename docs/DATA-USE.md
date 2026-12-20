@@ -7,7 +7,8 @@ through a pull request.
 
 - 2026-12-20: The project is growing from one football league to three
   leagues. Fantrax now issues a key for its published interface and updated
-  its terms on 2026-12-15. This page follows both.
+  its terms on 2026-12-15. This page follows both. Section 1 now says how
+  the project's costs are paid; no league money has been paid out for them.
 - 2026-11-28: Until this day a scheduled script signed in to Fantrax as a
   commissioner, at most once a day. That has stopped.
 
@@ -23,11 +24,17 @@ separate repository. The reading promises below cover the football project.
 
 The project supports leagues that are hosted on Fantrax. It hosts no leagues
 itself, and it does not use Fantrax's data to copy, move or recreate a
-league on another service.
+league on another service. It adds what the league needs and Fantrax does
+not offer, such as our contract and dead money rules.
 
-Members pay dues. Prizes come from the dues, and a small share covers the
-project's running costs. The project sells nothing, shows no ads and makes
-no profit.
+Members pay dues, which pay for prizes and the league's site fees. Dues
+left over after that go back to all teams equally. The project's running
+costs are not paid from the dues or prizes held in the Fantrax Treasurer.
+This season Benjamin Hanna pays them. After this season, members may give to
+a separate fund for the project. Giving is voluntary, and the fund only pays
+back actual costs. Nobody is paid, or given free or reduced dues, for their
+work. So far, nothing has been paid out. The project sells nothing, shows no
+ads and makes no profit.
 
 ## 2. Why we publish
 
