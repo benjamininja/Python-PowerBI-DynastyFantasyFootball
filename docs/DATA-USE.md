@@ -27,13 +27,13 @@ itself, and it does not use Fantrax's data to copy, move or recreate a
 league on another service. It adds what the league needs and Fantrax does
 not offer, such as our contract and dead money rules.
 
-Members pay dues, which pay for prizes and the league's site fees. The
-project's running costs are not paid from the dues or prizes held in the
-Fantrax Treasurer. If members set money aside for the project, it is kept
-in a separate fund that only pays back actual costs. Nobody is paid for
-their work, and money that is not spent stays with the league. So far,
-nothing has been paid out. The project sells nothing, shows no ads and
-makes no profit.
+Members pay dues, which pay for prizes and the league's site fees. Dues
+left over after that go back to all teams equally. The project's running
+costs are not paid from the dues or prizes held in the Fantrax Treasurer.
+Members may give to a separate fund for the project. Giving is voluntary,
+and the fund only pays back actual costs. Nobody is paid, or given free or
+reduced dues, for their work. So far, nothing has been paid out. The project
+sells nothing, shows no ads and makes no profit.
 
 ## 2. Why we publish
 
