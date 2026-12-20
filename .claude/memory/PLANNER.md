@@ -1,6 +1,6 @@
 # PLANNER — the planner's state
 
-The planner (`.claude/agents/dff-central-planner.md`) writes this file and no
+The planner (`.claude/agents/dff-planner.md`) writes this file and no
 other in `.claude/memory/`. It has two blocks. **Current** is rewritten at
 every save and holds what a new planner session needs to act. **Reference**
 changes slowly. Nothing is stacked: history is in git, and the daily state
@@ -13,11 +13,20 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-05 14:31Z by the machine's clock (`date -u`), session 45320264-8c80-4ea9-b213-803284d72134, **prepared for a clear on Ben's ask; the session pauses until he types it.** Compacts since the last clear: 0. No background task is running. No question of the planner's is open with Ben. **State branch: `state/dff-central-planner`** (worktree state-planner, the planner's only worktree), open as the draft state PR #829. No other planner PR is open. At 14:31Z `main` stood at `fad53b2`. **This session worked one request of Ben's only (item 0 below) and, on his word, did not act on the rest of this list: items 1 to 10, Waiting, Peers and the table below are as saved on 2026-11-29 19:10Z and are not re-checked; `main` has moved since (#830 to #835), so read each against the record before acting.** The queue was not read in full on 2026-12-05. The tools checkouts are at `f21d444` (tools PR #352 merged). This block holds open items only; what is done is on its ticket.
+**Saved:** 2026-12-20, session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 1. The role is now **dff-planner** (was dff-central-planner; Ben's button, 2026-12-20). **State branch: `state/dff-planner`** (worktree state-planner). The old branch `state/dff-central-planner` and its draft PR #829 stay until Ben's word. `main` stood at `9d51aef`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
 ### Next (in order)
+
+R. **The reset (plan approved by Ben, 2026-12-20).**
+   - **Roles:** PR #847 renames both roles; it waits for Ben's merge word. Then Ben starts dff-builder-manager, which rebuilds the owner's queue (the old file is lost) from what GitHub shows open: #429, #673, and the Fantrax sign-in secrets Ben chose to delete on #760, which are still in the environments `etl` and `fantrax-spike`.
+   - **Daily run:** red since 2026-12-01. #848 (player data; cause found, goes first, needs no key) and #849 (Fantrax API key; held since 2026-12-16; waits for the football key and for the developer page's words on how to send it).
+   - **Fantrax keys:** one single-league key for each of three leagues, no server, no cost (Ben's approved plan; #849). Ben sends all three requests himself. #850 makes the data-use page say three leagues; best merged before the requests go.
+   - **The letter (#429):** the last draft is recovered from a transcript and given to Ben in chat; his own Word edits are lost. It speaks for the football project only.
+   - **Python 3.15:** #851, after the daily run is green.
+   - **Lost with the old PC:** `data/raw/`, the queue file, b473-history's uncommitted files (its pushed commits are in draft PR #827). #473's comparison of captures must be re-scoped: item 2 below assumes raw files that are gone.
+   - **With the partner:** on 2026-12-19 the partner recorded one repository and one database for every league (SpunkyLlama/fantasy-baseball-etl#65); #658 here says two of each. Prepare that question for Ben before any baseball or basketball build.
 
 0. **A second contributor merges without Ben (Ben's ask, 2026-12-05; record #673 issuecomment-7439408210).** Merged: PR #835 as `fad53b2`, on Ben's word: `CONTRIBUTING.md` holds "Contributors other than the owner" and the "Contributor agreement" (Claude's proposed text), `CLAUDE.md` marks the owner-only lines, `LICENSE` points at the agreement. Its worktree and branch are removed; the worktree's empty folder (`p673-contrib`) is left on Ben's PC because Windows held it open; it holds nothing.
    - **Open, Ben's hand:** the invite. At 14:31Z the only collaborator on this repository was Ben, and the contributor's login still read `read`. The page is this repository's Settings, Collaborators (it must say Public repository; Ben first opened another, private repository's page). A personal repository has no role to choose: a collaborator gets write. **Next action:** on Ben's ask only, read `gh api repos/<repo>/collaborators` and say whether a second login is there.
@@ -58,18 +67,17 @@ Also his: the read and merge word for the draft state PR #829; the go for dispat
 
 ### Peers
 
-Find each by its title in the app's session list; a clear changes a session's own id but not its app session.
+Find each by name. Every session from before 2026-12-18 is gone.
 
-- dff-central-builder-manager: app session `local_102f2ba0-b400-4be8-a986-c12c63f83f34`.
-- personal-assistant: app session `local_ff1e3261-9234-42dc-8278-453da43480f7`; reads only and keeps the Projects boards.
-- Tools-central-planner: app session `local_c4259ce4-229a-4cfd-9095-2b955d58e47a`. Tools-builder-manager: by name.
-- dugout-standard-planner: by name; nothing is owed unless a rule text comes for a read.
+- personal-assistant: running. It reads only, keeps the Projects boards, and rebuilds Ben's PC.
+- dff-builder-manager: not started yet.
+- The tools and Dugout planners: running, as the personal-assistant reports; by name.
 
 ### Reads and checks due
 
 | When | What |
 |---|---|
-| Now | Tell the manager the new session id after the clear, for the two queue entries. |
+| When the manager is up | Send it the planner's two entries (#429, #673) for the new queue file. |
 | When the manager asks | The read of b473-history's next round; the reads of #790's and #826's PRs. |
 | When the seed's counts are on #819 | The read of the counts (item 4). |
 | At #682's, #663's and #664's merges | Check #665's body once more, before its dispatch. |
@@ -82,6 +90,8 @@ Find each by its title in the app's session list; a clear changes a session's ow
 
 ### Decided since the last merged state PR
 
+- 2026-12-20: the roles are dff-planner and dff-builder-manager, everywhere (PR #847).
+- 2026-12-20: one Fantrax key per league for football, baseball and basketball; Ben applies for all three; no paid server (#849).
 - #412 Q1: the review work queue lives in the owners' app (#412 issuecomment-7255740635).
 - #520 is `Tier: low` for the `--live` switch (#520 issuecomment-7255580495).
 - #473: the TE fix lives in `04p`, the table says only what Fantrax pays (#473 issuecomment-7256425844).
@@ -158,4 +168,4 @@ Milestones: 1 Stage A: Ledger and cap; 2 Stage B: Seam; 3 Stage C: Postgres; 4 S
 
 ### The start line
 
-It stands in the role file (`.claude/agents/dff-central-planner.md`, since PR #795) and names the branch `state/dff-central-planner`. No resume prompt is kept here. After a clear: send the manager and the Tools planner the new session id (the manager re-keys the planner's queue entries). Advisory detail goes on no public ticket, state file or commit message.
+It stands in the role file (`.claude/agents/dff-planner.md`, since PR #795) and names the branch `state/dff-planner`. No resume prompt is kept here. After a clear: send the manager and the Tools planner the new session id (the manager re-keys the planner's queue entries). Advisory detail goes on no public ticket, state file or commit message.
