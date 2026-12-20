@@ -13,14 +13,14 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-20 about 15:40Z, session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 2. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `0ce5981`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
+**Saved:** 2026-12-20 about 15:40Z, session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 2. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
 ### Next (in order)
 
 R. **The reset (plan approved by Ben, 2026-12-20).**
-   - **Roles:** PR #847 renames both roles; clean and green at `3398850`, it waits for Ben's merge word. After it: post the Green line, remove the worktree planner-rename, tell the manager. dff-builder-manager is running.
+   - **Roles:** renamed everywhere live (PR #847, `cc43ec2`). dff-builder-manager is running.
    - **Daily run:** red since 2026-12-01. #848: its fix is merged (PR #856, `916f4f8`); it closes when a scheduled run after the merge passes the `nflverse` Chain, and the manager posts the counts there. #849 (send the Fantrax key) is still held; it waits for the football key. The way to send the key is known (#849).
    - **Fantrax keys (#849, #429):** one single-league key for each of three leagues. Ben sends every form himself. The text for football and basketball is with him; baseball goes after the partner says their internal-route job is paused. When Ben says a form is sent, record only sent, date and scope on #429. When the football key arrives, give Ben the steps to store it himself as a secret of the GitHub environment `etl`; a key never goes in chat.
    - **Transaction history (#429):** the request went to Fantrax as a support ticket on 2026-12-20 and replaces the letter. #429 stays open for the reply.
@@ -60,7 +60,6 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 ### Waiting on Ben
 
 - The Fantrax key forms: football and basketball now, baseball after the partner's pause (#429, #849).
-- The merge word for PR #847.
 - The bylaws wording into the commissioners' document.
 - Sign the collaboration agreement and say so (#673): then the planner's one-sentence licence PR; #678 waits on it.
 
