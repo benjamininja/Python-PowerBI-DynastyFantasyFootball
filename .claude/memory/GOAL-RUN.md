@@ -95,7 +95,7 @@ A session sees `supabase-dynasty` only if it started after the server was added.
 
 A push or `apply-held` job that fails, a new advisor finding beyond the accepted INFO (RLS on with no policy, which is the design) on `shared.owner` (#108), `shared.owner_crosswalk` (#661), `shared.app_role` (#662), `shared.league` and `shared.fantasy_team` (#675), or a comparison that does not hold parks with the owner as a Decision, with the PR's ticket left open. The manager changes nothing live.
 
-**Supabase consultant.** The consultant assigned to this project takes tasks from the planner `dff-central-planner` and the manager `dff-central-builder-manager`. Builder name prefix: none. The consultant reads these names from this line, on `main`, and from nowhere else.
+**Supabase consultant.** The consultant assigned to this project takes tasks from the planner `dff-planner` and the manager `dff-builder-manager`. Builder name prefix: none. The consultant reads these names from this line, on `main`, and from nowhere else.
 
 **Always parks, past the skill's list:**
 - a `wayfinder:grilling` or `wayfinder:prototype` ticket;
@@ -281,8 +281,8 @@ unset` and is not dispatched alone until the planner has set it.
 
 **State saves (owner, 2026-11-29, #711; in place of the daily batch of 2026-10-31 and 2026-11-14).**
 Each role saves its state on a fixed branch of its own.
-`state/dff-central-planner` carries `PLANNER.md`.
-`state/dff-central-builder-manager` carries `MANAGER.md` and `RESUME.md`.
+`state/dff-planner` carries `PLANNER.md`.
+`state/dff-builder-manager` carries `MANAGER.md` and `RESUME.md`.
 A role commits only its own state files there, pushes with
 `git push origin HEAD:<branch>`, never with force, and reads the
 branch's head back from the remote. A pushed commit is enough before a
