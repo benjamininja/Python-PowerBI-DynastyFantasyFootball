@@ -210,9 +210,9 @@ database pauses.
 _Avoid_: backup, mirror, cache
 
 **Change Poll**:
-A no-auth check that hashes each team's current-period roster on the public
-Fantrax API and triggers the transaction ETL when a hash changes. It stands in
-for the webhooks Fantrax doesn't offer.
+A check that hashes each team's current-period roster on Fantrax's published
+API, with no sign-in, and triggers the transaction ETL when a hash changes. It
+stands in for the webhooks Fantrax doesn't offer.
 _Avoid_: webhook, live sync
 
 ### Checks
