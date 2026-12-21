@@ -55,7 +55,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6` (started after the 2026-12-20 clear). Compacts since the last clear: 0. Ben has not typed `session-dispatch` in this session: read only, no dispatch, merge or closeout until he does.
+**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6` (started after the 2026-12-20 clear). Compacts since the last clear: 0. Ben typed `session-dispatch` in this session on 2026-12-21.
 
 ### Next (in order)
 
@@ -67,7 +67,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
 8. **#473 brief 4:** cannot run as written, since the raw captures are gone. Wait for the planner's re-scope. Its pushed commits are in draft PR #827.
-9. **Cleanups, low:** #655 and #237. Read-only pass done 2026-12-21: 14 stale remote branches, none with an open PR. Six `data/2026-11-*` branches (PRs #603, #618, #627, #628, #635, #691, all closed unmerged); six `docs/*` branches whose PRs merged (#327, #855, #854, #858, #847, #860); `worktree-b780-teamnames` (PR #816 closed); `worktree-b848-nflverse` (PR #856 merged). Ben said delete all 14 (2026-12-21, by button). Do it once he types `session-dispatch`, one push per branch.
+9. **Cleanups, low:** #655 and #237. Done 2026-12-21 on Ben's word: eight stale remote branches deleted (the six `data/2026-11-*`, `docs/218-haiku-sentence`, `worktree-b780-teamnames`); the other six on the list were already gone (stale local refs, now pruned). Post a line on #655 and #237, then close either one if nothing else is left on it.
 
 ### Waiting
 
