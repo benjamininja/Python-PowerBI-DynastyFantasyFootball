@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-21 about 13:28Z, Next list update; session 458126e1-fbda-436f-acc7-1a7858804a0d (after the clear of 2026-12-20). Compacts since the last clear: 0. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
+**Saved:** 2026-12-21 about 15:00Z, Next list update; session 458126e1-fbda-436f-acc7-1a7858804a0d (after the clear of 2026-12-20). Compacts since the last clear: 0. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
@@ -25,7 +25,7 @@ Standing facts for a new session: the planner writes nothing in the main checkou
    1. **#849 is dispatched** as b849-fxkey on Ben's go (the manager, 2026-12-21); b853-credits runs too. **Owed:** the planner's read of b849's PR, which changes `etl-daily.yml`, when the manager asks; it merges on Ben's word. The key was stored on Ben's report (not read back: 403). Record: #849 issuecomment-7913535229.
    2. **#848:** `01e` passed in run 50648148257, but `02j` (nflverse) needs `04p` (fantrax_core), so nflverse holds until #849 merges. The coupling is not decided (#848 issuecomment-7913128590; Ben answered with the key instead). Raise it again by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core. #859 waits on #848.
    3. **#429:** Ben's two transaction-history exports are incomplete downloads (each last row cut off); ask him to download again before any build reads them (#429 issuecomment-7913129657). The support ticket has no reply. The baseball form is sent (2026-12-21; #429 issuecomment-7914238181); all three keys are requested. **Bylaws:** Ben drops the 2026-12-20 wording for 2026-27; the 2027-28 edition (buy-in = payouts + $125 site fee, tier money into the pool, app-costs section, leftover credited or added to prizes) is owner-led #864. The queue entry is removed.
-   6. **#673, grill in progress (2026-12-21):** Ben wants a public `CONTRIBUTORS.md` the partner's sessions can find, not a private signed document. Round 1 (public file; one source here with pointers in SpunkyLlama's repos; two-way terms only beside CONTRIBUTING.md; acceptance by each login on the PR; #658's four terms as content) is asked in chat, awaiting Ben's answers. Its queue entry stays until the replacement is sent to the manager.
+   6. **#673 is settled** (grill rounds 1 to 3, 2026-12-21; body restated): a public `CONTRIBUTORS.md`, by draft PR #865 (worktree p673-contributors, branch `docs/contributors`). Ben sends it to SpunkyLlama as the example; he posts the acceptance line on the PR; then it merges on Ben's word at its head. No queue entry, by Ben's word; the manager is asked to remove the old one. #678 waits for the merge and the partner's `LICENSE` line.
    4. **PR #861** (Ben's own `.claude/dispatch.json` edit, light setup and `setupFull`, Refs #655): when it merges, `venv: full` briefs can dispatch and item 10's `setupFull` note goes.
    5. The manager owes the GOAL-RUN.md PR with the trial's new dates; it merges on Ben's word.
 
@@ -72,7 +72,7 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 
 Queue entries this session raised, each with the `Session:` id `9fbf9480-d483-4a50-a752-4fea19aa52e4` (re-key to `458126e1-fbda-436f-acc7-1a7858804a0d` sent to the manager on 2026-12-21). The first and third hold text that is on no ticket:
 
-- "Sign the collaboration agreement with the partner" (#673): then the planner's one-sentence licence PR; #678 waits on it.
+- No queue entry is left from this session (the agreement entry removed on Ben's word, 2026-12-21). Ben's: send PR #865 to SpunkyLlama; the merge word for #865 after his acceptance, and for the state PR #852.
 
 The planner sends a queue entry to the manager and does not write the queue by hand, until Ben chooses between the role file's line and the shared rule (#746 issuecomment-7260279462).
 
@@ -102,6 +102,8 @@ Find each by name. Every session from before 2026-12-18 is gone.
 
 ### Decided since the last merged state PR
 
+- 2026-12-21: the partner terms are a public `CONTRIBUTORS.md`, repositories stay public, no joint ownership, money only under a new agreement (#673 grill rounds 1 to 3; PR #865).
+- 2026-12-21: the 2027-28 bylaws fully contain the money; the 2026-27 text stands (#864).
 - 2026-12-21: the go-word trial for low and haiku runs again, to 2027-01-18 (Ben's button; #746 issuecomment-7913127976).
 
 - 2026-12-20: the roles are dff-planner and dff-builder-manager, everywhere (PR #847).
