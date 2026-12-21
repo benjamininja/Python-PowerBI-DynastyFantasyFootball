@@ -2,9 +2,13 @@
   "agent": "stage-builder",
   "buildersProfiles": ".claude/builder-profiles.json",
   "buildersSettings": ".claude/builders.settings.json",
-  "claude": "C:\\Users\\benha\\.local\\bin\\claude.exe",
+  "claude": "claude",
   "setup": [
-    "python -m venv .venv",
+    "$m = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir); & ($m + '\\.venv\\Scripts\\python.exe') -m venv --without-pip .venv",
+    "$m = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir); Set-Content -Encoding ascii -LiteralPath .venv\\Lib\\site-packages\\main-checkout.pth -Value ($m + '\\.venv\\Lib\\site-packages')"
+  ],
+  "setupFull": [
+    "$m = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir); & ($m + '\\.venv\\Scripts\\python.exe') -m venv .venv",
     ".venv\\Scripts\\python.exe -m pip install -r requirements.txt"
   ],
   "readLine": "Read C:\\Users\\benha\\.claude\\memory\\preferences.md, then .claude/memory/GOAL-RUN.md and docs/PRINCIPLES.md, then load the session-rules skill."
