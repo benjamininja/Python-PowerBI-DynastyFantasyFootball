@@ -60,14 +60,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Next (in order)
 
 1. **#848** (medium): the fix held in run 50648148257 (`01e` passed), but the `nflverse` Chain is still held: `02j_minor_eligibility` needs `04p_league_info`, which fails without the Fantrax key (#849). Posted at issuecomment-7912269697; the planner is asking Ben whether `02j` should hold the whole Chain, and records the answer on #848. Act on that answer. Otherwise read the first scheduled run after #849 merges, post counts, close.
-2. **The dispatch config** (#655): Ben's uncommitted `.claude/dispatch.json` in the main checkout (the `claude` line, a light `setup` list, a new `setupFull` list). Copied unchanged on Ben's word (2026-12-21) as PR #861 (`5e37971`, branch `chore/dispatch-light-setup`). A `.claude/` file: it merges on Ben's word for its head, under `session-dispatch`. After the merge, restore the main checkout's copy, then pull. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
+2. **The dispatch config** (#655): PR #861 merged on Ben's word at `5e37971`, as `dd08000`; the main checkout is restored and pulled (#655 issuecomment-7913198474). The first dispatch under the light setup is its live test. Claude's PR worktree `.claude/worktrees/dispatch-light` is left: the git guard hook refused its removal (it found no local branch to match its merged PR). Ask Ben once whether to remove it by hand. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **#859** (low, profile none, light): four small gaps from PR #856's review. It no longer has to wait for #848 to close (#848 now waits on #849); on Ben's go and his `session-dispatch`.
 4. **#849** (medium): waits for the football key. Ben sent the request on 2026-12-20 and stores the key himself (queue entry). Then his go to dispatch. Its PR changes a workflow file: the planner's read and Ben's word.
 5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
 8. **#473 brief 4:** cannot run as written, since the raw captures are gone. Wait for the planner's re-scope. Its pushed commits are in draft PR #827.
-9. **Cleanups, low:** #655 and #237. Done 2026-12-21 on Ben's word: eight stale remote branches deleted (the six `data/2026-11-*`, `docs/218-haiku-sentence`, `worktree-b780-teamnames`); the other six on the list were already gone (stale local refs, now pruned). Post a line on #655 and #237, then close either one if nothing else is left on it.
+9. **Cleanups, low:** done 2026-12-21, recorded on #237 (issuecomment-7913197823). Eight remote branches deleted, six already gone. #237 is standing and stays open; #655 stays open for the first light dispatch.
 
 ### Waiting
 
@@ -81,7 +81,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - Builders: none.
-- Open PRs: #861 (dispatch config, waits for Ben's word); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Open PRs: #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 
 ### The ground, read 2026-12-20
 
@@ -106,6 +106,8 @@ dff-planner (`458126e1-fbda-436f-acc7-1a7858804a0d`), tools-builder-manager (que
 
 ### Decided since the last merged state PR
 
+- 2026-12-21: PR #861 merged on Ben's word at `5e37971`, as `dd08000`.
+- 2026-12-21: eight stale remote branches deleted on Ben's word (#237 issuecomment-7913197823).
 - 2026-12-21: #848's fix held; the `nflverse` Chain is held by `02j`'s need on `04p` (#848 issuecomment-7912269697).
 - 2026-12-20: #848 rewrites the published player file once, by the one-time script on the ticket (Ben, #848 issuecomment-7888697131).
 - 2026-12-20: PR #856 merged on Ben's word at `205fa66`, as `916f4f8`.
