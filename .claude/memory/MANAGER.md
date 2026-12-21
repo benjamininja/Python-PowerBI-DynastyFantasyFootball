@@ -71,9 +71,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben, in the queue** (two Actions, no Decision; all re-keyed 2026-12-21 to the planner's Session `458126e1-fbda-436f-acc7-1a7858804a0d`):
-  - "Put the new site-fee wording into the bylaws Google Doc" (#429; the new section is 1.3, fixed 2026-12-21; it holds a Note from Ben the planner is answering in chat)
-  - "Sign the collaboration agreement with the partner" (#673)
+- **On Ben, in the queue** (one Action, no Decision; all re-keyed 2026-12-21 to the planner's Session `458126e1-fbda-436f-acc7-1a7858804a0d`):
+  - "Sign the collaboration agreement with the partner" (#673; Ben is reworking it with the planner, who sends a replacement entry)
 - **On Ben, in chat:** nothing. Two local edits were offered for a commit and not answered; do not press, do them on his word: `.claude/dispatch.json` (below), and two lines on VS Code in his private `preferences.md`, which Claude wrote on his word.
 
 ### In flight
@@ -105,6 +104,7 @@ dff-planner (`458126e1-fbda-436f-acc7-1a7858804a0d`), tools-builder-manager (que
 ### Decided since the last merged state PR
 
 - 2026-12-21: PR #862 merged on Ben's word at `9187c5b`, as `bc3e95c`: the go-word trial runs again to 2027-01-18 (#746 issuecomment-7913540208). #859 does not qualify (blocked by #848).
+- 2026-12-21: the bylaws queue entry is removed; #864 (owner-led, 2027-28 bylaws) replaces it. Ben's Note recorded first, on his word (#429 issuecomment-7914563757).
 - 2026-12-21: #849 dispatched on Ben's go (by button), medium.
 - 2026-12-21: #853 dispatched on Ben's go (by button), low, before the trial was needed.
 - 2026-12-21: PR #861 merged on Ben's word at `5e37971`, as `dd08000`.
