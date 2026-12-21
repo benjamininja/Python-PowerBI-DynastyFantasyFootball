@@ -65,6 +65,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 4. **#849** (medium): Ben chose option (a) by button in this chat (#849 issuecomment-7916827970; the planner's relay at issuecomment-7916710871). Relayed word for word to `b849-fxkey` (session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`) by resume_plain, files widened by the two guard tests. On its green report: re-proof, code review, the planner's read (workflow file) and Ben's word. After the merge, read the next scheduled run's `fantrax_core` and `nflverse`; counts on #849 and #848.
 5. **#853** done: PR #863 merged on Ben's word at `eadd175`, as `5ac464d`; review had no blocking finding, one advisory (PR #863 issuecomment-7915430984); `b853-credits` stopped and closed out. Read CI on `5ac464d` (tests and the Pages deploy were running at the merge). **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
+6b. **GM Desk order** (#791, Ben's word in the planner's grill, 2026-12-21): #682 first once its hold lifts on 2027-01-07, then #788, then #867, #868, #869 (all medium; none dispatched before 2027-01-07). PR #870 (the name GM Desk) merged on Ben's word at `9386c4d`, as `d3d8b04`.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
 8. **#473 brief 4:** cannot run as written, since the raw captures are gone. Wait for the planner's re-scope. Its pushed commits are in draft PR #827.
 9. **Cleanups, low:** done 2026-12-21, recorded on #237 (issuecomment-7913197823). Eight remote branches deleted, six already gone. #237 is standing and stays open; #655 stays open for the first light dispatch.
@@ -77,7 +78,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builders: `b849-fxkey` (#849, session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`, resumed with Ben's answer, no PR yet).
+- Builders: `b849-fxkey` (#849, session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`, PR #866 green at `1caa128`, waits for the planner's read).
 - Open PRs: #865 (draft, planner, CONTRIBUTORS.md, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
@@ -105,6 +106,7 @@ dff-planner (`458126e1-fbda-436f-acc7-1a7858804a0d`), tools-builder-manager (que
 
 ### Decided since the last merged state PR
 
+- 2026-12-21: PR #870 merged on Ben's word (by button) at `9386c4d`, as `d3d8b04` (#791). PR #866 (#849) green at `1caa128`, reviewed (no blocking, three advisories, issuecomment-7917161541); waits for the planner's read and its ruling on F1, then Ben's word.
 - 2026-12-21: #849 guard tests become an allowlist, Ben's option (a) by button (#849 issuecomment-7916827970).
 - 2026-12-21: PR #863 merged on Ben's word (by button) at `eadd175`, as `5ac464d` (#853).
 - 2026-12-21: PR #862 merged on Ben's word at `9187c5b`, as `bc3e95c`: the go-word trial runs again to 2027-01-18 (#746 issuecomment-7913540208). #859 does not qualify (blocked by #848).
