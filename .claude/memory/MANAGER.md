@@ -60,14 +60,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Next (in order)
 
 1. **#848** (medium): the fix held in run 50648148257 (`01e` passed), but the `nflverse` Chain is still held: `02j_minor_eligibility` needs `04p_league_info`, which fails without the Fantrax key (#849). Posted at issuecomment-7912269697; the planner is asking Ben whether `02j` should hold the whole Chain, and records the answer on #848. Act on that answer. Otherwise read the first scheduled run after #849 merges, post counts, close.
-2. **The dispatch config** (#655): Ben's uncommitted `.claude/dispatch.json` in the main checkout (the `claude` line, a light `setup` list, a new `setupFull` list). On his word, copy it unchanged to a branch and a PR. Asked by button 2026-12-21. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
+2. **The dispatch config** (#655): Ben's uncommitted `.claude/dispatch.json` in the main checkout (the `claude` line, a light `setup` list, a new `setupFull` list). Copied unchanged on Ben's word (2026-12-21) as PR #861 (`5e37971`, branch `chore/dispatch-light-setup`). A `.claude/` file: it merges on Ben's word for its head, under `session-dispatch`. After the merge, restore the main checkout's copy, then pull. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **#859** (low, profile none, light): four small gaps from PR #856's review. It no longer has to wait for #848 to close (#848 now waits on #849); on Ben's go and his `session-dispatch`.
 4. **#849** (medium): waits for the football key. Ben sent the request on 2026-12-20 and stores the key himself (queue entry). Then his go to dispatch. Its PR changes a workflow file: the planner's read and Ben's word.
 5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
 8. **#473 brief 4:** cannot run as written, since the raw captures are gone. Wait for the planner's re-scope. Its pushed commits are in draft PR #827.
-9. **Cleanups, low:** #655 and #237. Read-only pass done 2026-12-21: 14 stale remote branches, none with an open PR. Six `data/2026-11-*` branches (PRs #603, #618, #627, #628, #635, #691, all closed unmerged); six `docs/*` branches whose PRs merged (#327, #855, #854, #858, #847, #860); `worktree-b780-teamnames` (PR #816 closed); `worktree-b848-nflverse` (PR #856 merged). Asked Ben by button; delete only on his word, under `session-dispatch`.
+9. **Cleanups, low:** #655 and #237. Read-only pass done 2026-12-21: 14 stale remote branches, none with an open PR. Six `data/2026-11-*` branches (PRs #603, #618, #627, #628, #635, #691, all closed unmerged); six `docs/*` branches whose PRs merged (#327, #855, #854, #858, #847, #860); `worktree-b780-teamnames` (PR #816 closed); `worktree-b848-nflverse` (PR #856 merged). Ben said delete all 14 (2026-12-21, by button). Do it once he types `session-dispatch`, one push per branch.
 
 ### Waiting
 
@@ -77,12 +77,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - "Store the football Fantrax key when it arrives" (#849)
   - "Sign the collaboration agreement with the partner" (#673)
 - **On Ben, in chat:** nothing. Two local edits were offered for a commit and not answered; do not press, do them on his word: `.claude/dispatch.json` (below), and two lines on VS Code in his private `preferences.md`, which Claude wrote on his word.
-- **Ben's uncommitted edit:** `.claude/dispatch.json` in the main checkout (the `claude` line and the two setup lists). On his word, copy it unchanged to a branch and a PR.
 
 ### In flight
 
 - Builders: none.
-- Open PRs: #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Open PRs: #861 (dispatch config, waits for Ben's word); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 
 ### The ground, read 2026-12-20
 
