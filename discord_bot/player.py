@@ -136,7 +136,10 @@ def build_player_embeds(cfg: Config, name: str) -> list[discord.Embed]:
     if league_lines:
         fields.append(("Your league", render.mono_block(league_lines)))
 
-    embeds = render.paginate_fields(title=title, fields=fields, footer=identity)
+    credit = render.CREDIT_NFLVERSE_FANTRAX if league_lines else render.CREDIT_NFLVERSE
+    embeds = render.paginate_fields(
+        title=title, fields=fields, footer=render.with_credit(identity, credit)
+    )
     return embeds
 
 
