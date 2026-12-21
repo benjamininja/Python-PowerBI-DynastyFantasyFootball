@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-21 about 13:20Z, Next list update; session 458126e1-fbda-436f-acc7-1a7858804a0d (after the clear of 2026-12-20). Compacts since the last clear: 0. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
+**Saved:** 2026-12-21 about 13:28Z, Next list update; session 458126e1-fbda-436f-acc7-1a7858804a0d (after the clear of 2026-12-20). Compacts since the last clear: 0. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
@@ -22,7 +22,7 @@ Standing facts for a new session: the planner writes nothing in the main checkou
 **Done on 2026-12-21** (session 458126e1): the manager has the new id for the four queue entries; `main`'s tests passed at `cc43ec2`; #520 is settled (the manager's counts, 2026-12-20; rightly closed); the trial runs again to 2027-01-18 on Ben's button (#746 issuecomment-7913127976).
 
 **First now:**
-   1. **The football key has arrived** (Ben, 2026-12-21); not stored at 13:10Z. When Ben says it is stored (check the `etl` environment's secret names), #849 dispatches on his go to the manager (medium). Record: #849 issuecomment-7913129088.
+   1. **The football key is stored** (Ben, 2026-12-21 13:26Z; not read back: the secret list now answers 403 to the token). #849 dispatches on Ben's go in the manager's chat (medium). Record: #849 issuecomment-7913535229.
    2. **#848:** `01e` passed in run 50648148257, but `02j` (nflverse) needs `04p` (fantrax_core), so nflverse holds until #849 merges. The coupling is not decided (#848 issuecomment-7913128590; Ben answered with the key instead). Raise it again by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core. #859 waits on #848.
    3. **#429:** Ben's two transaction-history exports are incomplete downloads (each last row cut off); ask him to download again before any build reads them (#429 issuecomment-7913129657). The support ticket has no reply. Baseball form: the partner's pause is not confirmed.
    4. **PR #861** (Ben's own `.claude/dispatch.json` edit, light setup and `setupFull`, Refs #655): when it merges, `venv: full` briefs can dispatch and item 10's `setupFull` note goes.
@@ -72,7 +72,6 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 Queue entries this session raised, each with the `Session:` id `9fbf9480-d483-4a50-a752-4fea19aa52e4` (re-key to `458126e1-fbda-436f-acc7-1a7858804a0d` sent to the manager on 2026-12-21). The first and third hold text that is on no ticket:
 
 - "Send the baseball Fantrax key form" (#429), after the partner's pause.
-- "Store the football Fantrax key when it arrives" (#849): the key came 2026-12-21; Ben stores it.
 - "Put the new site-fee wording into the bylaws Google Doc" (#429).
 - "Sign the collaboration agreement with the partner" (#673): then the planner's one-sentence licence PR; #678 waits on it.
 
