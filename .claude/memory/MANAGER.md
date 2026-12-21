@@ -55,7 +55,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6`, prepared for a compact on Ben's ask. Compacts since the last clear: 0 (this compact makes 1). Ben typed `session-dispatch` in this session; a compact keeps it.
+**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6`, after PR #863's merge. Compacts since the last clear: 1. A clear is due at the next boundary: tools-builder-manager's notice says the tools pull brings a session-dispatch change (tools PR #381, closeout.py --branches). Ben typed `session-dispatch` in this session; a compact keeps it.
 
 ### Next (in order)
 
@@ -63,7 +63,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 2. **The dispatch config** (#655): PR #861 merged on Ben's word at `5e37971`, as `dd08000`; the main checkout is restored and pulled (#655 issuecomment-7913198474). The first dispatch under the light setup is its live test. Claude's PR worktree `.claude/worktrees/dispatch-light` is left: the git guard hook refused its removal (it found no local branch to match its merged PR). The same holds for `.claude/worktrees/trial-again` (PR #862's, merged). Ask Ben once whether to remove both by hand. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **#859** (low, profile none, light): four small gaps from PR #856's review. Its `Blocked by: #848 closes first.` line still stands, so it is held and takes no trial dispatch; only the planner can lift that line. Then a trial dispatch (low, to 2027-01-18) or Ben's go.
 4. **#849** (medium): `b849-fxkey` (session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`) is idle, parked: commit `5d11cc3` pushed on `worktree-b849-fxkey`, no PR yet. Two #760 guard tests (`tests/test_etl_daily_workflow.py`, `tests/test_no_fantrax_login.py`) forbid any `FANTRAX_` name in a scheduled workflow. Queued as a Decision for Ben: option (a) is the planner's allowlist (only `FANTRAX_API_KEY_` plus an uppercase league word; each test keeps a failing login-style case), per its read on #849. On Ben's Answer, relay it word for word to the builder (resume_plain.ps1 if it is no longer listed), widening its file list by those two tests. Its PR changes a workflow file: the planner's read and Ben's word. After the merge, read the next scheduled run's `fantrax_core` and `nflverse`; counts on #849 and #848.
-5. **#853** (low): `b853-credits` (session `227d2d5a-d0c9-46cc-816c-a7bc7249353d`) is idle, parked on PR #863: `bot-tests` fails only because `discord_bot/tests/test_contract_moves.py` line 201 expects the old contract footer, a file outside the brief. The planner widened the brief by that one file, line 201 only (#853, 2026-12-21 14:18), and the ruling was relayed to the builder by message. On its green report: re-proof, the code review, and Ben's word (it touches `mouserat_trade-bud/`). **#851** (medium, venv full): after the daily run is green.
+5. **#853** done: PR #863 merged on Ben's word at `eadd175`, as `5ac464d`; review had no blocking finding, one advisory (PR #863 issuecomment-7915430984); `b853-credits` stopped and closed out. Read CI on `5ac464d` (tests and the Pages deploy were running at the merge). **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
 8. **#473 brief 4:** cannot run as written, since the raw captures are gone. Wait for the planner's re-scope. Its pushed commits are in draft PR #827.
@@ -77,8 +77,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builders: `b849-fxkey` (#849, session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`, idle, parked, no PR); `b853-credits` (#853, session `227d2d5a-d0c9-46cc-816c-a7bc7249353d`, the planner's ruling relayed, fixing PR #863's bot-tests). Neither park reached the manager as a message: found on the tickets at the compact prep.
-- Open PRs: #863 (#853, parked); #865 (draft, planner, CONTRIBUTORS.md, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Builders: `b849-fxkey` (#849, session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`, idle, parked, no PR).
+- Open PRs: #865 (draft, planner, CONTRIBUTORS.md, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
 ### The ground, read 2026-12-21
@@ -105,6 +105,7 @@ dff-planner (`458126e1-fbda-436f-acc7-1a7858804a0d`), tools-builder-manager (que
 
 ### Decided since the last merged state PR
 
+- 2026-12-21: PR #863 merged on Ben's word (by button) at `eadd175`, as `5ac464d` (#853).
 - 2026-12-21: PR #862 merged on Ben's word at `9187c5b`, as `bc3e95c`: the go-word trial runs again to 2027-01-18 (#746 issuecomment-7913540208). #859 does not qualify (blocked by #848).
 - 2026-12-21: #849's guard-test question queued for Ben as a Decision; #853's file list sent to the planner.
 - 2026-12-21: the agreement queue entry is removed with no replacement (#673, grill rounds 1 to 3).
