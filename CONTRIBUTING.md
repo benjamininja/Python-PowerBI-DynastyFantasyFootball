@@ -77,8 +77,8 @@ anyone but the owner.
    project, and to license the project as a whole on any terms.
 3. **What you do not get.** Write access and a merged PR give no right in the
    rest of the repository. [LICENSE](LICENSE) still holds: nothing here lets
-   anyone copy the project's code into another project, unless a signed
-   agreement with the owner says so.
+   anyone copy the project's code into another project, unless
+   [CONTRIBUTORS.md](CONTRIBUTORS.md) says so for a named collaborator.
 4. **It is yours to give.** You state that each contribution is your own work
    or that you have the right to submit it. Work made with a coding agent
    counts as yours, and you answer for it.
@@ -94,8 +94,10 @@ anyone but the owner.
 9. **Changes.** These terms change only by a PR the owner merges, and a change
    holds for contributions made after it.
 
-A signed agreement between the owner and one contributor may add to these
-terms. Where the two differ, the signed one holds between those two people.
+[CONTRIBUTORS.md](CONTRIBUTORS.md) adds terms for the collaborators it
+names, who build the league projects together. Where the two differ, that
+file holds between the collaborators, and a collaborator's acceptance line
+there covers these terms too.
 
 ## Branch structure
 
