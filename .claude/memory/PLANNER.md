@@ -28,7 +28,7 @@ Standing facts for a new session: the planner writes nothing in the main checkou
    4. **#429:** Ben's two transaction-history exports are **whole** (corrected, #429 issuecomment-7915855595: 455 claim/drop rows to week 15, 196 trade rows). They still carry the `.crdownload` suffix: Ben renames them to the loader's pattern and puts them in the raw folder, then the shadow load runs (#761) before any `--write`. Whether a hand-loaded ledger publishes while 02d is retired is still to be read (fact_roster_transactions is in fantrax_core; last published 2026-12-01). The support ticket has no reply. All three key forms are sent (#429 issuecomment-7914238181).
    5. **#864** (owner-led, Contracts and rollover): the 2027-28 bylaws; buy-in = payouts $1,550 + site fee $125 = $1,675 (about $59.82 a team), tier money into the pool, app-costs section, this season's leftover ($117 plus tier money) credited off 2027-28 buy-ins or added to prizes, open into the offseason. Nothing to do until Ben takes it up. The 2026-27 bylaws text stands (#429 issuecomment-7914532637).
    6. **PR #862** (the manager's GOAL-RUN.md trial dates) is merged at `bc3e95c`; PR #861 (Ben's dispatch.json) is merged: `venv: full` briefs can dispatch now, so item 10's `setupFull` note is done.
-   7. **GM Desk (#791, grill done and confirmed 2026-12-21; design whole at #791 issuecomment-7917403864):** scope = the league's own rules; pages in order #682, #788, #867 (team cap), #868 (commissioners' lists, rollover checklist), #869 (own folder and trade tool as an open page, after Mar 1). New order posted on #682 and #788; map #658 points to #791. **PR #870 is merged** (`d3d8b04`; worktree and branch removed). #791's done condition is recorded (issuecomment-7917912636); the manager closed it. The repository description: Ben's button said Claude sets it, but `gh repo edit` was refused (the token has no admin right), so Ben sets it by hand. The text is in #870's body and in the planner's chat of 2026-12-21.
+   7. **GM Desk (#791, grill done and confirmed 2026-12-21; design whole at #791 issuecomment-7917403864):** scope = the league's own rules; pages in order #682, #788, #867 (team cap), #868 (commissioners' lists, rollover checklist), #869 (own folder and trade tool as an open page, after Mar 1). New order posted on #682 and #788; map #658 points to #791. **PR #870 is merged** (`d3d8b04`; worktree and branch removed). #791's done condition is recorded (issuecomment-7917912636); the manager closed it. Ben set the repository description by hand; Claude read it back (#791 issuecomment-7918302678). Item done.
    8. **Tools asks answered:** the planner's review view is on tools #376 (issuecomment-7916023749); the pane faults are tools #392 and the Bring to chat change (tools #111). Write queue Options with semicolons until #392 lands.
 
 R. **The reset (plan approved by Ben, 2026-12-20).**
@@ -71,7 +71,7 @@ Lessons kept: **Text handed to Ben to paste into a document is checked against t
 
 ### Waiting on Ben
 
-No queue entry is left from this session. Ben's #849 Decision is answered (a), in the planner's chat. Ben's, by hand: send PR #865 to SpunkyLlama; the merge word for #865 after his acceptance; the repository description, pasted in the About settings (text in #870's body; the token was refused); the read and merge word for the draft state PR #852; renaming the two transaction downloads into the loader's pattern for the shadow load (#429); the go for dispatches.
+No queue entry is left from this session. Ben's #849 Decision is answered (a), in the planner's chat. Ben's, by hand: send PR #865 to SpunkyLlama; the merge word for #865 after his acceptance; the read and merge word for the draft state PR #852; renaming the two transaction downloads into the loader's pattern for the shadow load (#429); the go for dispatches.
 
 The planner sends a queue entry to the manager and does not write the queue by hand, until Ben chooses between the role file's line and the shared rule (#746 issuecomment-7260279462).
 
@@ -101,7 +101,7 @@ Find each by name; send to the `local_...` id.
 
 ### Decided since the last merged state PR
 
-- 2026-12-21: the repository description becomes #870's GM Desk text (Ben's button; #791 issuecomment-7917912636). Ben pastes it, since the token was refused.
+- 2026-12-21: the repository description becomes #870's GM Desk text (Ben's button; #791 issuecomment-7917912636). Ben set it by hand, since the token was refused.
 - 2026-12-21: the partner terms are a public `CONTRIBUTORS.md`, repositories stay public, no joint ownership, money only under a new agreement (#673 grill rounds 1 to 3; PR #865).
 - 2026-12-21: the 2027-28 bylaws fully contain the money; the 2026-27 text stands (#864).
 - 2026-12-21: the go-word trial for low and haiku runs again, to 2027-01-18 (Ben's button; #746 issuecomment-7913127976).
