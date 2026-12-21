@@ -62,7 +62,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 1. **#848** (medium): the fix held in run 50648148257 (`01e` passed), but the `nflverse` Chain is still held: `02j_minor_eligibility` needs `04p_league_info`, which fails without the Fantrax key (#849). Posted at issuecomment-7912269697; the planner is asking Ben whether `02j` should hold the whole Chain, and records the answer on #848. Act on that answer. Otherwise read the first scheduled run after #849 merges, post counts, close.
 2. **The dispatch config** (#655): PR #861 merged on Ben's word at `5e37971`, as `dd08000`; the main checkout is restored and pulled (#655 issuecomment-7913198474). The first dispatch under the light setup is its live test. Claude's PR worktree `.claude/worktrees/dispatch-light` is left: the git guard hook refused its removal (it found no local branch to match its merged PR). The same holds for `.claude/worktrees/trial-again` (PR #862's, merged). Ask Ben once whether to remove both by hand. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 3. **#859** (low, profile none, light): four small gaps from PR #856's review. It no longer has to wait for #848 to close (#848 now waits on #849); on Ben's go and his `session-dispatch`.
-4. **#849** (medium): waits for the football key. Ben sent the request on 2026-12-20 and stores the key himself (queue entry). Then his go to dispatch. Its PR changes a workflow file: the planner's read and Ben's word.
+4. **#849** (medium): Ben stored the football key (#849 issuecomment-7913535229; the queue entry is removed). Dispatched 2026-12-21 on Ben's go as `b849-fxkey` (session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`, base `bc3e95c`, light). Its PR changes a workflow file: the planner's read and Ben's word. After the merge, read the next scheduled run's `fantrax_core` and `nflverse` Chains; counts on #849 and #848.
 5. **#853** (low): dispatched 2026-12-21 on Ben's go as `b853-credits` (session `227d2d5a-d0c9-46cc-816c-a7bc7249353d`, base `bc3e95c`, light setup: its first live test). Its PR touches `mouserat_trade-bud/`, so it merges on Ben's word after re-proof and review. **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
@@ -71,16 +71,15 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben, in the queue** (four Actions, no Decision; all re-keyed 2026-12-21 to the planner's Session `458126e1-fbda-436f-acc7-1a7858804a0d`):
+- **On Ben, in the queue** (three Actions, no Decision; all re-keyed 2026-12-21 to the planner's Session `458126e1-fbda-436f-acc7-1a7858804a0d`):
   - "Put the new site-fee wording into the bylaws Google Doc" (#429)
   - "Send the baseball Fantrax key form" (#429; waits for the partner to pause a job)
-  - "Store the football Fantrax key when it arrives" (#849)
   - "Sign the collaboration agreement with the partner" (#673)
 - **On Ben, in chat:** nothing. Two local edits were offered for a commit and not answered; do not press, do them on his word: `.claude/dispatch.json` (below), and two lines on VS Code in his private `preferences.md`, which Claude wrote on his word.
 
 ### In flight
 
-- Builders: `b853-credits` (#853), session `227d2d5a-d0c9-46cc-816c-a7bc7249353d`, worktree branch `worktree-b853-credits`.
+- Builders: `b849-fxkey` (#849), session `f5509069-8dd8-4f2d-8e51-4a2609dfb44b`, branch `worktree-b849-fxkey`; `b853-credits` (#853), session `227d2d5a-d0c9-46cc-816c-a7bc7249353d`, worktree branch `worktree-b853-credits`.
 - Open PRs: #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 
 ### The ground, read 2026-12-20
@@ -107,6 +106,7 @@ dff-planner (`458126e1-fbda-436f-acc7-1a7858804a0d`), tools-builder-manager (que
 ### Decided since the last merged state PR
 
 - 2026-12-21: PR #862 merged on Ben's word at `9187c5b`, as `bc3e95c`: the go-word trial runs again to 2027-01-18 (#746 issuecomment-7913540208). #859 does not qualify (blocked by #848).
+- 2026-12-21: #849 dispatched on Ben's go (by button), medium.
 - 2026-12-21: #853 dispatched on Ben's go (by button), low, before the trial was needed.
 - 2026-12-21: PR #861 merged on Ben's word at `5e37971`, as `dd08000`.
 - 2026-12-21: eight stale remote branches deleted on Ben's word (#237 issuecomment-7913197823).
