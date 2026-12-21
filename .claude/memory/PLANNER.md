@@ -13,18 +13,20 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-20 about 15:45Z, End of Day, PREPARED FOR A CLEAR at Ben's ask; session 9fbf9480-d483-4a50-a752-4fea19aa52e4 (the first planner session after Ben's PC was reinstalled on 2026-12-18). Compacts since the last clear: 2. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
+**Saved:** 2026-12-21 about 13:20Z, Next list update; session 458126e1-fbda-436f-acc7-1a7858804a0d (after the clear of 2026-12-20). Compacts since the last clear: 0. The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `cc43ec2`. **Item R is this session's work. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
 ### Next (in order)
 
-**First on 2026-12-21, in this order:**
-   1. If this session's id is not `9fbf9480-d483-4a50-a752-4fea19aa52e4`, see that the queue entries under "Waiting on Ben" carry the new one; if not, send the manager the new id and their titles.
-   2. Read #848 for the manager's counts from the first `etl-daily` run after `916f4f8`. The whole run stays red until #849 is built: what counts is that the `nflverse` Chain passed. If it did, tell Ben #859 can go; if not, find out why before anything else.
-   3. Ask Ben whether a Fantrax key or reply has come, and whether the partner's baseball job (due 11:00Z that day) was paused, so the baseball form can go.
-   4. Two checks are overdue since the PC was lost: **#520** was closed on 2026-11-28 while its last comment says it stays open for the `--live` counts (the manager is asked for them; item 3); and **#746**, the go-word trial's count and Ben's button, was due 2026-12-12. The shared rule on merging on Green may have settled the trial: check that first.
-   5. See that `main`'s tests passed at `cc43ec2`.
+**Done on 2026-12-21** (session 458126e1): the manager has the new id for the four queue entries; `main`'s tests passed at `cc43ec2`; #520 is settled (the manager's counts, 2026-12-20; rightly closed); the trial runs again to 2027-01-18 on Ben's button (#746 issuecomment-7913127976).
+
+**First now:**
+   1. **The football key has arrived** (Ben, 2026-12-21); not stored at 13:10Z. When Ben says it is stored (check the `etl` environment's secret names), #849 dispatches on his go to the manager (medium). Record: #849 issuecomment-7913129088.
+   2. **#848:** `01e` passed in run 50648148257, but `02j` (nflverse) needs `04p` (fantrax_core), so nflverse holds until #849 merges. The coupling is not decided (#848 issuecomment-7913128590; Ben answered with the key instead). Raise it again by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core. #859 waits on #848.
+   3. **#429:** Ben's two transaction-history exports are incomplete downloads (each last row cut off); ask him to download again before any build reads them (#429 issuecomment-7913129657). The support ticket has no reply. Baseball form: the partner's pause is not confirmed.
+   4. **PR #861** (Ben's own `.claude/dispatch.json` edit, light setup and `setupFull`, Refs #655): when it merges, `venv: full` briefs can dispatch and item 10's `setupFull` note goes.
+   5. The manager owes the GOAL-RUN.md PR with the trial's new dates; it merges on Ben's word.
 
 
 R. **The reset (plan approved by Ben, 2026-12-20).**
@@ -67,10 +69,10 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 
 ### Waiting on Ben
 
-Queue entries this session raised, each with the `Session:` id `9fbf9480-d483-4a50-a752-4fea19aa52e4` (sent to the manager on 2026-12-20, so check they are in the file). The first and third hold text that is on no ticket:
+Queue entries this session raised, each with the `Session:` id `9fbf9480-d483-4a50-a752-4fea19aa52e4` (re-key to `458126e1-fbda-436f-acc7-1a7858804a0d` sent to the manager on 2026-12-21). The first and third hold text that is on no ticket:
 
 - "Send the baseball Fantrax key form" (#429), after the partner's pause.
-- "Store the football Fantrax key when it arrives" (#849).
+- "Store the football Fantrax key when it arrives" (#849): the key came 2026-12-21; Ben stores it.
 - "Put the new site-fee wording into the bylaws Google Doc" (#429).
 - "Sign the collaboration agreement with the partner" (#673): then the planner's one-sentence licence PR; #678 waits on it.
 
@@ -90,18 +92,19 @@ Find each by name. Every session from before 2026-12-18 is gone.
 
 | When | What |
 |---|---|
-| After the next daily run (11:17Z, often hours late) | The manager's counts on #848; then #859 can go. |
+| After the first daily run past #849's merge | The manager's counts on #848; then #859 can go. |
 | When the manager asks | The read of b473-history's next round; the reads of #790's and #826's PRs. |
 | When the seed's counts are on #819 | The read of the counts (item 4). |
 | At #682's, #663's and #664's merges | Check #665's body once more, before its dispatch. |
-| Overdue, 2026-12-21 | #520's `--live` counts (item 3). |
-| Overdue, was 2026-12-12 | The go-word trial's count on #746, and Ben's button. |
+| By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | After 2026-12-03 | The #561 grill (the 2027-28 ledger's new events). Nothing switches between 2026-12-03 and 2027-01-07. |
 | Before 2027-03-01 | Every rollover ticket on map #557 is live. |
 | Before the 2027 trade deadline | The #560 grill (the 2028 ladder). |
 | With Ben, no date | The #407 grill (point-in-time injury). |
 
 ### Decided since the last merged state PR
+
+- 2026-12-21: the go-word trial for low and haiku runs again, to 2027-01-18 (Ben's button; #746 issuecomment-7913127976).
 
 - 2026-12-20: the roles are dff-planner and dff-builder-manager, everywhere (PR #847).
 - 2026-12-20: one Fantrax key per league for football, baseball and basketball; Ben applies for all three; no paid server (#849).
