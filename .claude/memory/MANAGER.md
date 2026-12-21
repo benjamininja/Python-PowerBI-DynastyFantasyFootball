@@ -71,9 +71,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben, in the queue** (three Actions, no Decision; all re-keyed 2026-12-21 to the planner's Session `458126e1-fbda-436f-acc7-1a7858804a0d`):
-  - "Put the new site-fee wording into the bylaws Google Doc" (#429)
-  - "Send the baseball Fantrax key form" (#429; waits for the partner to pause a job)
+- **On Ben, in the queue** (two Actions, no Decision; all re-keyed 2026-12-21 to the planner's Session `458126e1-fbda-436f-acc7-1a7858804a0d`):
+  - "Put the new site-fee wording into the bylaws Google Doc" (#429; the new section is 1.3, fixed 2026-12-21; it holds a Note from Ben the planner is answering in chat)
   - "Sign the collaboration agreement with the partner" (#673)
 - **On Ben, in chat:** nothing. Two local edits were offered for a commit and not answered; do not press, do them on his word: `.claude/dispatch.json` (below), and two lines on VS Code in his private `preferences.md`, which Claude wrote on his word.
 
