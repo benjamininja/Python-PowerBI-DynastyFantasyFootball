@@ -55,7 +55,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6`, after PR #863's merge. Compacts since the last clear: 1. A clear is due at the next boundary: tools-builder-manager's notice says the tools pull brings a session-dispatch change (tools PR #381, closeout.py --branches). Ben typed `session-dispatch` in this session; a compact keeps it.
+**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6`, prepared for a clear, after PRs #863, #870 and #866 merged. Compacts since the last clear: 1. The clear is due: tools PRs #381, #377 and #394 changed session-dispatch, the owner-queue mod, session-rules and the pr-code-reviewer role file. After the clear Ben invokes `session-dispatch` again before any dispatch or merge. No builder is running, no background task, the queue is empty.
 
 ### Next (in order)
 
