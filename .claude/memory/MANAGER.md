@@ -55,23 +55,23 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-20, End of Day, session `2b4c1bd1-7132-4384-9a0f-17bf9327944a`, prepared for a clear. Compacts since the last clear: 1; the clear sets it to 0. After the clear Ben types the `session-dispatch` command again before any dispatch, merge or closeout. The last manager's own save (2026-11-29) is in this file's history at `657c30d`; what was still open in it is carried below and marked where it was not re-checked.
+**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6` (started after the 2026-12-20 clear). Compacts since the last clear: 0. Ben has not typed `session-dispatch` in this session: read only, no dispatch, merge or closeout until he does.
 
 ### Next (in order)
 
-1. **#848** (medium): PR #856 is merged as `916f4f8`, its builder is closed out, and the ticket is open again (issuecomment-7889055406). Read the first `etl-daily` run that started after 2026-12-20 15:06 UTC (none had by 15:45 UTC; the cron is 11:17 UTC and starts hours late). If the `nflverse` Chain passed, post its counts on #848 from the published tables (the run's log does not show the blank counts) and close it. The run can still be red for `fantrax_core` (#849). If `nflverse` is held again, post the error and tell the planner.
-2. **The dispatch config** (#655): Ben saved the light `setup` list and a new `setupFull` list in the main checkout on 2026-12-20. The file is uncommitted: on his word, copy it unchanged to a branch and a PR. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
-3. **#859** (low, profile none, light): four small gaps from PR #856's review. After #848 closes, on Ben's go.
+1. **#848** (medium): the fix held in run 50648148257 (`01e` passed), but the `nflverse` Chain is still held: `02j_minor_eligibility` needs `04p_league_info`, which fails without the Fantrax key (#849). Posted at issuecomment-7912269697; the planner is asking Ben whether `02j` should hold the whole Chain, and records the answer on #848. Act on that answer. Otherwise read the first scheduled run after #849 merges, post counts, close.
+2. **The dispatch config** (#655): Ben's uncommitted `.claude/dispatch.json` in the main checkout (the `claude` line, a light `setup` list, a new `setupFull` list). On his word, copy it unchanged to a branch and a PR. Asked by button 2026-12-21. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
+3. **#859** (low, profile none, light): four small gaps from PR #856's review. It no longer has to wait for #848 to close (#848 now waits on #849); on Ben's go and his `session-dispatch`.
 4. **#849** (medium): waits for the football key. Ben sent the request on 2026-12-20 and stores the key himself (queue entry). Then his go to dispatch. Its PR changes a workflow file: the planner's read and Ben's word.
 5. **#853** (low): the no-go trial ended 2026-12-12, so it needs Ben's go. **#851** (medium, venv full): after the daily run is green.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
 8. **#473 brief 4:** cannot run as written, since the raw captures are gone. Wait for the planner's re-scope. Its pushed commits are in draft PR #827.
-9. **Cleanups, low:** #655 and #237. Their worktrees went with the old disk; the remote branches were not re-checked. One read-only pass, then one list to Ben; deletes only on his word.
+9. **Cleanups, low:** #655 and #237. Read-only pass done 2026-12-21: 14 stale remote branches, none with an open PR. Six `data/2026-11-*` branches (PRs #603, #618, #627, #628, #635, #691, all closed unmerged); six `docs/*` branches whose PRs merged (#327, #855, #854, #858, #847, #860); `worktree-b780-teamnames` (PR #816 closed); `worktree-b848-nflverse` (PR #856 merged). Asked Ben by button; delete only on his word, under `session-dispatch`.
 
 ### Waiting
 
-- **On Ben, in the queue** (four Actions, no Decision; all carry the planner's Session `9fbf9480-d483-4a50-a752-4fea19aa52e4`. The planner is being cleared too: its new session sends its id, and the entries are then re-keyed):
+- **On Ben, in the queue** (four Actions, no Decision; all re-keyed 2026-12-21 to the planner's Session `458126e1-fbda-436f-acc7-1a7858804a0d`):
   - "Put the new site-fee wording into the bylaws Google Doc" (#429)
   - "Send the baseball Fantrax key form" (#429; waits for the partner to pause a job)
   - "Store the football Fantrax key when it arrives" (#849)
@@ -95,11 +95,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Peers
 
-dff-planner (`9fbf9480-d483-4a50-a752-4fea19aa52e4` until its clear), tools-builder-manager, tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`458126e1-fbda-436f-acc7-1a7858804a0d`), tools-builder-manager (queue id `4535648e-21c4-4a75-8298-157876eba5e8`; no reproof run there until its Python 3.15 fix merges), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
-- The next scheduled `etl-daily` run: the `nflverse` Chain, counts on #848 (Next, 1).
+- `etl-daily` run 50648148257 (2026-12-20, at `cc43ec2`) read: `team_manifest` pass; `fantrax_core` and `nflverse` held by `04p_league_info` (API key). The next run: same expected until #849.
 - After #849 merges: the next scheduled run's `fantrax_core` Chain, counts on #849.
 - Carried from 2026-11-29, not re-checked: #784's read of two scheduled runs in a row (the ticket is closed); the Saturday load of Ben's export, counts on #770.
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
@@ -107,6 +107,7 @@ dff-planner (`9fbf9480-d483-4a50-a752-4fea19aa52e4` until its clear), tools-buil
 
 ### Decided since the last merged state PR
 
+- 2026-12-21: #848's fix held; the `nflverse` Chain is held by `02j`'s need on `04p` (#848 issuecomment-7912269697).
 - 2026-12-20: #848 rewrites the published player file once, by the one-time script on the ticket (Ben, #848 issuecomment-7888697131).
 - 2026-12-20: PR #856 merged on Ben's word at `205fa66`, as `916f4f8`.
 - 2026-12-20: PR #847, the role rename, merged by the planner on Ben's word, as `cc43ec2`.
