@@ -24,7 +24,7 @@ Standing facts for a new session: the planner writes nothing in the main checkou
 **First now:**
    1. **#849 is dispatched** as b849-fxkey on Ben's go (the manager, 2026-12-21); b853-credits runs too. **Owed:** the planner's read of b849's PR, which changes `etl-daily.yml`, when the manager asks; it merges on Ben's word. The key was stored on Ben's report (not read back: 403). Record: #849 issuecomment-7913535229.
    2. **#848:** `01e` passed in run 50648148257, but `02j` (nflverse) needs `04p` (fantrax_core), so nflverse holds until #849 merges. The coupling is not decided (#848 issuecomment-7913128590; Ben answered with the key instead). Raise it again by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core. #859 waits on #848.
-   3. **#429:** Ben's two transaction-history exports are incomplete downloads (each last row cut off); ask him to download again before any build reads them (#429 issuecomment-7913129657). The support ticket has no reply. Baseball form: the partner's pause is not confirmed.
+   3. **#429:** Ben's two transaction-history exports are incomplete downloads (each last row cut off); ask him to download again before any build reads them (#429 issuecomment-7913129657). The support ticket has no reply. The baseball form is sent (2026-12-21; #429 issuecomment-7914238181); all three keys are requested. The bylaws entry now says 1.3, not 1.4 (Claude's error; corrected on #429).
    4. **PR #861** (Ben's own `.claude/dispatch.json` edit, light setup and `setupFull`, Refs #655): when it merges, `venv: full` briefs can dispatch and item 10's `setupFull` note goes.
    5. The manager owes the GOAL-RUN.md PR with the trial's new dates; it merges on Ben's word.
 
@@ -71,7 +71,6 @@ Lessons kept: **a PR read checks each rule of the ticket against the owner's dec
 
 Queue entries this session raised, each with the `Session:` id `9fbf9480-d483-4a50-a752-4fea19aa52e4` (re-key to `458126e1-fbda-436f-acc7-1a7858804a0d` sent to the manager on 2026-12-21). The first and third hold text that is on no ticket:
 
-- "Send the baseball Fantrax key form" (#429), after the partner's pause.
 - "Put the new site-fee wording into the bylaws Google Doc" (#429).
 - "Sign the collaboration agreement with the partner" (#673): then the planner's one-sentence licence PR; #678 waits on it.
 
