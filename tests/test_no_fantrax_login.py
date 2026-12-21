@@ -9,6 +9,7 @@ subprocess call replaced, under every phase, profile and step filter, and
 check that no such command is started, that the public fxea steps still run
 and that the run is not red because the retired steps are gone.
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -128,12 +129,31 @@ def test_both_runners_start_only_the_orchestrator():
         assert not any(name in text for name in rp.LOGIN_SCRIPTS), path.name
 
 
-def test_no_scheduled_workflow_reads_a_fantrax_secret():
+FANTRAX_NAME = re.compile(r"FANTRAX_\w*")
+FANTRAX_KEY_NAME = re.compile(r"FANTRAX_API_KEY_[A-Z]+")
+
+
+def _fantrax_names_not_a_key(text):
+    return [n for n in FANTRAX_NAME.findall(text) if not FANTRAX_KEY_NAME.fullmatch(n)]
+
+
+def test_no_scheduled_workflow_reads_a_fantrax_login_secret():
     """The Change Poll of #93 brief 5, or any other scheduled workflow, may not
-    read a Fantrax secret. A workflow that names one starts only by hand."""
+    read a Fantrax login secret. A scheduled workflow may name FANTRAX_ only as a
+    league's API key, FANTRAX_API_KEY_ plus an uppercase league word (#849); a
+    workflow that names any other FANTRAX_ name starts only by hand."""
     for path in sorted((REPO / ".github" / "workflows").glob("*.yml")):
         text = path.read_text(encoding="utf-8")
         wf = yaml.safe_load(text)
         on = wf.get("on", wf.get(True)) or {}
-        if "FANTRAX_" in text:
+        if _fantrax_names_not_a_key(text):
             assert set(on) == {"workflow_dispatch"}, path.name
+
+
+def test_the_allowlist_fails_a_login_style_name():
+    for name in ("FANTRAX_EMAIL", "FANTRAX_PASSWORD", "FANTRAX_TOTP_SECRET", "FANTRAX_API_KEY",
+                 "FANTRAX_API_KEY_", "FANTRAX_API_KEY_football", "FANTRAX_API_KEY_FOOTBALL_2",
+                 "FANTRAX_"):
+        assert _fantrax_names_not_a_key(f"secrets.{name}") == [name], name
+    for name in ("FANTRAX_API_KEY_FOOTBALL", "FANTRAX_API_KEY_BASEBALL"):
+        assert _fantrax_names_not_a_key(f"secrets.{name}") == [], name

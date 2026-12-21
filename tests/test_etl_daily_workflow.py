@@ -81,9 +81,33 @@ def test_run_step_env_and_command():
     assert env["GH_TOKEN"] == "${{ steps.app-token.outputs.token }}"
 
 
-def test_no_fantrax_secret_and_no_browser():
-    """#760: the run signs in to Fantrax nowhere, so it reads no Fantrax secret
-    and installs no browser to sign in with."""
+FANTRAX_NAME = re.compile(r"FANTRAX_\w*")
+FANTRAX_KEY_NAME = re.compile(r"FANTRAX_API_KEY_[A-Z]+")
+
+
+def _fantrax_names_not_a_key(text: str) -> list[str]:
+    return [n for n in FANTRAX_NAME.findall(text) if not FANTRAX_KEY_NAME.fullmatch(n)]
+
+
+def test_no_fantrax_login_secret_and_no_browser():
+    """#760: the run signs in to Fantrax nowhere, so it reads no Fantrax login
+    secret and installs no browser to sign in with. The one Fantrax name it may
+    hold is a league's API key, FANTRAX_API_KEY_ plus an uppercase league word
+    (#849); any other FANTRAX_ name fails."""
     text = WORKFLOW.read_text(encoding="utf-8")
-    assert "FANTRAX_" not in text
+    assert _fantrax_names_not_a_key(text) == []
     assert "playwright" not in text.lower()
+
+
+def test_the_run_step_reads_the_football_key():
+    run = next(s for s in _job(_load())["steps"] if s.get("run") == "bash scripts/run_daily.sh")
+    assert run["env"]["FANTRAX_API_KEY_FOOTBALL"] == "${{ secrets.FANTRAX_API_KEY_FOOTBALL }}"
+
+
+def test_the_allowlist_fails_a_login_style_name():
+    for name in ("FANTRAX_EMAIL", "FANTRAX_PASSWORD", "FANTRAX_TOTP_SECRET", "FANTRAX_API_KEY",
+                 "FANTRAX_API_KEY_", "FANTRAX_API_KEY_football", "FANTRAX_API_KEY_FOOTBALL_2",
+                 "FANTRAX_"):
+        assert _fantrax_names_not_a_key(f"secrets.{name}") == [name], name
+    for name in ("FANTRAX_API_KEY_FOOTBALL", "FANTRAX_API_KEY_BASEBALL"):
+        assert _fantrax_names_not_a_key(f"secrets.{name}") == [], name
