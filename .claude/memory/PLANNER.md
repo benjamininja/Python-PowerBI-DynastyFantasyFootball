@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-21 about 15:20Z, PREPARED FOR A LOSSLESS COMPACT at Ben's ask; session 458126e1-fbda-436f-acc7-1a7858804a0d (after the clear of 2026-12-20). Compacts since the last clear: 0 before this one (1 after it). The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `bc3e95c` (PR #862 merged). **Item R and "First now" are current. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.** **The next boundary is a clear, not a compact:** the tools closeout notice of 2026-12-21 says `session-dispatch` changed (tools PR #381, merged 14:31Z; PR #386 too).
+**Saved:** 2026-12-21 about 17:00Z, PREPARED FOR A CLEAR at Ben's ask (a clear is due: the tools closeout notices say `session-dispatch` changed, tools PR #381, and the owner-queue mod changed, tools PR #377); session 458126e1-fbda-436f-acc7-1a7858804a0d. Compacts since the last clear: 1 (this clear resets the count). The role is **dff-planner**. **State branch: `state/dff-planner`** (worktree state-planner, draft PR #852). The old branch `state/dff-central-planner` stays until Ben's word. `main` stood at `5ac464d` (PR #863 merged). **Items R and "First now" are current. Items 0 to 10 are as saved on 2026-12-05 or 2026-11-29 and were not re-checked: read each against the record before acting.**
 
 Standing facts for a new session: the planner writes nothing in the main checkout. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. `scripts/check_pii.py` reads only files inside the repository, so ticket text written in a scratchpad is checked by eye. The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete, so such text is edited with the file editor.
 
@@ -22,7 +22,7 @@ Standing facts for a new session: the planner writes nothing in the main checkou
 **Done on 2026-12-21** (session 458126e1): the manager has the new id for the four queue entries; `main`'s tests passed at `cc43ec2`; #520 is settled (the manager's counts, 2026-12-20; rightly closed); the trial runs again to 2027-01-18 on Ben's button (#746 issuecomment-7913127976).
 
 **First now:**
-   1. **#849: Ben chose (a), the allowlist,** in the planner's chat (#849 issuecomment-7916710871); relayed to the manager word for word, who may ask Ben to confirm in its chat (the pane drew no buttons: tools #392). #853 is merged (PR #863, `5ac464d`). **Owed:** the planner's read of b849's PR, which changes `etl-daily.yml`, when the manager asks; it merges on Ben's word. The key was stored on Ben's report (not read back: the secret list now answers 403 to the token). Record: #849 issuecomment-7913535229. **Parked 2026-12-21:** two #760 guard tests forbid any `FANTRAX_` name in a scheduled workflow; a Decision is in Ben's queue (the manager's entry). The planner's read: narrow as an allowlist of `FANTRAX_API_KEY_<LEAGUE>` only (#849 issuecomment-7915076516). **#853 (PR #863):** the planner widened the brief by `discord_bot/tests/test_contract_moves.py` line 201, the expected footer only (#853 issuecomment-7915075748).
+   1. **#849 / PR #866** (b849-fxkey): Ben chose (a), the allowlist, in the planner's chat (#849 issuecomment-7916710871), relayed to the manager. The planner's read of PR #866 at `1caa128` (pull/866 issuecomment-7917479524): **plan breach F1 only**: the allowlist regex takes any uppercase word; the fix (allowed names from the one league list, failing cases `..._PASSWORD`, `..._TOTP`) goes on the same branch, which also settles F2. F3 (.env not read on a by-hand run) is a line on #859 (issuecomment-7917581589). Next: the manager re-proves at the new head and asks the planner if the fix needs a re-read; it merges on Ben's word (workflow file and gate tests). #853 is merged (PR #863, `5ac464d`).
    2. **#848:** `01e` passed in run 50648148257, but `02j` (nflverse) needs `04p` (fantrax_core), so nflverse holds until #849 merges. The coupling is not decided (#848 issuecomment-7913128590). Raise it by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core. #859 waits on #848.
    3. **PR #865** (draft; worktree p673-contributors, branch `docs/contributors`; Refs #673, body restated): the public `CONTRIBUTORS.md` from grill rounds 1 to 3 (#673 comments of 2026-12-21). Ben sends it to SpunkyLlama as the example; SpunkyLlama posts `I accept the terms in CONTRIBUTORS.md.` from his login; then Ben's merge word at its head (rule text). Check the author of any acceptance comment. After the merge: mark it ready, close #673 when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line. CI was running at 15:00Z.
    4. **#429:** Ben's two transaction-history exports are **whole** (corrected, #429 issuecomment-7915855595: 455 claim/drop rows to week 15, 196 trade rows). They still carry the `.crdownload` suffix: Ben renames them to the loader's pattern and puts them in the raw folder, then the shadow load runs (#761) before any `--write`. Whether a hand-loaded ledger publishes while 02d is retired is still to be read (fact_roster_transactions is in fantrax_core; last published 2026-12-01). The support ticket has no reply. All three key forms are sent (#429 issuecomment-7914238181).
@@ -71,7 +71,7 @@ Lessons kept: **Text handed to Ben to paste into a document is checked against t
 
 ### Waiting on Ben
 
-No queue entry is left from this session; Ben's queue holds the manager's #849 guard-test Decision (the planner's read is on #849). Ben's, by hand: send PR #865 to SpunkyLlama; the merge word for #865 after his acceptance; the read and merge word for the draft state PR #852; the go for dispatches and every merge word, in the manager's chat.
+No queue entry is left from this session. Ben's #849 Decision is answered (a), in the planner's chat. Ben's, by hand: send PR #865 to SpunkyLlama; the merge word for #865 after his acceptance; the merge word for PR #866 at its fixed head; the merge word for PR #870 (GM Desk README and ADR-0026), then the repository description (text in #870's body); the read and merge word for the draft state PR #852; renaming the two transaction downloads into the loader's pattern for the shadow load (#429); the go for dispatches.
 
 The planner sends a queue entry to the manager and does not write the queue by hand, until Ben chooses between the role file's line and the shared rule (#746 issuecomment-7260279462).
 
@@ -88,10 +88,12 @@ Find each by name; send to the `local_...` id.
 | When | What |
 |---|---|
 | After the first daily run past #849's merge | The manager's counts on #848; then #859 can go. |
-| When the manager asks | The read of b849-fxkey's PR (a workflow file); b473-history's next round; the reads of #790's and #826's PRs. |
+| When the manager asks | A re-read of PR #866's F1 fix if the manager asks; b473-history's next round; the reads of #790's and #826's PRs. |
 | When SpunkyLlama has posted on PR #865 | Check the comment's author, then ask Ben for the merge word. |
 | When the seed's counts are on #819 | The read of the counts (item 4). |
 | At #682's, #663's and #664's merges | Check #665's body once more, before its dispatch. |
+| After #870 merges | Close #791 (its done condition). |
+| After 2027-01-07 | GM Desk pages in order: #682, #788, #867, #868, then #869 after Mar 1. |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | After 2026-12-03 | The #561 grill (the 2027-28 ledger's new events). Nothing switches between 2026-12-03 and 2027-01-07. |
 | Before 2027-03-01 | Every rollover ticket on map #557 is live. |
