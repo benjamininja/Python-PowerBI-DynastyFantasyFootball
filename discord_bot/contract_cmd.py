@@ -60,7 +60,11 @@ def build_table_embeds(cfg: Config, list_name: str, team: str | None = None) -> 
     title = f"Contract moves — {cm.LIST_LABELS[list_name]} ({len(rows)})"
     if team_name:
         title += f" · {team_name}"
-    return render.paginate_fields(title=title, fields=fields, footer=cm.status_summary(rows))
+    return render.paginate_fields(
+        title=title,
+        fields=fields,
+        footer=render.with_credit(cm.status_summary(rows), render.CREDIT_FANTRAX),
+    )
 
 
 def build_xlsx_reply(cfg: Config, list_name: str, team: str | None = None) -> FileReply:
