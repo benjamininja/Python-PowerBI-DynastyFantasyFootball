@@ -2,7 +2,7 @@
 
 - Status: accepted. The owner approved it at review and it merged on 2026-11-24 (PR #660); not yet built. The design was settled with the owner on [#654](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/654) on 2026-11-23, by button in the planner's chat; each answer is a comment on that ticket. Nine answers are the owner's words. The points marked *(planner)* are the planner's rulings. Docs only: nothing in this ADR is built by the PR that records it.
 - Date: 2026-11-23
-- Amended: 2026-11-25 (the scheduled run loads the two access tables; decision 2) and 2026-11-26 by the owner ([#721](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/721), by button and in his own words in the planner's chat): the team-manifest workbook holds three leagues on purpose, and the access tables take all three. The fourth standing is named app admin (`app_admin`), `owner` is a stored role, every role row names a league, one team list for every league is in `shared`, and the league key is the project's own. The notes are under the Context, decisions 1, 2, 3 and 10, and the Consequences. Where older text of this ADR says site admin or `site_admin`, read app admin and `app_admin`. Not yet built.
+- Amended: 2026-11-25 (the scheduled run loads the two access tables; decision 2) and 2026-11-26 by the owner ([#721](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/721), by button and in his own words in the planner's chat): the team-manifest workbook holds three leagues on purpose, and the access tables take all three. The fourth standing is named app admin (`app_admin`), `owner` is a stored role, every role row names a league, one team list for every league is in `shared`, and the league key is the project's own. The notes are under the Context, decisions 1, 2, 3 and 10, and the Consequences. Where older text of this ADR says site admin or `site_admin`, read app admin and `app_admin`. Not yet built. Amended again 2026-12-21 by the owner ([#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791)): the app is named GM Desk (decision 8 and open point 6).
 - Amends:
   - [ADR-0025](0025-owner-write-path-contract-choices.md): decision 3 (a third `origin`, a history of every row version, the commissioner's tables), decision 4 (a second stored instant, `final`), decision 6 (roles, a role table, new functions and grants), decision 9 (the page's address, its session and its content security policy) and decision 10 point 1 (ruled: the published table carries no `locked_value`).
   - [ADR-0018](0018-supabase-schema-and-rls.md): decision 9 (`authenticated` gains the grants named here) and decision 10 (owner PII in `shared` is now in three tables, and the hash list gains the role table's ids).
@@ -119,6 +119,7 @@
 
 8. **The page's address and session** (question 9).
    - The app is served from a domain of its own, so no other site shares its storage. *(planner)* The name is neutral to league and sport, with each league a path under one sign-in.
+   - *Amended 2026-12-21 by the owner ([#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791), by button in the planner's chat): the app is named **GM Desk**. Its domain takes that name once the owner buys one; the cost goes into the bylaws' app-costs section ([#864](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/864)). The trade tool becomes an open page of GM Desk, with no sign-in, after Mar 1, 2027 ([#869](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/869)).*
    - Until that domain is live, the page keeps the session for the tab only.
    - *(planner)* The public page has one backend, fixed at build; no link or setting switches it. A content security policy pins the page's network calls to that backend and its scripts to the pinned build.
 
@@ -148,6 +149,7 @@
     5. **Whether an action's reason is published** with the choice. Today only `origin` is.
     6. **The domain's name,** and the league key (#658).
        - *Amended 2026-11-26: the league key is decided (decision 2). The domain's name stays open.*
+       - *Amended 2026-12-21: the app's name is decided, GM Desk (decision 8); the domain follows it once bought.*
 
 ## Alternatives considered
 
