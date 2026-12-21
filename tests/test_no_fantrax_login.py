@@ -22,6 +22,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "notebooks"))
 
 import etl_checks as ec  # noqa: E402
+import etl_helpers as etl  # noqa: E402
 import run_pipeline as rp  # noqa: E402
 
 PHASES = ("INSEASON", "PRESEASON", "OFFSEASON")
@@ -129,19 +130,19 @@ def test_both_runners_start_only_the_orchestrator():
         assert not any(name in text for name in rp.LOGIN_SCRIPTS), path.name
 
 
-FANTRAX_NAME = re.compile(r"FANTRAX_\w*")
-FANTRAX_KEY_NAME = re.compile(r"FANTRAX_API_KEY_[A-Z]+")
+FANTRAX_NAME = re.compile(r"FANTRAX_\w*", re.IGNORECASE)
 
 
 def _fantrax_names_not_a_key(text):
-    return [n for n in FANTRAX_NAME.findall(text) if not FANTRAX_KEY_NAME.fullmatch(n)]
+    allowed = etl.fantrax_api_key_names()
+    return [n for n in FANTRAX_NAME.findall(text) if n not in allowed]
 
 
 def test_no_scheduled_workflow_reads_a_fantrax_login_secret():
     """The Change Poll of #93 brief 5, or any other scheduled workflow, may not
-    read a Fantrax login secret. A scheduled workflow may name FANTRAX_ only as a
-    league's API key, FANTRAX_API_KEY_ plus an uppercase league word (#849); a
-    workflow that names any other FANTRAX_ name starts only by hand."""
+    read a Fantrax login secret. A scheduled workflow may name FANTRAX_ only as an
+    API key name the code's own league list produces (#849); a workflow that
+    names any other FANTRAX_ name, in any letter case, starts only by hand."""
     for path in sorted((REPO / ".github" / "workflows").glob("*.yml")):
         text = path.read_text(encoding="utf-8")
         wf = yaml.safe_load(text)
@@ -153,7 +154,12 @@ def test_no_scheduled_workflow_reads_a_fantrax_login_secret():
 def test_the_allowlist_fails_a_login_style_name():
     for name in ("FANTRAX_EMAIL", "FANTRAX_PASSWORD", "FANTRAX_TOTP_SECRET", "FANTRAX_API_KEY",
                  "FANTRAX_API_KEY_", "FANTRAX_API_KEY_football", "FANTRAX_API_KEY_FOOTBALL_2",
-                 "FANTRAX_"):
+                 "FANTRAX_API_KEY_PASSWORD", "FANTRAX_API_KEY_TOTP", "fantrax_password", "FANTRAX_"):
         assert _fantrax_names_not_a_key(f"secrets.{name}") == [name], name
-    for name in ("FANTRAX_API_KEY_FOOTBALL", "FANTRAX_API_KEY_BASEBALL"):
-        assert _fantrax_names_not_a_key(f"secrets.{name}") == [], name
+    assert _fantrax_names_not_a_key("secrets.FANTRAX_API_KEY_FOOTBALL") == []
+
+
+def test_the_allowlist_follows_the_league_list(monkeypatch):
+    monkeypatch.setitem(etl.FANTRAX_LEAGUE_KEYS, "SECOND", "idp_south")
+    assert _fantrax_names_not_a_key("secrets.FANTRAX_API_KEY_IDP_SOUTH") == []
+    assert _fantrax_names_not_a_key("secrets.FANTRAX_API_KEY_IDP_NORTH") == ["FANTRAX_API_KEY_IDP_NORTH"]

@@ -520,6 +520,13 @@ def fantrax_api_key_env(league_id: str | None, sport: str | None = None) -> str:
     return FANTRAX_API_KEY_ENV.format(league=league.upper())
 
 
+def fantrax_api_key_names() -> frozenset[str]:
+    # Every API key name the league tables above can produce: the only FANTRAX_
+    # names a scheduled workflow may hold (the #760 guard tests read this).
+    leagues = {*FANTRAX_LEAGUE_KEYS.values(), *FANTRAX_SPORT_LEAGUE_KEYS.values()}
+    return frozenset(FANTRAX_API_KEY_ENV.format(league=league.upper()) for league in leagues)
+
+
 def _fantrax_api_key(league_id: str | None, sport: str | None) -> str:
     name = fantrax_api_key_env(league_id, sport)
     key = os.environ.get(name, "").strip()
