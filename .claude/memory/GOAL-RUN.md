@@ -231,16 +231,18 @@ skipped, at its head.
 **Before each merge** the manager reads `main`'s last finished run. Red
 there stops every merge but the fix or the revert.
 
-## Dispatch without the owner's go (trial, to 2026-12-12)
+## Dispatch without the owner's go (trial, to 2027-01-18)
 
 Owner's answer on #746, 2026-11-28 ("Start, same dates"), under
-`session-dispatch`'s one exception (tools PR #303).
+`session-dispatch`'s one exception (tools PR #303). The first trial
+ended 2026-12-12: 4 dispatches, none went wrong. Owner's answer on
+#746, 2026-12-21 ("Run it again 4 weeks"): a second trial.
 
-- **Tiers named for the exception: low and haiku, from this file's
-  merge day to 2026-12-12.** Every other condition of
+- **Tiers named for the exception: low and haiku, from the merge day
+  of this line to 2027-01-18.** Every other condition of
   `session-dispatch`, "Before a dispatch", applies as written, and the
   owner's invocation of that skill in the session stays required.
-  After 2026-12-12 this line names no tier, and every dispatch keeps
+  After 2027-01-18 this line names no tier, and every dispatch keeps
   the owner's go.
 - **A held ticket** carries the `held` label and a `Held:` line next
   to its `Tier:` line, giving the reason. Only the planner or the
@@ -253,7 +255,7 @@ Owner's answer on #746, 2026-11-28 ("Start, same dates"), under
   report and in its state file, by ticket, and marks any that went
   wrong: the work outgrew its tier, the planner read a plan breach, a
   blocking finding was upheld, or the merge was reverted.
-- **The end.** The planner reports the count on #746 by 2026-12-12
+- **The end.** The planner reports the count on #746 by 2027-01-18
   and asks the owner by button whether the trial becomes standing,
   runs again or ends.
 
