@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src 'self' https://vulbdywraotfodcmlawy.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>GM Desk: the review queue</title>
+<style>
+  :root {
+    --bg: #14161c; --panel: #1c1f28; --border: #333846;
+    --text: #e6e8ee; --muted: #8a90a2; --accent: #5b8cff; --bad: #ff5c7a; --good: #4cc38a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 0; padding: 24px 16px; line-height: 1.4;
+  }
+  main { max-width: 840px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  a { color: var(--accent); }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+  .error { color: var(--bad); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li.item {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+    padding: 10px 0; border-top: 1px solid var(--border);
+  }
+  li.item .side { flex: 1 1 240px; }
+  li.item .label { display: block; font-size: 12px; color: var(--muted); }
+  li.item .score { min-width: 70px; text-align: right; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+  button {
+    background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 14px; cursor: pointer;
+  }
+  button:disabled { opacity: 0.55; cursor: default; }
+  input[type="search"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 14px; width: 100%; max-width: 360px;
+  }
+  .search { flex: 1 1 100%; }
+  .search ul li { padding: 4px 0; }
+  .status { flex: 1 1 100%; font-size: 13px; }
+  .status.bad { color: var(--bad); }
+  .status.good { color: var(--good); }
+  .decided { flex: 1 1 100%; font-size: 13px; color: var(--good); }
+  .decided.unsure { color: var(--muted); }
+  footer.source-credit { font-size: 12px; color: var(--muted); margin-top: 24px; }
+  [hidden] { display: none !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha256-/anWf4DM5AdPeNY3O7E26Ew0yyNbipHF5ChAaNpt3EI=" crossorigin="anonymous" defer></script>
+<script src="review.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>GM Desk: the review queue</h1>
+  <p class="muted"><a href="app.html">Back to GM Desk</a></p>
+
+  <section class="panel" id="loading">
+    <p class="muted">Loading…</p>
+  </section>
+
+  <section class="panel" id="read-error" hidden>
+    <p class="error">The review queue could not be read. Try again later.</p>
+  </section>
+
+  <section class="panel" id="not-yours" hidden>
+    <p>The review queue is for a commissioner of the football league or an app admin. It is not yours, so nothing is shown.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section class="panel" id="counts-panel">
+      <h2>What waits</h2>
+      <ul id="counts"></ul>
+      <p class="muted">A decision applies at the next daily run. Until then it can be undone, by the person who made it or an app admin. Not sure leaves the row open and marks it for the app admin.</p>
+    </section>
+    <div id="queues"></div>
+    <section class="panel" id="findings-panel">
+      <h2>Review findings</h2>
+      <p class="muted">Read only: what the checks found and when.</p>
+      <ul id="findings"></ul>
+    </section>
+  </div>
+
+  <footer class="source-credit">
+    Data: <a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0), Fantrax.
+    How we use these sites' data: <a href="https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/docs/DATA-USE.md" rel="noopener noreferrer">data-use page</a>.
+  </footer>
+</main>
+</body>
+</html>
