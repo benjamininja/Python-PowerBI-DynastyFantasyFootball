@@ -52,7 +52,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 18:35 UTC, session `a4748518-d3dc-4602-966c-0747ccbcddca`, after its start; no compact since the last clear. The next boundary is a clear. Current block: 56 lines, 7189 bytes. Read list: about 200,600 bytes, not re-measured (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-23, about 18:35 UTC, session `a4748518-d3dc-4602-966c-0747ccbcddca`, after its start; no compact since the last clear. The next boundary is a clear. Current block: 56 lines, 7133 bytes. Read list: about 200,600 bytes, not re-measured (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
@@ -68,7 +68,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** the Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` a4748518-d3dc-4602-966c-0747ccbcddca. Raised by dff-etl-manager, not this session: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` ce2d1240-0e3a-48d2-85da-425fc7026c3c. That session was about to be cleared; re-key the entry when its new id comes. Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
+- **On Ben:** the Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` a4748518-d3dc-4602-966c-0747ccbcddca. Raised by dff-etl-manager, not this session: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` f17d308a-bd7a-48f8-93ba-461b07aea19c (re-keyed 2026-12-23). Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
 - **On the planner:** the text of one clause for `GOAL-RUN.md`, on a ticket: a change to `scripts/reproof.py` keeps Ben's word (benjamininja/skills-plugins-hooks-agents#412 issuecomment-8001662815). That PR has merged, so the shared rule already holds.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
