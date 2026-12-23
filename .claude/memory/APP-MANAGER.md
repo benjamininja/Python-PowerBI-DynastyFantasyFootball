@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:12 UTC, session `96abe9ff-344e-4e69-a2d1-50a9543680c0`, the lane's first session; no clear and no compact yet. Current block: 53 lines, 5800 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
+**Saved:** 2026-12-23, about 19:20 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since. Current block: 54 lines, 5616 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
 
 ### Next (in order)
 
-1. **`session-dispatch`** was typed by Ben in session `96abe9ff` on 2026-12-23. After the clear he types it again before any dispatch, merge, resume or closeout, and a message to or the closeout of a builder of session `96abe9ff` needs his direct word there (`GOAL-RUN.md`, Closing out another session's builder).
-2. **#279**, PR #898 at `25768e2`: Green (PR #898 issuecomment-8005308465), the planner's no breach holds there. **Next: ask Ben's merge word for that head by button**, then read `main`'s newest `tests` run (in progress on `a0dc402` at this save) and the PR's Green once more, merge, close out `a279-nextcap`, `claude rm`. Nobody looked at the card in a browser. Dispatched without a separate go under the trial (#746): did not go wrong.
-3. **#788**, PR #901 at `2f33850`: not Green. Two blocking findings upheld, F1 and F2, and `app-browser` fails on one test locator (PR #901 issuecomment-8005401687). `a788-review` was sent the fixes on 2026-12-23 and answers once on the PR. Then: a fresh re-check of F1 and F2 at the new head by `pr-code-reviewer` at high, limited to the branch's own commits on top of `2f7faa9`; read CI; the export again; the `security-review` skill on the page. Its first review's tokens: 197,710 and 151,343. It merges after PR #887 and together with #789 (etl lane), on Ben's word. If the builder's context is full, a fresh builder takes the branch over, on Ben's word.
+1. **`session-dispatch`**: Ben has not typed it in session `0ca37535` yet. It comes before any dispatch, merge, resume or closeout.
+2. **#279**, PR #898: Green, and **Ben gave the merge word for `25768e2`** (PR #898 issuecomment-8005552729). **Next, once item 1 is done:** read the PR's Green and `main`'s newest `tests` run once more, merge, read `main` after, close out `a279-nextcap`, `claude rm`. Dispatched without a separate go under the trial (#746): did not go wrong.
+3. **#788**, PR #901 at `eec3371`: the builder says F1 and F2 are fixed; a fresh re-check at high runs since 19:16Z (PR #901 issuecomment-8005553481). `app-browser` passes; `tests` and `storage-pg` were not finished. Then: the ruling on F1 and F2; the export at this head; the `security-review` skill on the page. The first review's tokens: 197,710 and 151,343. It merges after PR #887 and together with #789 (etl lane), on Ben's word. If the builder's context is full, a fresh builder takes the branch over, on Ben's word.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
@@ -24,13 +24,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the merge word for PR #898 at `25768e2`, not asked by button yet. Coming later: his word to message or close out `b682-choices`. No queue entry is raised.
+- **On Ben:** the typed `session-dispatch` command. Coming later: his word to message or close out `b682-choices`. No queue entry is raised.
 - **On the planner:** the split of #663; the routing rule between the etl and app lanes, to be settled on #884. Until then: one line to the planner before a dispatch whose ticket changes files in the etl lane's folders beyond what its brief names.
 
 ### In flight
 
-- `a279-nextcap` (#279, low), session `37a57f8f-12e2-41e3-ab55-965874a5bd85`, branch `worktree-a279-nextcap`, clean and pushed at `25768e2`; stopped on 2026-12-23, its worktree stands.
-- `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, works on the fixes of item 3.
+- `a279-nextcap` (#279, low), session `37a57f8f-12e2-41e3-ab55-965874a5bd85`, branch `worktree-a279-nextcap`, clean and pushed at `25768e2`; stopped on 2026-12-23, its worktree stands. Ben allows this session its messages and closeout.
+- `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, pushed at `eec3371`. Ben allows this session its messages, and its closeout after PR #901 merges.
 - `b682-choices` (#682, medium) was not in the list of running sessions on 2026-12-23.
 - PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-23). Gate: 2027-01-08 and Ben's word.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
@@ -44,7 +44,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Reads and checks due
 
-- Before each dispatch: free memory on the PC, floor 7 GB after the start; the script's own floor grows with the project's live builders. Read 2026-12-23 after `a788-review` started: 9.6 GB. Then the ticket's text and comments again.
+- Before each dispatch: free memory on the PC, floor 7 GB after the start; the script's own floor grows with the project's live builders. Read 2026-12-23 at 19:15Z: 11.2 GB. Then the ticket's text and comments again.
 - The export at re-proof: the PC's `.venv` holds no `fastapi`. The `docs-build` job runs the same export at the PR's head; a local run needs a stand-in module or a clean environment.
 - While a reviewer subagent runs, this session does not switch worktrees: it breaks the reviewer's shell (seen on PR #887).
 - Before each merge: the `tests` run on `main`'s newest commit has finished green.
@@ -52,7 +52,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
-- F1 and F2 of PR #901 upheld as blocking (PR #901 issuecomment-8005401687).
+- Ben: merge PR #898 at `25768e2`; this session may message and close out `a279-nextcap` and `a788-review` (PR #898 issuecomment-8005552729).
+- F1 and F2 of PR #901 upheld as blocking at `2f33850` (PR #901 issuecomment-8005401687).
 - F1 to F3 of PR #898 fixed before Ben is asked, by the planner's ruling (PR #898 issuecomment-8004908098).
 - The planner's map of files against the lanes, a proposal and not a rule yet: #884 issuecomment-8005124283.
 - This file is not on `main`: its first state PR opens at a check-in with Ben.
