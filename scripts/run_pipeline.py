@@ -5,10 +5,12 @@ Chain, surfaces review-queue counts, commits the passing Chains' refreshed
 data (allowlisted `data/*.parquet` ONLY) by its own data PR, which it merges
 itself once pii-scan, tests, bot-tests, checks, storage-pg and validate pass
 (#361, #736; see CONTRIBUTING.md),
-and posts to a private Discord channel via webhook: a failed run, a held
-Chain or a run-log warning the same day, and one weekly digest of counts from the first daily run
+and posts to a private Discord channel via webhook: a failed run or a held
+Chain the same day only when the failure starts, its cause changes or the run before
+cannot be read, one post when it recovers, a run-log warning that is due, and one weekly digest of
+counts (naming what still fails and since when) from the first daily run
 on or after CFG.digest_weekday when none has posted since, counting from the last posted digest
-(ADR-0015 as amended 2026-11-29, #785; #823). The full
+(ADR-0015 as amended 2026-11-29, #785; #823; 2026-12-23, #876). The full
 summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
@@ -1508,7 +1510,8 @@ RAISED = "raised before the run finished"
 RAISED_AFTER = "raised after the run finished"
 DIGEST_UNSENT = "digest not sent"
 STATE_UNSENT = "state post not sent"
-NOTES = (RAISED_AFTER, DIGEST_UNSENT, STATE_UNSENT)
+DIGEST_SENT = "digest posted"
+NOTES = (RAISED_AFTER, DIGEST_UNSENT, STATE_UNSENT, DIGEST_SENT)
 LOST_POST_NOTES = (RAISED_AFTER, STATE_UNSENT)
 CAUSE_CHANGED = "🔀 The cause changed: the run before failed for a different cause."
 PRIOR_UNREAD = "❔ The run before could not be read, so this failure is posted."
@@ -1516,6 +1519,21 @@ QUIET_LINE = ("🔕 The same failure on later runs posts nothing; the weekly dig
               "while it lasts.")
 BLOCKED_COUNT = re.compile(r"\(\d+ step\(s\) blocked\)")
 PR_NUMBER = re.compile(r"#\d+")
+DATA_BRANCH = re.compile(r"\bdata/[\w.\-]+")
+FILE_COUNT = re.compile(r"\b\d+ file\(s\)")
+MERGE_REFUSED = re.compile(r"merge refused \(.*")
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def same_cause_part(part: str) -> str:
+    """One failure part with what changes between two runs of one fault made
+    equal: the blocked-step count, the data PR number, the dated data branch,
+    a file count, a date, and the stderr text of a refused merge."""
+    part = BLOCKED_COUNT.sub("(N step(s) blocked)", part)
+    part = DATA_BRANCH.sub("data/BRANCH", part)
+    part = MERGE_REFUSED.sub("merge refused", part)
+    part = FILE_COUNT.sub("N file(s)", part)
+    return DATE.sub("DATE", PR_NUMBER.sub("#N", part))
 
 
 def cause_parts(error: str | None) -> tuple[list[str], list[str]]:
@@ -1533,16 +1551,15 @@ def cause_text(error: str | None) -> str:
 
 
 def cause_key(error: str | None) -> frozenset | None:
-    """What makes two failures one: the set of failure_summary's parts, with the
-    blocked-step count and the data PR number made equal, and the last part left
-    out when the text was cut at the length limit (it may be half a part). A
-    raise is one part, its type: two raises of one type are one cause. None for
-    an error with no cause in it."""
+    """What makes two failures one: the set of failure_summary's parts, with what
+    changes between two runs of one fault made equal (same_cause_part), and the
+    last part left out when the text was cut at the length limit (it may be half
+    a part). A raise is one part, its type: two raises of one type are one
+    cause. None for an error with no cause in it."""
     parts = cause_parts(error)[0]
     if len(parts) > 1 and len("; ".join(parts)) >= etl_run_log.LINE_LIMIT * 2:
         parts = parts[:-1]
-    return frozenset(PR_NUMBER.sub("#N", BLOCKED_COUNT.sub("(N step(s) blocked)", p))
-                     for p in parts) or None
+    return frozenset(same_cause_part(p) for p in parts) or None
 
 
 class Prior(NamedTuple):
@@ -1562,47 +1579,64 @@ def read_history(now: datetime | None = None) -> list[dict] | None:
     return etl_run_log.recent_runs(now - timedelta(days=DIGEST_LOOKBACK_DAYS))
 
 
-def prior_run(history: list[dict] | None, run_id: str | None) -> Prior:
+def lost_post(run: dict) -> bool:
+    """A run whose own post may not have gone out: it raised after it finished,
+    or the webhook refused its post."""
+    return any(n.endswith(LOST_POST_NOTES) for n in cause_parts(run["error"])[1])
+
+
+def prior_run(history: list[dict] | None, run_id: str | None, finished: bool = False) -> Prior:
     """The latest daily run that is not this one and started before it (a run of
     another trigger posts no recovery, and `--publish-manual` and `--steps` runs
     prove nothing about the daily steps). Unreadable: no log, no row of this
     run's own, no earlier daily run, one that never finished, or a failed one
-    with no cause."""
+    with no cause. `unfinished` is also set by a run of any trigger left
+    running just before this one.
+
+    `finished=True` is the read for a recovery: a daily run left running is
+    passed over, and so is a passing run whose own post may be lost, so the
+    failure before them still owes its recovery."""
     if history is None or run_id is None:
         return Prior("unreadable", unfinished=True)
     own = next((r for r in history if r["run_id"] == run_id), None)
     if own is None:
         return Prior("unreadable", unfinished=True)
-    earlier = [r for r in history if r["run_id"] != run_id and r["trigger"] == "daily"
-               and r["started_at"] < own["started_at"]]
-    if not earlier:
-        return Prior("unreadable")
-    prev = max(earlier, key=lambda r: r["started_at"])
-    if prev["status"] == "running":
-        return Prior("unreadable", unfinished=True)
-    if prev["status"] != "failed":
-        return Prior("passed")
-    key = cause_key(prev["error"])
-    if key is None:
-        return Prior("unreadable")
-    lost = any(n.endswith(LOST_POST_NOTES) for n in cause_parts(prev["error"])[1])
-    return Prior("failed", key=key, text=cause_text(prev["error"]), lost=lost)
+    before = [r for r in history if r["run_id"] != run_id and r["started_at"] < own["started_at"]]
+    left_running = bool(before) and max(before, key=lambda r: r["started_at"])["status"] == "running"
+    daily = sorted((r for r in before if r["trigger"] == "daily"),
+                   key=lambda r: r["started_at"], reverse=True)
+    for prev in daily:
+        if prev["status"] == "running":
+            if finished:
+                continue
+            return Prior("unreadable", unfinished=True)
+        if prev["status"] != "failed":
+            if finished and lost_post(prev):
+                continue
+            return Prior("passed", unfinished=left_running)
+        key = cause_key(prev["error"])
+        if key is None:
+            return Prior("unreadable", unfinished=left_running)
+        return Prior("failed", unfinished=left_running, key=key,
+                     text=cause_text(prev["error"]), lost=lost_post(prev))
+    return Prior("unreadable", unfinished=left_running)
 
 
-def failure_streak(history: list[dict], run_id: str | None, key: frozenset | None
-                   ) -> tuple[datetime | None, int, bool]:
+def failure_streak(history: list[dict], run_id: str | None, key: frozenset | None,
+                   skip_lost: bool = False) -> tuple[datetime | None, int, bool]:
     """The unbroken run of failed daily runs with cause `key` that ends at the
     daily run before this one (a still-running row neither breaks nor extends
     it; other triggers are not in it): the start of the first, how many, and
     whether it runs back to the start of the read, so the true start is
-    earlier."""
+    earlier. `skip_lost` also passes over a passing run whose post may be lost
+    (a recovery owed)."""
     own = next((r for r in history if r["run_id"] == run_id), None)
     rows = sorted((r for r in history if r["run_id"] != run_id and r["trigger"] == "daily"
                    and (own is None or r["started_at"] < own["started_at"])),
                   key=lambda r: r["started_at"])
     first, count, broke = None, 0, False
     for r in reversed(rows):
-        if r["status"] == "running":
+        if r["status"] == "running" or (skip_lost and r["status"] != "failed" and lost_post(r)):
             continue
         if r["status"] == "failed" and cause_key(r["error"]) == key:
             first, count = r["started_at"], count + 1
@@ -1640,10 +1674,11 @@ def since_text(first: datetime | None, open_ended: bool) -> str:
 
 def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
                  commit_line: str, access: dict | None = None,
-                 warning: str | None = None, note: str = "") -> str:
+                 warning: str | None = None, note: str = "", quiet: bool = True) -> str:
     """The post of a failed run that starts a failure, changes its cause or
     follows a run that could not be read: what failed and nothing else
-    (ADR-0015 as amended 2026-11-29, #785, and 2026-12-23, #876)."""
+    (ADR-0015 as amended 2026-11-29, #785, and 2026-12-23, #876). `quiet` adds
+    the line that says the same failure on later runs posts nothing."""
     lines = [warning] if warning else []
     lines.append(f"**Pipeline {date.today().isoformat()} failed** — phase {phase}, week {week}")
     if note:
@@ -1654,7 +1689,8 @@ def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
     lines += held_lines(plan)
     if commit_line.startswith("ABORTED"):
         lines.append(f"📦 {commit_line}")
-    lines.append(QUIET_LINE)
+    if quiet:
+        lines.append(QUIET_LINE)
     return "\n".join(lines)
 
 
@@ -1667,14 +1703,16 @@ def warning_post(warning: str, failed: bool = False) -> str:
     return f"{warning}\n**Pipeline {date.today().isoformat()}**: {verdict}"
 
 
-def raise_post(exc: BaseException, warning: str | None = None, note: str = "") -> str:
+def raise_post(exc: BaseException, warning: str | None = None, note: str = "",
+               quiet: bool = True) -> str:
     """The post of a run that raised, when it is news: the exception's type only."""
     lines = [warning] if warning else []
     lines.append(f"**Pipeline {date.today().isoformat()} failed**: "
                  f"the pipeline raised {type(exc).__name__} before it finished.")
     if note:
         lines.append(note)
-    lines.append(QUIET_LINE)
+    if quiet:
+        lines.append(QUIET_LINE)
     return "\n".join(lines)
 
 
@@ -1682,7 +1720,8 @@ def recovery_post(prior: Prior, history: list[dict] | None, run_id: str | None,
                   warning: str | None = None) -> str:
     """The one post of the first passing run after a failure: since when it
     failed, and why."""
-    first, count, open_ended = failure_streak(history, run_id, prior.key) if history else (None, 0, False)
+    first, count, open_ended = (failure_streak(history, run_id, prior.key, skip_lost=True)
+                                if history else (None, 0, False))
     lines = [warning] if warning else []
     lines.append(f"**Pipeline {date.today().isoformat()} recovered**: the run passed after "
                  f"failing {since_text(first, open_ended)}"
@@ -1690,38 +1729,68 @@ def recovery_post(prior: Prior, history: list[dict] | None, run_id: str | None,
     return "\n".join(lines)
 
 
+def quiet_after(trigger: str, history: list[dict] | None, run_id: str | None) -> bool:
+    """Whether the same failure on the next run posts nothing, which QUIET_LINE
+    says: a daily run whose own row is in the log it read. A run of another
+    trigger, or one with no log to read, posts again."""
+    return (trigger == "daily" and history is not None
+            and any(r["run_id"] == run_id for r in history))
+
+
 def state_post(code: int, cause: str | None, prior: Prior, history: list[dict] | None,
                run_id: str | None, warning: str | None,
-               failure: Callable[[str | None, str], str], trigger: str = "daily") -> str | None:
+               failure: Callable[[str | None, str, bool], str], trigger: str = "daily",
+               recovery: Prior | None = None) -> str | None:
     """The one post a finished run makes about its own state, or None: a failure
     that starts, changes or follows a run that could not be read (`failure`
-    builds it from the warning due and the note); the first passing run after a
-    failure; a run-log warning that is due. A run of another trigger than
-    daily posts its own failure every time and never a recovery."""
+    builds it from the warning due, the note and whether the next run is quiet);
+    the first passing run after a failure (`recovery` is the prior read that
+    passes over a run left running); a run-log warning that is due. A run of
+    another trigger than daily posts its own failure every time and never a
+    recovery."""
     due = warning if warning_due(warning, prior) else None
     if code:
         note = failure_note(prior, cause_key(cause)) if trigger == "daily" else ""
         if note is not None:
-            return failure(due, note)
+            return failure(due, note, quiet_after(trigger, history, run_id))
         return warning_post(due, failed=True) if due else None
-    if prior.kind == "failed" and trigger == "daily":
-        return recovery_post(prior, history, run_id, due)
+    owed = recovery or prior
+    if owed.kind == "failed" and trigger == "daily":
+        return recovery_post(owed, history, run_id, due)
     return warning_post(due) if due else None
 
 
-def raise_text(exc: BaseException, runlog, cause: str) -> str | None:
+def raise_text(exc: BaseException, runlog, cause: str, history: list[dict] | None) -> str | None:
     """state_post for a run that raised. A fault in the decision posts: a
     failure is never hidden by the code that decides to hide it."""
-    due, note = runlog.warning, PRIOR_UNREAD
+    due, note, quiet = runlog.warning, PRIOR_UNREAD, False
     try:
-        prior = prior_run(read_history(), runlog.run_id)
+        prior = prior_run(history, runlog.run_id)
         due = runlog.warning if warning_due(runlog.warning, prior) else None
         note = failure_note(prior, cause_key(cause)) if runlog.trigger == "daily" else ""
+        quiet = quiet_after(runlog.trigger, history, runlog.run_id)
     except Exception as err:
         print(f"[warn] the run before was not compared ({type(err).__name__})")
     if note is None:
         return warning_post(due, failed=True) if due else None
-    return raise_post(exc, due, note)
+    return raise_post(exc, due, note, quiet)
+
+
+def raise_digest(runlog, cause: str, history: list[dict] | None) -> None:
+    """The weekly digest of a daily run that raised: the run never reaches the
+    posts at the end of main(), so a fault that raises every day would post once
+    and then nothing, the digest included. A digest that goes out is noted on
+    the run (DIGEST_SENT), so the runs after it do not post it again. Never
+    raises."""
+    if runlog.trigger != "daily":
+        return
+    try:
+        digest = weekly_digest(runlog.trigger, league_today(), runlog.run_id, review_counts(),
+                               note=runlog.add_error, history=history, failing=cause)
+        if digest:
+            runlog.add_error(DIGEST_SENT if notify(digest) is not False else DIGEST_UNSENT)
+    except Exception as err:
+        print(f"[warn] the weekly digest of the raised run was not posted ({type(err).__name__})")
 
 
 def review_finding_counts(since: datetime) -> dict | None:
@@ -1796,11 +1865,13 @@ def digest_day_on_or_before(day: date) -> date:
 def reached_posts(run: dict, run_id: str | None) -> bool:
     """A daily run other than this one that reached its posts: finished, and
     neither raised before it finished nor after, nor left its digest unsent or
-    unknown (the notes add_error makes)."""
+    unknown (the notes add_error makes). A run that raised and posted the
+    digest from its handler (DIGEST_SENT) did post it."""
+    parts = (run["error"] or "").split("; ")
+    stopped = any(p.endswith((RAISED, RAISED_AFTER, DIGEST_UNSENT)) for p in parts)
     return (run["trigger"] == "daily" and run["run_id"] != run_id
             and run["status"] != "running"
-            and not any(p.endswith((RAISED, RAISED_AFTER, DIGEST_UNSENT))
-                        for p in (run["error"] or "").split("; ")))
+            and (not stopped or DIGEST_SENT in parts))
 
 
 def posted_digest(run: dict, since_day: date, run_id: str | None) -> bool:
@@ -2077,9 +2148,11 @@ def main() -> int:
         runlog.finish("failed", error=cause,
                       fantrax_logins=len(fantrax_logins(session)) if session else None)
         if not args.dry_run:
-            text = raise_text(exc, runlog, cause)
+            history = read_history()
+            text = raise_text(exc, runlog, cause, history)
             if text and notify(text) is False:
                 runlog.add_error(STATE_UNSENT)
+            raise_digest(runlog, cause, history)
         raise
     finally:
         close_fantrax_session(session)
@@ -2099,12 +2172,19 @@ def main() -> int:
         print("\n" + summary)
         if not args.dry_run:
             history = read_history()
-            text = state_post(
-                code, cause, prior_run(history, runlog.run_id), history, runlog.run_id,
-                runlog.warning,
-                lambda warning, note: failure_post(phase, week, results, plan, commit_line,
-                                                   access, warning, note),
-                args.trigger)
+
+            def failure(warning, note, quiet):
+                return failure_post(phase, week, results, plan, commit_line, access,
+                                    warning, note, quiet)
+            try:
+                text = state_post(
+                    code, cause, prior_run(history, runlog.run_id), history, runlog.run_id,
+                    runlog.warning, failure, args.trigger,
+                    prior_run(history, runlog.run_id, finished=True))
+            except Exception as err:
+                print(f"[warn] the run before was not compared ({type(err).__name__})")
+                text = (failure(runlog.warning, PRIOR_UNREAD, False) if code
+                        else warning_post(runlog.warning) if runlog.warning else None)
             if text and notify(text) is False:
                 runlog.add_error(STATE_UNSENT)
             digest = weekly_digest(args.trigger, today, runlog.run_id, reviews,
