@@ -52,17 +52,17 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 18:10 UTC, session `d5998b0f-b69b-4fc8-9374-cf230f2f58c7`, prepared for a clear at the context limit; no compact since the last clear. The next boundary is a clear: `session-rules` and `session-dispatch` change with tools PR #414. Current block: 61 lines, 7748 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-23, about 18:20 UTC, session `d5998b0f-b69b-4fc8-9374-cf230f2f58c7`, prepared for a clear at the context limit; no compact since the last clear. The next boundary is a clear: `session-rules` and `session-dispatch` changed with tools PR #414. Current block: 59 lines, 7251 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
 1. **After the clear Ben types `session-dispatch` again** before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready today: #633 is held for PR #887, #895 and #620 are backlog, #814 is held.
 2. **PR #888 is merged and closed out** (#876), so `scripts/run_pipeline.py` is free for the etl manager. The planner keeps the repeated recovery post for a later ticket (PR #888 issuecomment-8001200064).
-3. **`main` at `0accb10` is green:** run 51388364262, every job, `storage-pg` included (read 2026-12-23). The first Daily Run after `385f7ca` files about 28 new `minor_contract` findings (99 to 126), as expected; it is also the first with PR #888's posting rule.
+3. **`main` at `67099ae`** (the data PR #897): every job green but `storage-pg`, still running at the save (run 51403386135). **Read it before any merge.** That job took 10 to 11 minutes on some runs of 2026-12-23 and 5 to 6 on the others; the cause is not looked into (#851 issuecomment-8003602524).
 4. **PR #887 (#682) went to dff-app-manager** on 2026-12-23 (PR #887 issuecomment-8002774072). It sends one line here when it has merged; then #633 may go, and #895 after it.
 5. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
 6. **Small follow-ups for the planner:** the project memory still names DLF as a `03x` input (F1 of PR #893, issuecomment-7997049812). #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet.
-7. **#851, do this first:** read `etl-daily` run 51399692603, the first scheduled run on 3.15 (started 17:53 UTC on 2026-12-23 at `0accb10`; `daily` still going at 18:08 UTC, past its usual 8 minutes). Green: post it on #851 and close. Red: read `gh run view 51399692603 --log-failed`, look at `nflreadpy` 0.2.0 first (#851 issuecomment-7991833338), post it, and tell dff-etl-manager. Check `minor_contract` too (item 3).
+7. **#851 is closed:** the first scheduled run on 3.15 passed, all three Chains published (#851 issuecomment-8003602524).
 8. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 9. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
 10. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
@@ -74,7 +74,6 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 - **On Ben:** nothing. The queue file has no entry.
 - **On the planner:** the text of one clause for `GOAL-RUN.md`, on a ticket: a change to `scripts/reproof.py` keeps Ben's word (benjamininja/skills-plugins-hooks-agents#412 issuecomment-8001662815). That PR has merged, so the shared rule already holds.
 - **On a builder:** nothing.
-- **On a run:** the background watch of run 51399692603 ends with the clear; item 7 reads the run by hand.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
@@ -85,8 +84,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### The ground, read 2026-12-23
 
-- `main` is at `0accb10` (item 3); the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
-- `etl-daily` is green on 2026-12-21 and 2026-12-22, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
+- `main` is at `67099ae` (item 3); the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `etl-daily` is green from 2026-12-21 to 2026-12-23, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
 
@@ -96,7 +95,6 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Reads and checks due
 
-- The first scheduled `etl-daily` run on 3.15: item 7. Its `keepalive` job read success, posted on #93 (issuecomment-8003430387).
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong; #408, PR #892, merged with no finding, nothing wrong; #589 (PR #893), #637 (PR #891) and #568 (PR #894), merged with no blocking finding, nothing wrong.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
