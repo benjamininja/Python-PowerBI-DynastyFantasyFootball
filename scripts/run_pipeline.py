@@ -7,7 +7,8 @@ itself once pii-scan, tests, bot-tests, checks, storage-pg and validate pass
 (#361, #736; see CONTRIBUTING.md),
 and posts to a private Discord channel via webhook: a failed run, a held
 Chain or a run-log warning the same day, and one weekly digest of counts from the first daily run
-of CFG.digest_weekday (ADR-0015 as amended 2026-11-29, #785). The full
+on or after CFG.digest_weekday when none has posted since, counting from the last posted digest
+(ADR-0015 as amended 2026-11-29, #785; #823). The full
 summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
@@ -1292,14 +1293,15 @@ def publish_manual(names: list[str], accepted_shrink: list[str], push: bool, dry
     return code
 
 
-def notify(text: str) -> None:
-    """Discord webhook (DISCORD_WEBHOOK_URL in .env / env). Never raises."""
+def notify(text: str) -> bool:
+    """Discord webhook (DISCORD_WEBHOOK_URL in .env / env). Never raises.
+    False when nothing was sent (no webhook, or the post failed), else True."""
     url = os.environ.get("DISCORD_WEBHOOK_URL")
     if not url:
         url = etl_run_log.env_value("DISCORD_WEBHOOK_URL", REPO / ".env")
     if not url:
         print("[info] no DISCORD_WEBHOOK_URL — notification skipped")
-        return
+        return False
     try:
         req = urllib.request.Request(
             url, data=json.dumps({"content": text[:1900]}).encode("utf-8"),
@@ -1307,8 +1309,10 @@ def notify(text: str) -> None:
                      "User-Agent": "DiscordBot (https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball, 1.0)"})
         urllib.request.urlopen(req, timeout=15)
         print("[ok] Discord notification sent")
+        return True
     except Exception as e:
         print(f"[warn] webhook failed: {type(e).__name__}")
+        return False
 
 
 CONTRACT_TABLE = "fact_contract_move"
@@ -1499,7 +1503,10 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
 
 
 DIGEST_DAYS = 7
+DIGEST_LOOKBACK_DAYS = 5 * DIGEST_DAYS
 RAISED = "raised before the run finished"
+RAISED_AFTER = "raised after the run finished"
+DIGEST_UNSENT = "digest not sent"
 
 
 def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
@@ -1551,9 +1558,9 @@ def review_finding_counts(since: datetime) -> dict | None:
 
 
 def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
-                queues: dict) -> str:
-    """The weekly digest: counts only, for the DIGEST_DAYS days to this run."""
-    lines = [f"**Weekly digest {today.isoformat()}** — the {DIGEST_DAYS} days to this run"]
+                queues: dict, days: int = DIGEST_DAYS) -> str:
+    """The weekly digest: counts only, for the `days` days to this run."""
+    lines = [f"**Weekly digest {today.isoformat()}** — the {days} days to this run"]
     if runs is None:
         lines.append("🗂️ Run history: not available (the run log could not be read)")
     else:
@@ -1578,28 +1585,74 @@ def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
     return "\n".join(lines)
 
 
-def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
-                  now: datetime | None = None) -> str | None:
-    """The digest, from the first daily run of the league day CFG.digest_weekday
-    names that reached its posts; None on any other run. An earlier run that
-    raised or never finished posted none, so it does not count. A run log that
-    cannot be read still posts it: a second digest is better than none."""
-    if trigger != "daily" or today.weekday() != etl_helpers.CFG.digest_weekday:
-        return None
-    since = (now or datetime.now(timezone.utc)) - timedelta(days=DIGEST_DAYS)
-    runs = etl_run_log.recent_runs(since)
-    if runs is not None and any(posted_digest(r, today, run_id) for r in runs):
-        print("[info] an earlier daily run today posted the weekly digest")
-        return None
-    return digest_text(today, runs, review_finding_counts(since), queues)
+def digest_day_on_or_before(day: date) -> date:
+    """The latest league day on or before `day` that is CFG.digest_weekday."""
+    return day - timedelta(days=(day.weekday() - etl_helpers.CFG.digest_weekday) % 7)
 
 
-def posted_digest(run: dict, today: date, run_id: str | None) -> bool:
-    """An earlier daily run on `today` that reached its posts: finished, and
-    not by raising."""
+def reached_posts(run: dict, run_id: str | None) -> bool:
+    """A daily run other than this one that reached its posts: finished, and
+    neither raised before it finished nor after, nor left its digest unsent or
+    unknown (the notes add_error makes)."""
     return (run["trigger"] == "daily" and run["run_id"] != run_id
-            and run["status"] != "running" and not (run["error"] or "").endswith(RAISED)
-            and etl_helpers.league_date(run["started_at"]) == today)
+            and run["status"] != "running"
+            and not (run["error"] or "").endswith((RAISED, RAISED_AFTER, DIGEST_UNSENT)))
+
+
+def posted_digest(run: dict, since_day: date, run_id: str | None) -> bool:
+    """An earlier daily run on or after the league day `since_day` that reached
+    its posts. The first one after a digest day is the run that posted that
+    day's digest, and a later one was held back by it."""
+    return reached_posts(run, run_id) and etl_helpers.league_date(run["started_at"]) >= since_day
+
+
+def last_digest_run(runs: list[dict], run_id: str | None) -> dict | None:
+    """The run that posted the latest digest the log shows: the first run that
+    reached its posts in the latest digest week that has one."""
+    reached = sorted((r for r in runs if reached_posts(r, run_id)), key=lambda r: r["started_at"])
+    if not reached:
+        return None
+
+    def week(r: dict) -> date:
+        return digest_day_on_or_before(etl_helpers.league_date(r["started_at"]))
+    return next(r for r in reached if week(r) == week(reached[-1]))
+
+
+def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
+                  now: datetime | None = None, note=None) -> str | None:
+    """The digest, from the first daily run on or after the league day
+    CFG.digest_weekday names that reached its posts, when no run has posted one
+    since that day; None on any other run. Its counts start where the last
+    posted digest ended, or DIGEST_DAYS days back when the log shows none. An
+    earlier run that raised or never finished posted none, so it does not
+    count. A run log that cannot be read still posts it on the digest day: a
+    second digest is better than none. On another day it posts none, and
+    `note` (the run's add_error) marks the run unknown, so a later run does
+    not take it for the one that posted."""
+    if trigger != "daily":
+        return None
+    now = now or datetime.now(timezone.utc)
+    due_day = digest_day_on_or_before(today)
+    runs = etl_run_log.recent_runs(now - timedelta(days=DIGEST_LOOKBACK_DAYS))
+    since = now - timedelta(days=DIGEST_DAYS)
+    days = DIGEST_DAYS
+    if runs is None:
+        if today != due_day:
+            if note:
+                note(DIGEST_UNSENT)
+            return None
+    else:
+        if any(posted_digest(r, due_day, run_id) for r in runs):
+            print("[info] an earlier daily run since the digest day posted the weekly digest")
+            return None
+        last = last_digest_run(runs, run_id)
+        if last:
+            since = last.get("finished_at") or last["started_at"]
+            days = max(1, round((now - since) / timedelta(days=1)))
+            runs = [r for r in runs if r["started_at"] > last["started_at"]]
+        else:
+            runs = [r for r in runs if r["started_at"] >= since]
+    return digest_text(today, runs, review_finding_counts(since), queues, days)
 
 
 def check_only(accepted_shrink: list[str]) -> int:
@@ -1817,26 +1870,32 @@ def main() -> int:
     finally:
         close_fantrax_session(session)
 
-    summary = summarize(phase, week, results, reviews, commit_line, plan, filed, cadence, access,
-                        retired)
-    if blocked:
-        summary = (f"⚠️ Fantrax login cap reached: {len(blocked)} step(s) blocked "
-                   f"({', '.join(blocked)}); they catch up at the next run.\n{summary}")
-    elif len(logins) > 1:
-        summary = f"⚠️ {len(logins)} Fantrax logins in this run; one is expected.\n{summary}"
-    if runlog.warning:
-        summary = f"{runlog.warning}\n{summary}"
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUT_DIR / "pipeline_summary.md").write_text(summary, encoding="utf-8")
-    print("\n" + summary)
-    if not args.dry_run:
-        if code:
-            notify(failure_post(phase, week, results, plan, commit_line, access, runlog.warning))
-        elif runlog.warning:
-            notify(warning_post(runlog.warning))
-        digest = weekly_digest(args.trigger, today, runlog.run_id, reviews)
-        if digest:
-            notify(digest)
+    try:
+        summary = summarize(phase, week, results, reviews, commit_line, plan, filed, cadence,
+                            access, retired)
+        if blocked:
+            summary = (f"⚠️ Fantrax login cap reached: {len(blocked)} step(s) blocked "
+                       f"({', '.join(blocked)}); they catch up at the next run.\n{summary}")
+        elif len(logins) > 1:
+            summary = f"⚠️ {len(logins)} Fantrax logins in this run; one is expected.\n{summary}"
+        if runlog.warning:
+            summary = f"{runlog.warning}\n{summary}"
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        (OUT_DIR / "pipeline_summary.md").write_text(summary, encoding="utf-8")
+        print("\n" + summary)
+        if not args.dry_run:
+            if code:
+                notify(failure_post(phase, week, results, plan, commit_line, access,
+                                    runlog.warning))
+            elif runlog.warning:
+                notify(warning_post(runlog.warning))
+            digest = weekly_digest(args.trigger, today, runlog.run_id, reviews,
+                                   note=runlog.add_error)
+            if digest and notify(digest) is False:
+                runlog.add_error(DIGEST_UNSENT)
+    except BaseException as exc:
+        runlog.add_error(f"{type(exc).__name__} {RAISED_AFTER}")
+        raise
     if contract_post_due(args.dry_run, args.no_commit, commit_line):
         print(post_contract_moves(contract_before, contract_after, read_team_names(),
                                   contract_webhook()))
