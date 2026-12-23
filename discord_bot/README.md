@@ -67,11 +67,15 @@ python bot.py
 ```
 
 The bot logs in over the gateway and stays running. Slash commands sync to your
-guild on startup (instant).
+guild on startup (instant). A local run is for testing.
 
 ## Deploy (Railway)
 
-Persistent worker, deployed from this GitHub repo. See the skill's
+**The bot is offline since December 2026.** It ran only on the owner's PC.
+Railway is the planned host, not a current one, and a merge to `main` puts no
+bot change live. The steps below are the planned deploy.
+
+Persistent worker, to be deployed from this GitHub repo. See the skill's
 `references/railway-deploy.md` for full steps. Summary:
 
 1. Create a Railway service from the connected repo.

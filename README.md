@@ -130,9 +130,10 @@ in `data/`; refresh after a pipeline run. See [pbi/README.md](pbi/README.md).
 
 ## Discord bot
 
-Answers league questions in Discord from the published snapshot. Replies are
-private unless the person chooses to share. It reads this repository
-read-only and never writes to it. See
+The bot is offline for now and is planned back before the March 1, 2027
+rollover. It answers league questions in Discord from the published snapshot.
+Replies are private unless the person chooses to share. It reads this
+repository read-only and never writes to it. See
 [discord_bot/README.md](discord_bot/README.md).
 
 ---
