@@ -60,12 +60,14 @@ def eligibility(fantrax: pd.DataFrame, computed: pd.DataFrame, crosswalk: pd.Dat
     return minor_eligibility.merge(fantrax, computed, crosswalk, links)
 
 
-def nflverse_games(computed: pd.DataFrame) -> pd.Series:
-    """gsis_id -> career regular-season games on nflverse's newest capture (02j)."""
+def nflverse_games(computed: pd.DataFrame, links: pd.DataFrame | None = None) -> pd.Series:
+    """newest gsis_id -> career regular-season games on nflverse's newest
+    capture (02j), read as the verdict reads it: ids moved through `links`
+    (dim_gsis_link), the larger count kept when one player holds two ids."""
     if computed.empty:
         return pd.Series(dtype="int64")
     newest = computed[computed["capture_date"] == computed["capture_date"].max()]
-    return newest.drop_duplicates("gsis_id", keep="last").set_index("gsis_id")["career_games"]
+    return minor_eligibility.one_row_per_player(newest, links).set_index("gsis_id")["career_games"]
 
 
 def roster_copies(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame,
@@ -265,7 +267,7 @@ def build_lists(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame
     """The three lists as one frame, sorted. An empty frame is a valid answer.
     `crosswalk` (dim_fantrax_crosswalk) lets nflverse's count decide after
     Fantrax's newest list; without it Fantrax's list alone decides."""
-    copies = roster_copies(roster, teams, players, fantrax, nflverse_games(computed), links)
+    copies = roster_copies(roster, teams, players, fantrax, nflverse_games(computed, links), links)
     parts = [minor_rows(copies, eligibility(fantrax, computed, crosswalk, links), teams, ledger),
              expiring_rows(copies, day, final_period_end),
              decision_rows(copies, day, resign_deadline)]

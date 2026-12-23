@@ -67,6 +67,17 @@ def _current(ids: pd.Series, links) -> pd.Series:
     return etl_helpers.current_gsis(ids, links)
 
 
+def one_row_per_player(capture: pd.DataFrame, links=None) -> pd.DataFrame:
+    """One nflverse capture with each gsis_id moved to its newest, 02j may not
+    having run since 01e added a link, and one row per player: an old id and
+    its new one are one player and the larger count stays, as 02j's
+    `remap_history` keeps it, whatever order the rows are stored in. The verdict
+    (`_nflverse_entries`) and the games shown beside it (`etl_contract_moves.
+    nflverse_games`) both read a capture through this."""
+    moved = capture.assign(gsis_id=_current(capture["gsis_id"], links))
+    return moved.sort_values("career_games", kind="stable").drop_duplicates("gsis_id", keep="last")
+
+
 def _scorer_gsis(crosswalk: pd.DataFrame, links) -> pd.DataFrame:
     """(scorer_id, gsis_id) pairs, each gsis_id moved to its newest id, the way
     the capture's ids are (`_nflverse_entries`), so the two sides meet whichever
@@ -79,22 +90,19 @@ def _nflverse_entries(nflverse: pd.DataFrame, pairs: pd.DataFrame, last_list: se
                       after, season, links=None) -> tuple[list, frozenset]:
     """One entry per nflverse capture day after `after` (None: every day), and
     the scorers `last_list` holds that the newest of those days counts past the
-    limit. The capture's gsis_ids go through `links` as the crosswalk's do: 02j
-    may not have run since 01e added a link. An old id and its new one in one
-    capture are one player: the larger count stays, as 02j's `remap_history`
-    keeps it, whatever order the rows are stored in."""
+    limit. The capture's gsis_ids go through `links` as the crosswalk's do
+    (`one_row_per_player`)."""
     frame = nflverse
     if season is not None and "season" in frame.columns:
         frame = frame[frame["season"] == season]
     if frame.empty:
         return [], frozenset()
-    frame = frame.assign(_day=pd.to_datetime(frame["capture_date"]).dt.normalize(),
-                         gsis_id=_current(frame["gsis_id"], links))
+    frame = frame.assign(_day=pd.to_datetime(frame["capture_date"]).dt.normalize())
     if after is not None:
         frame = frame[frame["_day"] > after]
     entries, past = [], frozenset()
     for day, cap in sorted(frame.groupby("_day"), key=lambda item: item[0]):
-        cap = cap.sort_values("career_games", kind="stable").drop_duplicates("gsis_id", keep="last")
+        cap = one_row_per_player(cap, links)
         placed = set(pairs.loc[pairs["gsis_id"].isin(cap["gsis_id"]), "scorer_id"])
         eligible_gsis = cap.loc[cap["eligible"].astype(bool), "gsis_id"]
         counted = set(pairs.loc[pairs["gsis_id"].isin(eligible_gsis), "scorer_id"])

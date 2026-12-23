@@ -653,7 +653,7 @@ def minor_contract_findings(roster: pd.DataFrame, teams: pd.DataFrame, players: 
     if fantrax.empty:
         raise NotComparable("fact_minor_eligibility holds no capture")
     copies = contract_moves.roster_copies(roster, teams, players, fantrax,
-                                          contract_moves.nflverse_games(computed), links)
+                                          contract_moves.nflverse_games(computed, links), links)
     rows = contract_moves.minor_rows(
         copies, contract_moves.eligibility(fantrax, computed, crosswalk, links), teams, ledger)
     rows = rows[rows["status"] == contract_moves.DUE_NOW]

@@ -182,6 +182,31 @@ class TestAfterFantraxsLastList:
         out = self.lists([copy("s1", "1st")], fx=["s2"], nv=[("g1", 5)])
         assert out[["move_to", "status"]].iloc[0].tolist() == ["Minor", cm.DUE_NOW]
 
+    LINKS = pd.DataFrame({"old_gsis_id": ["g1"], "new_gsis_id": ["g9"]})
+
+    @pytest.mark.parametrize("old_first", [True, False])
+    def test_an_old_and_a_new_id_in_the_capture_show_the_larger_count_in_the_reason(self, old_first):
+        pair = [("g1", 30), ("g9", 0)]
+        out = self.lists([copy("s1", "Minor")], fx=["s1"], nv=pair if old_first else pair[::-1],
+                         links=self.LINKS)
+        assert out[["move_to", "status", "nfl_games"]].iloc[0].tolist() == ["1st", cm.DUE_NOW, 30]
+        assert "nflverse counts the player at 30 games" in out["reason"].iloc[0]
+
+    @pytest.mark.parametrize("old_first", [True, False])
+    def test_an_old_and_a_new_id_in_the_capture_give_the_heads_up_at_20_games(self, old_first):
+        pair = [("g1", 20), ("g9", 0)]
+        out = self.lists([copy("s1", "Minor")], fx=["s1"], nv=pair if old_first else pair[::-1],
+                         links=self.LINKS)
+        assert out[["status", "nfl_games"]].iloc[0].tolist() == [cm.DUE_SOON, 20]
+
+    def test_the_review_check_shows_the_larger_count_for_an_old_and_a_new_id(self):
+        import etl_checks
+        rows = [copy("s1", "Minor")]
+        found = etl_checks.minor_contract_findings(
+            pd.DataFrame(rows), TEAMS, PLAYERS, fantrax("s1", day=self.LAST),
+            nflverse(("g9", 0), ("g1", 30), day=self.LATER), opened_by(rows), self.LINKS, CROSSWALK)
+        assert "nflverse counts 30 games" in found[0][1]
+
     def test_the_minor_counts_split_by_what_says_a_copy_is_due(self):
         rows = [copy("s1", "Minor"), copy("s2", "Minor"), copy("s3", "Minor"), copy("s4", "1st")]
         nf = nflverse(("g1", 21), ("g2", 20), ("g3", 25), ("g4", 5), day=self.LATER)
