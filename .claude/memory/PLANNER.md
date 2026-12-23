@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 18:00Z, session c572e8a1-e751-450e-bb01-091f7366a3b8, started after a clear. Compacted since: no; the next boundary is a clear. Block: 111 lines, 17,008 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `0accb10` (PR #888); its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 18:00Z, session c572e8a1-e751-450e-bb01-091f7366a3b8, started after a clear. Compacted since: no; the next boundary is a clear. Block: 111 lines, 17,074 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `0accb10` (PR #888); its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -63,7 +63,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
 | etl | none | #413; #558 briefs 4 and 2; on Ben's go: #590, #826 | after #413: #879, #558 brief 5, #683; #558 brief 3 (after #879); #857; Next 4 to 6; #789, #790 (after #788); #484; #392 to #395 (after #391); #396 (February); #403 (July). Held: #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
-| app | PR #887 (built; merges from 2027-01-08; goes from dff-builder-manager to dff-app-manager) | #279, #788 | #867, #663 (Next 1); #868, #664, #665, #485; #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
+| app | PR #887 (built; merges from 2027-01-08; dff-app-manager holds it) | #279, #788 | #867, #663 (Next 1); #868, #664, #665, #485; #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
 | docs | none | none | #633 (after PR #887); #864 (Ben takes it up); #151 (map) |
 | general | none | none | Next 2 and 3c; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
 
@@ -71,7 +71,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 **On Ben.** `/session-dispatch-managers-build-review:session-dispatch`, typed in the chats of dff-etl-manager and dff-app-manager; neither dispatches before it. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 7), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager (cleared; its state at `a188839`): PR #887's handover, and findings 3 and 4 (#884 issuecomment-7998652745). dff-etl-manager and dff-app-manager: the end of their first turn comes here as a note. Tools #401, #142 and #351. No background task runs.
+**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). dff-etl-manager and dff-app-manager have done their start-up reads and wait for Ben's command. PR #887 is handed over (its issuecomment-8002774072); who makes its two advised fixes, F1 and F5, is open and dff-app-manager's to propose. Tools #401, #142 and #351. No background task runs.
 
 ### Peers
 
