@@ -6,14 +6,14 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:20 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 47 lines, 4,941 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-23, about 19:34 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 48 lines, 5,893 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
 1. **`session-dispatch` is invoked** in session `f17d308a-bd7a-48f8-93ba-461b07aea19c` (2026-12-23). A new session needs it again.
 2. **#413:** the third builder session runs (In flight). Its brief is self-contained: the three `dim_position` rows, the last proofs, the PR. This session dispatched it, so it closes it out.
 3. **At #413's Green:** check the planner's rulings in the diff (issuecomment-8004970911: no rank filled from row order; crosswalk rows of unlisted players kept; the error names each failed board). Then the code review with `mrp-dff-code-review`; two passes if the PR is 600 lines or more, which is likely. Then Ben's merge word, as the PR changes `docs/sources.yml` and `docs/site/stages.yml`. `builder-state/probe.py` is read and within its limits (issuecomment-8004823400).
-4. **#826:** the builder runs (In flight). It posts the cheapest route first, and parks if route 2 of the ticket does not fit. The builder does not edit `GOAL-RUN.md`: that text is the general manager's PR. The planner reads the PR, and it merges on Ben's word.
+4. **#826: PR #904** is at its re-proof, head `f8f17b4`, 211 lines, medium: one full review. Read once at that head: every check SUCCESS or skipped, merge state clean. In order: (a) take the findings of the code review running now (Waiting) and post them on the PR with the ruling and the run's tokens; a blocking one gets the one round of `code-review.md`; (b) the planner's read, on the PR; (c) post the re-proof; (d) ask Ben's merge word by button, for that head, since `migrate.yml` and a script a workflow names change; (e) read `main`'s `tests` run, merge, read `migrate` and `tests` on `main`, close out the builder. Then send dff-builder-manager the `GOAL-RUN.md` text that stands in the PR body. The two-PR trial in the PR body applies no-op migrations to the live database: not run without Ben's word, and the planner was asked if it is needed.
 5. **#590** (medium, `Profile: research`, `venv: no`; Ben's go: issuecomment-8004638313) is held by the settings edit under Waiting. The brief is on the ticket (issuecomment-8005312226). When Ben has ticked the entry: copy the file unchanged into a PR, ask the merge word, restore the main checkout's copy, then dispatch with `-Profile research -NoSetup`.
 6. **`scripts/run_pipeline.py`, one builder at a time:** #413, then #879 (no `--write` of the hand load before it merges), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
 7. **#558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; may start now, changes `02d`) when a slot is free; merges from 2027-01-08. **Brief 3** (low) after #879.
@@ -24,12 +24,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 - **On Ben:** "Add three deny lines to the research sessions' settings file, so research builders can start again" (#590), in the queue file, not ticked, and the three lines are not in the settings file (read 2026-12-23). `Session:` id `f17d308a-bd7a-48f8-93ba-461b07aea19c` (re-keyed, read back).
 - **On the planner:** the routing rule between the etl and app lanes, on #884. Until it is settled: before a dispatch that changes files in the app lane's folders, or a published table the bot, trade-bud or Power BI reads, beyond what its brief names, send the planner one line.
+- **On running work:** the subagent `pr-code-reviewer` on PR #904, started by this session 2026-12-23; if its result is lost, start a fresh one with the same packet (ruleset `mrp-dff-code-review`, further ruleset the supabase-auditor's agent file). dff-planner's read of PR #904, asked 2026-12-23. The idle notices of both builders.
 - **Behind other tickets:** #789 and #790 (after #788), #484 (after #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
 
 - `e413-draftsharks`, session `c3b104e5-7e3c-432f-aeb2-458b0da2c5eb`, #413, medium, no profile; no PR yet.
-- `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`, #826, medium, no profile, from `a0dc402`; no PR yet.
+- `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`, #826, medium: reported green, PR #904 open at `f8f17b4`, waits for the review.
 - `main` is at `a0dc402`; its `tests` run 51413901002 finished green.
 
 ### Peers
