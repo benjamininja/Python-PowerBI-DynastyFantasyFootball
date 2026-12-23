@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:20 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 46 lines, 4,727 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-23, about 19:20 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 47 lines, 4,941 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
@@ -40,6 +40,7 @@ dff-planner, dff-builder-manager, dff-app-manager, tools-builder-manager, tools-
 
 - After #413 merges: the counts of the first live Close Day per board, format and position group, posted on #413.
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule).
+- #867 (app) has the turn for one sentence of `docs/data_model.yml`, no migration (#867, comment of 2026-12-23). dff-app-manager sends one line before that merge; the second of it and #558 brief 5 takes `main` in.
 - For the planner's count on #746 by 2027-01-18: this lane made no no-go dispatch.
 - The merged loose branch `worktree-e558-season2` is left for the general manager's branch sweep.
 - count of worktrees, 2026-12-23: merged and still there 1; no commit of its own 0; unknown 0; open PR 3; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: merged 1, all others 0.
