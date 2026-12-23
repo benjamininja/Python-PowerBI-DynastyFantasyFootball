@@ -155,6 +155,52 @@ jobs:
           test "$applied" -ge 1
           test "$applied" -eq "$expected"
 
+  # A merge to main that adds a migration makes an open PR's earlier order check
+  # stale (#826): its validate run compared the PR's file with main as it was then,
+  # and a merge elsewhere leaves the PR clean. On a push to main this job finds each
+  # open PR whose own migration now sorts at or before the newest on main and posts a
+  # commit status, context validate, state failure, on its head. The rollup then
+  # holds a failing validate beside the old passing one, so the PR is not read as
+  # Green. A new head has no such status and runs validate again, so it clears
+  # itself. Rights: contents and pull requests read, statuses write; no secret.
+  stale-prs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: List the open pull requests into main
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
+            --jq '.[] | "\(.number) \(.head.sha)"' > "$RUNNER_TEMP/prs.txt"
+          cat "$RUNNER_TEMP/prs.txt"
+
+      - name: Fetch each head
+        run: |
+          while read -r number sha; do
+            git fetch --no-tags --quiet origin "$sha" || echo "::warning::PR $number: head $sha could not be fetched, so it is not checked here"
+          done < "$RUNNER_TEMP/prs.txt"
+
+      - name: Mark each PR whose migration now sorts too early
+        run: |
+          python3 scripts/check_migration_order.py --base "$GITHUB_SHA" --stale-prs "$RUNNER_TEMP/prs.txt" > "$RUNNER_TEMP/stale.txt"
+          cat "$RUNNER_TEMP/stale.txt"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          while IFS=$'\t' read -r number sha name; do
+            desc="$name sorts at or before the newest migration on main. Regenerate it; never rename by hand."
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" \
+              -f state=failure -f context=validate -f description="${desc:0:140}" -f target_url="$url"
+            echo "marked PR $number at $sha: $name"
+          done < "$RUNNER_TEMP/stale.txt"
+
   push:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
