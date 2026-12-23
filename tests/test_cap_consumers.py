@@ -265,6 +265,7 @@ class TestNextSeasonSalary:
     def test_a_minor_carries_and_a_last_year_does_not(self):
         contracts = da.read_parquet("dim_contract")
         last = contracts[contracts["contract_year"] == contracts["total_years"]]
+        assert not last.empty
         got = da.carries_next_season(pd.Series(["Minor"] + last["contract_id"].tolist()[:1]))
         assert bool(got.iloc[0]) and not got.iloc[1:].any()
 

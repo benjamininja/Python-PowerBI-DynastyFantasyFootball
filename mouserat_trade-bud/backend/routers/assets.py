@@ -46,10 +46,9 @@ def _position_sort_order() -> pd.DataFrame:
 def team_assets(team_key: str) -> dict:
     roster = da.roster_with_cap_hit()
     roster = roster[roster["team_key"] == team_key]
-    carries = (da.carries_next_season(roster["contract_id"]) if "contract_id" in roster.columns
-               else pd.Series(False, index=roster.index))
     roster = roster.assign(
-        next_season_salary=roster["contract_value"].astype("float64").where(carries, 0.0))
+        next_season_salary=roster["contract_value"].astype("float64").where(
+            da.carries_next_season(roster["contract_id"]), 0.0))
     players_dim = da.read_parquet("dim_nfl_players")[
         ["gsis_id", "display_name", "position", "position_group", "team_abbr", "birth_date"]
     ]
