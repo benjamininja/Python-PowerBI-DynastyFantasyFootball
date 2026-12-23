@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:25Z, ready for a clear, session d52f6442-8f6e-46b8-a2d0-71a118147ce2, started after a clear. Compacted since: no; the next boundary is a clear. Block: 116 lines, 17,098 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `a0dc402`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 19:30Z, ready for a clear, session d52f6442-8f6e-46b8-a2d0-71a118147ce2, started after a clear. Compacted since: no; the next boundary is a clear. Block: 118 lines, 17,470 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `a0dc402`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,7 +21,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First, `/owner role planner`.** Ben types it right after `/clear` and before the start line, because a slash command waits while a turn runs (tools #351 ends the need). If the chat does not show that it ran, **end the turn as soon as this line is read:** no further read, no work, and one line to Ben that it has not run (Ben, 2026-12-23). Then work **one Next item per turn**, so that what Ben has queued can run in between.
 
-**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). A new session starts at about 90,000 tokens. Five in a row reached the limit inside one piece of work; the sixth (d52f6442) took item 1 alone and stopped there. So: **one ticket between two clears,** its check goes to a subagent before any read of your own, and a manager's request is answered in place of the item, not beside it. By tools #404's rules 5, 7 and 8, a long read (a PR, a diff, an ADR, a ticket with many comments) goes to a subagent that returns about 2,000 characters. A hand-over puts no question to Ben, and no work follows it. Ben's newer answer of the same day (tools #405 issuecomment-8002442576): at about 215,000 tokens save and compact once, at the next 215,000 save and clear, a trial until 2027-01-04. It takes effect with the Tools planner's text PR; until that merges, `session-rules` stands.
+**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). A new session starts at about 90,000 tokens. Five in a row reached the limit inside one piece of work; the sixth (d52f6442) took item 1 alone and stopped there. So: **one ticket between two clears,** its check goes to a subagent before any read of your own, and a manager's request is answered in place of the item, not beside it. By tools #404's rules 5, 7 and 8, a long read (a PR, a diff, an ADR, a ticket with many comments) goes to a subagent that returns about 2,000 characters. A hand-over puts no question to Ben, and no work follows it. Ben's newer answer of the same day (tools #405 issuecomment-8002442576): at about 215,000 tokens save and compact once, at the next 215,000 save and clear, a trial until 2027-01-04. The alarm hook says so since tools PR #422 (`fd743b0`); the text waits on the Tools planner's PR, and until that merges `session-rules` stands.
 
 **Ben types every clear. Claude never clears this session** (Ben, 2026-12-23; tools #405 issuecomment-8000365536). **Stop** pauses the running step and is never a no (tools #351 issuecomment-7999347694): when his next message does not say what to do with that step, ask him. **Ben has declined no task,** so every item below stands. When he types the start line, that is his go for this list.
 
@@ -40,7 +40,9 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 9. **PR #889** merged as `385f7ca`: read ADR-0019's last paragraph on `main`, which this planner did not read at the final head.
 10. **The order of the PRs that edit `CLAUDE.md`:** #682 (PR #887), then #633, then #895.
 11. **PR #865** (draft, branch `docs/contributors`, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for Ben's merge word at its head. No comment on it at 2026-12-23. After the merge: #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line. The repository listed two collaborators on 2026-12-23; whose the second login is was not read (#673 issuecomment-7439408210).
-12. **Late messages** (tools #351 issuecomment-7992894441; the clear alarm is tools #400): a peer's message that comes after this session's hand-over waits for after the clear, and Ben is told in one line.
+12. **Late messages** (tools #351 issuecomment-7992894441): a peer's message that comes after this session's hand-over waits for after the clear, and Ben is told in one line. **Two are held from 2026-12-23** (#884 issuecomment-8005748122). Send both before the first item, one line each:
+    a. To tools-builder-manager: which dynasty manager gets its pull notices. Advice: dff-builder-manager alone.
+    b. To dff-builder-manager: that answer, and the notice on tools PR #422, for it to pass on where a lane manager needs it.
 13. **#93:** the dead-man's switch waits until February (issuecomment-7994210618).
 14. **The coupling of `02j` (nflverse) to `04p` (fantrax_core)** is undecided (#848 issuecomment-7913128590). Raise it by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core.
 
@@ -81,8 +83,8 @@ Find each by name; send to the `local_...` id.
 - dff-etl-manager: local_8fe6efef-9e47-4026-9cf5-86c94975fbf0 (state branch pushed 2026-12-23).
 - dff-app-manager: local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc.
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id c9c663f4-bc5d-400a-bdab-8a25f152435f).
-- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id 542a76d7-c3fa-4736-94c3-6103c2ae4ffe).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 7630699d-582d-4372-a15b-c1f677d67f9a).
+- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id 6d372e7e-138b-4383-a014-86ee7e8958d8).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
 
