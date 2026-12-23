@@ -708,7 +708,8 @@ def _optional(load: Callable[[str], pd.DataFrame], name: str) -> pd.DataFrame | 
 
 def _nflverse_or_empty(load: Callable[[str], pd.DataFrame]) -> pd.DataFrame:
     """nflverse's eligibility table, or an empty one where this store has none
-    (the games are a reference column; the Fantrax list decides the check)."""
+    (with none, Fantrax's list alone decides the check and the games stay a
+    reference column)."""
     got = _optional(load, "fact_nfl_minor_eligibility")
     return got if got is not None else pd.DataFrame(columns=["gsis_id", "capture_date", "career_games"])
 

@@ -59,27 +59,35 @@ def fantrax_captures(eligibility, season=None) -> list:
             for day, rows in eligibility.groupby("capture_date", sort=True)]
 
 
+def _current(ids: pd.Series, links) -> pd.Series:
+    """`ids` moved to their newest gsis_id when `links` (dim_gsis_link) is given."""
+    if links is None or links.empty:
+        return ids
+    import etl_helpers
+    return etl_helpers.current_gsis(ids, links)
+
+
 def _scorer_gsis(crosswalk: pd.DataFrame, links) -> pd.DataFrame:
-    """(scorer_id, gsis_id) pairs, each gsis_id moved to its newest id when
-    `links` (dim_gsis_link) is given, so it matches what 02j stores."""
+    """(scorer_id, gsis_id) pairs, each gsis_id moved to its newest id, the way
+    the capture's ids are (`_nflverse_entries`), so the two sides meet whichever
+    of them still holds an old id."""
     pairs = crosswalk.dropna(subset=["gsis_id"])[["scorer_id", "gsis_id"]].drop_duplicates()
-    if links is not None and not links.empty:
-        import etl_helpers
-        pairs = pairs.assign(gsis_id=etl_helpers.current_gsis(pairs["gsis_id"], links))
-    return pairs
+    return pairs.assign(gsis_id=_current(pairs["gsis_id"], links))
 
 
 def _nflverse_entries(nflverse: pd.DataFrame, pairs: pd.DataFrame, last_list: set,
-                      after, season) -> tuple[list, frozenset]:
+                      after, season, links=None) -> tuple[list, frozenset]:
     """One entry per nflverse capture day after `after` (None: every day), and
     the scorers `last_list` holds that the newest of those days counts past the
-    limit."""
+    limit. The capture's gsis_ids go through `links` as the crosswalk's do: 02j
+    may not have run since 01e added a link."""
     frame = nflverse
     if season is not None and "season" in frame.columns:
         frame = frame[frame["season"] == season]
     if frame.empty:
         return [], frozenset()
-    frame = frame.assign(_day=pd.to_datetime(frame["capture_date"]).dt.normalize())
+    frame = frame.assign(_day=pd.to_datetime(frame["capture_date"]).dt.normalize(),
+                         gsis_id=_current(frame["gsis_id"], links))
     if after is not None:
         frame = frame[frame["_day"] > after]
     entries, past = [], frozenset()
@@ -105,5 +113,5 @@ def merge(fantrax, nflverse=None, crosswalk=None, links=None, season=None) -> Mi
         return MinorEligibility(captures, through, frozenset())
     last_list = set(captures[-1][1]) if captures else set()
     entries, past = _nflverse_entries(nflverse, _scorer_gsis(crosswalk, links), last_list,
-                                      through, season)
+                                      through, season, links)
     return MinorEligibility(captures + entries, through, past)

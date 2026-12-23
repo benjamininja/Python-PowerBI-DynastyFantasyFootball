@@ -94,7 +94,7 @@ import etl_helpers as etl
 import etl_minor_eligibility as minor_eligibility
 from etl_helpers import CFG, DATA, REVIEW, TODAY, write_table
 
-SEASON_ID  = f"{CFG.draft_year}-{CFG.draft_year + 1}"   # "2026-2027"
+SEASON_ID   = f"{CFG.draft_year}-{CFG.draft_year + 1}"   # "2026-2027"
 EVENT_TYPE  = "startup_draft"
 STATUS      = "active"
 SOURCE      = "getDraftResults"

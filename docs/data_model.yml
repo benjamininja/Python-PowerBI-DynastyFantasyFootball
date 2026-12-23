@@ -1115,8 +1115,9 @@ tables:
       claim that no Roster State row covers reads the fact_preseason_salary
       capture, when it was taken inside the stint the move starts and the
       player is not minors-eligible (#96 decision 1). With neither,
-      the contract defaults to `Minor` for a player listed in the
-      fact_minor_eligibility capture on either side of the move, else the
+      the contract defaults to `Minor` for a player minors-eligible in the
+      capture on either side of the move (Fantrax's fact_minor_eligibility
+      through its newest capture, nflverse's count after it, #524), else the
       contract the copy already held, else `1st` (draft) or `FA` (claim).
       contract_source says where the contract was read: roster_state,
       preseason or default. An eligible player's `Minor` is default, whether
@@ -1527,7 +1528,8 @@ tables:
       is due, rewritten whole each run, and may hold zero rows
       (shrinks_by_design: the Shrink Gate does not apply, because every move
       made is the success state and a falling count is the goal). Windows: Minor to 1st, past 20 games (off Fantrax's
-      list) is due now and 19 or 20 nflverse games is due within 7 days;
+      last list, or nflverse's count after it, #524) is due now and 19 or 20
+      nflverse games is due within 7 days;
       decision rows run to LeagueConfig.resign_deadline, expiring rows to
       LeagueConfig.final_period_end. nfl_games is nflverse's count, for
       reference. team_key only; the team's name is joined from

@@ -112,6 +112,23 @@ class TestDaysAfter:
         got = self.merged([("g9", 5), ("g2", 5)], links=links)
         assert "s1" in got.newest_ids and "s1" not in got.nflverse_past
 
+    def test_an_old_gsis_id_in_the_nflverse_capture_follows_the_link(self):
+        links = pd.DataFrame({"old_gsis_id": ["g1"], "new_gsis_id": ["g9"]})
+        crosswalk = CROSSWALK.assign(gsis_id=["g9", "g2", "g3", None, "g5", "g6"])
+        got = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g1", 30), ("g2", 5)]}), crosswalk, links=links)
+        assert "s1" not in got.newest_ids and "s1" in got.nflverse_past
+
+    def test_an_old_gsis_id_on_both_sides_still_meets(self):
+        links = pd.DataFrame({"old_gsis_id": ["g1"], "new_gsis_id": ["g9"]})
+        got = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g1", 30), ("g2", 5)]}), CROSSWALK, links=links)
+        assert "s1" not in got.newest_ids and "s1" in got.nflverse_past
+
+    def test_an_old_gsis_id_in_the_nflverse_capture_names_an_eligible_scorer(self):
+        links = pd.DataFrame({"old_gsis_id": ["g6"], "new_gsis_id": ["g9"]})
+        crosswalk = CROSSWALK.assign(gsis_id=["g1", "g2", "g3", None, "g5", "g9"])
+        got = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g6", 3)]}), crosswalk, links=links)
+        assert "s6" in got.newest_ids
+
     def test_a_gsis_id_two_scorers_share_gives_both_the_verdict(self):
         crosswalk = pd.concat([CROSSWALK, pd.DataFrame({"scorer_id": ["s7"], "gsis_id": ["g1"]})])
         got = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g1", 5)]}), crosswalk)
