@@ -181,7 +181,7 @@ Wires the pre-commit hooks into `git commit`. Without this step,
 `.pre-commit-config.yaml` exists but nothing runs it:
 
 ```bash
-.venv\Scripts\python.exe -m pip install -r requirements.txt   # pulls in pre-commit
+.venv\Scripts\python.exe -m pip install -r requirements.lock  # pulls in pre-commit
 .venv\Scripts\python.exe -m pre_commit install                # wires .git/hooks/pre-commit
 ```
 

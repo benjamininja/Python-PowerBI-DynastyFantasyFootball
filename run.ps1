@@ -44,7 +44,7 @@ if (-not $Script) {
 }
 
 if (-not (Test-Path $py)) {
-    Write-Error "No .venv interpreter at $py. Create it:`n  python -m venv .venv`n  .\.venv\Scripts\python.exe -m pip install -r requirements.txt`n  .\.venv\Scripts\python.exe -m playwright install chromium"
+    Write-Error "No .venv interpreter at $py. Create it:`n  python -m venv .venv`n  .\.venv\Scripts\python.exe -m pip install -r requirements.lock`n  .\.venv\Scripts\python.exe -m playwright install chromium"
     exit 1
 }
 
