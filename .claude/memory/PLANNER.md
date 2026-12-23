@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 15:55Z, session c0a44109-4b92-4507-8d55-88794882ad68. Compacted since the last clear: no. The context alarm asked for this save, at about 215,000 tokens, after the start-up reads and part of item 0; the next boundary is a clear. Block: 103 lines, 16,854 bytes, against 300 and 18,000. Read list: about 30,000 bytes. `main` stood at `385f7ca`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 16:01Z, session c0a44109-4b92-4507-8d55-88794882ad68. Compacted since the last clear: no. The context alarm asked for this save, at about 215,000 tokens, after the start-up reads and part of item 0; the next boundary is a clear. Block: 104 lines, 16,947 bytes, against 300 and 18,000. Read list: about 30,000 bytes. `main` stood at `c325b9d`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,7 +21,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First, `/owner role planner`.** Ben types it right after `/clear` and before the start line, because a slash command waits while a turn runs (tools #351 ends the need). If the chat does not show that it ran, end the first turn after the start-up reads and ask for it. Then work **one Next item per turn**, so that what Ben has queued can run in between (told to Ben, 2026-12-23).
 
-**The Stop of 2026-12-23, about 15:50Z.** Ben pressed it while that command was waiting. It refused two read-only checks of item 0. **Ben has declined no task,** so every item below stands. What Stop means to a role session is Ben's to say, and he is asked by button. Advice: it pauses the running step, it is never a no, and the session asks when his next message does not say what to do with that step. His answer goes on tools #351. When Ben types the start line, that is his go for this list.
+**What Stop means** (Ben, by button, 2026-12-23: "Yes, just pause"; tools #351 issuecomment-7999347694): it pauses the running step and is never a no. When his next message does not say what to do with that step, ask him. The Stop of that day, about 15:50Z, paused item 0. **Ben has declined no task,** so every item below stands. When he types the start line, that is his go for this list. Send the Tools planner that link with the new session id, so that it becomes a rule.
 
 0. **Two reads that Ben's merges wait on** (asked 2026-12-23, about 15:40Z; started, no verdict posted).
    a. **PR #888 at `59653ef`** (#876), for dff-builder-manager: read `3f1c3f7..59653ef`, post "no breach" or "plan breach" on the PR and message the manager. **Only this read holds the merge:** Ben's word is "Yes, if no breach" at that head (PR #888 issuecomment-7998989934). Rule whether the one-sentence ADR-0008 amendment stays (#876 does not name that file), and whether the digest that a raising run now sends fits #876. The builder's answer: issuecomment-7998381901. Read so far: the script's change, both ADR lines and the tests. Without the sentence, ADR-0008 decision 12 still says that a failed run posts the same day. The digest is the weekly one, once per digest week. The docstring of `weekly_digest` still says that a raised run posts none. Left: 39 of 149 notify and run-log tests failed in a copy with no `data/` folder, while CI passes at the head; confirm the cause in a copy that has `data/`.
@@ -68,9 +68,9 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 ### Waiting
 
-**On Ben.** This session's clear (dff-builder-manager's was due too; not checked since). What Stop means to a role session, by button in this chat. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
+**On Ben.** This session's clear (dff-builder-manager's was due too; not checked since). No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager (ready for a clear, its state at `acf0a79`): PR #888's merge, its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
+**On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): PR #888's merge, its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
 
 ### Peers
 
@@ -78,7 +78,7 @@ Find each by name; send to the `local_...` id.
 
 - dff-builder-manager: local_fd87506e-7690-4e1f-ae83-0d6c84f5b025 (waits for its next clear, 2026-12-23).
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 28056c53-3643-4be2-8673-5809a4bad9ae).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id b6618c62-9588-43ee-8df5-ccb2bd90ee1a).
 - tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id a7b20232-f302-4f52-8825-0f0e11df6df9).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
@@ -89,7 +89,7 @@ Find each by name; send to the `local_...` id.
 |---|---|
 | After each clear, until tools #351 | Ben types `/owner role planner` in this chat, before the start line (tools PR #372 merged as `cf60e83`). |
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
-| When the manager or the Tools manager asks | The PRs of #790 and #826; tools #351's build, tools #187's workflow PR. |
+| When the manager or the Tools manager asks | The PRs of #790 and #826; tools #351's build, tools #187's workflow PR; tools PR #414 (tools #380), once its review round closes. |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | From 2027-01-08 | PR #887, then #788 with #789, and #867. |
 | By 2027-01-31 | #558 brief 5 is on `main`: Fantrax can renew the league on any day in February. |
@@ -113,6 +113,7 @@ PR #852 merged 2026-12-23 as `e81a5a0`; the list was emptied then.
 - 2026-12-23: on #558, a season hold does not fail the run, and a hand load refuses to write during it (issuecomment-7997687634). The planner's.
 - 2026-12-23: the order of the work, and who holds PRs #887, #888 and #889 (#884 issuecomment-7998651855); #413 before #879 (#413 issuecomment-7998652743). The planner's; Ben can change the order.
 - 2026-12-23: the six start-packet findings are ruled, and #895 is filed (#884 issuecomment-7998652745). The planner's.
+- 2026-12-23: Stop pauses the running step and is never a no (tools #351 issuecomment-7999347694). Ben's.
 
 ## Reference
 
