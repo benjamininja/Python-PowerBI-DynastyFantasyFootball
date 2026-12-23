@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 16:59Z, session 3042f242-5d9e-4cbb-a965-b5f95ea09a34. Compacted since the last clear: no. Block: 110 lines, 17,352 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `c325b9d`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 17:00Z, session 3042f242-5d9e-4cbb-a965-b5f95ea09a34. Compacted since the last clear: no. Block: 110 lines, 17,313 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `0accb10` (PR #888); its `tests` run was not finished. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -35,7 +35,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 3. **To Ben by button: the plan for one PR on `.claude/agents/dff-builder-manager.md`** (findings 1 and 2, #884 issuecomment-7998652745). `RESUME.md` in item 4 of the read list, and #164 and #166 in item 6, are read only when a step needs them; lines 38 and 77 also name `RESUME.md`. After his yes: one document review, then his merge word.
 4. **File two tickets.**
    a. **Reinvestment:** bylaws 11.2 adds a bought tier to the cap, the code subtracts it. Evidence and places: #864 issuecomment-7997771324. No team bought one, so no figure is wrong. Advice: medium, `lane:etl`, milestone Fixes and gaps, a dated note in ADR-0016, `cap-ledger-auditor`.
-   b. **The age of each published table:** medium, `lane:etl`, a Review check with a limit in days per table in `docs/data_model.yml`, named in the weekly digest; after PR #888.
+   b. **The age of each published table:** medium, `lane:etl`, a Review check with a limit in days per table in `docs/data_model.yml`, named in the weekly digest.
 5. **#551 and #93 brief 5: a ledger that needs no hand load.** #551 (high) builds the moves from public snapshots. Ben's go of 2026-11-14 is for one scoping session, after the Change Poll (#93 brief 5). The Change Poll is not built, and #551's premise, the `04t` pull with a sign-in, ended with #760. Read both again and bring Ben the choice: hand loads, or this.
 6. **#559 and #553 to Ben for a go.** Read 2026-12-23: neither has a `venv:` line, and their `Profile:` stands in the last line. Check both against `main`, put the header lines in form, then ask. They follow #558's briefs and must be live by 2027-03-01. A rollover also needs a hand load after March 1 (#557 issuecomment-7997688675).
 7. **Read these again and give each a place or a hold:** #111, #428, #552, #719, #720. No board line named them until 2026-12-23. Then read #749's and #521 to #523's lines on the freeze for the same error: ADR-0024 and #429 Q8 bar a switch, not a build.
@@ -65,7 +65,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
-| etl | PR #888 (dff-builder-manager's to the end) | #558 briefs 4 and 2; on Ben's go: #590, #826 | PR #888: #413, then #879, #558 brief 5, #683; #558 brief 3 (after #879); #857; Next 5 to 7; #789, #790 (after #788); #484; #392 to #395 (after #391); #396 (February); #403 (July). Held: #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
+| etl | none | #413; #558 briefs 4 and 2; on Ben's go: #590, #826 | after #413: #879, #558 brief 5, #683; #558 brief 3 (after #879); #857; Next 5 to 7; #789, #790 (after #788); #484; #392 to #395 (after #391); #396 (February); #403 (July). Held: #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
 | app | PR #887 (built; merges from 2027-01-08) | #279, #788 | #867, #663 (Next 2); #868, #664, #665, #485; #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
 | docs | none | none | #633 (after PR #887); #864 (Ben takes it up); #151 (map) |
 | general | none | none | Next 3; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
@@ -74,7 +74,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 **On Ben.** dff-builder-manager's clear was due; not checked since. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): PR #888's merge (no breach posted, issuecomment-8001200064), its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
+**On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): the closeout of PR #888 (merged 2026-12-23 as `0accb10`), its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
 
 ### Peers
 
