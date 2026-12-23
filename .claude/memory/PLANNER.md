@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 16:09Z, session c0a44109-4b92-4507-8d55-88794882ad68. Compacted since the last clear: yes, once, by itself, at 16:02Z and 267,240 tokens; the next boundary is a clear. Block: 106 lines, 17,591 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `c325b9d`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 16:13Z, session c0a44109-4b92-4507-8d55-88794882ad68. Compacted since the last clear: yes, once, by itself, at 16:02Z and 267,240 tokens; the next boundary is a clear. Block: 109 lines, 17,978 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `c325b9d`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,7 +21,9 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First, `/owner role planner`.** Ben types it right after `/clear` and before the start line, because a slash command waits while a turn runs (tools #351 ends the need). If the chat does not show that it ran, end the first turn after the start-up reads and ask for it. Then work **one Next item per turn**, so that what Ben has queued can run in between (told to Ben, 2026-12-23).
 
-**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). Two planner sessions in a row compacted by themselves. A new one starts at 90,000 tokens and was at 190,000 three minutes later, from the start-up reads and one PR read. So work by tools #404's rules 5, 7 and 8 now: a long read (a PR, a diff, an ADR, a ticket with many comments) goes to a subagent that returns its findings and the lines they rest on, in about 2,000 characters. After a hand-over, do no more work. A hand-over puts no question to Ben, except the clear itself.
+**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). Two planner sessions in a row compacted by themselves. A new one starts at 90,000 tokens and was at 190,000 three minutes later, from the start-up reads and one PR read. So work by tools #404's rules 5, 7 and 8 now: a long read (a PR, a diff, an ADR, a ticket with many comments) goes to a subagent that returns its findings and the lines they rest on, in about 2,000 characters. A hand-over puts no question to Ben, and no work follows it.
+
+**Claude clears this session itself** (Ben, by button: "Yes, start now"; tools #405 issuecomment-7999744299): after a save that prepares a clear, not after the push of a finished item. It is the turn's last step, once the push is confirmed: the app's `clear_session` tool with `self`. If the app refuses, Ben gets `/clear` to type. The first try was on 2026-12-23: say on tools #405 in one line whether it worked.
 
 **What Stop means** (Ben, by button, 2026-12-23: "Yes, just pause"; tools #351 issuecomment-7999347694): it pauses the running step and is never a no. When his next message does not say what to do with that step, ask him. **Ben has declined no task,** so every item below stands. When he types the start line, that is his go for this list. Send the Tools planner both links with the new session id, so that they become rules.
 
@@ -70,7 +72,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 ### Waiting
 
-**On Ben.** This session's clear, and by button in its chat: may Claude clear its own session after a save (tools #404, rule 2)? dff-builder-manager's clear was due too; not checked since. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
+**On Ben.** dff-builder-manager's clear was due; not checked since. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
 **On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): PR #888's merge, its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
 
@@ -116,6 +118,7 @@ PR #852 merged 2026-12-23 as `e81a5a0`; the list was emptied then.
 - 2026-12-23: the order of the work, and who holds PRs #887, #888 and #889 (#884 issuecomment-7998651855); #413 before #879 (#413 issuecomment-7998652743). The planner's; Ben can change the order.
 - 2026-12-23: the six start-packet findings are ruled, and #895 is filed (#884 issuecomment-7998652745). The planner's.
 - 2026-12-23: Stop pauses the running step and is never a no (tools #351 issuecomment-7999347694). Ben's.
+- 2026-12-23: this planner clears its own session after a save that prepares a clear (tools #405 issuecomment-7999744299). Ben's.
 
 ## Reference
 
