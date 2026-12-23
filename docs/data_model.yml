@@ -31,7 +31,7 @@
 #             Every column carries `sql_type`, the Postgres type of the
 #             table the migration generator makes (ADR-0018 decision 8;
 #             #108). It follows dtype: str -> text (date for an ISO date
-#             string), int32 / int64 / Int64 -> integer, float64 -> double
+#             string), int32 / int64 / Int32 / Int64 -> integer, float64 -> double
 #             precision (integer for a whole-number column), bool ->
 #             boolean, datetime64 -> timestamp, and a zone-aware datetime64
 #             -> timestamptz (the owner's amendment of decision 8,

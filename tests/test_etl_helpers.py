@@ -128,6 +128,43 @@ LEAGUE = etl.CFG.fantrax_league_id
 KEY_ENV = "FANTRAX_API_KEY_FOOTBALL"
 
 
+class TestFantraxKeyFromDotenv:
+    """A by-hand run reads the key from .env when the variable is missing or blank.
+    Every case points the reader at a throwaway file; the real .env is never opened."""
+
+    @pytest.fixture
+    def dotenv(self, tmp_path, monkeypatch):
+        import etl_run_log
+        path = tmp_path / ".env"
+        monkeypatch.setattr(etl_run_log, "ENV_FILE", path)
+        monkeypatch.delenv(KEY_ENV, raising=False)
+        return path
+
+    def test_a_missing_variable_takes_the_key_from_the_file(self, dotenv):
+        dotenv.write_text(f"OTHER=1\n{KEY_ENV}={FAKE_KEY}\n", encoding="utf-8")
+        assert etl._fantrax_api_key(LEAGUE, None) == FAKE_KEY
+
+    def test_a_blank_variable_takes_the_key_from_the_file(self, dotenv, monkeypatch):
+        dotenv.write_text(f"{KEY_ENV}={FAKE_KEY}\n", encoding="utf-8")
+        monkeypatch.setenv(KEY_ENV, "   ")
+        assert etl._fantrax_api_key(LEAGUE, None) == FAKE_KEY
+
+    def test_the_variable_wins_when_both_are_set(self, dotenv, monkeypatch):
+        dotenv.write_text(f"{KEY_ENV}=file-key-not-used\n", encoding="utf-8")
+        monkeypatch.setenv(KEY_ENV, FAKE_KEY)
+        assert etl._fantrax_api_key(LEAGUE, None) == FAKE_KEY
+
+    @pytest.mark.parametrize("text", [None, f"{KEY_ENV}=\n", "OTHER=1\n"])
+    def test_with_neither_the_call_stops_before_any_request_and_names_the_variable(
+            self, dotenv, monkeypatch, text):
+        if text is not None:
+            dotenv.write_text(text, encoding="utf-8")
+        monkeypatch.setattr(etl, "_make_session", lambda **k: pytest.fail("no request expected"))
+        with pytest.raises(RuntimeError, match=KEY_ENV) as err:
+            etl.fantrax_public_get("getTeamRosters", LEAGUE)
+        assert ".env" in str(err.value)
+
+
 class TestFantraxPublicGet:
     """No network: the session is swapped for one that returns a canned reply."""
 
