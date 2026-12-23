@@ -59,9 +59,9 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **#859** (low, profile none, light): free since #848 closed on 2026-12-23. Five points: the ticket's 1, 2 and 4, and the `.env` read from PR #866's review; point 3 is left as it is. Its body still says `Blocked by: #848 closes first.` and its Files list lacks what the `.env` point needs: ask the planner to update both. Then a trial dispatch (low, to 2027-01-18) or Ben's go. It is the first dispatch under the light setup.
+1. **#851** (medium, profile none, venv full): Ben's go is given (#851 issuecomment-7991565123). Dispatch as soon as Ben invokes `session-dispatch`. Its PR changes workflow files: the planner's read, then Ben's word.
 2. **The dispatch config** (#655): merged as `dd08000`. The first dispatch under the light setup is its live test. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
-3. **#851** (medium, venv full): its wait is over, the daily run is green. Next: Ben's go.
+3. **#859** (low, profile none, light): ready. The planner cleared the blocker line and added the `.env` fix as point 5 (2026-12-23). Next: a trial dispatch (low, to 2027-01-18) or Ben's go, after `session-dispatch` is invoked. The first dispatch under the light setup.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 6b. **GM Desk order** (#791, Ben's word in the planner's grill, 2026-12-21): #682 first once its hold lifts on 2027-01-07, then #788, then #867, #868, #869 (all medium; none dispatched before 2027-01-07). PR #870 (the name GM Desk) merged on Ben's word at `9386c4d`, as `d3d8b04`.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
@@ -71,8 +71,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben, in the queue:** nothing. Queue Options lines go one key per semicolon (`(a) ...; (b) ...`): the pane drew no buttons for the #849 entry.
-- **On Ben, in chat:** nothing. Carried: two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press. The worktrees `dispatch-light` and `trial-again` are gone (read 2026-12-23); the local branch `docs/746-trial-again` (PR #862, merged) is left.
-- **On the planner:** #859's `Blocked by:` line and Files list.
+- **On Ben, in chat:** typing `session-dispatch`, for #851 and #859. Carried: two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press. The worktrees `dispatch-light` and `trial-again` are gone (read 2026-12-23); the local branch `docs/746-trial-again` (PR #862, merged) is left.
+- **On the planner:** nothing.
 
 ### In flight
 
