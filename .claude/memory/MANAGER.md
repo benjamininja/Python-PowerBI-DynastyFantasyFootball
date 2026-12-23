@@ -55,13 +55,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `6cabc2c0-ec6e-4744-8bb6-6a0685ce0c1b`. No compact since the last clear. Current block: 108 lines, 14625 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `6cabc2c0-ec6e-4744-8bb6-6a0685ce0c1b`. Prepared for a clear at the context limit; no compact since the last clear. Current block: 108 lines, 14789 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **The merge wait** (`GOAL-RUN.md`, "Lanes"): read `main`'s `tests` run on `34b1424`. Red means a revert PR and an Action for Ben. PRs #890, #886, #891, #893 and #894 merged before the first of their runs had finished.
-2. **PR #888** (#876, medium): `b876-notify` was sent F1, F2 (blocking) and F3 (PR #888 issuecomment-7997094935) and is working. When it reports, a fresh reviewer re-checks F1 and F2 only, then Green, then Ben's word for the merge and the closeout in one call.
-3. **PR #889** (#524, medium): `b524-minors` was sent P1 (blocking, PR #889 issuecomment-7997120176) and has pushed `b8a02dd`. When it reports, a fresh reviewer re-checks P1 only, then Ben's word as above. Tell him beside the question: `minor_contract` goes from 99 to 126 findings on the first Daily Run (28 new, 1 cleared), and the shadow rebuild was not run because the raw downloads are gone; a replay over the published tables showed 0 changed contracts.
+1. **After the clear Ben types `session-dispatch` again** before any dispatch, merge, resume or closeout. Then read PRs #888 and #889 and their newest comments: a builder's report sent before the clear may be on the PR only. Any message to a builder from the new session needs Ben's direct word again.
+2. **PR #888** (#876, medium): `b876-notify` was sent F1, F2 (blocking) and F3 (PR #888 issuecomment-7997094935) and is working; nothing pushed since `3f1c3f7` at the save. When it reports, a fresh reviewer re-checks F1 and F2 only, then Green, then Ben's word for the merge and the closeout in one call.
+3. **PR #889** (#524, medium): `b524-minors` was sent P1 (blocking, PR #889 issuecomment-7997120176) and has pushed `b8a02dd` (one check still running at the save, no answer on the PR yet). When it reports, a fresh reviewer re-checks P1 only, then Ben's word as above. Tell him beside the question: `minor_contract` goes from 99 to 126 findings on the first Daily Run (28 new, 1 cleared), and the shadow rebuild was not run because the raw downloads are gone; a replay over the published tables showed 0 changed contracts.
 4. **#682's PR #887** at `2f7faa9`: reviewed twice, no blocking, five advisory (PR #887 issuecomment-7996060247); insert or update by key stands. F1 (two unnamed players) and F5 (the retry has no test) are advised before owners use the page. Merge not before 2027-01-07, on Ben's word, after `export_static.py --out _site` and the security review at the merging head.
 5. **Lanes** (#884) are the rule on `main` since `ef58c55`. This manager is the general one: its label is `lane:general`, plus any lane with no manager running. The planner starts the others on Ben's yes; open PRs #888 and #889 are `lane:etl` and #887 is `lane:app`, so ask the planner who holds them when one starts. Ben's word is needed to remove the merged worktrees `m884-goal-run` (this role's) and `p884-lanes` (the planner's own to clean).
 6. **Small follow-ups for the planner:** the project memory still names DLF as a `03x` input (F1 of PR #893, issuecomment-7997049812). #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet. The branch sweep waits: its dry run names `worktree-b876-notify`, whose builder is running.
@@ -86,11 +86,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
 - Open PRs: #888 (item 2); #889 (`b8a02dd`, item 3); #887 (`2f7faa9`, item 4); #865 (draft, planner, #673); #827 (draft, #473, parked); #563 (#556, Power BI backlog).
 - The manager's own worktree `m884-goal-run` (branch `docs/lanes-goal-run`, PR #890, merged), with a light `.venv`.
-- Background tasks: a watch on `main`'s `tests` run at `34b1424`.
+- Background tasks: none.
 
 ### The ground, read 2026-12-23
 
-- `main` is at `34b1424`, its `pii-scan` green and its `tests` run in progress at the save; the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `34b1424`, its `tests` and `pii-scan` runs green; the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green on 2026-12-21 and 2026-12-22, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
