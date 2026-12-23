@@ -55,20 +55,19 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `b9d8b3f8-6ec3-4b40-96e1-af18985df475`, prepared for a clear. No compact since the last clear. Current block: 87 lines, 10466 bytes. Read list: about 200,600 bytes (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `97f22520-739e-4a87-9e3f-11307a56cb1b`, at work, not prepared for a clear. No compact since the last clear. Current block: 92 lines, 10584 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **Read `tests` on `main` at `435ad2f`** (PR #880, merged 2026-12-23). It was still running at this save. Red stops every merge.
-2. **#878** (low): **PR #883** at `43d31a7`, reported green by its builder `b878-lockfit`, not reviewed yet. Start one full review at effort low (it holds code, `tests/test_lock_fit.py`), rule, post Green, then ask Ben by button for the merge word (it edits `CLAUDE.md`) and, in the same call, for the closeout of `b878-lockfit`, which an earlier session dispatched. The branch sweep then takes the loose branch `worktree-b878-lockfit`.
-3. **#851:** PR #874 is merged as `026f4a1`, and `main` is green there (PR #874 issuecomment-7993866366). Read the first scheduled `etl-daily` run on 3.15, post it on #851, close.
-4. **#876** (medium): Ben's go is given for after PR #880, which is merged (by button, #876 issuecomment-7994498240). Dispatch it from the ticket's body, `venv: light`, with no second question. Its PR keeps Ben's merge word.
+1. **Read `tests` on `main` at `bcd8569`** (PR #883, merged 2026-12-23). It was still running at this save. Red stops every merge.
+2. **The four running builders** (In flight, below). At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015), #93 brief 3 (a workflow file) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
+3. **#682's PR waits** for 2027-01-07 and Ben's merge word, green or not. At its re-proof: `export_static.py --out _site` and the security review.
+4. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 13:39 UTC on 2026-12-23), post it on #851, close.
 5. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
-6. **#682** (medium, Ben's go given) comes first of the app's pages: its body was checked against `main` by the planner on 2026-12-23. It waits for #878's merge; the merge waits for 2027-01-07. Ben gave the go for an early build once #878 has merged (by button, #682 issuecomment-7994075137): dispatch it then, with no second question. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
-7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go.
-8. **#879** (medium, new from the planner, found at #429) needs Ben's go. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
-9. **#93 brief 3** (low, the keep-alive) is restated and ready (#93 issuecomment-7994233212). It edits `etl-daily.yml`, and its ticket is `tier:high`: ask Ben's go by button, and the planner reads the PR. Brief 4 waits until February with #875.
-10. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is held for Ben's answer to the planner (#633 issuecomment-7994426069): do not dispatch. Trim `GOAL-RUN.md` in a PR of its own.
+6. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
+7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
+8. **#879** (medium) needs Ben's go. Ask after #876 and #524 merge: it edits `scripts/run_pipeline.py` and `scripts/load_fantrax_history.py` too. #93 brief 4 waits until February with #875.
+9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is held for Ben's answer to the planner (#633 issuecomment-7994426069): do not dispatch. Trim `GOAL-RUN.md` in a PR of its own.
 
 ### Waiting
 
@@ -78,13 +77,17 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builder: `b878-lockfit` (#878, PR #883, session `e0a6f87c-3c56-42af-85a2-7ee73ac1ece1`), done, waits for the review (item 2). Dispatched by session `b9d8b3f8`.
-- Open PRs: #883 (item 2); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Builders, all dispatched by session `97f22520` on 2026-12-23:
+  - `b876-notify` (#876, medium), session `8d37fa3b-a4c3-4d73-a000-a009ac12bbfb`, base `435ad2f`.
+  - `b93-keepalive` (#93 brief 3, low), session `2d9be322-5887-4dc9-bd74-768e7a7d7fd6`, base `bcd8569`.
+  - `b524-minors` (#524, medium), session `9a86f817-6ff9-4036-8d3d-8a3a316fd02a`, base `bcd8569`.
+  - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
+- Open PRs: #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
 ### The ground, read 2026-12-23
 
-- `main` is at `435ad2f`; the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `bcd8569`; the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green on 2026-12-21 and 2026-12-22, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
@@ -96,14 +99,16 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manage
 ### Reads and checks due
 
 - The first scheduled `etl-daily` run at or after `026f4a1` (#851).
-- The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, not reviewed yet.
+- The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
-- count of worktrees, 2026-12-23, at this save: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 1; no readable HEAD 0; refused for another reason 2; outside the folder 0. Loose branches: merged 1, every other bucket 0.
+- count of worktrees, 2026-12-23, at this save: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 2; outside the folder 0. Loose branches: every bucket 0. Run the branch sweep only after reading its dry run against the builders just started: it counts a new builder's unused `worktree-<name>` branch as merged.
 - Before a local full test run: ask tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: PR #883 merged at `43d31a7` on Ben's word, as `bcd8569` (#878 closed), and `b878-lockfit` closed out on his word (PR #883 issuecomment-7994885603).
+- 2026-12-23: #93 brief 3 and #524 dispatched on Ben's go, by button (#93 issuecomment-7994885500, #524 issuecomment-7994885515); #876 and #682 on the goes given earlier the same day.
 - 2026-12-23: PR #880 merged at `aab2046` on Ben's word, as `435ad2f` (#823 closed), with the rare second digest accepted (by button, PR #880 issuecomment-7994497339); `b823-digest` closed out. #876 may start after it (by button, #876 issuecomment-7994498240).
 - 2026-12-23: PR #881 merged as `2c0fd0e` (#604 closed) and PR #882 as `d90d154`, on Ben's word; `b604-bot-offline` and `m851-setupfull` closed out; #878 dispatched with no go, the second trial's third (#746).
 - 2026-12-23: PR #881 and PR #882 may merge at `4987eb5` and `5fce308`; `b604-bot-offline` and `b823-digest` may be closed out, each after its own merge (Ben, by button, PR #881 issuecomment-7994073557).
