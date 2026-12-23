@@ -41,7 +41,7 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
   profiles.py         stance / risk / trade-activity inference + confidence tiers
   pick_value.py       draft-pick valuation off dim_pick_value_curve
   pareto.py           asset valuation + trade asymmetry math
-  routers/            teams, assets, positional, trade, choices
+  routers/            teams, assets, positional, trade, choices, team
 frontend/index.html Single dependency-free page. No build step, no framework.
 frontend/app.html   The app's signed-in shell (#786): Discord sign-in through Supabase
   app.js              Auth, the session kept for the tab only, the caller's roles read
@@ -51,8 +51,11 @@ frontend/choices.html GM Desk's contract choices page (#682): an owner's candida
   choices.js          their locked prices (data/choices.json, from routers/choices.py), his
                       saved choices and share toggle through the Data API, read only outside
                       an open window. Same session, same build, same constants as the shell.
+frontend/team.html  GM Desk's team page (#867): an owner's cap for this season and the next,
+  team.js             and each dead money charge (data/team_cap.json, from routers/team.py),
+                      his team from app.my_teams only; reads and writes nothing else.
 export_static.py    Renders every GET endpoint to JSON; copies index.html, app.html, app.js,
-                    choices.html, choices.js
+                    choices.html, choices.js, team.html, team.js
 _site/              Build output. Gitignored - never committed.
 ```
 

@@ -47,6 +47,7 @@ import data_access as da  # noqa: E402 -- needs sys.path set up first
 from routers import assets as assets_router  # noqa: E402
 from routers import choices as choices_router  # noqa: E402
 from routers import positional as positional_router  # noqa: E402
+from routers import team as team_router  # noqa: E402
 from routers import teams as teams_router  # noqa: E402
 
 DEFAULT_OUT = APP_DIR / "_site"
@@ -172,6 +173,13 @@ def export(out_dir: Path) -> None:
     n_candidates = sum(len(t["candidates"]) for t in candidates["teams"])
     print(f"[ok] choices.json               {n_candidates} candidates across {len(candidates['teams'])} teams")
 
+    # GM Desk's team page (#867): every team's cap for both seasons and its dead
+    # money charges, from the published tables.
+    team_cap = team_router.cap()
+    total += _write_json(data_dir / "team_cap.json", team_cap)
+    n_drops = sum(len(t["drops"]) for t in team_cap["teams"])
+    print(f"[ok] team_cap.json              {n_drops} drops across {len(team_cap['teams'])} teams")
+
     total += _write_json(data_dir / "meta.json", {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "commit": _commit_sha(),
@@ -180,13 +188,13 @@ def export(out_dir: Path) -> None:
         "stances": list(da.STANCES),
     })
 
-    for page in ("index.html", "app.html", "app.js", "choices.html", "choices.js"):
+    for page in ("index.html", "app.html", "app.js", "choices.html", "choices.js", "team.html", "team.js"):
         shutil.copy2(APP_DIR / "frontend" / page, out_dir / page)
     # Pages' default Jekyll processing would drop files/dirs starting with
     # "_"; harmless here, but this makes the upload verbatim regardless.
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
-    print("[ok] index.html, app.html, app.js, choices.html, choices.js + .nojekyll")
+    print("[ok] index.html, app.html, app.js, choices.html, choices.js, team.html, team.js + .nojekyll")
     print(f"[done] {out_dir}  ({total / 1024:.0f} KB of JSON)")
 
 
