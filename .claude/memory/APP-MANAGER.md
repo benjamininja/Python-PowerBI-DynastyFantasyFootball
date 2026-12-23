@@ -6,30 +6,30 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:23 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since at this save. Current block: 53 lines, 5733 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes. Worktrees (closeout list): merged and still there 1; open PR 2; locked 4; refused for another reason 4; loose merged branches 1. None of these is a finished builder of this lane.
+**Saved:** 2026-12-23, about 19:25 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since at this save. Current block: 53 lines, 5749 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes. Worktrees (closeout list): merged and still there 1; open PR 2; locked 4; refused for another reason 4; loose merged branches 1. None of these is a finished builder of this lane.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben typed it in session `0ca37535` on 2026-12-23. A compact keeps that; after a clear he types it again before any dispatch, merge, resume or closeout.
 2. **`main` after PR #898** (merged as `0190102`, builder closed out: PR #898 issuecomment-8005697320). The site deploy and `pii-scan` are green; the `tests` run 51417260243 was still running at this save. **Next: read it.** Red means a revert PR and an Action for Ben (`GOAL-RUN.md`, Green).
-3. **#788**, PR #901 at `eec3371`: F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926); every finished check passes, `storage-pg` was still running. **Next:** read `storage-pg`; the export at this head; the `security-review` skill on the page. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. If the builder's context is full, a fresh builder takes the branch over, on Ben's word.
+3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). **Not Green yet:** the export at this head and the `security-review` skill on the page are left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
    - the merge, from 2027-01-08 (ADR-0026), on Ben's word for that head;
    - then one line to dff-builder-manager: #633 waits on it, and #895 after that.
-5. **#867** (medium): builder name `a867-team`, base `origin/worktree-b682-choices`, light setup, not heavy. Ben's go was found in the planner's transcript (session `62b3685e`, 2026-12-23T14:56Z). The dry run passed at 19:20Z: 11113 MB free, floor 10240 MB, 4 live builders. **It waits for one thing:** dff-etl-manager's yes for the turn on `docs/data_model.yml`, asked at 19:20Z. **Next, on that yes:** read the ticket's comments again, write the brief from its body with every double quote made single, dry run, post the lane line on the ticket, then `-Apply`. It shares four files with #788; the second of the two PRs to merge takes `main` in.
+5. **#867** (medium): **dispatched** as `a867-team` (#867 issuecomment-8005759741). dff-etl-manager gave the turn for one sentence of `docs/data_model.yml` and no more (the comment before it). **Next:** wait for its plan and its message; at re-proof the code review, `export_static.py --out _site` and the security review. The PR merges after PR #887, on Ben's word, with one line to dff-etl-manager first: #558 brief 5 may change the same file. The second of it and #788 to merge takes `main` in.
 6. **#663**: held, not dispatched (#663 issuecomment-8004971749). The planner splits it into a database half (etl lane) and a page half (this lane), and asks Ben's go again for the new briefs.
 7. **Later, in the planner's order** (#884 issuecomment-7998651855): #868 after #867 and before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February).
 
 ### Waiting
 
 - **On Ben:** nothing now. Coming later: his word to message or close out `b682-choices`. No queue entry is raised.
-- **On dff-etl-manager:** the turn for #867 (item 5).
 - **On the planner:** the split of #663; the routing rule between the etl and app lanes, to be settled on #884. Until then: one line to the planner before a dispatch whose ticket changes files in the etl lane's folders beyond what its brief names.
 
 ### In flight
 
+- `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, from `2f7faa9`; started 19:23Z by this session.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, pushed at `eec3371`. Ben allows this session its messages, and its closeout after PR #901 merges.
 - `b682-choices` (#682, medium) was not in the list of running sessions on 2026-12-23.
 - PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-23). Gate: 2027-01-08 and Ben's word.
@@ -44,7 +44,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Reads and checks due
 
-- Before each dispatch: free memory on the PC, floor 7 GB after the start; the script's own floor grows with the project's live builders. Read 2026-12-23 at 19:15Z: 11.2 GB. Then the ticket's text and comments again.
+- Before each dispatch: free memory on the PC, floor 7 GB after the start; the script's own floor grows with the project's live builders. Read 2026-12-23 at 19:24Z, after `a867-team` started: 11.3 GB. Then the ticket's text and comments again.
 - The export at re-proof: the PC's `.venv` holds no `fastapi`. The `docs-build` job runs the same export at the PR's head; a local run needs a stand-in module or a clean environment.
 - While a reviewer subagent runs, this session does not switch worktrees: it breaks the reviewer's shell (seen on PR #887).
 - Before each merge: the `tests` run on `main`'s newest commit has finished green.
