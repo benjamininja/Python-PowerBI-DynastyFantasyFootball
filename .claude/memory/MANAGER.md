@@ -55,7 +55,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 06:30 Central, session `4cd1d094-eeba-4a51-a1c1-b0541d6ab55d`, prepared for a clear. No compact since the last clear. Current block: 73 lines, 8378 bytes. Read list: 199821 bytes. The clear takes in tools PR #397 (session-rules: a clear by default, prep at about 200K, budgets). After it Ben types `session-dispatch` again before any merge, resume or closeout.
+**Saved:** 2026-12-23, about 06:30 Central, session `4cd1d094-eeba-4a51-a1c1-b0541d6ab55d`, prepared for a clear. No compact since the last clear. Current block: 74 lines, about 8,800 bytes. Read list: about 200,200 bytes (item 9). The clear takes in tools PR #397 (session-rules: a clear by default, prep at about 200K, budgets). After it Ben types `session-dispatch` again before any merge, resume or closeout.
 
 ### Next (in order)
 
@@ -67,6 +67,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 6. **GM Desk order** (#791, Ben's word, 2026-12-21): #682 first once its hold lifts on 2027-01-07, then #788, then #867, #868, #869 (all medium; none before 2027-01-07).
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go.
 8. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
+9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` 31,923 against 20,000. Read only the head of `RESUME.md` at a start. Proposal for Ben, by button: cut `RESUME.md` to a pointer (git keeps the history), and trim `GOAL-RUN.md` in a PR of its own.
 
 ### Waiting
 
