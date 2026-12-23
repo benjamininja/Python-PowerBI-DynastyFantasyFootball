@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, after 15:20Z, session 62b3685e-1e4c-4be6-a318-0aba2642a932. Compacted since the last clear: yes, twice, so the next boundary is a clear. A stop at the context limit, with work left in items 0 and 1. Block: 102 lines, 16,613 bytes, against 300 and 18,000. Read list: about 28,000 bytes. `main` stood at `44d87f0`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, after 15:20Z, session 62b3685e-1e4c-4be6-a318-0aba2642a932. Compacted since the last clear: yes, twice, so the next boundary is a clear. A stop at the context limit, with work left in items 0 and 1. Block: 102 lines, 16,636 bytes, against 300 and 18,000. Read list: about 28,000 bytes. `main` stood at `44d87f0`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -80,7 +80,7 @@ Find each by name; send to the `local_...` id. The queue file had no entry on 20
 
 - dff-builder-manager: local_fd87506e-7690-4e1f-ae83-0d6c84f5b025 (Claude session fcb0c650 on 2026-12-23, before its next clear).
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id bf00bd67-f089-46c6-a01c-b6d30117d4bd, new on 2026-12-23).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 3db15678-f6e3-4afb-bd1a-ea68774185c5, new after its clear on 2026-12-23).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
 
