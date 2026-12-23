@@ -116,12 +116,13 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 | 02k | `02k_fact_contract_move.py` | `fact_contract_move`, grain `(list_name, team_key, scorer_id)`: the commissioners' three contract lists (#545), built by `etl_contract_moves` off the current roster. Minor to 1st both ways (a Minor past 20 games, or an eligible draft pick or dropped Minor on `1st` or `FA`; eligibility is Fantrax's newest list, or nflverse's count once that is newer, and the reason names which says a copy is due), Expiring (`X`, `6th`, `Tag`) and the re-sign Decision table (`2nd`, `FA`). A row exists only inside its window (7 days before its date, or past it), so the table may hold zero rows (`shrinks_by_design`). Dates are `LeagueConfig` settings. Fails and writes nothing when the roster, Fantrax's eligibility capture or the teams are empty or missing. Rewrites the whole table; no network |
 | 03b | `03b_walterfootball_rankings.ipynb` | WalterFootball positional ranks (scraped) |
 | 03d | `03d_draftsharks_rankings.ipynb` | DraftSharks top-90 (scraped) |
-| 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc, FP IDP (Excel) |
+| 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc (Excel) |
 | 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews) |
 | 03z | `03z_apply_fuzzy_review.ipynb` | Applies `data/review/review_fuzzy_matches.csv` decisions |
 | 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` — **not run since 2026-11-28** (it signs in to Fantrax, #760); Playwright |
-| 04c | `04c_dim_dynasty_metric.ipynb` | `dim_dynasty_metric` — curated index for `metric_key` (label/group/order/direction); matrix column axis |
+| 04c | `04c_dim_dynasty_metric.ipynb` | `dim_dynasty_metric` — curated index for `metric_key` (label/group/order/direction); matrix column axis. A Close Day step of the `dynasty_profile` Chain, before `04h` (its `dsros_` keys have a foreign key to this table) |
 | 04d | `04d_draftpick_value_curve.ipynb` | `dim_pick_value_curve` — DraftSharks dynasty TE-premium-SF (flat per-round) pick-value buckets by `(snapshot_date, source_name, draft_year, round, tier)`. Not part of the player-identity EAV — mouserat_trade-bud pick valuation, resolved to real `fact_draft_pick` rows in that project's backend |
+| 04h | `04h_draftsharks_boards.ipynb` | Every DraftSharks board in one pull (#413), a Close Day step of the `dynasty_profile` Chain after `04c`: dynasty SF and TEPP (`ds_` keys: ranks, `ds_value`, `ds_adp`, 1/3/5/10-yr projections, `analysis`), redraft TEPP (`dsr_` ranks) and rest-of-season TEPP (`dsros_` ranks) → `fact_dynasty_ranking_metrics` + `dim_dynasty_crosswalk`. Public GET of each board's `load-rows`, 250 rows a page, 5 s apart, no login. One write under `source_name = DynastySharks`, so no board wipes another; a board that fails, falls under its row floor or is still full at the page cap fails the step and nothing is written. IDP rows stay; a raw position `dim_position` marks not fantasy-relevant (K) drops, and one it lacks (team DEF, ROS TQB and TK) drops with a warning and a count. `ds_adp` only from a number above zero. Ranks are the vendor's own cells, never filled from row order. The crosswalk keeps the rows of players no longer listed. Replaces `04f` and `04x` once run (#484) |
 | 04m | `04m_fantrax_matchup_scores.py` | Fantrax's published API (key required since 2026-12-16, #849), `getMatchupScores?period=N` — **scheduled script** (after 04p, in-season only), **with `--live`** (#520): builds `fact_matchup`'s mirrored rows for every regular-season period that has ended, `closed` ones included, compares them with the rows on hand and prints the differences as `[shadow]` count lines, which the pipeline carries into its notice. With `--live` it writes `fact_matchup`, only the periods not `closed`, and only when no period it compared differs; an error or a differing period fails the step with one `[fail]` line on stderr naming the error's kind or the period numbers only. Without `--live` (shadow) it writes nothing, and an error, a table read included, never fails the step. `--raw FILE ...` compares saved replies with no call and no write. Each reply is saved stamped `captured_at` and `season_id` |
 | 04p | `04p_fantrax_league_info.py` | Fantrax's published API (key required since 2026-12-16, #849), `getLeagueInfo` — **scheduled script** (after 01f): `dim_scoring_period` (all 17 Scoring Periods with exact bounds, `is_playoff`, and the Update-Set state `open` / `closing` / `closed`) + `dim_division` (the season's Division name per Conference; replaces the Sheet-sourced `01g`, now in `archive/`). Fails, and holds the Chain, unless each Fantrax division maps to exactly one Conference. Closes a period once the following period has ended and its Close checks pass on the stored tables (`etl_checks.close_errors`: Roster State covers 28 teams; Matchups hold every team once and mirror; each Matchup score is the team's Starter sum). A period that fails stays `closing` and is logged; a `closed` period is frozen (no re-open until #93) |
 | 04r | `04r_fantrax_roster_state.py` | Fantrax's published API (key required since 2026-12-16, #849), `getTeamRosters?period=N` — **scheduled script** (after 04p): `fact_roster_state`, the Roster State of each regular-season Scoring Period (Roster Slot `Starter` / `Bench` / `IR` / `Minors`, salary, contract), replace-by-`(season_id, period)`. Reads every period that has started and is not `closed`, never one past the period Fantrax calls current (Fantrax answers a future period with the current roster). Fails, and holds the Chain, on a reply for the wrong period, a team set other than `dim_fantasy_teams`', an unknown status or a contract not in `dim_contract`. `02d` and `04e` read it. Every reply it saves is stamped `captured_at` and `season_id`; the current (no-period) roster is read and kept on every run, all year, even when the league's season is not yet in `dim_scoring_period` (then no Roster State is written). `02e` builds `fact_fantasy_teams` from the newest saved reply (#97) |
@@ -146,6 +147,7 @@ The weekly refresh runs through `scripts/run_pipeline.py`, a **phase-aware
 orchestrator** (INSEASON / PRESEASON / OFFSEASON, derived from 04a's week
 label + the season calendar). It runs, in dependency order:
 `01f → 04p → 04r → (04s, 04m, in-season) → 01e → 02a → (02g, in-season) → 02j → 04a → 04z → (04a --backfill-gp, in-season) → 04v → 02d → 02f → 02e → 02h → 02k`,
+then the Close Day steps `03b → 03d → 04c → 04h`,
 surfaces review-queue row counts, commits refreshed
 `data/*.parquet` (allowlisted data-only commit — see CONTRIBUTING.md), and
 notifies via Discord webhook (`DISCORD_WEBHOOK_URL` in `.env`, optional). After a
@@ -161,8 +163,8 @@ status) against the list the previous good run published (#545).
   Thursday 06:00; `-Unregister` to remove).
 - Testing: `.\run.ps1 scripts\run_pipeline.py --dry-run [--phase X]
   [--steps a,b] [--no-commit] [--no-push]`.
-- `--profile dynasty` appends `04c → 04y` (run after refreshing the
-  04x manual Excel).
+- `--profile dynasty` appends `04y` (`04c` and `04h` now run on each Close
+  Day without it).
 - **Never scheduled**: the live-draft chain (`04w → 02d → 02f → 02e → 05a`), the
   03-group rookie chain (manual Excel gates), and review applies (`03z`).
   A Fantrax crosswalk review row is decided from GitHub, not on the PC:
@@ -189,7 +191,8 @@ long EAV fact** — even rank is just another metric:
 - `dim_dynasty_metric` — curated index for `metric_key` (`metric_label`/`metric_group`/`metric_order`/`direction`); use as the matrix **column axis**, sort `metric_label` by `metric_order`. The 6 per-source rank rows are generated from `SOURCE_PREFIX` (one source list shared with `04x`).
 
 Formats are a dimension (`SF`, `TEPP`, `IDP`, …). Sources: DynastySharks =
-`04f` (scrape) and `04x` (manual Excel). Identity is resolved by the
+`04h` (every board, on each Close Day), with `04f` (scrape) and `04x` (manual
+Excel) retiring under #484. Identity is resolved by the
 **shared** `etl_helpers.resolve_dynasty_crosswalk` (one matcher for all sources;
 each source notebook upserts its own rows + passes nickname overrides).
 
