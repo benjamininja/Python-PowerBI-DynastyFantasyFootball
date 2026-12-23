@@ -36,6 +36,11 @@ repo root, then commit the three `.lock` files; never edit one by hand):
 uv pip compile requirements.txt --universal --python-version 3.15 -o requirements.lock; uv pip compile discord_bot/requirements.txt --universal --python-version 3.15 -o discord_bot/requirements.lock; uv pip compile mouserat_trade-bud/backend/requirements.txt docs/site/requirements.txt --universal --python-version 3.15 -o docs/site/requirements.lock
 ```
 
+The command keeps the pins already in a lock while they still fit the loose
+list. To move versions, add `--upgrade` (every package) or
+`--upgrade-package <name>` (one package) to the `uv pip compile` call.
+`tests/test_lock_fit.py` fails when a lock no longer fits its loose list.
+
 The last file locks the trade-bud backend and the docs site together because
 `pages.yml` and `docs-build.yml` install both into one environment.
 

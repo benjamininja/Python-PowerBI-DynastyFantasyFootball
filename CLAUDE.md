@@ -321,7 +321,9 @@ server of its own and no secret.
   policy names the one backend, every value is written as text, and they read
   no Discord id. Row-level security is the boundary, never the page.
   `tests/test_app_page.py` holds these.
-- **`backend/requirements.txt` is what CI installs** — it must cover the whole
+- **CI installs `docs/site/requirements.lock`, which is made from
+  `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
+  `backend/requirements.txt` must still cover the whole
   import chain of the backend, which imports nothing from `discord_bot/` (it
   reads the published cap tables). The local `.venv` also has the root
   `requirements.txt`, so a gap here runs fine locally and fails only in CI.
