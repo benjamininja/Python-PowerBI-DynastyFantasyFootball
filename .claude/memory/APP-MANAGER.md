@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:20 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since. Current block: 54 lines, 5616 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
+**Saved:** 2026-12-23, about 19:20 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since. Current block: 54 lines, 5562 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben has not typed it in session `0ca37535` yet. It comes before any dispatch, merge, resume or closeout.
 2. **#279**, PR #898: Green, and **Ben gave the merge word for `25768e2`** (PR #898 issuecomment-8005552729). **Next, once item 1 is done:** read the PR's Green and `main`'s newest `tests` run once more, merge, read `main` after, close out `a279-nextcap`, `claude rm`. Dispatched without a separate go under the trial (#746): did not go wrong.
-3. **#788**, PR #901 at `eec3371`: the builder says F1 and F2 are fixed; a fresh re-check at high runs since 19:16Z (PR #901 issuecomment-8005553481). `app-browser` passes; `tests` and `storage-pg` were not finished. Then: the ruling on F1 and F2; the export at this head; the `security-review` skill on the page. The first review's tokens: 197,710 and 151,343. It merges after PR #887 and together with #789 (etl lane), on Ben's word. If the builder's context is full, a fresh builder takes the branch over, on Ben's word.
+3. **#788**, PR #901 at `eec3371`: F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926); every finished check passes, `storage-pg` was still running. **Next:** read `storage-pg`; the export at this head; the `security-review` skill on the page. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. If the builder's context is full, a fresh builder takes the branch over, on Ben's word.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
