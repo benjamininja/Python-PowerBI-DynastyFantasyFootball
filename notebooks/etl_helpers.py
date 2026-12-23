@@ -908,7 +908,7 @@ def ingest_ranking_source(
     combined = pd.concat([existing, new_df], ignore_index=True)
     _DEDUP   = ["player_key", "source_name", "phase", "draft_year"]
     # rank_date travels with the ranks: the newest run's row wins, date included.
-    combined.drop_duplicates(subset=_DEDUP, keep="last", inplace=True)
+    combined = combined.drop_duplicates(subset=_DEDUP, keep="last")
     write_table("fact_rookie_rankings", combined)
 
     print(f"  Ingested: {len(rows)} rows | source={source_name} | site={source_site} | phase={phase}")

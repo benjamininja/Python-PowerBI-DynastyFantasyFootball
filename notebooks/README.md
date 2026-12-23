@@ -20,12 +20,24 @@ order within the group (`x`/`y`/`z` reserved for late-stage / apply / resolver s
 
 ## Environment setup
 
-`requirements.txt` at the repo root is the single source of truth for the
-`.venv` dependency list — install/refresh with:
+`requirements.txt` at the repo root is the loose list people edit and the
+source of truth for the `.venv` dependency list. `requirements.lock` is
+generated from it (exact versions of every package, for Windows and Linux) and
+is what CI installs. Install the same versions CI runs with:
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.lock
 ```
+
+Refresh the locks after a change to any loose list (needs `uv`; run from the
+repo root, then commit the three `.lock` files; never edit one by hand):
+
+```powershell
+uv pip compile requirements.txt --universal --python-version 3.15 -o requirements.lock; uv pip compile discord_bot/requirements.txt --universal --python-version 3.15 -o discord_bot/requirements.lock; uv pip compile mouserat_trade-bud/backend/requirements.txt docs/site/requirements.txt --universal --python-version 3.15 -o docs/site/requirements.lock
+```
+
+The last file locks the trade-bud backend and the docs site together because
+`pages.yml` and `docs-build.yml` install both into one environment.
 
 Includes `nbformat`/`nbclient`/`nbconvert`, needed only for headless notebook
 execution (`python -m nbconvert --to notebook --execute --inplace ...` — CI,

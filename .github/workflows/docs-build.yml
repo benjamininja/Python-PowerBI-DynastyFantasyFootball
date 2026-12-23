@@ -31,13 +31,12 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.15'
+          cache: pip
+          cache-dependency-path: docs/site/requirements.lock
 
-      - name: Install trade-bud export dependencies
-        run: pip install -r mouserat_trade-bud/backend/requirements.txt
-
-      - name: Install the docs generator
-        run: pip install -r docs/site/requirements.txt
+      - name: Install trade-bud export dependencies and the docs generator
+        run: pip install -r docs/site/requirements.lock
 
       - name: Show the installed Zensical version
         run: python -m pip show zensical
