@@ -129,6 +129,15 @@ class TestDaysAfter:
         got = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g6", 3)]}), crosswalk, links=links)
         assert "s6" in got.newest_ids
 
+    @pytest.mark.parametrize("old_first", [True, False])
+    def test_an_old_and_a_new_id_in_one_capture_keep_the_larger_count(self, old_first):
+        links = pd.DataFrame({"old_gsis_id": ["g1"], "new_gsis_id": ["g9"]})
+        crosswalk = CROSSWALK.assign(gsis_id=["g9", "g2", "g3", None, "g5", "g6"])
+        rows = [("g1", 30), ("g9", 0)]
+        got = me.merge(FANTRAX, nflverse({WEEK_LATER: rows if old_first else rows[::-1]}),
+                       crosswalk, links=links)
+        assert "s1" not in got.newest_ids and "s1" in got.nflverse_past
+
     def test_a_gsis_id_two_scorers_share_gives_both_the_verdict(self):
         crosswalk = pd.concat([CROSSWALK, pd.DataFrame({"scorer_id": ["s7"], "gsis_id": ["g1"]})])
         got = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g1", 5)]}), crosswalk)

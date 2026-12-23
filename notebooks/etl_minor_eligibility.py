@@ -80,7 +80,9 @@ def _nflverse_entries(nflverse: pd.DataFrame, pairs: pd.DataFrame, last_list: se
     """One entry per nflverse capture day after `after` (None: every day), and
     the scorers `last_list` holds that the newest of those days counts past the
     limit. The capture's gsis_ids go through `links` as the crosswalk's do: 02j
-    may not have run since 01e added a link."""
+    may not have run since 01e added a link. An old id and its new one in one
+    capture are one player: the larger count stays, as 02j's `remap_history`
+    keeps it, whatever order the rows are stored in."""
     frame = nflverse
     if season is not None and "season" in frame.columns:
         frame = frame[frame["season"] == season]
@@ -92,7 +94,7 @@ def _nflverse_entries(nflverse: pd.DataFrame, pairs: pd.DataFrame, last_list: se
         frame = frame[frame["_day"] > after]
     entries, past = [], frozenset()
     for day, cap in sorted(frame.groupby("_day"), key=lambda item: item[0]):
-        cap = cap.drop_duplicates("gsis_id", keep="last")
+        cap = cap.sort_values("career_games", kind="stable").drop_duplicates("gsis_id", keep="last")
         placed = set(pairs.loc[pairs["gsis_id"].isin(cap["gsis_id"]), "scorer_id"])
         eligible_gsis = cap.loc[cap["eligible"].astype(bool), "gsis_id"]
         counted = set(pairs.loc[pairs["gsis_id"].isin(eligible_gsis), "scorer_id"])
