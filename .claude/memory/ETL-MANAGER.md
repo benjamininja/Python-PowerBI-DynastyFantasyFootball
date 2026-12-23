@@ -12,7 +12,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 1. **#413** is with builder `e413-draftsharks` (In flight). At its Green: read its `builder-state/probe.py` against www.draftsharks.com, one `pr-code-reviewer` with `mrp-dff-code-review`, then the merge. The PR changes `docs/sources.yml` and `docs/site/stages.yml`, outside the closed list, so it needs Ben's word.
 2. **#558 brief 4** (low; Ben's go, #558 issuecomment-7997771251): the brief is ready and its dry run passed; held on memory only. Dispatch as `e558-season2` when about 7,500 MB or more is free, or when a builder closes. Post the lane line on #558 first. A tests-only PR may merge when Green; a changed step merges from 2027-01-08.
-3. **Ask Ben by button** for a go on #590 (research) and #826 (changes `migrate.yml`). #857 comes later, after #558 brief 4 and #413.
+3. **#590** (medium, `Profile: research`, `venv: no`) and **#826** (medium, `venv: light`): Ben's go is on each ticket (#590 issuecomment-8004638313, #826 issuecomment-8004639298). Each starts after #558 brief 4, above the 7 GB floor, two builders at once at most. #826's PR gets the planner's read and Ben's merge word. **#857** still needs Ben's go, asked after #558 brief 4 and #413.
 4. **`scripts/run_pipeline.py`, one builder at a time:** #413, then #879 (no `--write` of the hand load before it merges), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
 5. **#558 brief 2** (medium; may start now, changes `02d`) when a builder slot and memory allow; merges from 2027-01-08. **Brief 3** (low) after #879.
 6. **#559, then #553:** the planner puts their header lines in form and brings them to Ben.
@@ -20,8 +20,8 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** the go on #590 and #826 (item 3).
-- **On memory:** #558 brief 4 (item 2).
+- **On Ben:** nothing.
+- **On memory:** #558 brief 4 (item 2), then #590 and #826. Free at the save: 7,234 MB.
 - **Behind other tickets:** #789 and #790 (after #788), #484 (after #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
@@ -40,6 +40,7 @@ dff-planner, dff-builder-manager, dff-app-manager, tools-builder-manager. This l
 ### Decided since the last merged state PR
 
 - 2026-12-23: Ben invoked `session-dispatch` in this session. #413 dispatched before #558 brief 4, since memory allowed one start and #413 holds up three tickets (#413 issuecomment-8004353940).
+- 2026-12-23: Ben's go for #590 and #826, by button (item 3).
 
 ## Reference
 
