@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 18:59 UTC, session `96abe9ff-344e-4e69-a2d1-50a9543680c0`, the lane's first session; no clear and no compact yet. Current block: 49 lines, 4824 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
+**Saved:** 2026-12-23, about 19:12 UTC, session `96abe9ff-344e-4e69-a2d1-50a9543680c0`, the lane's first session; no clear and no compact yet. Current block: 53 lines, 5800 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
 
 ### Next (in order)
 
-1. **Ben typed `session-dispatch`** in session `96abe9ff` on 2026-12-23. After a clear it is typed again before any dispatch, merge, resume or closeout.
-2. **#279**, PR #898: the planner read `bf95696`, no breach, and ruled F1, F2 and F3 fixed in this PR within the limits of PR #898 issuecomment-8004908098. `a279-nextcap` was resumed for it on 2026-12-23. At the new head: check the change is only those three files, read CI, run the export check, post. The planner's read then still holds. Then ask Ben's merge word by button, then merge, closeout, `claude rm`. Dispatched without a separate go under the trial: not gone wrong so far.
-3. **#788** (medium): builder `a788-review` runs since 2026-12-23 (issuecomment-8004873888), from PR #887's branch. When its PR is green: re-prove, code review, export, security review. It merges after PR #887 and together with #789 (etl lane), on Ben's word.
+1. **`session-dispatch`** was typed by Ben in session `96abe9ff` on 2026-12-23. After the clear he types it again before any dispatch, merge, resume or closeout, and a message to or the closeout of a builder of session `96abe9ff` needs his direct word there (`GOAL-RUN.md`, Closing out another session's builder).
+2. **#279**, PR #898 at `25768e2`: Green (PR #898 issuecomment-8005308465), the planner's no breach holds there. **Next: ask Ben's merge word for that head by button**, then read `main`'s newest `tests` run (in progress on `a0dc402` at this save) and the PR's Green once more, merge, close out `a279-nextcap`, `claude rm`. Nobody looked at the card in a browser. Dispatched without a separate go under the trial (#746): did not go wrong.
+3. **#788**, PR #901 at `2f33850`: not Green. Two blocking findings upheld, F1 and F2, and `app-browser` fails on one test locator (PR #901 issuecomment-8005401687). `a788-review` was sent the fixes on 2026-12-23 and answers once on the PR. Then: a fresh re-check of F1 and F2 at the new head by `pr-code-reviewer` at high, limited to the branch's own commits on top of `2f7faa9`; read CI; the export again; the `security-review` skill on the page. Its first review's tokens: 197,710 and 151,343. It merges after PR #887 and together with #789 (etl lane), on Ben's word. If the builder's context is full, a fresh builder takes the branch over, on Ben's word.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
@@ -24,13 +24,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** nothing is asked. Coming later: his word to message or close out builder `b682-choices`, which an earlier manager session dispatched. No queue entry is raised.
+- **On Ben:** the merge word for PR #898 at `25768e2`, not asked by button yet. Coming later: his word to message or close out `b682-choices`. No queue entry is raised.
 - **On the planner:** the split of #663; the routing rule between the etl and app lanes, to be settled on #884. Until then: one line to the planner before a dispatch whose ticket changes files in the etl lane's folders beyond what its brief names.
 
 ### In flight
 
-- `a279-nextcap` (#279, low), session `37a57f8f-12e2-41e3-ab55-965874a5bd85`, branch `worktree-a279-nextcap`, runs again on the three fixes.
-- `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`. No PR yet.
+- `a279-nextcap` (#279, low), session `37a57f8f-12e2-41e3-ab55-965874a5bd85`, branch `worktree-a279-nextcap`, clean and pushed at `25768e2`; stopped on 2026-12-23, its worktree stands.
+- `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, works on the fixes of item 3.
 - `b682-choices` (#682, medium) was not in the list of running sessions on 2026-12-23.
 - PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-23). Gate: 2027-01-08 and Ben's word.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
@@ -46,12 +46,16 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 - Before each dispatch: free memory on the PC, floor 7 GB after the start; the script's own floor grows with the project's live builders. Read 2026-12-23 after `a788-review` started: 9.6 GB. Then the ticket's text and comments again.
 - The export at re-proof: the PC's `.venv` holds no `fastapi`. The `docs-build` job runs the same export at the PR's head; a local run needs a stand-in module or a clean environment.
+- While a reviewer subagent runs, this session does not switch worktrees: it breaks the reviewer's shell (seen on PR #887).
 - Before each merge: the `tests` run on `main`'s newest commit has finished green.
 - By 2027-01-18: the no-go trial ends; the planner counts it on #746.
 
 ### Decided since the last merged state PR
 
-- Nothing yet. This file is not on `main`: its first state PR opens at a check-in with Ben.
+- F1 and F2 of PR #901 upheld as blocking (PR #901 issuecomment-8005401687).
+- F1 to F3 of PR #898 fixed before Ben is asked, by the planner's ruling (PR #898 issuecomment-8004908098).
+- The planner's map of files against the lanes, a proposal and not a rule yet: #884 issuecomment-8005124283.
+- This file is not on `main`: its first state PR opens at a check-in with Ben.
 
 ## Reference
 
