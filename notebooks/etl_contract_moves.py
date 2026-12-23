@@ -9,6 +9,9 @@ from datetime import date
 
 import pandas as pd
 
+import etl_minor_eligibility as minor_eligibility
+from etl_minor_eligibility import MinorEligibility
+
 LIST_MINOR, LIST_EXPIRING, LIST_DECISION = "minor-to-1st", "expiring", "decision"
 LISTS = (LIST_MINOR, LIST_EXPIRING, LIST_DECISION)
 
@@ -46,12 +49,15 @@ def status_for(day: date, deadline: date, soon_days: int = SOON_DAYS) -> str | N
     return None
 
 
-def fantrax_listed(fantrax: pd.DataFrame) -> set:
-    """Scorer ids on Fantrax's newest eligibility capture (04v). Empty frame:
-    an empty set, so the caller must treat that as 'not comparable'."""
-    if fantrax.empty:
-        return set()
-    return set(fantrax.loc[fantrax["capture_date"] == fantrax["capture_date"].max(), "scorer_id"])
+def eligibility(fantrax: pd.DataFrame, computed: pd.DataFrame, crosswalk: pd.DataFrame | None = None,
+                links: pd.DataFrame | None = None) -> MinorEligibility:
+    """The merged minors eligibility the lists and `02d` read (#524): Fantrax's
+    newest list stands until nflverse's next capture, then nflverse's count is
+    the verdict, a scorer nflverse cannot place keeping Fantrax's last verdict.
+    No `crosswalk`: Fantrax's lists alone. An empty `fantrax` gives no entry
+    when `computed` is empty too, so the caller must treat that as 'not
+    comparable'."""
+    return minor_eligibility.merge(fantrax, computed, crosswalk, links)
 
 
 def nflverse_games(computed: pd.DataFrame) -> pd.Series:
@@ -160,24 +166,59 @@ def came_in_as_minor(rows: pd.DataFrame, teams: pd.DataFrame, ledger: pd.DataFra
     return out
 
 
-def minor_rows(copies: pd.DataFrame, listed: set, teams: pd.DataFrame,
+PAST_BY_NFLVERSE = "Past 20 games: nflverse counts the player at "
+
+
+def _past_by_nflverse(rows: pd.DataFrame, since) -> pd.Series:
+    """The reason of each copy nflverse's count puts past 20 games while
+    Fantrax's last list (taken on `since`) still held it."""
+    def why(games):
+        count = "past game 20" if pd.isna(games) else f"{int(games)} games"
+        return (f"{PAST_BY_NFLVERSE}{count}; "
+                f"Fantrax's last list ({since.date()}) still held the player")
+    return rows["nfl_games"].map(why).astype(object)
+
+
+def minor_counts(lists: pd.DataFrame) -> dict:
+    """The Minor to 1st rows counted by what says each one is due: nflverse's
+    count past game 20 while Fantrax's last list held the copy, Fantrax's list
+    without it, the move back to Minor, and the 7-day heads-up. Counts only."""
+    rows = lists[lists["list_name"] == LIST_MINOR]
+    due = rows["status"] == DUE_NOW
+    to_first = rows["move_to"] == FIRST
+    nflverse = rows["reason"].astype(str).str.startswith(PAST_BY_NFLVERSE)
+    return {"past 20 games by nflverse": int((due & to_first & nflverse).sum()),
+            "past 20 games by Fantrax's list": int((due & to_first & ~nflverse).sum()),
+            "to Minor": int((due & ~to_first).sum()),
+            "due within 7 days": int((rows["status"] == DUE_SOON).sum())}
+
+
+def minor_rows(copies: pd.DataFrame, elig: MinorEligibility, teams: pd.DataFrame,
                ledger: pd.DataFrame) -> pd.DataFrame:
     """Minor to 1st, both directions (ADR-0019 decision 4 and Ben's ruling of
-    2026-11-14).
-      - to 1st: on `Minor` and not on Fantrax's list (past 20 games) is due now;
-        on the list at 19 or 20 nflverse games is due within 7 days;
+    2026-11-14), on the merged eligibility `elig` (Fantrax's newest list, or
+    nflverse's count once it is newer: #524).
+      - to 1st: on `Minor` and not on the list (past 20 games) is due now; the
+        reason names the source that says so. On the list at 19 or 20 nflverse
+        games is due within 7 days;
       - to Minor: on the list, on FA or 1st, and the copy came in by a draft or
         as a dropped Minor claimed while eligible. A pure free-agent claim on
         FA is correct and never listed."""
+    listed = elig.newest_ids
     on_minor = copies[copies["contract_id"] == MINOR]
     on_list = on_minor["scorer_id"].isin(listed)
     past = on_minor[~on_list]
+    by_nflverse = past["scorer_id"].isin(elig.nflverse_past)
     near = on_minor[on_list & on_minor["nfl_games"].isin(SOON_GAMES)]
     wrong = copies[copies["contract_id"].isin([FA, FIRST]) & copies["scorer_id"].isin(listed)]
     wrong = wrong[came_in_as_minor(wrong, teams, ledger)]
+    nflverse_past = past[by_nflverse]
     parts = [
-        _shape(past, LIST_MINOR, FIRST,
+        _shape(past[~by_nflverse], LIST_MINOR, FIRST,
                "Past 20 games: Fantrax no longer lists the player as Minors-eligible", DUE_NOW),
+        _shape(nflverse_past, LIST_MINOR, FIRST,
+               _past_by_nflverse(nflverse_past, elig.fantrax_through) if len(nflverse_past) else "",
+               DUE_NOW),
         _shape(near, LIST_MINOR, FIRST,
                "At 19 or 20 games: still on Minor, moves to 1st once past game 20", DUE_SOON),
         _shape(wrong, LIST_MINOR, MINOR,
@@ -219,10 +260,13 @@ def decision_rows(copies: pd.DataFrame, day: date, resign_deadline: date) -> pd.
 def build_lists(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame,
                 fantrax: pd.DataFrame, computed: pd.DataFrame, ledger: pd.DataFrame,
                 day: date, resign_deadline: date, final_period_end: date,
-                links: pd.DataFrame | None = None) -> pd.DataFrame:
-    """The three lists as one frame, sorted. An empty frame is a valid answer."""
+                links: pd.DataFrame | None = None,
+                crosswalk: pd.DataFrame | None = None) -> pd.DataFrame:
+    """The three lists as one frame, sorted. An empty frame is a valid answer.
+    `crosswalk` (dim_fantrax_crosswalk) lets nflverse's count decide after
+    Fantrax's newest list; without it Fantrax's list alone decides."""
     copies = roster_copies(roster, teams, players, fantrax, nflverse_games(computed), links)
-    parts = [minor_rows(copies, fantrax_listed(fantrax), teams, ledger),
+    parts = [minor_rows(copies, eligibility(fantrax, computed, crosswalk, links), teams, ledger),
              expiring_rows(copies, day, final_period_end),
              decision_rows(copies, day, resign_deadline)]
     parts = [p for p in parts if len(p)]
