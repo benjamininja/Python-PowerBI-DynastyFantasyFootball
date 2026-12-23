@@ -1115,8 +1115,9 @@ tables:
       claim that no Roster State row covers reads the fact_preseason_salary
       capture, when it was taken inside the stint the move starts and the
       player is not minors-eligible (#96 decision 1). With neither,
-      the contract defaults to `Minor` for a player listed in the
-      fact_minor_eligibility capture on either side of the move, else the
+      the contract defaults to `Minor` for a player minors-eligible in the
+      capture on either side of the move (Fantrax's fact_minor_eligibility
+      through its newest capture, nflverse's count after it, #524), else the
       contract the copy already held, else `1st` (draft) or `FA` (claim).
       contract_source says where the contract was read: roster_state,
       preseason or default. An eligible player's `Minor` is default, whether
@@ -1473,12 +1474,15 @@ tables:
       eligible. week is the Scoring Period holding the run (two digits), or PRE
       when none does; a run replaces its own (season, week), so there is one
       capture per period. capture_date is the run's league day and is the same
-      on every row of a run. 02d does not read it yet: its Minor default stays
-      on fact_minor_eligibility (Fantrax's own verdict, 04v), by the owner's
-      ruling on PR #535 (2026-11-12); the switch comes to the owner after a
-      week of drift data. The minor_drift Review check compares the two on
-      Fantrax's newest capture day (the nearest nflverse capture within one
-      day). A player whose snaps
+      on every row of a run. After Fantrax's newest capture in
+      fact_minor_eligibility (04v, last 2026-11-22) this table is the verdict
+      (owner's answer on #524, 2026-11-29): etl_minor_eligibility merges the
+      two, Fantrax's lists standing for the days they cover and a player
+      nflverse cannot place keeping Fantrax's last verdict, and 02d's Minor
+      default, the contract lists (02k) and the minor_contract check read the
+      merge. The minor_drift Review check compares the two on Fantrax's newest
+      capture day (the nearest nflverse capture within one day) and reads "not
+      compared" once none sits that near. A player whose snaps
       sit under a pfr id no source maps to a gsis_id is undercounted (counted
       by position in the run's output; almost all offensive linemen and long
       snappers), which the drift check shows as an eligible player Fantrax does
@@ -1524,7 +1528,8 @@ tables:
       is due, rewritten whole each run, and may hold zero rows
       (shrinks_by_design: the Shrink Gate does not apply, because every move
       made is the success state and a falling count is the goal). Windows: Minor to 1st, past 20 games (off Fantrax's
-      list) is due now and 19 or 20 nflverse games is due within 7 days;
+      last list, or nflverse's count after it, #524) is due now and 19 or 20
+      nflverse games is due within 7 days;
       decision rows run to LeagueConfig.resign_deadline, expiring rows to
       LeagueConfig.final_period_end. nfl_games is nflverse's count, for
       reference. team_key only; the team's name is joined from

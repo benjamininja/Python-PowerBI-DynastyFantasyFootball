@@ -15,10 +15,16 @@
 # **Dates:** `LeagueConfig.resign_deadline` and `final_period_end`; the day is
 # the league's Eastern day.
 #
+# **Eligibility (#524):** Fantrax's `fact_minor_eligibility` (04v) stands for the
+# days it covers; after its newest capture 02j's `fact_nfl_minor_eligibility` is
+# the verdict (eligible through 20 games), a player nflverse cannot place
+# keeping Fantrax's last verdict. `etl_minor_eligibility` builds it, and `02d`
+# reads the same one.
+#
 # **Run:**  python notebooks/02k_fact_contract_move.py
 #   (after 02e; no network. It also reads 01e's player names and 02j's games as
-#   the run leaves them: they are reference columns, so an nflverse failure does
-#   not hold this Chain.)
+#   the run leaves them: with no nflverse table Fantrax's last list decides
+#   alone, so an nflverse failure does not hold this Chain.)
 
 # %%
 import sys
@@ -64,7 +70,7 @@ def build(day: date):
         computed if computed is not None else pd.DataFrame(columns=["gsis_id", "capture_date", "career_games"]),
         etl.read_table("fact_roster_transactions"), day,
         date.fromisoformat(etl.CFG.resign_deadline), date.fromisoformat(etl.CFG.final_period_end),
-        links)
+        links, read_required("dim_fantrax_crosswalk"))
 
 
 def main() -> int:
@@ -74,6 +80,7 @@ def main() -> int:
     counts = lists.groupby(["list_name", "status"]).size().to_dict() if len(lists) else {}
     print(f"[ok] {TABLE}: {total} rows for {day.isoformat()} -> {TABLE}.parquet")
     print(f"[info] by list and status: {counts if counts else 'none due'}")
+    print(f"[info] Minor to 1st by what says it: {cm.minor_counts(lists)}")
     return 0
 
 
