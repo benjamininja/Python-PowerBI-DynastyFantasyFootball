@@ -268,9 +268,9 @@ Up to four managers run side by side, on one role text
 
 | Lane | Session | Folders | State branch and file | Builder prefix | Label |
 |---|---|---|---|---|---|
-| etl | `dff-etl-manager` | `notebooks/`, `scripts/`, `supabase/`, `data/`, `docs/data_model.yml`, `docs/sources.yml`, the `etl-*` and `migrate` workflows | `state/dff-etl-manager`, `ETL-MANAGER.md` | `e` | `lane:etl` |
+| etl | `dff-etl-manager` | `notebooks/`, `scripts/`, `supabase/`, `data/`, `docs/data_model.yml`, `docs/DATA_MODEL.md`, `docs/sources.yml`, `docs/SOURCES.md`, `docs/site/stages.yml`, `docs/steps.yml` once #391 makes it, the `etl-*` and `migrate` workflows | `state/dff-etl-manager`, `ETL-MANAGER.md` | `e` | `lane:etl` |
 | app | `dff-app-manager` | `mouserat_trade-bud/`, `discord_bot/`, `pbi/` | `state/dff-app-manager`, `APP-MANAGER.md` | `a` | `lane:app` |
-| docs | `dff-docs-manager` | `docs/` except `docs/adr/` and the two registries, `skills/`, a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
+| docs | `dff-docs-manager` | `docs/` except `docs/adr/` and the etl row's files, `skills/`, a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
 | general | `dff-builder-manager` | every file no row above names, `CLAUDE.md` included | `state/dff-builder-manager`, `MANAGER.md` and `RESUME.md` | `b` | `lane:general` |
 
 - **The label decides who takes a ticket.** The planner sets it with the
@@ -283,6 +283,19 @@ Up to four managers run side by side, on one role text
 - **A file of another lane:** a PR changes it only where the ticket names
   it. Two open PRs never change the same file across lanes: the manager
   who is second waits. Tests go with the code they test.
+- **A ticket that needs two lanes is split,** one ticket per lane, and
+  the later one names the earlier as its blocker. A line or two in the
+  other lane's file, named in the brief, needs no split.
+- **Work in the wrong lane,** a request the owner makes in a manager's
+  chat included: the manager sends the planner one line with the link
+  and takes its next ticket. The planner moves the label or files the
+  ticket. No manager changes a lane label.
+- **An etl ticket that changes or removes a published table or column**
+  names each reader in `discord_bot/`, `mouserat_trade-bud/` and
+  `pbi/`. Before the merge dff-etl-manager sends dff-app-manager one
+  line, or the general manager while the app lane has none.
+- **At each check-in the planner compares** every open PR's files and
+  every new ticket's label with this table.
 - **Migrations go one at a time across all lanes,** since a merge applies
   them. Before it dispatches a ticket that adds one, or changes
   `docs/data_model.yml`, a manager asks dff-etl-manager for the turn, or
@@ -388,25 +401,10 @@ when it opens a PR, and when a tier or a brief changes.
 ## Stage notes
 
 Notes per stage:
-- **C.** Before the stage is dispatched, #186 is done: a tracked
-  `scripts/compare_tables.py` and a `--raw-dir` argument on `02d`, so
-  the stage's proofs are exact commands on the builders' list. It is
-  `Tier: low` and is dispatched alone. The stage starts with #97 (plan
-  `C:\Users\benha\.claude\plans\squishy-toasting-minsky.md`, three PRs)
-  and then the #110 rename, because #108's first migration needs the
-  `fact_fantasy_teams` key that #97 declares and `fact_trade_log` from
-  #109. The four middle items are tickets #135 to #138. Before #108,
-  load the `supabase-postgres-best-practices` skill if it is installed
-  and decide how tables stay off Supabase's Data API (row-level security
-  on, or a schema that is not exposed); after each migration, run the
-  check under 'After a schema change lands'.
-  `migrate.yml` is live from the day #108 merges (owner's ruling
+- **C.** `migrate.yml` is live since #108 merged (owner's ruling
   2026-10-12): it is the only way the schema reaches the real project
-  without an agent writing to it. #108's PR names the secret it reads
-  and waits for the owner to store it.
-  The Postgres backend is developed against `TEST_DATABASE_URL`; the
-  backfill of the real project runs only after the golden round-trip
-  passes. #111 ends with options for the owner, not a decision.
+  without an agent writing to it. #111 ends with options for the owner,
+  not a decision.
 - **D.** The crons merge switched off (workflow `if:` on a repo variable).
   The stage ends with the crons ready for the owner to enable. The spike
   is finished: its workflow is disabled by the owner, and its schedule
