@@ -52,17 +52,17 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 17:50 UTC, session `d5998b0f-b69b-4fc8-9374-cf230f2f58c7`, started after a clear; no compact since. Current block: 60 lines, 7576 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-23, about 18:10 UTC, session `d5998b0f-b69b-4fc8-9374-cf230f2f58c7`, prepared for a clear at the context limit; no compact since the last clear. The next boundary is a clear: `session-rules` and `session-dispatch` change with tools PR #414. Current block: 61 lines, 7748 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **Ben typed `session-dispatch` in session `d5998b0f`** (2026-12-23, 17:41 UTC); a session after the next clear needs it typed again before any dispatch, merge, resume or closeout. A message to a builder from this session, and its closeout, need Ben's direct word again. Nothing in `lane:general` or `lane:docs` is ready today, so nothing waits on it yet: #633 is held for PR #887, #895 and #620 are backlog, #814 is held.
+1. **After the clear Ben types `session-dispatch` again** before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready today: #633 is held for PR #887, #895 and #620 are backlog, #814 is held.
 2. **PR #888 is merged and closed out** (#876), so `scripts/run_pipeline.py` is free for the etl manager. The planner keeps the repeated recovery post for a later ticket (PR #888 issuecomment-8001200064).
 3. **`main` at `0accb10` is green:** run 51388364262, every job, `storage-pg` included (read 2026-12-23). The first Daily Run after `385f7ca` files about 28 new `minor_contract` findings (99 to 126), as expected; it is also the first with PR #888's posting rule.
 4. **PR #887 (#682) went to dff-app-manager** on 2026-12-23 (PR #887 issuecomment-8002774072). It sends one line here when it has merged; then #633 may go, and #895 after it.
 5. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
 6. **Small follow-ups for the planner:** the project memory still names DLF as a `03x` input (F1 of PR #893, issuecomment-7997049812). #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet.
-7. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 17:39 UTC on 2026-12-23), post it on #851, close.
+7. **#851, do this first:** read `etl-daily` run 51399692603, the first scheduled run on 3.15 (started 17:53 UTC on 2026-12-23 at `0accb10`; `daily` still going at 18:08 UTC, past its usual 8 minutes). Green: post it on #851 and close. Red: read `gh run view 51399692603 --log-failed`, look at `nflreadpy` 0.2.0 first (#851 issuecomment-7991833338), post it, and tell dff-etl-manager. Check `minor_contract` too (item 3).
 8. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 9. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
 10. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
@@ -74,6 +74,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 - **On Ben:** nothing. The queue file has no entry.
 - **On the planner:** the text of one clause for `GOAL-RUN.md`, on a ticket: a change to `scripts/reproof.py` keeps Ben's word (benjamininja/skills-plugins-hooks-agents#412 issuecomment-8001662815). That PR has merged, so the shared rule already holds.
 - **On a builder:** nothing.
+- **On a run:** the background watch of run 51399692603 ends with the clear; item 7 reads the run by hand.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
@@ -91,11 +92,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Peers
 
-dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager (`9de5ef15-7045-42ad-9211-788d6997ec75`), tools-owner-queue-manager (`419893b9-0f60-4516-a63b-cd296c82169f`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager (`c9c663f4-bc5d-400a-bdab-8a25f152435f`), tools-owner-queue-manager (`419893b9-0f60-4516-a63b-cd296c82169f`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
-- The first scheduled `etl-daily` run at or after `026f4a1` (#851), and the first at or after `6e69f87`: its `keepalive` job reads success in `gh run view <id> --json jobs`, posted on #93. A refusal of `GITHUB_TOKEN` parks. A red `keepalive` alone turns the run red though the data landed.
+- The first scheduled `etl-daily` run on 3.15: item 7. Its `keepalive` job read success, posted on #93 (issuecomment-8003430387).
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong; #408, PR #892, merged with no finding, nothing wrong; #589 (PR #893), #637 (PR #891) and #568 (PR #894), merged with no blocking finding, nothing wrong.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
