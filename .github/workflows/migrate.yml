@@ -186,7 +186,11 @@ jobs:
       - name: Fetch each head
         run: |
           while read -r number sha; do
-            git fetch --no-tags --quiet origin "$sha" || echo "::warning::PR $number: head $sha could not be fetched, so it is not checked here"
+            for try in 1 2 3; do
+              git fetch --no-tags --quiet origin "$sha" && break
+              sleep 3
+            done || true
+            git cat-file -e "$sha^{commit}" || echo "::warning::PR $number: head $sha could not be fetched after three tries, so it is not checked here"
           done < "$RUNNER_TEMP/prs.txt"
 
       - name: Mark each PR whose migration now sorts too early

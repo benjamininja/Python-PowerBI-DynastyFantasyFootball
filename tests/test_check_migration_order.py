@@ -107,6 +107,22 @@ def test_pr_file_equal_to_the_merged_one_is_stale(tmp_path, capsys):
     assert [r[2] for r in rows] == ["20261107000000_a.sql"]
 
 
+def test_pr_file_with_the_same_stamp_and_a_later_name_is_stale(tmp_path, capsys):
+    repo, folder = make_repo(tmp_path)
+    pr = commit_on(repo, folder, "pr", ["20261107000000_z.sql"], create=True)
+    commit_on(repo, folder, "main", ["20261107000000_merged.sql"])
+    rows = stale(repo, tmp_path, capsys, [("822", pr)])[1]
+    assert [r[2] for r in rows] == ["20261107000000_z.sql"]
+
+
+def test_new_file_with_the_same_stamp_and_a_later_name_fails(tmp_path, capsys):
+    repo, folder = make_repo(tmp_path)
+    (folder / "20261105000000_z.sql").write_text("select 1;\n")
+    code, out = run(repo, capsys)
+    assert code == 1
+    assert "20261105000000_z.sql" in out
+
+
 def test_pr_file_after_the_merged_one_is_left_alone(tmp_path, capsys):
     repo, folder = make_repo(tmp_path)
     pr = commit_on(repo, folder, "pr", ["20261108000000_mine.sql"], create=True)

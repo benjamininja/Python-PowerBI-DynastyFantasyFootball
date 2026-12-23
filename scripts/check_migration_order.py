@@ -42,11 +42,15 @@ def tree_files(repo: Path) -> set[str]:
     return {p.name for p in folder.glob("*.sql")}
 
 
+def version(name: str) -> str:
+    return name.split("_", 1)[0]
+
+
 def out_of_order(base: set[str], tree: set[str]) -> list[str]:
     if not base:
         return []
-    newest = max(base)
-    return sorted(f for f in tree - base if f <= newest)
+    newest = max(version(f) for f in base)
+    return sorted(f for f in tree - base if version(f) <= newest)
 
 
 def git_ok(repo: Path, *args: str) -> subprocess.CompletedProcess:
