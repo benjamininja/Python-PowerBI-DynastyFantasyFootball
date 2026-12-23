@@ -55,33 +55,33 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `6c3544fe-5183-4349-9b61-89a42c410a38`, prepared for a clear. No compact since the last clear. Current block: 85 lines, 10575 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `b9d8b3f8-6ec3-4b40-96e1-af18985df475`, at work, not prepared for a clear. No compact since the last clear. Current block: 87 lines, 10901 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **Ask Ben's merge word by button, one line for both:**
-   - **PR #881** (#604, low) at `4987eb5`: Green, reviewed with no finding (PR #881 issuecomment-7993858765). `CLAUDE.md` is rule text. After the merge: close out `b604-bot-offline` (Ben's direct word, since this session dispatched it).
-   - **PR #882** (Refs #851) at `5fce308`: Ben's own line in `.claude/dispatch.json` (`setupFull` installs `requirements.lock`), copied unchanged. CI was still running at this save; read it first. After the merge: the main checkout holds the same edit uncommitted, so restore that one file there and pull at once. Then remove its worktree `m851-setupfull` and branch (this role's own).
+1. **Merge PR #881 and then PR #882, as soon as Ben has typed `session-dispatch`.** His word for both is given (by button, PR #881 issuecomment-7994073557). Read `main`'s last run and each PR's Green again just before its merge.
+   - **PR #881** (#604, low) at `4987eb5`: Green, reviewed with no finding. After it: close out `b604-bot-offline` (Ben's word is in the same comment).
+   - **PR #882** (Refs #851) at `5fce308`: Green (PR #882 issuecomment-7994045183). After it: the main checkout holds the same edit uncommitted, so restore that one file there and pull at once. Then remove its worktree `m851-setupfull` and branch (this role's own).
 2. **#823** (medium): **PR #880**, `b823-digest` is in its one answer round on two blocking findings, F1 and F2 (PR #880 issuecomment-7993539799). At `27ec40c` `tests` FAILED; the builder still had uncommitted edits, so a new head is coming. It has not answered yet. It also adds two texts and corrects the PR body, as the planner's read asks: no breach, and no second read if only these and the fixes change (PR #880 issuecomment-7993686329). Then: a fresh reviewer re-checks F1 and F2 only, the manager rules, Green at the new head, Ben's merge word by button, naming the ADR-0015 line. Then **#876** (medium, needs Ben's go): both edit `scripts/run_pipeline.py`, one at a time.
 3. **#851:** PR #874 is merged as `026f4a1`, and `main` is green there (PR #874 issuecomment-7993866366). Read the first scheduled `etl-daily` run on 3.15, post it on #851, close.
 4. **#878** (low; tier and order set by the planner): dispatch after PR #881 merges, before #682. It qualifies for the go-word trial if it is not held.
 5. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
-6. **#682** (medium, needs Ben's go) comes first of the app's pages: its body was checked against `main` by the planner on 2026-12-23. It waits for PR #881 and #878; the merge waits for 2027-01-07. Ben's order of 2026-12-21 puts the page after that hold lifts (#682's last comment), so an early build is asked by button as a change to it; the planner advises yes. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
+6. **#682** (medium, needs Ben's go) comes first of the app's pages: its body was checked against `main` by the planner on 2026-12-23. It waits for PR #881 and #878; the merge waits for 2027-01-07. Ben gave the go for an early build once both are merged (by button, #682 issuecomment-7994075137): dispatch it then, with no second question. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go.
 8. **#879** (medium, new from the planner, found at #429) needs Ben's go. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
-9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633** (low, its waits #629 and #630 are closed) already removes `RESUME.md`, so no new question to Ben. It edits `CLAUDE.md`: it goes after PR #881 and #878. The role file and `GOAL-RUN.md` name `RESUME.md` too, and a builder writes nothing under `.claude/`: ask the planner to restate it first (not asked yet), with line 21 of `project-fantasy-football.md`, which still calls the bot live. Trim `GOAL-RUN.md` in a PR of its own.
+9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633** (low, its waits #629 and #630 are closed) already removes `RESUME.md`, so no new question to Ben. It edits `CLAUDE.md`: it goes after PR #881 and #878. The role file and `GOAL-RUN.md` name `RESUME.md` too, and a builder writes nothing under `.claude/`: the planner is asked to restate it first (message of 2026-12-23), with line 21 of `project-fantasy-football.md`, which still calls the bot live. Trim `GOAL-RUN.md` in a PR of its own.
 
 ### Waiting
 
-- **On Ben:** the merge words of item 1, not asked yet. The queue file has no entry.
-- **On the planner:** nothing sent and open.
+- **On Ben:** to type `session-dispatch` (item 1). The queue file has no entry.
+- **On the planner:** the restatement of #633 (item 9).
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
-- Builder: `b823-digest` (#823, PR #880, session `8dc88972-797f-4a36-a706-f5c439407d7e`), busy in the round. Dispatched by session `99f57a5e`: its closeout needs Ben's direct word.
+- Builder: `b823-digest` (#823, PR #880, session `8dc88972-797f-4a36-a706-f5c439407d7e`), busy in the round. Its closeout after the merge has Ben's word (PR #881 issuecomment-7994073557).
 - Builder: `b604-bot-offline` (#604, PR #881, session `2df93cd7-1ba5-43eb-b00f-90c5321ce7d9`), done, waits for the merge. Dispatched by session `6c3544fe`.
-- Open PRs: #880 (item 2); #881 and #882 (item 1, wait for Ben's word); #865 (draft, planner, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Open PRs: #880 (item 2); #881 and #882 (item 1, word given); #865 (draft, planner, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
 ### The ground, read 2026-12-23
@@ -106,6 +106,8 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manage
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: PR #881 and PR #882 may merge at `4987eb5` and `5fce308`; `b604-bot-offline` and `b823-digest` may be closed out, each after its own merge (Ben, by button, PR #881 issuecomment-7994073557).
+- 2026-12-23: #682 may be built early, after PR #881 and #878; its merge still waits for 2027-01-07 (Ben, by button, #682 issuecomment-7994075137).
 - 2026-12-23: Ben changed `setupFull` in `.claude/dispatch.json` by hand and said it is saved; PR #882 carries it.
 - 2026-12-23: PR #874 merged at `6d7e9ee` on Ben's word, as `026f4a1`, and `b851-py315` closed out; #604 dispatched with no go, the second trial's second (#746).
 - 2026-12-23: `b851-py315` may be closed out after the merge, confirmed in the closing session (Ben, by button, PR #874 issuecomment-7993540475).
