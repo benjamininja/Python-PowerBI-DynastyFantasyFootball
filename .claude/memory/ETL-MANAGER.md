@@ -6,14 +6,14 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:15 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 45 lines, 5,113 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-23, about 19:20 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 46 lines, 4,727 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
-1. **Ben types `session-dispatch`** in the new session before any dispatch, merge or closeout.
-2. **#413: start a third builder session** in the worktree `.claude/worktrees/e413-draftsharks` (branch `worktree-e413-draftsharks`, pushed at `0579f5c`): `dispatch.ps1 -Name e413-draftsharks -Tier medium`, no profile, `venv: light`; the script reuses the worktree. No session runs there now. The brief is #413 issuecomment-8005338079 with state-back 2 (issuecomment-8005270555): the three `dim_position` rows, the last proofs, the PR. Two sessions ran out of context, so the brief names only those comments to read. Ben's go stands (#884 issuecomment-7997219948). An earlier session dispatched this builder, so its closeout needs Ben's direct word.
+1. **`session-dispatch` is invoked** in session `f17d308a-bd7a-48f8-93ba-461b07aea19c` (2026-12-23). A new session needs it again.
+2. **#413:** the third builder session runs (In flight). Its brief is self-contained: the three `dim_position` rows, the last proofs, the PR. This session dispatched it, so it closes it out.
 3. **At #413's Green:** check the planner's rulings in the diff (issuecomment-8004970911: no rank filled from row order; crosswalk rows of unlisted players kept; the error names each failed board). Then the code review with `mrp-dff-code-review`; two passes if the PR is 600 lines or more, which is likely. Then Ben's merge word, as the PR changes `docs/sources.yml` and `docs/site/stages.yml`. `builder-state/probe.py` is read and within its limits (issuecomment-8004823400).
-4. **#826** (medium, `Profile: none`, `venv: light`; Ben's go: issuecomment-8004639298) is ready now and shares no file with #413. The brief is on the ticket (issuecomment-8005514971). Its first step is to post the cheapest route. The builder does not edit `GOAL-RUN.md`: that text is the general manager's PR. The planner reads the PR, and it merges on Ben's word.
+4. **#826:** the builder runs (In flight). It posts the cheapest route first, and parks if route 2 of the ticket does not fit. The builder does not edit `GOAL-RUN.md`: that text is the general manager's PR. The planner reads the PR, and it merges on Ben's word.
 5. **#590** (medium, `Profile: research`, `venv: no`; Ben's go: issuecomment-8004638313) is held by the settings edit under Waiting. The brief is on the ticket (issuecomment-8005312226). When Ben has ticked the entry: copy the file unchanged into a PR, ask the merge word, restore the main checkout's copy, then dispatch with `-Profile research -NoSetup`.
 6. **`scripts/run_pipeline.py`, one builder at a time:** #413, then #879 (no `--write` of the hand load before it merges), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
 7. **#558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; may start now, changes `02d`) when a slot is free; merges from 2027-01-08. **Brief 3** (low) after #879.
@@ -28,7 +28,8 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### In flight
 
-- No builder runs and no PR of this lane is open. #413's branch waits at `0579f5c` (item 2).
+- `e413-draftsharks`, session `c3b104e5-7e3c-432f-aeb2-458b0da2c5eb`, #413, medium, no profile; no PR yet.
+- `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`, #826, medium, no profile, from `a0dc402`; no PR yet.
 - `main` is at `a0dc402`; its `tests` run 51413901002 finished green.
 
 ### Peers
