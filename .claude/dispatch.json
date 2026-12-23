@@ -9,7 +9,7 @@
   ],
   "setupFull": [
     "$m = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir); & ($m + '\\.venv\\Scripts\\python.exe') -m venv .venv",
-    ".venv\\Scripts\\python.exe -m pip install -r requirements.txt"
+    ".venv\\Scripts\\python.exe -m pip install -r requirements.lock"
   ],
   "readLine": "Read C:\\Users\\benha\\.claude\\memory\\preferences.md, then .claude/memory/GOAL-RUN.md and docs/PRINCIPLES.md, then load the session-rules skill."
 }
