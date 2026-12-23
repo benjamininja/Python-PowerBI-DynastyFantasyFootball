@@ -95,7 +95,7 @@ A session sees `supabase-dynasty` only if it started after the server was added.
 
 A push or `apply-held` job that fails, a new advisor finding beyond the accepted INFO (RLS on with no policy, which is the design) on `shared.owner` (#108), `shared.owner_crosswalk` (#661), `shared.app_role` (#662), `shared.league` and `shared.fantasy_team` (#675), or a comparison that does not hold parks with the owner as a Decision, with the PR's ticket left open. The manager changes nothing live.
 
-**Supabase consultant.** The consultant assigned to this project takes tasks from the planner `dff-planner` and the managers named in the table under "Lanes". Builder name prefix: none. The consultant reads these names from this line, on `main`, and from nowhere else.
+**Supabase consultant.** The consultant assigned to this project takes tasks from the planner `dff-planner` and the managers named in the table under "Lanes". Builder name prefixes: in that table. The consultant reads these names from this line and that table, on `main`, and from nowhere else.
 
 **Always parks, past the skill's list:**
 - a `wayfinder:grilling` or `wayfinder:prototype` ticket;
@@ -270,12 +270,13 @@ Up to four managers run side by side, on one role text
 |---|---|---|---|---|---|
 | etl | `dff-etl-manager` | `notebooks/`, `scripts/`, `supabase/`, `data/`, `docs/data_model.yml`, `docs/sources.yml`, the `etl-*` and `migrate` workflows | `state/dff-etl-manager`, `ETL-MANAGER.md` | `e` | `lane:etl` |
 | app | `dff-app-manager` | `mouserat_trade-bud/`, `discord_bot/`, `pbi/` | `state/dff-app-manager`, `APP-MANAGER.md` | `a` | `lane:app` |
-| docs | `dff-docs-manager` | `docs/` except `docs/adr/` and the two registries, `skills/`, a folder's own README | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
+| docs | `dff-docs-manager` | `docs/` except `docs/adr/` and the two registries, `skills/`, a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
 | general | `dff-builder-manager` | every file no row above names, `CLAUDE.md` included | `state/dff-builder-manager`, `MANAGER.md` and `RESUME.md` | `b` | `lane:general` |
 
 - **The label decides who takes a ticket.** The planner sets it with the
   tier. A manager dispatches, re-proves, merges and closes out only
-  tickets with its own label. No label, no dispatch.
+  tickets with its own label (general: also those of a lane with no
+  manager running). No label, no dispatch.
 - **Before a dispatch** the manager posts one line on the ticket that
   names its lane and the builder, after it has read the comments for an
   earlier one.
@@ -284,21 +285,24 @@ Up to four managers run side by side, on one role text
   who is second waits. Tests go with the code they test.
 - **Migrations go one at a time across all lanes,** since a merge applies
   them. Before it dispatches a ticket that adds one, or changes
-  `docs/data_model.yml`, a manager asks dff-etl-manager for the turn.
+  `docs/data_model.yml`, a manager asks dff-etl-manager for the turn, or
+  the general manager while the etl lane has none.
 - **`scripts/run_pipeline.py` has one builder at a time.**
 - **The merge wait.** While two or more managers run, none merges until
-  the `tests` run on `main`'s newest commit has finished green.
+  the `tests` run on `main`'s newest commit has finished green. Only the
+  fix or the revert of a red `main` goes before that.
 - **The general manager alone** writes the owner's queue (until tools
   #142 merges; the others send it a ready entry, with their own id on
-  its `Session:` line), pulls the main checkout, sweeps branches, takes
-  the full-test line and changes this file.
-- **In no lane:** rules, role files, state files, README, CONTRIBUTING
-  and ADRs, except an ADR line a ticket's brief names.
+  its `Session:` line; the planner keeps its own entries), pulls the main
+  checkout, sweeps branches and takes the full-test line.
+- **In no lane:** rules, role files, state files, the root README,
+  CONTRIBUTING and ADRs, except an ADR line a ticket's brief names. A
+  ticket on one of these carries `lane:general`.
 - **Opening and closing.** The planner proposes, the owner decides by
-  button. While a lane has no manager, the general manager takes its
-  tickets. At each closeout a manager checks its lane; when nothing in
-  it is ready and nothing is in flight, it tells the planner, who asks
-  the owner whether the lane ends. The general manager stays.
+  button, and the planner then starts the manager's session. At each
+  closeout a manager checks its lane; when nothing in it is ready and
+  nothing is in flight, it tells the planner, who asks the owner whether
+  the lane ends. The general manager stays.
 
 ## Stages
 
@@ -338,8 +342,8 @@ role-file change keeps its own PR.
 **Who merges what (owner, 2026-10-31; #731, 2026-11-27).** The manager
 merges a builder's PR after its re-proof: on Green alone for a PR on the
 closed list under "CI checks and what merges on Green" above, and on the
-owner's word for every other PR. It pulls, and wakes a builder that has
-more of its brief to work. The manager merges its own PR after the owner's approval.
+owner's word for every other PR. The general manager pulls. The merging
+manager wakes a builder that has more of its brief to work. The manager merges its own PR after the owner's approval.
 The planner merges its own PRs, and a rule change the owner approved in
 the planner's chat or by a pane answer, and cleans up that PR's branch.
 `gh pr merge` runs as one call, nothing chained.
@@ -350,8 +354,8 @@ approval of a planner's PR or the manager's own PR that it names: no
 second question is asked in another chat, and the manager merges each
 PR the line names. The planner cleans up its own branch and worktree.
 
-**This file is the manager's.** The planner proposes its text on a
-ticket; the owner or the manager puts it in. A role file in
+**This file is the general manager's.** The planner proposes its text on
+a ticket; the owner or the general manager puts it in. A role file in
 `.claude/agents/` is the planner's PR. The planner tells the manager
 when it opens a PR, and when a tier or a brief changes.
 
@@ -424,11 +428,8 @@ Notes per stage:
 
 ## After the goals (owner-led, calendar time)
 
-The spike is finished: the runner login passed on 15 of 15 runs (#92 and
-#230, closed 2026-10-30), so ADR-0015's fallback is not in play. The owner
-enables the crons, the parallel week runs,
-the owner gives the cutover go, the agent closes #93 and posts the map
-Resolutions, and the owner closes maps #69, #70, #71 and #66.
+The cutover is done (2026-11-08). Left: #93, then the owner closes maps
+#69 and #70.
 
 Out of scope of every map, staying manual: the Power BI refresh, the
 manual-Excel sources (`03x`, `04x`) and the review applies.
