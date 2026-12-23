@@ -11,6 +11,7 @@ import sys
 import urllib.error
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -88,24 +89,43 @@ def test_notify_failed_post_prints_type_name_only(monkeypatch, capsys):
     assert "secret detail" not in out and "4242" not in out
 
 
-def run_row(day: int, status: str, trigger: str = "daily", error: str | None = None, run_id=None):
-    return {"run_id": run_id or f"r{day}", "trigger": trigger, "status": status, "error": error,
-            "started_at": datetime(2026, 11, day, 11, 17, tzinfo=timezone.utc)}
+def run_row(day: int, status: str, trigger: str = "daily", error: str | None = None, run_id=None,
+            month: int = 11):
+    started = datetime(2026, month, day, 11, 17, tzinfo=timezone.utc)
+    return {"run_id": run_id or f"r{month}-{day}", "trigger": trigger, "status": status,
+            "error": error, "started_at": started, "finished_at": started + timedelta(minutes=5)}
 
 
+LAST_DIGEST = run_row(24, "published")
 WEEK = [
+    LAST_DIGEST,
     run_row(25, "committed"),
     run_row(26, "published"),
     run_row(27, "failed", error="step s9 failed; Chain c1 held; grain"),
     run_row(28, "published", trigger="poll"),
     run_row(30, "failed", error="Chain c2 held; Chain c1 held"),
 ]
+THE_TUESDAY_DIGEST = run_row(1, "published", month=12, run_id="tuesday")
+
+
+def clocked(monkeypatch):
+    """The clock of run_pipeline and etl_run_log, set by `Clock.current`."""
+    class Clock(datetime):
+        current = NOW
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.current
+    monkeypatch.setattr(rp, "datetime", Clock)
+    monkeypatch.setattr(rl, "datetime", Clock)
+    return Clock
 
 
 @pytest.fixture
 def on_day(pipe, monkeypatch):
-    """Run main() on a league day, with the run history WEEK; returns the
-    `since` each history read asked for."""
+    """Run main() on a league day at 11:30 UTC, with the run history WEEK
+    (and, after the Tuesday, the Tuesday's digest run); returns the `since`
+    each history read asked for."""
     asked = []
 
     def history(since):
@@ -114,9 +134,12 @@ def on_day(pipe, monkeypatch):
     pipe.history = WEEK
     monkeypatch.setattr(rl, "recent_runs", history)
     monkeypatch.setattr(rp, "review_finding_counts", lambda since: {"new": 2, "cleared": 1, "open": 5})
+    clock = clocked(monkeypatch)
 
     def set_day(day):
         monkeypatch.setattr(rp, "league_today", lambda: day)
+        clock.current = datetime(day.year, day.month, day.day, 11, 30, tzinfo=timezone.utc)
+        pipe.history = WEEK + ([THE_TUESDAY_DIGEST] if day > TUESDAY else [])
     pipe.set_day = set_day
     return asked
 
@@ -132,7 +155,6 @@ class TestWhatARunPosts:
         pipe.set_day(WEDNESDAY)
         assert pipe.run("--trigger", "daily") == 0
         assert pipe.notified == []
-        assert on_day == []
         assert "✅ s1" in pipe.summary()
 
     def test_the_daily_run_on_tuesday_posts_one_digest_of_counts(self, pipe, on_day):
@@ -148,12 +170,35 @@ class TestWhatARunPosts:
         assert "✅ s1" not in digest and "📦" not in digest
         assert len(on_day) == 1
 
-    def test_the_digest_reads_the_seven_days_before_the_run(self, monkeypatch):
-        asked = []
-        monkeypatch.setattr(rl, "recent_runs", lambda since: asked.append(since) or [])
-        monkeypatch.setattr(rp, "review_finding_counts", lambda since: asked.append(since) or None)
-        assert rp.weekly_digest("daily", TUESDAY, None, {}, now=NOW)
-        assert asked == [NOW - timedelta(days=7)] * 2
+    def test_with_no_earlier_digest_in_the_log_it_counts_the_seven_days_before_the_run(self, monkeypatch):
+        logs, findings = [], []
+        monkeypatch.setattr(rl, "recent_runs", lambda since: logs.append(since) or [])
+        monkeypatch.setattr(rp, "review_finding_counts", lambda since: findings.append(since) or None)
+        assert rp.weekly_digest("daily", TUESDAY, None, {}, now=NOW).startswith(
+            "**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert logs == [NOW - timedelta(days=35)]
+        assert findings == [NOW - timedelta(days=7)]
+
+    def test_a_week_with_its_digest_counts_from_the_last_one_to_this_run(self, pipe, on_day, monkeypatch):
+        pipe.set_day(TUESDAY)
+        seen = []
+        monkeypatch.setattr(rp, "review_finding_counts",
+                            lambda since: seen.append(since) or {"new": 0, "cleared": 0, "open": 0})
+        assert pipe.run("--trigger", "daily") == 0
+        assert seen == [LAST_DIGEST["finished_at"]]
+        assert pipe.notified[0].startswith("**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert "🗂️ Runs: 3 passed, 2 failed" in pipe.notified[0]
+
+    def test_the_days_after_a_posted_digest_post_none(self, pipe, on_day):
+        for day in (WEDNESDAY, date(2026, 12, 3), date(2026, 12, 7)):
+            pipe.set_day(day)
+            assert pipe.run("--trigger", "daily") == 0
+        assert pipe.notified == []
+
+    def test_a_log_that_cannot_be_read_posts_on_the_digest_day_only(self, monkeypatch):
+        monkeypatch.setattr(rl, "recent_runs", lambda since: None)
+        monkeypatch.setattr(rp, "review_finding_counts", lambda since: None)
+        assert rp.weekly_digest("daily", WEDNESDAY, None, {}, now=NOW) is None
 
     def test_a_second_daily_run_on_tuesday_posts_no_second_digest(self, pipe, on_day):
         pipe.set_day(TUESDAY)
@@ -227,6 +272,167 @@ class TestWhatARunPosts:
         assert pipe.run("--trigger", "daily") == 1
         assert len(pipe.notified) == 1
         assert "📦 ABORTED: data PR #9 left open" in pipe.notified[0]
+
+
+class MemoryLog:
+    """ops.etl_run_log in memory: what RunLog writes and recent_runs reads."""
+
+    def __init__(self, monkeypatch, rows):
+        self.rows = [dict(r) for r in rows]
+        monkeypatch.setattr(rl, "enabled", lambda: True)
+        monkeypatch.setattr(rl, "_count", lambda sql: 0)
+        monkeypatch.setattr(rl, "_write", self.write)
+        monkeypatch.setattr(rl, "steps_done", lambda week_key: None)
+        monkeypatch.setattr(rl, "recent_runs", self.recent)
+
+    def row(self, run_id):
+        return next(r for r in self.rows if r["run_id"] == run_id)
+
+    def write(self, sql, params):
+        if sql == rl.INSERT:
+            run_id, trigger, started, _ = params
+            self.rows.append({"run_id": run_id, "trigger": trigger, "started_at": started,
+                              "finished_at": None, "status": "running", "error": None})
+        elif sql == rl.UPDATE:
+            finished, status, _, _, error, _, _, _, run_id = params
+            self.row(run_id).update(finished_at=finished, status=status, error=error)
+        elif sql == rl.ADD_ERROR:
+            text, _, run_id = params
+            row = self.row(run_id)
+            row["error"] = text if row["error"] is None else f"{row['error']}; {text}"
+        else:
+            raise AssertionError(sql)
+
+    def recent(self, since):
+        return sorted((dict(r) for r in self.rows if r["started_at"] >= since),
+                      key=lambda r: r["started_at"])
+
+
+@pytest.fixture
+def world(pipe, monkeypatch):
+    """main() on league days at 11:17 UTC against an in-memory run log that
+    starts with LAST_DIGEST (a Tuesday run that posted last week's digest) and
+    two Review-finding reads recorded in `finds`."""
+    clock = clocked(monkeypatch)
+    finds = []
+    monkeypatch.setattr(rp, "review_finding_counts",
+                        lambda since: finds.append(since) or {"new": 1, "cleared": 0, "open": 3})
+
+    def at(day):
+        clock.current = datetime(day.year, day.month, day.day, 11, 17, tzinfo=timezone.utc)
+        monkeypatch.setattr(rp, "league_today", lambda: day)
+
+    def daily():
+        assert pipe.run("--trigger", "daily") == 0
+    log = MemoryLog(monkeypatch, [LAST_DIGEST])
+    return SimpleNamespace(log=log, finds=finds, at=at, daily=daily, pipe=pipe)
+
+
+def digests(pipe):
+    return [p for p in pipe.notified if p.startswith("**Weekly digest")]
+
+
+class TestADigestIsNotLost:
+    """#823: a week's digest that did not post posts from the next daily run,
+    once, counting from the last digest that did."""
+
+    def test_a_normal_week_posts_on_tuesday_and_not_after(self, world):
+        for day in (TUESDAY, WEDNESDAY, date(2026, 12, 3), date(2026, 12, 7)):
+            world.at(day)
+            world.daily()
+        assert len(world.pipe.notified) == 1
+        assert world.pipe.notified[0].startswith("**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert world.finds == [LAST_DIGEST["finished_at"]]
+
+    def test_a_digest_missed_on_tuesday_posts_from_the_next_daily_run_once(self, world):
+        world.log.rows += [run_row(26, "failed", error="Chain c1 held; step s9 failed"),
+                           run_row(29, "published", trigger="poll")]
+        world.at(date(2026, 12, 2))
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert digest.startswith("**Weekly digest 2026-12-02** — the 8 days to this run")
+        assert "🗂️ Runs: 2 passed, 1 failed" in digest
+        assert "🛑 Chains held: c1 ×1" in digest
+        assert world.finds == [LAST_DIGEST["finished_at"]]
+        for day in (date(2026, 12, 3), date(2026, 12, 4), date(2026, 12, 7)):
+            world.at(day)
+            world.daily()
+        assert len(digests(world.pipe)) == 1
+
+    def test_two_missed_weeks_are_counted_in_the_one_digest(self, world):
+        tuesday = run_row(17, "published")
+        world.log.rows = [
+            run_row(10, "failed", error="Chain c9 held"),
+            tuesday,
+            run_row(19, "published", trigger="poll"),
+            run_row(20, "failed", error="KeyError raised before the run finished"),
+            run_row(26, "running"),
+            run_row(28, "published", trigger="poll", error=None),
+        ]
+        world.at(date(2026, 12, 2))
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert "the 15 days to this run" in digest
+        assert "🗂️ Runs: 3 passed, 1 failed, 1 not finished" in digest
+        assert "Chains held: none" in digest
+        assert world.finds == [tuesday["finished_at"]]
+
+    def test_a_digest_older_than_the_log_read_counts_the_last_seven_days(self, world):
+        world.log.rows = [run_row(1, "published", month=10)]
+        world.at(WEDNESDAY)
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert "the 7 days to this run" in digest
+        assert world.finds == [datetime(2026, 12, 2, 11, 17, tzinfo=timezone.utc) - timedelta(days=7)]
+
+    def test_a_run_that_raised_after_it_finished_on_tuesday_does_not_hold_back_the_rerun(
+            self, world, monkeypatch):
+        real, boom = rp.summarize, [True]
+
+        def summarize(*args, **kwargs):
+            if boom[0]:
+                raise RuntimeError("summary failed")
+            return real(*args, **kwargs)
+        monkeypatch.setattr(rp, "summarize", summarize)
+        world.at(TUESDAY)
+        with pytest.raises(RuntimeError):
+            world.daily()
+        assert world.pipe.notified == []
+        (raised,) = [r for r in world.log.rows if r["run_id"] not in (LAST_DIGEST["run_id"],)]
+        assert raised["status"] == "published"
+        assert raised["error"] == "RuntimeError raised after the run finished"
+        boom[0] = False
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert digest.startswith("**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert world.finds == [LAST_DIGEST["finished_at"]]
+        world.daily()
+        assert len(digests(world.pipe)) == 1
+
+    def test_a_raise_while_posting_the_digest_is_noted_and_the_rerun_posts_it(self, world, monkeypatch):
+        sent = []
+
+        def refuse(text):
+            sent.append(text)
+            raise RuntimeError("post failed")
+        monkeypatch.setattr(rp, "notify", refuse)
+        world.at(TUESDAY)
+        with pytest.raises(RuntimeError):
+            world.daily()
+        monkeypatch.setattr(rp, "notify", world.pipe.notified.append)
+        world.daily()
+        assert len(digests(world.pipe)) == 1
+
+    def test_a_failed_run_keeps_its_held_chains_in_the_note(self, world, monkeypatch):
+        monkeypatch.setattr(rp, "summarize", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+        world.pipe.results = [{"name": "s1", "status": "failed", "detail": "boom"}]
+        world.at(WEDNESDAY)
+        with pytest.raises(RuntimeError):
+            world.pipe.run("--trigger", "daily")
+        error = world.log.rows[-1]["error"]
+        assert error.startswith("Chain c1 held; step s1 failed; ")
+        assert error.endswith("RuntimeError raised after the run finished")
+        assert rl.held_chains(error) == ["c1"]
 
 
 class TestWarningsOfAPassingRun:
@@ -341,9 +547,9 @@ class TestDigestParts:
         monkeypatch.setattr(rl, "enabled", lambda: True)
         seen = []
         monkeypatch.setattr(rl, "_rows", lambda sql, params: seen.append((sql, params)) or [
-            ("r1", "daily", NOW, "published", None)])
+            ("r1", "daily", NOW, NOW, "published", None)])
         assert rl.recent_runs(NOW) == [{"run_id": "r1", "trigger": "daily", "started_at": NOW,
-                                        "status": "published", "error": None}]
+                                        "finished_at": NOW, "status": "published", "error": None}]
         assert seen == [(rl.RECENT, (NOW,))]
 
         def broken(sql, params):
@@ -351,3 +557,20 @@ class TestDigestParts:
         monkeypatch.setattr(rl, "_rows", broken)
         assert rl.recent_runs(NOW) is None
         assert "[warn] run history not read: server closed the connection" in capsys.readouterr().out
+
+    def test_add_error_notes_the_row_and_never_raises(self, monkeypatch):
+        seen = []
+        monkeypatch.setattr(rl, "_write", lambda sql, params: seen.append((sql, params)))
+        text = "RuntimeError raised after the run finished"
+        log = rl.RunLog("daily")
+        log.add_error(text)
+        assert seen == []
+        log.run_id = "r1"
+        log.add_error(text)
+        assert seen == [(rl.ADD_ERROR, (text, text, "r1"))]
+
+        def broken(sql, params):
+            raise OSError("server closed the connection")
+        monkeypatch.setattr(rl, "_write", broken)
+        log.add_error(text)
+        assert log.warning.startswith("⚠️ run log not written: server closed the connection")
