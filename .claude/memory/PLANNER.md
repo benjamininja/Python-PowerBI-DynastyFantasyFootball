@@ -13,12 +13,15 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23 14:50Z, session 1a27abba-5ef1-4646-9c89-40de6a65357c. Compacted since the last clear: no. Block budget: 300 lines, 18,000 bytes. Read list: about 27,000 bytes (preferences, PRINCIPLES, this block, the queue file; the skill, about 40,400, is outside the count). `main` stood at `6e69f87`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23 14:50Z, session 1a27abba-5ef1-4646-9c89-40de6a65357c. Compacted since the last clear: no. A prep for a clear on Ben's word. Block: 95 lines, about 15,142 bytes, against 300 and 18,000. Read list: about 28,333 bytes. Read list: about 27,000 bytes (preferences, PRINCIPLES, this block, the queue file; the skill, about 40,400, is outside the count). `main` stood at `6e69f87`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
 ### Next (in order)
 
+0. **Ask Ben first, by button** (he asked for the critical check; it was given in chat on 2026-12-23, and the clear came before the buttons):
+   - Do the ETL, app and docs managers all start once PR #890 and PR #886 are merged? Advice: yes, two builders per lane at most at first (memory: 9.3 GB free against the 7 GB floor).
+   - One go for a named list of medium tickets, instead of one go each: #879, #413, #867, #788, #279 part 2. Each still waits for the planner's check of its body; every merge word stays his.
 1. **Lanes (#884): Ben wants all the managers his work needs, and is unhappy with the pace.** The critical check is at #884 issuecomment-7996499024: "the app lane has nothing ready" was the planner's error. ADR-0024 bars a *switch* between 2026-12-03 and 2027-01-07, not a build.
    a. PR #890 (the manager's, `GOAL-RUN.md` lanes, head `4de6af3`) and PR #886 (the role text, head `edcded2`): document reviews by the manager; the planner rules #890's. Both need Ben's merge word. The corrected lane bullet is at PR #890 issuecomment-7996128699.
    b. When both are on `main`: start the managers Ben names, each with its start line from the role file. He types `session-dispatch` in each. Add them to Peers.
@@ -63,7 +66,7 @@ Read 2026-12-23, by label. Bring it to Ben at each check-in.
 
 ### Waiting
 
-**On Ben.** No queue entry from this session. In the manager's chat: the go for #879, and the merge words for the lane PRs when each is ready. In the planner's chat: which managers start, and one go for a named list of medium tickets (asked 2026-12-23). By hand: the league notice (item 4), PR #865 to SpunkyLlama, the two downloads (#429). The old branch `state/dff-central-planner` stays until his word.
+**On Ben.** No queue entry from this session. In the manager's chat: the go for #879, and the merge words for the lane PRs when each is ready. In the planner's chat: which managers start, and one go for a named list of medium tickets (not asked yet: item 0). By hand: the league notice (item 4), PR #865 to SpunkyLlama, the two downloads (#429). The old branch `state/dff-central-planner` stays until his word.
 
 **On others.** dff-builder-manager: the `GOAL-RUN.md` PR and PR #886's review (item 1a); the fixes on PRs #888 and #889 (item 4). It was ready for its own clear on 2026-12-23, so nothing was messaged: both reads are on the PRs. The tools text PR #401 and builds #142 and #351 (item 1). No background task runs.
 
