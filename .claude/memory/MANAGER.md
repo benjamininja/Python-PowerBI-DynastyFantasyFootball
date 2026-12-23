@@ -55,13 +55,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `97f22520-739e-4a87-9e3f-11307a56cb1b`, prepared for a clear. No compact since the last clear. Current block: 92 lines, 11031 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `051aaf9a-0c40-4a99-986f-2e7a55e44311`, started after a clear. No compact since. Current block: 92 lines, 11324 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **Read `tests` on `main` at `bcd8569`** (PR #883, merged 2026-12-23). It was still running at this save. Red stops every merge.
-2. **PR #885** (#93 brief 3) at `6b1be57` is reported green by its builder and not reviewed yet. The planner was asked for its read on 2026-12-23 and posts it on the PR. Start one full review at effort low, rule, post Green, then ask Ben for the merge word. **The four running builders** (In flight, below) were dispatched by session `97f22520`: in a new session each closeout needs Ben's word, so ask it in the same call as the merge word. At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015), #93 brief 3 (a workflow file) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
-3. **#682's PR waits** for 2027-01-07 and Ben's merge word, green or not. At its re-proof: `export_static.py --out _site` and the security review.
+1. `main` at `bcd8569` is green: `tests`, `pii-scan` and the Pages deploy (read 2026-12-23).
+2. **PR #885** (#93 brief 3) at `6b1be57` is green on one read (CLEAN, every required check passed). Its one review, by the supabase-auditor (`etl-daily.yml` reads `SUPABASE_DB_URL`), found nothing blocking and one advisory, settled by the brief; posted on the PR 2026-12-23. The planner was asked for its read on 2026-12-23 and posts it on the PR. When the planner's read is in: post Green, then ask Ben for the merge word. **The four running builders** (In flight, below) were dispatched by session `97f22520`: in a new session each closeout needs Ben's word, so ask it in the same call as the merge word. At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015), #93 brief 3 (a workflow file) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
+3. **#682's PR #887 waits** (at `3349a95`, 1,187 lines: two review passes at high; its `app-browser` check failed and its builder has not reported it green) for 2027-01-07 and Ben's merge word, green or not. At its re-proof: `export_static.py --out _site` and the security review.
 4. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 13:39 UTC on 2026-12-23), post it on #851, close.
 5. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 6. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
@@ -82,7 +82,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - `b93-keepalive` (#93 brief 3, low), session `2d9be322-5887-4dc9-bd74-768e7a7d7fd6`, base `bcd8569`.
   - `b524-minors` (#524, medium), session `9a86f817-6ff9-4036-8d3d-8a3a316fd02a`, base `bcd8569`.
   - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
-- Open PRs: #885 (item 2); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Open PRs: #885 (item 2); #887 (item 3); #886 (draft, planner, #884); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
 ### The ground, read 2026-12-23
