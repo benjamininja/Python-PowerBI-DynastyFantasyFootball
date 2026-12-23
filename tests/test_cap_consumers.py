@@ -249,6 +249,43 @@ class TestImportedNames:
             "etl_cap", "discord_bot", "capmath", "github_fetch"}
 
 
+class TestNextSeasonSalary:
+    def test_the_helper_equals_the_etl_rule_for_every_published_contract(self):
+        sys.path.insert(0, str(REPO / "notebooks"))
+        try:
+            import etl_cap
+        finally:
+            sys.path.remove(str(REPO / "notebooks"))
+        contracts = da.read_parquet("dim_contract")
+        ids = pd.Series(contracts["contract_id"].tolist() + ["NoSuchContract"])
+        assert len(contracts) > 0
+        pd.testing.assert_series_equal(
+            da.carries_next_season(ids), etl_cap.carries_next_season(ids, contracts))
+
+    def test_a_minor_carries_and_a_last_year_does_not(self):
+        contracts = da.read_parquet("dim_contract")
+        last = contracts[contracts["contract_year"] == contracts["total_years"]]
+        got = da.carries_next_season(pd.Series(["Minor"] + last["contract_id"].tolist()[:1]))
+        assert bool(got.iloc[0]) and not got.iloc[1:].any()
+
+    def test_each_teams_next_season_salary_sums_to_the_next_season_charge(self):
+        roster = da.roster_with_cap_hit()
+        roster = roster.assign(next_season_salary=roster["contract_value"].astype("float64").where(
+            da.carries_next_season(roster["contract_id"]), 0.0))
+        got = roster.groupby("team_key")["next_season_salary"].sum()
+        cap = da.read_parquet("fact_team_cap")
+        want = cap[~cap["is_current_season"]].set_index("team_key")["charged_salary"]
+        assert len(want) == 28
+        diff = (got.reindex(want.index, fill_value=0.0) - want).abs()
+        assert diff.max() == 0.0, diff[diff > 0]
+
+    def test_the_assets_router_attaches_the_figure_to_players_and_picks(self):
+        text = (BACKEND / "routers" / "assets.py").read_text(encoding="utf-8")
+        assert text.count('"next_season_salary":') == 2
+        assert "contract_id" in da.roster_with_cap_hit().columns
+        assert "da.carries_next_season(" in text
+
+
 def _function(text: str, name: str) -> str:
     start = text.index(f"function {name}(")
     return text[start:text.index("\n}\n", start)]
@@ -271,9 +308,19 @@ class TestWhatIfText:
     def test_each_card_renders_its_own_result(self):
         body = " ".join(_function(self.text, "renderCapCards").split())
         assert re.search(
-            r"capCard-my.*capCardHtml\(myTeam, myTeam\.remaining_cap_current_yr, after\.my\)", body)
+            r"capCard-my.*capCardHtml\(myTeam, myTeam\.remaining_cap_current_yr, after\.my,", body)
         assert re.search(
-            r"capCard-cp.*capCardHtml\(cpTeam, cpTeam\.remaining_cap_current_yr, after\.cp\)", body)
+            r"capCard-cp.*capCardHtml\(cpTeam, cpTeam\.remaining_cap_current_yr, after\.cp,", body)
+
+    def test_the_next_season_rooms_are_wired_and_summed_from_the_payload_figure(self):
+        body = " ".join(_function(self.text, "renderCapCards").split())
+        assert re.search(r"whatIfNextSeasonRooms\( nextRoom\(myTeam\) \?\? 0, "
+                         r"nextRoom\(cpTeam\) \?\? 0, state\.give, state\.receive\)", body)
+        assert "next_season_salary" in _function(self.text, "whatIfNextSeasonRooms")
+
+    def test_the_card_has_the_two_next_season_lines(self):
+        card = _function(self.text, "capCardHtml")
+        assert "Next Season Cap Room:" in card and "Next Season Cap Room After Trade:" in card
 
     def test_the_lines_say_cap_room(self):
         card = _function(self.text, "capCardHtml")

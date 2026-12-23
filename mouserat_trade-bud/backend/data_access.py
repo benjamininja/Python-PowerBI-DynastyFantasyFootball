@@ -68,6 +68,21 @@ def roster_with_cap_hit() -> pd.DataFrame:
     return read_parquet("fact_fantasy_teams").copy()
 
 
+MINOR_CONTRACT = "Minor"
+
+
+def carries_next_season(contract_ids: pd.Series) -> pd.Series:
+    """Does each contract have a following year? The rule of the ETL's
+    `carries_next_season` (the backend may not import it; a test holds the two
+    equal): `Minor`, or a termed contract with contract_year < total_years,
+    read from the published dim_contract. An unknown contract does not."""
+    terms = read_parquet("dim_contract").set_index("contract_id")
+    year = pd.to_numeric(contract_ids.map(terms["contract_year"]))
+    total = pd.to_numeric(contract_ids.map(terms["total_years"]))
+    termed = (year.notna() & total.notna() & (year < total)).fillna(False).astype(bool)
+    return (contract_ids.eq(MINOR_CONTRACT).fillna(False) | termed).astype(bool)
+
+
 STANCES = ("contending", "balanced", "future")
 
 # Stance primarily selects a ranking *source*: a contending team is buying this
