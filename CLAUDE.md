@@ -65,11 +65,15 @@ the parquet alone.
   (dispatches and closes out builders) and `stage-builder` (works one brief
   or stage). Each points at the `session-rules` skill and
   `.claude/memory/GOAL-RUN.md`; the rules live there, not in the role files.
-- **Dependencies**: `requirements.txt` (repo root) is the single source of
-  truth for the `.venv` used by `run.ps1` — curated, loosely pinned (mirrors
-  `discord_bot/requirements.txt`), not a full `pip freeze`. Hitting a
-  `ModuleNotFoundError` while running a notebook/script means the package is
-  missing from this file — add it there, don't just `pip install` ad hoc.
+- **Dependencies**: `requirements.txt` (repo root) is the one list people edit
+  and the source of truth for the `.venv` used by `run.ps1` — curated, loosely
+  pinned (mirrors `discord_bot/requirements.txt`). `requirements.lock` beside it
+  is generated from it (exact versions of every package), never edited by
+  hand, and is what CI installs; so do `discord_bot/` and `docs/site/`, each
+  with its own `.lock`. The refresh command is in `notebooks/README.md`.
+  Hitting a `ModuleNotFoundError` while running a notebook/script means the
+  package is missing from the loose list — add it there, refresh the lock,
+  don't just `pip install` ad hoc.
 - **Storage** (ADR-0014): Supabase Postgres is the **system of record** for
   every dim/fact table, written only through the `etl_helpers` storage seam.
   `data/*.parquet` is the **published snapshot**, exported after a good run;

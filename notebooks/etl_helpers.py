@@ -799,7 +799,7 @@ def add_players_from_source(
 
     if new_rows:
         dim_rp = pd.concat([dim_rp, pd.DataFrame(new_rows)], ignore_index=True)
-        dim_rp.drop_duplicates(subset=["player_key"], inplace=True)
+        dim_rp = dim_rp.drop_duplicates(subset=["player_key"])
         write_table("dim_rookie_prospect", dim_rp)
 
     # Persist auto-matches to the alias (append + dedup on the (name_clean, pos) key).
@@ -807,7 +807,7 @@ def add_players_from_source(
         aa = pd.DataFrame(auto_alias_rows)
         if table_exists("dim_player_alias"):
             aa = pd.concat([read_table("dim_player_alias"), aa], ignore_index=True)
-        aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last", inplace=True)
+        aa = aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last")
         write_table("dim_player_alias", aa)
 
     review_df = pd.DataFrame(review_rows) if review_rows else pd.DataFrame()
@@ -912,7 +912,7 @@ def ingest_ranking_source(
     combined = pd.concat([existing, new_df], ignore_index=True)
     _DEDUP   = ["player_key", "source_name", "phase", "draft_year"]
     # rank_date travels with the ranks: the newest run's row wins, date included.
-    combined.drop_duplicates(subset=_DEDUP, keep="last", inplace=True)
+    combined = combined.drop_duplicates(subset=_DEDUP, keep="last")
     write_table("fact_rookie_rankings", combined)
 
     print(f"  Ingested: {len(rows)} rows | source={source_name} | site={source_site} | phase={phase}")
@@ -1050,7 +1050,7 @@ def append_review(reviews: list, path: Path | None = None,
     if path.exists():
         existing = pd.read_csv(path)
         new = pd.concat([existing, new], ignore_index=True)
-        new.drop_duplicates(subset=["new_name", "source"], keep="first", inplace=True)
+        new = new.drop_duplicates(subset=["new_name", "source"], keep="first")
         new.to_csv(path, index=False)
         print(f"Review file updated: {len(new)} total rows -> {path}")
     else:
