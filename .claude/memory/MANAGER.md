@@ -52,17 +52,17 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `ac238f86-a03d-427c-a81f-4a3aa460e561`, after PR #888's closeout; no compact since the last clear. Current block: 60 lines, 7781 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `ac238f86-a03d-427c-a81f-4a3aa460e561`. Prepared for a clear at the context limit; no compact since the last clear. Current block: 60 lines, 7870 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **Ben typed `session-dispatch` in this session** (2026-12-23, 15:46 UTC); a clear ends it. A message to a builder from the new session, and its closeout, need Ben's direct word again.
+1. **After the clear Ben types `session-dispatch` again** before any dispatch, merge, resume or closeout. A message to a builder from the new session, and its closeout, need Ben's direct word again.
 2. **PR #888 is merged and closed out** (#876), so `scripts/run_pipeline.py` is free: **#413** is next and belongs to the etl manager (item 5). The planner keeps the repeated recovery post for a later ticket (PR #888 issuecomment-8001200064).
-3. **`main` at `0accb10`** (PR #888's merge): every job green but `storage-pg`, still running at 17:08 UTC (run 51388364262). Read it before any merge; red means a revert PR and an Action for Ben. The first Daily Run after `385f7ca` files about 28 new `minor_contract` findings (99 to 126), as expected; it is also the first with PR #888's posting rule.
+3. **`main` at `0accb10`** (PR #888's merge): every job green but `storage-pg`, still running at 17:09 UTC, past its usual 6 minutes (run 51388364262, step Contract tests on Postgres). **Read it first, and before any merge;** red means a revert PR and an Action for Ben. The first Daily Run after `385f7ca` files about 28 new `minor_contract` findings (99 to 126), as expected; it is also the first with PR #888's posting rule.
 4. **#682's PR #887** at `2f7faa9`: reviewed twice, no blocking, five advisory (PR #887 issuecomment-7996060247); insert or update by key stands. F1 (two unnamed players) and F5 (the retry has no test) are advised before owners use the page. It goes to the app manager once that session runs; until then it is held here. Merge from 2027-01-08 (ADR-0026), on Ben's word, after `export_static.py --out _site` and the security review at the merging head.
 5. **Lanes** (#884): the order of all work and each lane's first list are in #884 issuecomment-7998651855. The planner starts the etl and app managers after its own clear and says when they run. This manager keeps `lane:general` and `lane:docs`; it starts no `lane:etl` or `lane:app` ticket while those starts are imminent. The merged worktree `p884-lanes` is the planner's own to clean.
 6. **Small follow-ups for the planner:** the project memory still names DLF as a `03x` input (F1 of PR #893, issuecomment-7997049812). #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet.
-7. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 15:44 UTC on 2026-12-23), post it on #851, close.
+7. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 17:09 UTC on 2026-12-23), post it on #851, close.
 8. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 9. **Migrations:** until #826 is built, check that a migration sorts after the newest on `main` before its PR merges. #788, #789, #790, #867, #868 and #869 are the other lanes' (item 5).
 10. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
@@ -80,7 +80,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - Builder, dispatched by an earlier session on 2026-12-23; a message or a closeout from this session needs Ben's direct word: `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
 - Open PRs: #887 (`2f7faa9`, item 4); #865 (draft, planner, #673); #827 (draft, #473, parked); #563 (#556, Power BI backlog).
-- Background tasks: one, a watch of that CI run on `main` (item 3).
+- Background tasks: none that must outlive the clear.
 
 ### The ground, read 2026-12-23
 
