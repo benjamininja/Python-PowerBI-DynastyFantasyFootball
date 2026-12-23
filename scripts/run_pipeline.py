@@ -74,7 +74,7 @@ import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable
+from typing import Callable, NamedTuple
 
 import pandas as pd
 
@@ -1507,37 +1507,216 @@ DIGEST_LOOKBACK_DAYS = 5 * DIGEST_DAYS
 RAISED = "raised before the run finished"
 RAISED_AFTER = "raised after the run finished"
 DIGEST_UNSENT = "digest not sent"
+STATE_UNSENT = "state post not sent"
+NOTES = (RAISED_AFTER, DIGEST_UNSENT, STATE_UNSENT)
+LOST_POST_NOTES = (RAISED_AFTER, STATE_UNSENT)
+CAUSE_CHANGED = "🔀 The cause changed: the run before failed for a different cause."
+PRIOR_UNREAD = "❔ The run before could not be read, so this failure is posted."
+QUIET_LINE = ("🔕 The same failure on later runs posts nothing; the weekly digest lists it "
+              "while it lasts.")
+BLOCKED_COUNT = re.compile(r"\(\d+ step\(s\) blocked\)")
+PR_NUMBER = re.compile(r"#\d+")
+
+
+def cause_parts(error: str | None) -> tuple[list[str], list[str]]:
+    """A run's `error` as its failure parts and the notes appended after them
+    (add_error's `; note`, RAISED_AFTER, DIGEST_UNSENT, STATE_UNSENT)."""
+    parts = [p for p in (error or "").split("; ") if p]
+    notes = []
+    while parts and parts[-1].endswith(NOTES):
+        notes.append(parts.pop())
+    return parts, notes
+
+
+def cause_text(error: str | None) -> str:
+    return "; ".join(cause_parts(error)[0])
+
+
+def cause_key(error: str | None) -> frozenset | None:
+    """What makes two failures one: the set of failure_summary's parts, with the
+    blocked-step count and the data PR number made equal, and the last part left
+    out when the text was cut at the length limit (it may be half a part). A
+    raise is one part, its type: two raises of one type are one cause. None for
+    an error with no cause in it."""
+    parts = cause_parts(error)[0]
+    if len(parts) > 1 and len("; ".join(parts)) >= etl_run_log.LINE_LIMIT * 2:
+        parts = parts[:-1]
+    return frozenset(PR_NUMBER.sub("#N", BLOCKED_COUNT.sub("(N step(s) blocked)", p))
+                     for p in parts) or None
+
+
+class Prior(NamedTuple):
+    """The run before this one, as far as a post is concerned. `kind` is
+    unreadable, passed or failed; `unfinished` is an earlier run that never
+    finished (or no way to tell); `lost` is a failed run whose own post may
+    not have gone out."""
+    kind: str
+    unfinished: bool = False
+    key: frozenset | None = None
+    text: str = ""
+    lost: bool = False
+
+
+def read_history(now: datetime | None = None) -> list[dict] | None:
+    now = now or datetime.now(timezone.utc)
+    return etl_run_log.recent_runs(now - timedelta(days=DIGEST_LOOKBACK_DAYS))
+
+
+def prior_run(history: list[dict] | None, run_id: str | None) -> Prior:
+    """The latest run of any trigger that is not this one and started before it.
+    Unreadable: no log, no row of this run's own, no earlier run, one that never
+    finished, or a failed one with no cause."""
+    if history is None or run_id is None:
+        return Prior("unreadable", unfinished=True)
+    own = next((r for r in history if r["run_id"] == run_id), None)
+    if own is None:
+        return Prior("unreadable", unfinished=True)
+    earlier = [r for r in history if r["run_id"] != run_id and r["started_at"] < own["started_at"]]
+    if not earlier:
+        return Prior("unreadable")
+    prev = max(earlier, key=lambda r: r["started_at"])
+    if prev["status"] == "running":
+        return Prior("unreadable", unfinished=True)
+    if prev["status"] != "failed":
+        return Prior("passed")
+    key = cause_key(prev["error"])
+    if key is None:
+        return Prior("unreadable")
+    lost = any(n.endswith(LOST_POST_NOTES) for n in cause_parts(prev["error"])[1])
+    return Prior("failed", key=key, text=cause_text(prev["error"]), lost=lost)
+
+
+def failure_streak(history: list[dict], run_id: str | None, key: frozenset | None
+                   ) -> tuple[datetime | None, int, bool]:
+    """The unbroken run of failed runs with cause `key` that ends at the run
+    before this one (a still-running row neither breaks nor extends it): the
+    start of the first, how many, and whether it runs back to the start of the
+    read, so the true start is earlier."""
+    own = next((r for r in history if r["run_id"] == run_id), None)
+    rows = sorted((r for r in history if r["run_id"] != run_id
+                   and (own is None or r["started_at"] < own["started_at"])),
+                  key=lambda r: r["started_at"])
+    first, count, broke = None, 0, False
+    for r in reversed(rows):
+        if r["status"] == "running":
+            continue
+        if r["status"] == "failed" and cause_key(r["error"]) == key:
+            first, count = r["started_at"], count + 1
+            continue
+        broke = True
+        break
+    return first, count, count > 0 and not broke
+
+
+def failure_note(prior: Prior, key: frozenset | None) -> str | None:
+    """None when a failed run posts nothing: the run before failed for the same
+    cause and its post went out. Else the line the post opens with ("" when the
+    failure simply starts)."""
+    if prior.kind == "passed":
+        return ""
+    if prior.kind == "failed" and not prior.lost:
+        return None if prior.key == key else CAUSE_CHANGED
+    return PRIOR_UNREAD
+
+
+def warning_due(warning: str | None, prior: Prior) -> bool:
+    """The run log not written always posts. Earlier runs still marked running
+    are counted again by every later run, so it posts only when the run before
+    is itself the unfinished one (or cannot be read)."""
+    if not warning:
+        return False
+    return warning.startswith(etl_run_log.NOT_WRITTEN) or prior.unfinished
+
+
+def since_text(first: datetime | None, open_ended: bool) -> str:
+    if first is None:
+        return "since not available"
+    return f"since {'at least ' if open_ended else ''}{etl_helpers.league_date(first).isoformat()}"
 
 
 def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
                  commit_line: str, access: dict | None = None,
-                 warning: str | None = None) -> str:
-    """The same-day post of a failed run, a held Chain being one: what failed
-    and nothing else (ADR-0015 as amended 2026-11-29, #785)."""
+                 warning: str | None = None, note: str = "") -> str:
+    """The post of a failed run that starts a failure, changes its cause or
+    follows a run that could not be read: what failed and nothing else
+    (ADR-0015 as amended 2026-11-29, #785, and 2026-12-23, #876)."""
     lines = [warning] if warning else []
     lines.append(f"**Pipeline {date.today().isoformat()} failed** — phase {phase}, week {week}")
+    if note:
+        lines.append(note)
     lines += [step_line(r) for r in results if r["status"] in ("failed", "skipped")]
     if access and access["status"] == "failed":
         lines += access_result_lines(access)
     lines += held_lines(plan)
     if commit_line.startswith("ABORTED"):
         lines.append(f"📦 {commit_line}")
+    lines.append(QUIET_LINE)
     return "\n".join(lines)
 
 
-def warning_post(warning: str) -> str:
-    """The same-day post of a run that passed with a run-log warning: the log
-    not written, or earlier runs still marked running (the owner's answer on
-    #785, 2026-11-29). The other warnings of a passing run wait for the digest."""
-    return f"{warning}\n**Pipeline {date.today().isoformat()}**: the run itself passed."
+def warning_post(warning: str, failed: bool = False) -> str:
+    """The post of a run with a run-log warning that is due: the log not
+    written, or earlier runs still marked running (the owner's answer on #785,
+    2026-11-29). The other warnings of a passing run wait for the digest."""
+    verdict = ("the run failed again, for the same cause as the run before."
+               if failed else "the run itself passed.")
+    return f"{warning}\n**Pipeline {date.today().isoformat()}**: {verdict}"
 
 
-def raise_post(exc: BaseException, warning: str | None = None) -> str:
-    """The same-day post of a run that raised: the exception's type only."""
+def raise_post(exc: BaseException, warning: str | None = None, note: str = "") -> str:
+    """The post of a run that raised, when it is news: the exception's type only."""
     lines = [warning] if warning else []
     lines.append(f"**Pipeline {date.today().isoformat()} failed**: "
                  f"the pipeline raised {type(exc).__name__} before it finished.")
+    if note:
+        lines.append(note)
+    lines.append(QUIET_LINE)
     return "\n".join(lines)
+
+
+def recovery_post(prior: Prior, history: list[dict] | None, run_id: str | None,
+                  warning: str | None = None) -> str:
+    """The one post of the first passing run after a failure: since when it
+    failed, and why."""
+    first, count, open_ended = failure_streak(history, run_id, prior.key) if history else (None, 0, False)
+    lines = [warning] if warning else []
+    lines.append(f"**Pipeline {date.today().isoformat()} recovered**: the run passed after "
+                 f"failing {since_text(first, open_ended)}"
+                 + (f", {count} run(s)" if count else "") + f". It failed for: {prior.text}")
+    return "\n".join(lines)
+
+
+def state_post(code: int, cause: str | None, prior: Prior, history: list[dict] | None,
+               run_id: str | None, warning: str | None,
+               failure: Callable[[str | None, str], str]) -> str | None:
+    """The one post a finished run makes about its own state, or None: a failure
+    that starts, changes or follows a run that could not be read (`failure`
+    builds it from the warning due and the note); the first passing run after a
+    failure; a run-log warning that is due."""
+    due = warning if warning_due(warning, prior) else None
+    if code:
+        note = failure_note(prior, cause_key(cause))
+        if note is not None:
+            return failure(due, note)
+        return warning_post(due, failed=True) if due else None
+    if prior.kind == "failed":
+        return recovery_post(prior, history, run_id, due)
+    return warning_post(due) if due else None
+
+
+def raise_text(exc: BaseException, runlog, cause: str) -> str | None:
+    """state_post for a run that raised. A fault in the decision posts: a
+    failure is never hidden by the code that decides to hide it."""
+    due, note = runlog.warning, PRIOR_UNREAD
+    try:
+        prior = prior_run(read_history(), runlog.run_id)
+        due = runlog.warning if warning_due(runlog.warning, prior) else None
+        note = failure_note(prior, cause_key(cause))
+    except Exception as err:
+        print(f"[warn] the run before was not compared ({type(err).__name__})")
+    if note is None:
+        return warning_post(due, failed=True) if due else None
+    return raise_post(exc, due, note)
 
 
 def review_finding_counts(since: datetime) -> dict | None:
@@ -1557,10 +1736,29 @@ def review_finding_counts(since: datetime) -> dict | None:
             "open": int(stamps["resolved_at"].isna().sum())}
 
 
+def still_failing_line(history: list[dict] | None, run_id: str | None, failing: str | None,
+                       today: date) -> str:
+    """What still fails as of this run, and since when: this run's own cause
+    (`failing`, None when it passed) and the unbroken failed runs before it with
+    that cause."""
+    if not failing:
+        return "🚨 Still failing: none"
+    text = cause_text(failing)
+    if history is None:
+        return f"🚨 Still failing: {text} — since not available (the run log could not be read)"
+    first, count, open_ended = failure_streak(history, run_id, cause_key(failing))
+    own = next((r for r in history if r["run_id"] == run_id), None)
+    start = first or (own["started_at"] if own else None)
+    since = (since_text(start, open_ended) if start else f"since {today.isoformat()}")
+    return f"🚨 Still failing: {text} — {since}, {count + 1} run(s)"
+
+
 def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
-                queues: dict, days: int = DIGEST_DAYS) -> str:
+                queues: dict, days: int = DIGEST_DAYS, failing_line: str | None = None) -> str:
     """The weekly digest: counts only, for the `days` days to this run."""
     lines = [f"**Weekly digest {today.isoformat()}** — the {days} days to this run"]
+    if failing_line:
+        lines.append(failing_line)
     if runs is None:
         lines.append("🗂️ Run history: not available (the run log could not be read)")
     else:
@@ -1596,7 +1794,8 @@ def reached_posts(run: dict, run_id: str | None) -> bool:
     unknown (the notes add_error makes)."""
     return (run["trigger"] == "daily" and run["run_id"] != run_id
             and run["status"] != "running"
-            and not (run["error"] or "").endswith((RAISED, RAISED_AFTER, DIGEST_UNSENT)))
+            and not any(p.endswith((RAISED, RAISED_AFTER, DIGEST_UNSENT))
+                        for p in (run["error"] or "").split("; ")))
 
 
 def posted_digest(run: dict, since_day: date, run_id: str | None) -> bool:
@@ -1618,8 +1817,12 @@ def last_digest_run(runs: list[dict], run_id: str | None) -> dict | None:
     return next(r for r in reached if week(r) == week(reached[-1]))
 
 
+UNREAD = object()
+
+
 def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
-                  now: datetime | None = None, note=None) -> str | None:
+                  now: datetime | None = None, note=None, history=UNREAD,
+                  failing: str | None = None) -> str | None:
     """The digest, from the first daily run on or after the league day
     CFG.digest_weekday names that reached its posts, when no run has posted one
     since that day; None on any other run. Its counts start where the last
@@ -1633,7 +1836,8 @@ def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
         return None
     now = now or datetime.now(timezone.utc)
     due_day = digest_day_on_or_before(today)
-    runs = etl_run_log.recent_runs(now - timedelta(days=DIGEST_LOOKBACK_DAYS))
+    runs = read_history(now) if history is UNREAD else history
+    whole = runs
     since = now - timedelta(days=DIGEST_DAYS)
     days = DIGEST_DAYS
     if runs is None:
@@ -1652,7 +1856,8 @@ def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
             runs = [r for r in runs if r["started_at"] > last["started_at"]]
         else:
             runs = [r for r in runs if r["started_at"] >= since]
-    return digest_text(today, runs, review_finding_counts(since), queues, days)
+    return digest_text(today, runs, review_finding_counts(since), queues, days,
+                       still_failing_line(whole, run_id, failing, today))
 
 
 def check_only(accepted_shrink: list[str]) -> int:
@@ -1847,6 +2052,8 @@ def main() -> int:
 
         cadence["done"] = [] if args.no_commit or not cadence["week_key"] else close_steps_done(
             cadence, results, steps, plan, commit_line)
+        cause = (etl_run_log.failure_summary(results, plan, commit_line, blocked, access)
+                 if code else None)
         if runlog.run_id:
             runlog.finish(
                 etl_run_log.final_status(code, commit_line),
@@ -1855,17 +2062,19 @@ def main() -> int:
                                      if etl_run_log.data_committed(commit_line) else None),
                 rows_written=(rows if rows is not None
                               else etl_run_log.row_counts(plan["publish"])),
-                error=(etl_run_log.failure_summary(results, plan, commit_line, blocked, access)
-                       if code else None),
+                error=cause,
                 cadence=cadence,
                 column_changes=(plan or {}).get("column_changes")
                 if not commit_line.startswith("ABORTED") else None,
                 fantrax_logins=len(logins))
     except BaseException as exc:
-        runlog.finish("failed", error=f"{type(exc).__name__} {RAISED}",
+        cause = f"{type(exc).__name__} {RAISED}"
+        runlog.finish("failed", error=cause,
                       fantrax_logins=len(fantrax_logins(session)) if session else None)
         if not args.dry_run:
-            notify(raise_post(exc, runlog.warning))
+            text = raise_text(exc, runlog, cause)
+            if text and notify(text) is False:
+                runlog.add_error(STATE_UNSENT)
         raise
     finally:
         close_fantrax_session(session)
@@ -1884,13 +2093,16 @@ def main() -> int:
         (OUT_DIR / "pipeline_summary.md").write_text(summary, encoding="utf-8")
         print("\n" + summary)
         if not args.dry_run:
-            if code:
-                notify(failure_post(phase, week, results, plan, commit_line, access,
-                                    runlog.warning))
-            elif runlog.warning:
-                notify(warning_post(runlog.warning))
+            history = read_history()
+            text = state_post(
+                code, cause, prior_run(history, runlog.run_id), history, runlog.run_id,
+                runlog.warning,
+                lambda warning, note: failure_post(phase, week, results, plan, commit_line,
+                                                   access, warning, note))
+            if text and notify(text) is False:
+                runlog.add_error(STATE_UNSENT)
             digest = weekly_digest(args.trigger, today, runlog.run_id, reviews,
-                                   note=runlog.add_error)
+                                   note=runlog.add_error, history=history, failing=cause)
             if digest and notify(digest) is False:
                 runlog.add_error(DIGEST_UNSENT)
     except BaseException as exc:
