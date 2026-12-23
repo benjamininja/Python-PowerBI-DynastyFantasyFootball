@@ -52,6 +52,8 @@ OPEN = {
          "gsis_id": None, "player_key": None, "match_score": 71, "created_at": "2026-12-20T15:04:07.000001+00:00"},
         {"scorer_id": "sx-2", "player_name": "Drew Guess", "position_raw": "DL", "nfl_team": "BBB",
          "gsis_id": "g-1", "player_key": None, "match_score": 80, "created_at": "2026-12-20T15:04:08.5+00:00"},
+        {"scorer_id": "sx-3", "player_name": "Eli Prospect", "position_raw": "WR", "nfl_team": "AAA",
+         "gsis_id": None, "player_key": "k-1", "match_score": 90, "created_at": "2026-12-20T15:04:10.25+00:00"},
     ],
     "review_dynasty_crosswalk": [
         {"source": "TestSrc", "source_uid": "TestSrc|d-1", "source_player_name": "Emery Dynasty", "source_position": "QB",

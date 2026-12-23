@@ -135,7 +135,7 @@ def test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings(ta
     assert page.locator("h1").text_content() == "GM Desk: the review queue"
     counts = page.locator("#counts").text_content()
     assert "New rookie names: 2 open, 1 decided" in counts
-    assert "Fantrax players: 2 open, 0 decided" in counts
+    assert "Fantrax players: 3 open, 0 decided" in counts
     assert "Dynasty ranking players: 1 open, 0 decided" in counts
     assert "Review findings: 1 open" in counts
     assert "applies at the next daily run" in page.locator("#counts-panel").text_content().lower()
@@ -149,6 +149,11 @@ def test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings(ta
         "same_player", "another_candidate", "new_player", "not_sure"]
     assert all(b.is_enabled() for b in f1.locator(".actions button").all())
 
+    assert item(page, FANTRAX, "sx-1").locator(".score").text_content() == "No score"
+    assert item(page, FANTRAX, "sx-2").locator(".score").text_content() == "Score 80"
+    prospect = item(page, FANTRAX, "sx-3")
+    assert prospect.locator(".guess").text_content() == "Alex Newnam · WR · Test State · 2027"
+    assert prospect.locator(".score").text_content() == "No score", "the score is the NFL name match's, not the prospect's"
     assert item(page, FANTRAX, "sx-1").locator(".guess").text_content() == "No guess"
     assert item(page, FANTRAX, "sx-1").locator('button[data-decision="same_player"]').is_disabled()
     assert item(page, FANTRAX, "sx-2").locator(".guess").text_content() == "Drew Guesser · DL · BBB · Sample Tech · 2024"
@@ -262,6 +267,9 @@ def test_pick_another_searches_the_lookup_by_name_and_sends_the_one_chosen_id(ta
     rookie.locator('button[data-decision="another_candidate"]').click()
     rookie.locator(".search input").fill("alex")
     assert rookie.locator(".search button[data-pick]").count() == 2
+    rookie.locator(".search input").fill("a.lexa")
+    assert rookie.locator(".search button[data-pick]").count() == 1, "punctuation does not hide a name"
+    rookie.locator(".search input").fill("alex")
     rookie.locator('.search button[data-pick="k-2"]').click()
     expect(rookie).to_have_attribute("data-decided", "another_candidate")
     assert backend.writes[1][2]["chosen_player_key"] == "k-2" and backend.writes[1][2]["chosen_gsis_id"] is None
@@ -290,11 +298,11 @@ def test_not_sure_leaves_the_row_in_the_list_marked_for_the_app_admin(tab):
     _, open_page, _ = tab
     page, _ = open_page("commissioner")
     row = item(page, FANTRAX, "sx-2")
-    row.locator('button[data-decision="not_sure"]').click()
+    row.locator('.actions button[data-decision="not_sure"]').click()
     expect(row).to_have_attribute("data-decided", "not_sure")
     text = row.locator(".decided").text_content()
     assert text.startswith("Marked not sure, on ") and "The row stays open for the app admin." in text
-    assert "Fantrax players: 2 open, 1 decided" in page.locator("#counts").text_content()
+    assert "Fantrax players: 3 open, 1 decided" in page.locator("#counts").text_content()
     assert row.locator('button[data-action="undo"]').count() == 1
 
 

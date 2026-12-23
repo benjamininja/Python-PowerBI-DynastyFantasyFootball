@@ -19,6 +19,9 @@ import data_access as da
 router = APIRouter(prefix="/review", tags=["review"])
 
 SEASONS_BACK = 1
+# The status 01e gives a row whose id nflverse replaced (etl_helpers.DROPPED_STATUS); the
+# live row of the same player is the one a pick may name.
+DROPPED_STATUS = "DROPPED"
 
 
 def _text(value) -> str | None:
@@ -33,6 +36,8 @@ def _year(value) -> int | None:
 def lookup() -> dict:
     nfl = da.read_parquet("dim_nfl_players")
     nfl = nfl.dropna(subset=["gsis_id"]).drop_duplicates("gsis_id")
+    replaced = set(da.read_parquet("dim_gsis_link")["old_gsis_id"].dropna())
+    nfl = nfl[(nfl["status"] != DROPPED_STATUS) & ~nfl["gsis_id"].isin(replaced)]
     seen = nfl["last_season"].dropna()
     cut = int(seen.max()) - SEASONS_BACK if len(seen) else None
     kept = nfl[nfl["last_season"] >= cut] if cut is not None else nfl.iloc[0:0]

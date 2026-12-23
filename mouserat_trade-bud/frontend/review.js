@@ -58,7 +58,7 @@ const QUEUES = [
     lists: ["players", "prospects"],
     fresh: (r) => ({ name: r.player_name, fields: [r.position_raw, r.nfl_team] }),
     guess: (r) => ({ gsis: r.gsis_id || null, key: r.player_key || null, name: null }),
-    score: (r) => r.match_score,
+    score: (r) => (r.gsis_id ? r.match_score : null),
   },
   {
     table: "review_dynasty_crosswalk",
@@ -67,7 +67,7 @@ const QUEUES = [
     lists: ["players", "prospects"],
     fresh: (r) => ({ name: r.source_player_name, fields: [r.source_position, r.source_team] }),
     guess: (r) => ({ gsis: r.gsis_id || null, key: r.player_key || null, name: null }),
-    score: (r) => r.match_score,
+    score: (r) => (r.gsis_id ? r.match_score : null),
   },
 ];
 
@@ -193,10 +193,14 @@ async function writeWithdrawal(decision) {
   return !changed.error && Boolean(changed.data) && changed.data.length === 1;
 }
 
+function plain(text) {
+  return String(text || "").toLowerCase().replace(/[.'’]/g, "").replace(/\s+/g, " ").trim();
+}
+
 function searchResults(queue, text) {
-  const wanted = text.trim().toLowerCase();
+  const wanted = plain(text);
   if (wanted.length < SEARCH_MIN) {
-    return [];
+    return { found: [], capped: false };
   }
   const found = [];
   const lists = [
@@ -208,15 +212,15 @@ function searchResults(queue, text) {
       continue;
     }
     for (const entry of map.values()) {
-      if (found.length >= SEARCH_MAX) {
-        return found;
+      if (found.length > SEARCH_MAX) {
+        break;
       }
-      if ((entry.name || "").toLowerCase().includes(wanted)) {
+      if (plain(entry.name).includes(wanted)) {
         found.push({ field, id: idOf(entry), text: known(entry) });
       }
     }
   }
-  return found;
+  return { found: found.slice(0, SEARCH_MAX), capped: found.length > SEARCH_MAX };
 }
 
 function rebuild(queue, row, item) {
@@ -275,11 +279,14 @@ function searchBlock(queue, row, item, status, controls) {
   unsure.addEventListener("click", () => decide(queue, row, item, status, controls, "not_sure", {}));
   input.addEventListener("input", () => {
     results.replaceChildren();
-    const found = searchResults(queue, input.value);
-    const asked = input.value.trim().length >= SEARCH_MIN;
-    none.hidden = !(asked && found.length === 0);
-    unsure.hidden = none.hidden;
-    none.textContent = "No player found by that name. Not sure leaves the row for the app admin.";
+    const { found, capped } = searchResults(queue, input.value);
+    const asked = plain(input.value).length >= SEARCH_MIN;
+    const empty = asked && found.length === 0;
+    none.hidden = !(empty || capped);
+    unsure.hidden = !empty;
+    none.textContent = empty
+      ? "No player found by that name. Not sure leaves the row for the app admin."
+      : `Showing the first ${SEARCH_MAX}. Type more of the name to narrow it.`;
     for (const hit of found) {
       const choice = node("li");
       const pick = node("button", hit.text);
