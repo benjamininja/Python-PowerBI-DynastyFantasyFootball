@@ -52,11 +52,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 17:50 UTC, session `d5998b0f-b69b-4fc8-9374-cf230f2f58c7`, started after a clear; no compact since. Current block: 60 lines, 8048 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-23, about 17:45 UTC, session `d5998b0f-b69b-4fc8-9374-cf230f2f58c7`, started after a clear; no compact since. Current block: 60 lines, 8131 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **Ben types `session-dispatch` in this session** before any dispatch, merge, resume or closeout. A message to a builder from this session, and its closeout, need Ben's direct word again. Nothing in `lane:general` or `lane:docs` is ready today, so nothing waits on it yet: #633 is held for PR #887, #895 and #620 are backlog, #814 is held.
+1. **Ben typed `session-dispatch` in session `d5998b0f`** (2026-12-23, 17:41 UTC); a session after the next clear needs it typed again before any dispatch, merge, resume or closeout. A message to a builder from this session, and its closeout, need Ben's direct word again. Nothing in `lane:general` or `lane:docs` is ready today, so nothing waits on it yet: #633 is held for PR #887, #895 and #620 are backlog, #814 is held.
 2. **PR #888 is merged and closed out** (#876), so `scripts/run_pipeline.py` is free: **#413** is next and belongs to the etl manager (item 5). The planner keeps the repeated recovery post for a later ticket (PR #888 issuecomment-8001200064).
 3. **`main` at `0accb10` is green:** run 51388364262, every job, `storage-pg` included (read 2026-12-23). The first Daily Run after `385f7ca` files about 28 new `minor_contract` findings (99 to 126), as expected; it is also the first with PR #888's posting rule.
 4. **#682's PR #887** at `2f7faa9`: reviewed twice, no blocking, five advisory (PR #887 issuecomment-7996060247); insert or update by key stands. F1 (two unnamed players) and F5 (the retry has no test) are advised before owners use the page. It goes to the app manager once that session runs; until then it is held here. Merge from 2027-01-08 (ADR-0026), on Ben's word, after `export_static.py --out _site` and the security review at the merging head.
