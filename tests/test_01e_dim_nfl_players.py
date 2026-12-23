@@ -35,16 +35,27 @@ def source_player(gsis_id, years):
     return row
 
 
+def run_cell(folder, rows):
+    nb = json.loads((REPO / "notebooks" / "01e_dim_nfl_players_seed.ipynb").read_text(encoding="utf-8"))
+    cell = next(c for c in nb["cells"] if c["id"] == "3e691cb6")
+    exec("".join(cell["source"]), {"pd": pd, "etl": etl, "DATA": folder, "players_raw": pd.DataFrame(rows)})
+
+
 @pytest.fixture
 def written(tmp_path, monkeypatch):
     """The folder after the cell ran on one player with a count and one without."""
     monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))
     monkeypatch.delenv("ETL_STORAGE", raising=False)
-    nb = json.loads((REPO / "notebooks" / "01e_dim_nfl_players_seed.ipynb").read_text(encoding="utf-8"))
-    cell = next(c for c in nb["cells"] if c["id"] == "3e691cb6")
-    players_raw = pd.DataFrame([source_player("00-1", 3), source_player("00-2", None)])
-    exec("".join(cell["source"]), {"pd": pd, "etl": etl, "DATA": tmp_path, "players_raw": players_raw})
+    run_cell(tmp_path, [source_player("00-1", 3), source_player("00-2", None)])
     return tmp_path
+
+
+def test_a_blank_on_a_later_run_replaces_a_stored_count(written):
+    run_cell(written, [source_player("00-1", None), source_player("00-2", 4)])
+    stored = pd.read_parquet(written / "dim_nfl_players.parquet").set_index("gsis_id")
+    assert pd.isna(stored.loc["00-1", "years_of_experience"])
+    assert stored.loc["00-2", "years_of_experience"] == 4
+    assert str(stored["years_of_experience"].dtype) == "Int32"
 
 
 def test_a_blank_years_of_experience_stays_blank(written):

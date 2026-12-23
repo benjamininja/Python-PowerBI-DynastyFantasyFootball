@@ -54,6 +54,10 @@ REGISTRY = {"tables": [
                  {"name": "flag", "dtype": "bool", "sql_type": "boolean"},
                  {"name": "text", "dtype": "str", "sql_type": "text"},
                  {"name": "camelCase", "dtype": "str", "sql_type": "text"}]},
+    {"name": "dim_people", "type": "dim", "grain": "gsis_id",
+     "columns": [{"name": "gsis_id", "dtype": "str", "sql_type": "text"},
+                 {"name": "years", "dtype": "Int32", "sql_type": "integer"},
+                 {"name": "status", "dtype": "str", "sql_type": "text"}]},
     {"name": "fact_unseen", "type": "fact", "grain": "id",
      "columns": [{"name": "id", "dtype": "int64", "sql_type": "integer"},
                  {"name": "games", "dtype": "object", "sql_type": "integer"}]},
@@ -480,6 +484,19 @@ class TestDtypes:
         assert back["nullable_int"].isna().tolist() == [False, True, False]
         assert back["gappy"].isna().tolist() == [False, True, False]
 
+    def test_a_blank_whole_number_joins_stored_rows_and_reads_back_blank(self, store):
+        etl.write_table("dim_people", pd.DataFrame({"gsis_id": ["a", "b", "k"], "years": [1, 2, 9],
+                                                    "status": ["ACT", "ACT", "ACT"]}))
+        stored = etl.read_table("dim_people")
+        fresh = pd.DataFrame({"gsis_id": ["a", "b"], "years": [3.0, np.nan], "status": ["ACT", "ACT"]})
+        kept = stored[~stored["gsis_id"].isin(fresh["gsis_id"])].assign(status="DROPPED")
+        etl.write_table("dim_people", pd.concat([fresh, kept], ignore_index=True))
+        back = etl.read_table("dim_people").set_index("gsis_id")
+        assert str(back["years"].dtype) == "Int32"
+        assert back.loc["a", "years"] == 3 and back.loc["k", "years"] == 9
+        assert pd.isna(back.loc["b", "years"])
+        assert back.loc["k", "status"] == "DROPPED"
+
     def test_the_batch_is_cast_to_the_registry_on_write(self, parquet_store):
         loose = typed().assign(small_int=[7, 8, 9], nullable_int=[1.0, np.nan, 3.0],
                                day_us=pd.to_datetime(["2026-01-01", None, "2026-01-03"]))
@@ -661,7 +678,13 @@ class TestReplacePartitionAgainstTheOldHelpers:
 
 
 # ---- Golden round-trip: every published table ---------------------------------------
-TABLES = sorted(p.stem for p in (REPO / "data").glob("*.parquet"))
+def git_ignored(path):
+    """True where git ignores `path`, as the local check file data/review_check.parquet is."""
+    import subprocess
+    return subprocess.run(["git", "check-ignore", "-q", str(path)], cwd=REPO).returncode == 0
+
+
+TABLES = sorted(p.stem for p in (REPO / "data").glob("*.parquet") if not git_ignored(p))
 # A published table the seam's guards refuse today, and the ticket that fixes
 # it. The case below asserts the refusal, so the entry has to go when the fix
 # lands. Nothing is written to such a table through the seam until then.

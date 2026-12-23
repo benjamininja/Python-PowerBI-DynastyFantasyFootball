@@ -531,8 +531,12 @@ def _fantrax_api_key(league_id: str | None, sport: str | None) -> str:
     name = fantrax_api_key_env(league_id, sport)
     key = os.environ.get(name, "").strip()
     if not key:
+        import etl_run_log
+        key = (etl_run_log.env_value(name) or "").strip()
+    if not key:
         raise RuntimeError(f"Fantrax public: the API key is not set. Set the environment variable {name} "
-                           "(a secret of the etl environment on the scheduled run) and run again")
+                           "(a secret of the etl environment on the scheduled run) or put it in .env "
+                           "(a run by hand) and run again")
     return key
 
 
