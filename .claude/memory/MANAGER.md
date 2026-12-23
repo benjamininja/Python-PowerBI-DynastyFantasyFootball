@@ -59,7 +59,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **Read `tests` on `main` at `6e69f87`** (PR #885, merged 2026-12-23; run 51350871089). It was still running at this save. Red stops every merge.
+1. `main` at `6e69f87` (PR #885) is green: `tests` and `pii-scan` (read 2026-12-23).
 2. **PR #888** (#876, medium) at `0ad0c16`: green, CLEAN on one read, 535 lines, so one pass at high by `pr-code-reviewer` with `mrp-dff-code-review`. Not started. It amends ADR-0015; the planner's read was asked on the PR 2026-12-23. Then rule, post Green, and ask Ben for the merge word and the closeout of `b876-notify` in one call.
 3. **PR #889** (#524, medium) at `1d271b0`, 584 lines: green, CLEAN on one read, reported by its builder. Review not started. One pass at high by `pr-code-reviewer`, with `mrp-dff-code-review` and the files of the cap-ledger-auditor (`02d`) and the supabase-auditor (`docs/data_model.yml`) as further rulesets. It amends ADR-0019: the planner's read was asked on the PR 2026-12-23, with one open question (may a scorer Fantrax already dropped read eligible again on nflverse's count?). The merge question waits for that answer. The manager's shadow rebuild of the ledger, counts only. Then Ben's word, with the closeout of `b524-minors`.
 4. **#682's PR #887** (1,187 lines at its first head: two passes at high) at `2f7faa9`, CI running; its builder is fixing a failed `app-browser` test (the page's content security policy refuses the test's wait). Merge not before 2027-01-07 and on Ben's word. At its re-proof: `export_static.py --out _site` and the security review.
@@ -85,7 +85,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - `b524-minors` (#524, medium), session `9a86f817-6ff9-4036-8d3d-8a3a316fd02a`, base `bcd8569`.
   - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
 - Open PRs: #888 (item 2); #889 (item 3); #887 (item 4); #886 (draft, planner, item 5); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, item 6); #563 (#556, Power BI backlog).
-- Background tasks: one watch of the `tests` run in item 1; read the run instead.
+- Background tasks: none.
 
 ### The ground, read 2026-12-23
 
