@@ -20,12 +20,29 @@ order within the group (`x`/`y`/`z` reserved for late-stage / apply / resolver s
 
 ## Environment setup
 
-`requirements.txt` at the repo root is the single source of truth for the
-`.venv` dependency list — install/refresh with:
+`requirements.txt` at the repo root is the loose list people edit and the
+source of truth for the `.venv` dependency list. `requirements.lock` is
+generated from it (exact versions of every package, for Windows and Linux) and
+is what CI installs. Install the same versions CI runs with:
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.lock
 ```
+
+Refresh the locks after a change to any loose list (needs `uv`; run from the
+repo root, then commit the three `.lock` files; never edit one by hand):
+
+```powershell
+uv pip compile requirements.txt --universal --python-version 3.15 -o requirements.lock; uv pip compile discord_bot/requirements.txt --universal --python-version 3.15 -o discord_bot/requirements.lock; uv pip compile mouserat_trade-bud/backend/requirements.txt docs/site/requirements.txt --universal --python-version 3.15 -o docs/site/requirements.lock
+```
+
+The command keeps the pins already in a lock while they still fit the loose
+list. To move versions, add `--upgrade` (every package) or
+`--upgrade-package <name>` (one package) to the `uv pip compile` call.
+`tests/test_lock_fit.py` fails when a lock no longer fits its loose list.
+
+The last file locks the trade-bud backend and the docs site together because
+`pages.yml` and `docs-build.yml` install both into one environment.
 
 Includes `nbformat`/`nbclient`/`nbconvert`, needed only for headless notebook
 execution (`python -m nbconvert --to notebook --execute --inplace ...` — CI,
@@ -35,12 +52,29 @@ notebook run fails on `ModuleNotFoundError`, add the package here rather than
 
 ## Running the `.py` scripts
 
-Launch the `.py` scripts (`04a`, `04w`, `02d`, `02e`, …) through the repo-root
+Launch the `.py` scripts (`02d`, `02e`, `04p`, …) through the repo-root
 launcher so they always use the project venv:
 
 ```powershell
-.\run.ps1 notebooks\04w_fantrax_draft_results.py        # extra args pass through
+.\run.ps1 notebooks\02h_fact_team_cap.py        # extra args pass through
 ```
+
+A notebook runs the same way (`.\run.ps1 notebooks\01c_dim_fantasy_teams_seed.ipynb`
+executes it in place through nbconvert).
+
+A hand run writes only `data/*.parquet` unless it is told to use the store
+(ADR-0014). `-Store`, written before the script, loads `ETL_STORAGE` and
+`SUPABASE_DB_URL` from the environment or `.env` into that one run's process,
+prints neither, and leaves the shell's environment alone:
+
+```powershell
+.\run.ps1 -Store notebooks\01c_dim_fantasy_teams_seed.ipynb
+```
+
+It stops when `.env` does not name the store. Never add `-Store` to
+`scripts\load_contract_choices.py`: it reads the published snapshot only and stops
+under the store (ADR-0025 decision 7). Nothing in `etl_helpers` reads `.env`, so
+pytest never picks the store up from it.
 
 `run.ps1` pins `.venv\Scripts\python.exe`. Don't use VS Code's "Run Python File"
 or a bare `python x.py` — those pick the *selected* interpreter (usually anaconda
@@ -66,10 +100,11 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 |---|---|---|
 | 01a | `01a_dim_rookie_prospect.ipynb` | `dim_position`, `dim_school`, `dim_rookie_prospect` |
 | 01b | `01b_dim_contract_seed.ipynb` | `dim_contract` |
-| 01c | `01c_dim_fantasy_teams_seed.ipynb` | `dim_fantasy_teams` (from Google Sheet) |
+| 01c | `01c_dim_fantasy_teams_seed.ipynb` | `dim_fantasy_teams` (from Google Sheet, read as a service account). Step `01c_dim_fantasy_teams` of the scheduled run, in its own `team_manifest` Chain: an unset or unreadable `GOOGLE_SHEETS_KEY_FILE` fails the step with one line and holds only this table. The step runs out of `data/outputs/`, so the tracked notebook stays output-free (#614) |
 | 01d | `01d_dim_nfl_teams_seed.ipynb` | `dim_nfl_teams` |
 | 01e | `01e_dim_nfl_players_seed.ipynb` | `dim_nfl_players` (maps nflverse names → canonical schema) |
 | 01f | `01f_dim_season_seed.ipynb` | `dim_season` (calendar spine, current+2; ADR-0004) |
+| 01h | `01h_dim_scoring_category.ipynb` | `dim_scoring_category`: each Fantrax Scoring Category's Category Group, Unit and nflverse column map (#473, ADR-0023). Code and name are read from the stored `dim_fantrax_scoring_rule`; fails by name on a rules category with no seed row. Hand-run, reaches main by PR; no network |
 | 02a | `02a_fact_nfl_combine_pro_day_metrics.ipynb` | `fact_nfl_combine_pro_day_metrics` |
 | 02c | `02c_fact_rookie_rankings_seed.ipynb` | `fact_rookie_rankings` (schema seed) |
 | 02d | `02d_fact_roster_transactions.py` | `fact_roster_transactions` ledger + `dim_roster_asset` + `fact_draft_pick` (replay from 04w JSON), plus the trade / claim / drop legs and `fact_trade_log` from 04t's capture (keyed `(transaction_id, asset_id)`: a pick leg is resolved to its pick, every pick has a `dim_roster_asset` row, and a leg that resolves to no pick goes to `data/review/review_trade_log_picks.csv`). Each move's contract is read off `fact_roster_state` by the Scoring Period Fantrax says the move takes effect in (the `week` cell): a draft pick and a claim read the first Roster State inside the stint they start, a trade and a drop the latest one before they take effect; a pick or a claim that no Roster State shows takes the preseason capture's contract when the capture falls inside its stint and the player is not minors-eligible; else it is defaulted (`Minor` if minors-eligible; ADR-0019). `contract_source` records which, and marks a drop that ends no stint (`no_stint`). Ledger rows are keyed `(transaction_id, scorer_id, team_key, event_type)` — Fantrax's `txSetId`, or the slot's `pick_ref` on a draft pick — and `event_seq` is sort order only (ADR-0016 decision 6). A pick's or a claim's salary is read off the preseason capture (`fact_preseason_salary`) or that first Roster State, else the draft-season ADP salary floored at the league minimum (pick) or the inherited salary / league minimum (claim). A claim's `bid` cell sets `claim_method` (`waiver` with a bid, `free_agent` without) and `claim_bid`; a drop made with a claim takes its method (#68) |
@@ -84,31 +119,41 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 | 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc, FP IDP (Excel) |
 | 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews) |
 | 03z | `03z_apply_fuzzy_review.ipynb` | Applies `data/review/review_fuzzy_matches.csv` decisions |
-| 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` — **scheduled script** (Task Scheduler), Playwright |
+| 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` — **not run since 2026-11-28** (it signs in to Fantrax, #760); Playwright |
 | 04c | `04c_dim_dynasty_metric.ipynb` | `dim_dynasty_metric` — curated index for `metric_key` (label/group/order/direction); matrix column axis |
 | 04d | `04d_draftpick_value_curve.ipynb` | `dim_pick_value_curve` — DraftSharks dynasty TE-premium-SF (flat per-round) pick-value buckets by `(snapshot_date, source_name, draft_year, round, tier)`. Not part of the player-identity EAV — mouserat_trade-bud pick valuation, resolved to real `fact_draft_pick` rows in that project's backend |
-| 04p | `04p_fantrax_league_info.py` | Fantrax's public no-auth `getLeagueInfo` — **scheduled script** (after 01f): `dim_scoring_period` (all 17 Scoring Periods with exact bounds, `is_playoff`, and the Update-Set state `open` / `closing` / `closed`) + `dim_division` (the season's Division name per Conference; replaces the Sheet-sourced `01g`, now in `archive/`). Fails, and holds the Chain, unless each Fantrax division maps to exactly one Conference. Closes a period once the following period has ended and its Close checks pass on the stored tables (`etl_checks.close_errors`: Roster State covers 28 teams; Matchups hold every team once and mirror; each Matchup score is the team's Starter sum). A period that fails stays `closing` and is logged; a `closed` period is frozen (no re-open until #93) |
-| 04r | `04r_fantrax_roster_state.py` | Fantrax's public no-auth `getTeamRosters?period=N` — **scheduled script** (after 04p): `fact_roster_state`, the Roster State of each regular-season Scoring Period (Roster Slot `Starter` / `Bench` / `IR` / `Minors`, salary, contract), replace-by-`(season_id, period)`. Reads every period that has started and is not `closed`, never one past the period Fantrax calls current (Fantrax answers a future period with the current roster). Fails, and holds the Chain, on a reply for the wrong period, a team set other than `dim_fantasy_teams`', an unknown status or a contract not in `dim_contract`. `02d` and `04e` read it. Every reply it saves is stamped `captured_at` and `season_id`; the current (no-period) roster is read and kept on every run, all year, even when the league's season is not yet in `dim_scoring_period` (then no Roster State is written). `02e` builds `fact_fantasy_teams` from the newest saved reply (#97) |
-| 04s | `04s_fantrax_inseason_capture.py` | Internal `fxpa/req` RPC, logged in — **scheduled script** (after 04r, in-season only; it reuses 04a's session): captures `data/raw/fantrax_inseason_{season}_schedule.json` (every week's matchups and scores) + `_p{NN}.json` per Scoring Period (`getLiveScoringStats` with the bench view, so Starters and non-starters; the plain `getStandings`, saved raw and never loaded: it carries Fantrax's Salary Remaining for #97). Each file is stamped `captured_at`. Then loads every period whose games are final: `fact_period_scoring` (each rostered player's points, split by Unit, with `is_starter`) and `fact_matchup` (two mirrored rows per matchup), both replace-by-(season_id, period). `--from-raw` loads from the saved files with no browser and no login. Default periods: every regular-season period that has started and is not closed; a period outside that list is never loaded. No standings table is built: Standings are derived from `fact_matchup` (win percentage, then points for) |
-| 04t | `04t_fantrax_transaction_history.py` | Internal `fxpa/req` RPC `getTransactionDetailsHistory` (`team="ALL"`, all pages): raw trade-history capture `data/raw/fantrax_txn_history_{season}.json` — parsed downstream by `02d` into `fact_roster_transactions` `trade`/`trade_away` events (player assets) + `fact_trade_log` (all traded assets, incl. picks; trade-activity signal for mouserat_trade-bud) |
-| 04u | `04u_fantrax_public_api.py` | Fantrax's public no-auth `fxea/general` REST API: `getDraftPicks` → `fact_draft_pick_future` (real 2027-2028 pick ownership, incl. pick-for-pick trades). Manual run |
-| 04v | `04v_minor_contracts.py` | Minors eligibility — **scheduled script** (after 04a), read-only: Fantrax's own minors-eligibility verdict (GP ≤ 20) → `fact_minor_eligibility`. `02d` reads it for the `Minor` default when no Roster State row covers a move (ADR-0019). Roster Slots, salaries and contracts come from `04r`, not from here |
-| 04w | `04w_fantrax_draft_results.py` | Raw `getDraftResults` JSON per division (live startup-draft capture) — parsed downstream by `02d` |
+| 04m | `04m_fantrax_matchup_scores.py` | Fantrax's published API (key required since 2026-12-16, #849), `getMatchupScores?period=N` — **scheduled script** (after 04p, in-season only), **with `--live`** (#520): builds `fact_matchup`'s mirrored rows for every regular-season period that has ended, `closed` ones included, compares them with the rows on hand and prints the differences as `[shadow]` count lines, which the pipeline carries into its notice. With `--live` it writes `fact_matchup`, only the periods not `closed`, and only when no period it compared differs; an error or a differing period fails the step with one `[fail]` line on stderr naming the error's kind or the period numbers only. Without `--live` (shadow) it writes nothing, and an error, a table read included, never fails the step. `--raw FILE ...` compares saved replies with no call and no write. Each reply is saved stamped `captured_at` and `season_id` |
+| 04p | `04p_fantrax_league_info.py` | Fantrax's published API (key required since 2026-12-16, #849), `getLeagueInfo` — **scheduled script** (after 01f): `dim_scoring_period` (all 17 Scoring Periods with exact bounds, `is_playoff`, and the Update-Set state `open` / `closing` / `closed`) + `dim_division` (the season's Division name per Conference; replaces the Sheet-sourced `01g`, now in `archive/`). Fails, and holds the Chain, unless each Fantrax division maps to exactly one Conference. Closes a period once the following period has ended and its Close checks pass on the stored tables (`etl_checks.close_errors`: Roster State covers 28 teams; Matchups hold every team once and mirror; each Matchup score is the team's Starter sum). A period that fails stays `closing` and is logged; a `closed` period is frozen (no re-open until #93) |
+| 04r | `04r_fantrax_roster_state.py` | Fantrax's published API (key required since 2026-12-16, #849), `getTeamRosters?period=N` — **scheduled script** (after 04p): `fact_roster_state`, the Roster State of each regular-season Scoring Period (Roster Slot `Starter` / `Bench` / `IR` / `Minors`, salary, contract), replace-by-`(season_id, period)`. Reads every period that has started and is not `closed`, never one past the period Fantrax calls current (Fantrax answers a future period with the current roster). Fails, and holds the Chain, on a reply for the wrong period, a team set other than `dim_fantasy_teams`', an unknown status or a contract not in `dim_contract`. `02d` and `04e` read it. Every reply it saves is stamped `captured_at` and `season_id`; the current (no-period) roster is read and kept on every run, all year, even when the league's season is not yet in `dim_scoring_period` (then no Roster State is written). `02e` builds `fact_fantasy_teams` from the newest saved reply (#97) |
+| 04s | `04s_fantrax_inseason_capture.py` | Internal `fxpa/req` RPC, logged in — **not run since 2026-11-28** (it signs in to Fantrax, #760); it reused 04a's session. Captures `data/raw/fantrax_inseason_{season}_schedule.json` (every week's matchups and scores) + `_p{NN}.json` per Scoring Period (`getLiveScoringStats` with the bench view, so Starters and non-starters; the plain `getStandings`, saved raw and never loaded: it carries Fantrax's Salary Remaining for #97). Each file is stamped `captured_at`. Then loads every period whose games are final: `fact_period_scoring` (each rostered player's points, split by Unit, with `is_starter`) and `fact_matchup` (two mirrored rows per matchup), both replace-by-(season_id, period). `--from-raw` loads from the saved files with no browser and no login. Default periods: every regular-season period that has started and is not closed; a period outside that list is never loaded. No standings table is built: Standings are derived from `fact_matchup` (win percentage, then points for) |
+| 04t | `04t_fantrax_transaction_history.py` | **not run since 2026-11-28** (it signs in to Fantrax, #760). Internal `fxpa/req` RPC `getTransactionDetailsHistory` (`team="ALL"`, all pages): raw trade-history capture `data/raw/fantrax_txn_history_{season}.json` — parsed downstream by `02d` into `fact_roster_transactions` `trade`/`trade_away` events (player assets) + `fact_trade_log` (all traded assets, incl. picks; trade-activity signal for mouserat_trade-bud) |
+| 04u | `04u_fantrax_public_api.py` | Fantrax's published API (key required since 2026-12-16, #849), `fxea/general` REST API: `getDraftPicks` → `fact_draft_pick_future` (real 2027-2028 pick ownership, incl. pick-for-pick trades). Manual run |
+| 04v | `04v_minor_contracts.py` | Minors eligibility — **not run since 2026-11-28** (it signs in to Fantrax, #760), read-only: Fantrax's own minors-eligibility verdict (GP ≤ 20) → `fact_minor_eligibility`. `02d` reads it for the `Minor` default when no Roster State row covers a move (ADR-0019). Roster Slots, salaries and contracts come from `04r`, not from here |
+| 04w | `04w_fantrax_draft_results.py` | **not run since 2026-11-28** (it signs in to Fantrax, #760). Raw `getDraftResults` JSON per division (live startup-draft capture) — parsed downstream by `02d` |
 | 04x | `04x_manual_dynasty_rankings.ipynb` | ↑ same dynasty tables ← DynastySharks (SF/TEPP) from `data/raw/DynastyRankings_2026_ManualExtraction.xlsx` |
-| 04z | `04z_fantrax_crosswalk.ipynb` | `dim_fantrax_crosswalk`; back-fills fact FKs. Name and NFL team come from Fantrax's public `getPlayerIds` call (no login), not 04a's grid; league eligibility (`position_raw`) and `is_rookie` still come from 04a until it is retired (#519, #523) |
+| 04z | `04z_fantrax_crosswalk.ipynb` | `dim_fantrax_crosswalk`; back-fills fact FKs. Name and NFL team come from Fantrax's published `getPlayerIds` call, not 04a's grid; league eligibility (`position_raw`) and `is_rookie` still come from 04a until it is retired (#519, #523) |
 
-The `.py` rows (`02d`, `02e`, `02f`, `02h`, `02k`, `04a`, `04p`, `04r`, `04s`, `04v`, `04w`) are the headless Fantrax
+The `.py` rows (`02d`, `02e`, `02f`, `02h`, `02k`, `04a`, `04m`, `04p`, `04r`, `04s`, `04v`, `04w`) are the headless Fantrax
 scraper/replay cluster — launched via `run.ps1` (see above), not notebooks.
 
 ## Scheduled pipeline (orchestrator)
 
+Since 2026-11-28 the orchestrator skips every step that signs in to Fantrax and
+every step that needs one (#760). They are still listed in the order below; their
+tables keep their last published rows.
+
 The weekly refresh runs through `scripts/run_pipeline.py`, a **phase-aware
 orchestrator** (INSEASON / PRESEASON / OFFSEASON, derived from 04a's week
 label + the season calendar). It runs, in dependency order:
-`01f → 04p → 04r → (04s, in-season) → 01e → 02a → (02g, in-season) → 02j → 04a → 04z → (04a --backfill-gp, in-season) → 04v → 02d → 02f → 02e → 02h → 02k`,
+`01f → 04p → 04r → (04s, 04m, in-season) → 01e → 02a → (02g, in-season) → 02j → 04a → 04z → (04a --backfill-gp, in-season) → 04v → 02d → 02f → 02e → 02h → 02k`,
 surfaces review-queue row counts, commits refreshed
 `data/*.parquet` (allowlisted data-only commit — see CONTRIBUTING.md), and
-notifies via Discord webhook (`DISCORD_WEBHOOK_URL` in `.env`, optional).
+notifies via Discord webhook (`DISCORD_WEBHOOK_URL` in `.env`, optional). After a
+good run that landed its data, it also posts the commissioners' contract lists
+(xlsx plus a counts-only message) to the admin webhook named by the environment
+variable `DISCORD_WEBHOOK_URL_ADMIN` (the environment, else the repo `.env` under
+that exact name, as for `DISCORD_WEBHOOK_URL`; unset logs a skip), and only when a row is new by (list, conference, team, player,
+status) against the list the previous good run published (#545).
 
 - Entry point: `.\run_weekly.ps1` (console log →
   `data\outputs\pipeline_runs\`); register the Windows scheduled task
@@ -150,4 +195,5 @@ each source notebook upserts its own rows + passes nickname overrides).
 
 ## Credentials (not in git)
 
-- `.env` — Fantrax login for `04a` (`FANTRAX_EMAIL`, `FANTRAX_PASSWORD`). Gitignored.
+- `.env` — the local secrets named in `.env.example`. Gitignored. It needs no Fantrax
+  login: no script of this project signs in to Fantrax since 2026-11-28 (#760).

@@ -174,15 +174,27 @@ class TestTheRegistry:
         assert errs == []
 
     def test_every_table_has_a_pk_equal_to_its_grain(self):
-        assert len(PUBLISHED) == 40 and len(PRIVATE) == 3
+        assert len(PUBLISHED) == 41 and len(PRIVATE) == 8
+        assert {t["name"] for t in PRIVATE} == {"dim_fantrax_crosswalk_override", "fact_startup_draft_slot",
+                                                "dim_startup_draft_scorer", "dim_fantasy_team_alias",
+                                                "review_fantrax_crosswalk", "review_dynasty_crosswalk",
+                                                "review_fuzzy_matches", "review_check"}
         for t in TABLES:
             assert t["pk"] == [c.strip() for c in t["grain"].strip("()").split(",")], t["name"]
 
+    def test_the_team_name_crosswalk_holds_a_name_for_each_team_that_carried_it(self):
+        alias = BY_NAME["dim_fantasy_team_alias"]
+        assert alias["pk"] == ["name_clean", "fantrax_team_id"]
+        assert {"name_clean", "fantrax_team_id"} <= set(alias["required_keys"])
+
     def test_the_other_tables_are_the_ones_the_adr_names(self):
         assert sorted((t["schema"], t["name"]) for t in OTHERS) == [
-            ("ops", "change_poll_state"), ("ops", "etl_run_log"), ("ops", "review_check"),
-            ("ops", "review_dynasty_crosswalk"), ("ops", "review_fantrax_crosswalk"),
-            ("ops", "review_fuzzy_matches"), ("shared", "owner")]
+            ("app", "contract_choice_history"), ("app", "contract_choices"), ("app", "review_decision"),
+            ("app", "team_choice_sharing"),
+            ("ops", "change_poll_state"),
+            ("ops", "choice_deadline"), ("ops", "etl_run_log"),
+            ("shared", "app_role"), ("shared", "fantasy_team"),
+            ("shared", "league"), ("shared", "owner"), ("shared", "owner_crosswalk")]
 
     def test_no_table_is_declared_twice(self):
         names = [t["name"] for t in TABLES + OTHERS]
@@ -226,7 +238,13 @@ class TestTheRegistry:
                          ("fact_team_cap", "roster_captured_at"),
                          ("fact_team_cap", "fantrax_captured_at"),
                          ("dim_fantrax_crosswalk_override", "recorded_at"),
-                         ("fact_startup_draft_slot", "picked_at")}
+                         ("dim_fantasy_team_alias", "recorded_at"),
+                         ("fact_startup_draft_slot", "picked_at"),
+                         ("review_fantrax_crosswalk", "created_at"), ("review_fantrax_crosswalk", "resolved_at"),
+                         ("review_dynasty_crosswalk", "created_at"), ("review_dynasty_crosswalk", "resolved_at"),
+                         ("review_fuzzy_matches", "created_at"), ("review_fuzzy_matches", "resolved_at"),
+                         ("review_check", "created_at"), ("review_check", "last_seen_at"),
+                         ("review_check", "resolved_at")}
         for t in TABLES:
             for c in t["columns"]:
                 if (t["name"], c["name"]) in aware:

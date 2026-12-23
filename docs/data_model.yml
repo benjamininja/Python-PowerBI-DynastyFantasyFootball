@@ -31,7 +31,7 @@
 #             Every column carries `sql_type`, the Postgres type of the
 #             table the migration generator makes (ADR-0018 decision 8;
 #             #108). It follows dtype: str -> text (date for an ISO date
-#             string), int32 / int64 / Int64 -> integer, float64 -> double
+#             string), int32 / int64 / Int32 / Int64 -> integer, float64 -> double
 #             precision (integer for a whole-number column), bool ->
 #             boolean, datetime64 -> timestamp, and a zone-aware datetime64
 #             -> timestamptz (the owner's amendment of decision 8,
@@ -48,6 +48,68 @@
 #   checks  : SQL boolean expressions, one CHECK constraint each.
 #   other_tables : tables with no parquet file (the `ops` and `shared`
 #             tables), read only by the migration generator.
+#   Schema `app` (ADR-0025) is not granted the blanket way, and these fields
+#   are for its tables and for ops.choice_deadline (and `default` and
+#   `triggers` for any other_tables entry): `default` on a column, a SQL expression, written after NOT NULL;
+#   `grants`, [{role, privileges, columns}], to etl_writer or authenticated on
+#   an `app` table (never anon, never etl_reader), both ETL roles on
+#   ops.choice_deadline, which then takes no blanket grant; `columns` is
+#   {INSERT: [...], UPDATE: [...]}, and a privilege it names is granted on those
+#   columns alone; `policies`, [{name,
+#   role, command, using / check}], each needing a grant of its command;
+#   `triggers`, [{name, timing, events, level, function}]. A trigger names a
+#   function of the top-level `trigger_functions`, [{name: ops.<name>, body,
+#   definer?}]: the generator pins its search_path empty, makes it SECURITY
+#   DEFINER only when `definer: true`, and revokes EXECUTE from PUBLIC. On a table
+#   that exists, a new grant to a role it has none for, a new policy name and a
+#   new trigger name are added; any other change to these is refused, except the
+#   one policy of REPLACEABLE_POLICIES in the generator (ALTER POLICY).
+#   `fill` on a required column: the value the rows that exist take when the
+#   column is added to a table that has rows (ADD COLUMN ... DEFAULT <fill>, no
+#   UPDATE; then DROP DEFAULT in the migration of its own that holds the drops,
+#   which the destructive gate holds for the owner's approval).
+#   check_data_model.py reports the generator's refusal.
+#   Declaring shared.owner_crosswalk also makes the generator write the two
+#   SECURITY DEFINER functions of `shared` that policies call (ADR-0025
+#   decision 6): shared.caller_team_keys() and shared.choice_window(season,
+#   kind), the latter returning none, open, passed or final (ADR-0026 decision 6).
+#   Declaring shared.app_role (ADR-0026 decisions 1 to 3) adds two more, for
+#   authenticated only: shared.caller_is_commissioner_for(team_key) and
+#   shared.caller_is_app_admin(), and puts the table's ids in
+#   shared.pii_token_hashes(). It also brings shared.caller_roles(), for
+#   authenticated only: the caller's own commissioner and app admin rows, as role
+#   and league_key, which app.my_roles reads (#801). With it, each ops.review_* table
+#   brings a read of its open rows for a resolver (a commissioner of football or an app
+#   admin), shared.review_open_<table>() for authenticated only, and
+#   shared.caller_is_league_commissioner(league_key), which the reads and the policies of
+#   app.review_decision call; app.review_decision brings its trigger function
+#   ops.guard_review_decision, built from the decided tables' keys (#787).
+#   moves   : on a table, `[{column, from, to, ticket}]` (#675, ADR-0018 decision 3
+#             as amended 2026-11-26): one plain word of a text column becomes
+#             another in every row, as one UPDATE written once (the state file
+#             keeps it). On that table the checks that leave are dropped before
+#             the move and the new ones added after. The gate holds it, so it goes
+#             in a held file with only what cannot apply apart from it. The entry
+#             stays as history.
+#   Each of shared.owner_crosswalk, shared.app_role, shared.league and
+#   shared.fantasy_team also brings a load function (shared.load_owner_crosswalk,
+#   shared.load_app_roles, shared.load_leagues, shared.load_teams; ADR-0026 decision
+#   2 as amended, #700 and #675): SECURITY DEFINER, EXECUTE for etl_writer only,
+#   which holds no grant on any of the four tables. The scheduled run calls all four
+#   in one transaction with the whole set of each. Declaring shared.app_role needs
+#   shared.league and shared.fantasy_team declared: the commissioner check reads
+#   the team's league from the team list.
+#   The crosswalk also brings shared.choice_windows(), for authenticated only: each
+#   row of ops.choice_deadline with its state (#670).
+#   views   : top level, the views the page reads (ADR-0026 decision 10 point 1,
+#             #670), each {name, schema: app, reads, columns, grants}. `reads` is
+#             one shared function of no argument granted to authenticated alone
+#             (and listed in the generator's VIEW_FUNCTION_COLUMNS), or one app
+#             table; `columns` are what it returns, in order; `grants` is exactly
+#             [{role: authenticated, privileges: [SELECT]}]. The generator writes
+#             it WITH (security_invoker = true), after the function or table it
+#             reads, and refuses anything else, a later change (unless its
+#             REPLACEABLE_VIEWS names the view) and a drop.
 #   drops   : on a table, columns removed on purpose, each {column, ticket}
 #             (#534, ADR-0018 decision 3 amendment). The column leaves
 #             `columns:`; the generator writes DROP COLUMN for it. The entry
@@ -67,7 +129,8 @@
 # Check parameters (ADR-0008 amendment decisions 3, 4, 6, 16; read by
 # notebooks/etl_checks.py):
 #   chain         : the publish unit that writes this table — fantrax_core |
-#                   rookie | dynasty_profile | nflverse. Absent = manual-only
+#                   rookie | dynasty_profile | nflverse | team_manifest (01c,
+#                   dim_fantasy_teams alone, #614). Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
 #                   the same tag.
@@ -104,7 +167,7 @@ tables:
       - { name: position, dtype: str, sql_type: text }
       - { name: position_group, dtype: str, sql_type: text }
       - { name: jersey_number, dtype: str, sql_type: text }
-      - { name: years_of_experience, dtype: int32, sql_type: integer }
+      - { name: years_of_experience, dtype: Int32, sql_type: integer }
       - { name: college_name, dtype: str, sql_type: text }
       - { name: college_conference, dtype: str, sql_type: text }
       - { name: entry_year, dtype: int32, sql_type: integer }
@@ -236,16 +299,18 @@ tables:
     type: dim
     grain: team_key
     pk: [team_key]
+    chain: team_manifest
     required_keys: [team_key]
     columns:
       - { name: team_key, dtype: str, sql_type: text }
       - { name: team_name, dtype: str, sql_type: text }
-      - { name: team_abbr, dtype: str, sql_type: text }
       - { name: fantrax_team_id, dtype: str, sql_type: text }
       - { name: conference, dtype: str, sql_type: text }
       - { name: division, dtype: str, sql_type: text }
       - { name: original_cap, dtype: int64, sql_type: integer }
       - { name: reinvestment_cap, dtype: int64, sql_type: integer }
+    drops:
+      - { column: team_abbr, ticket: 597 }
     edges:
       - { to: dim_division, via: direct, on: conference }
 
@@ -512,6 +577,38 @@ tables:
       default, a position it does not know, or one category listed twice
       with different points.
 
+  - name: dim_scoring_category
+    type: dim
+    grain: category_id
+    pk: [category_id]
+    required_keys: [category_id, category_code, category_name, category_group, group_sort_order, unit]
+    checks:
+      - "category_group IN ('Passing', 'Rushing', 'Receiving', 'Special teams', 'Defense, tackles', 'Defense, big plays', 'Other')"
+      - "group_sort_order BETWEEN 1 AND 7"
+    columns:
+      - { name: category_id, dtype: str, sql_type: text }
+      - { name: category_code, dtype: str, sql_type: text }
+      - { name: category_name, dtype: str, sql_type: text }
+      - { name: category_group, dtype: str, sql_type: text }
+      - { name: group_sort_order, dtype: int64, sql_type: integer }
+      - { name: unit, dtype: str, sql_type: text }
+      - { name: nflverse_columns, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The transformer table for Scoring Categories (#473 brief 3, ADR-0023
+      decision 5), hand-kept like dim_position: one row per Fantrax
+      category_id, seeded by 01h, which reaches main by PR. category_group
+      is one of the seven Category Groups, sorted 1 to 7 by
+      group_sort_order. category_code, category_name and the Fantrax block
+      are read from dim_fantrax_scoring_rule's newest season, never typed.
+      unit is Special Teams for the Special teams group (return yards,
+      blocked kicks), else the Fantrax block (CONTEXT.md, Unit).
+      nflverse_columns names the load_player_stats columns whose sum is the
+      count, joined by a plus sign; it is null for a count nflverse's season
+      file is not known to hold, and the baseline scores such a category 0.
+      01h fails on a rules category with no row here. No FK: category_id is
+      one column of the rules table's composite key.
+
   # ----------------------------------------------------------- resolvers
   - name: dim_fantrax_crosswalk
     type: resolver
@@ -642,6 +739,37 @@ tables:
       decision is one row from the Record a crosswalk override workflow
       (origin form, note = the run id). The pattern of dim_player_alias.
 
+  - name: dim_fantasy_team_alias
+    type: resolver
+    schema: ops
+    grain: "(name_clean, fantrax_team_id)"
+    pk: [name_clean, fantrax_team_id]
+    required_keys: [name_clean, fantrax_team_id, decision, recorded_at]
+    checks:
+      - "decision IN ('seed', 'guess', 'owner')"
+    columns:
+      - { name: name_clean, dtype: str, sql_type: text }
+      - { name: fantrax_team_id, dtype: str, sql_type: text }
+      - { name: decision, dtype: str, sql_type: text }
+      - { name: score, dtype: Int64, sql_type: integer }
+      - { name: source, dtype: str, sql_type: text }
+      - { name: recorded_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges: []
+    notes: >
+      Every name a fantasy team has carried, to its fantrax_team_id (#770):
+      teams change their names often, and a source that names a team only by
+      its name (the owner's hand download, a pick's owner hint) resolves
+      through this table first, then the current names of dim_fantasy_teams.
+      One row per name and team (#819): a name two teams have carried has a
+      row for each, and it never resolves on its own; each row that carries
+      it goes to the owner's list. The key widened in place from name_clean
+      (WIDENED_KEYS in the generator, ADR-0018 decision 3 as amended
+      2026-11-29). name_clean is etl.clean_team_name of the name. decision seed is a name
+      a stored table or the 04t capture pairs with its id; guess a fuzzy
+      match of 90 or more the owner saw in his Review file; owner a name he
+      filled in. Written by scripts/load_team_names.py only (the seed, and
+      --apply of the Review file). Private: its rows are team names.
+
   - name: fact_startup_draft_slot
     type: fact
     schema: ops
@@ -682,6 +810,108 @@ tables:
       name: scorer_id, name, position short names (markup stripped), team
       short name, rookie flag. Fills 04z's draft-only scorer_ids (players in
       no ADP capture). Loaded once beside fact_startup_draft_slot.
+
+  # The review queue (ADR-0015 decision 5 and ADR-0025 decision 1 as amended
+  # by PR #792; ADR-0018 decision 11; #793): the run files its queues and
+  # findings here through the seam. One row per sighting; created_at is stamped
+  # at the first, resolved_at and resolution when it is settled or cleared. A
+  # jsonb column is dtype object and holds each value as JSON text.
+  - name: review_fantrax_crosswalk
+    type: fact
+    schema: ops
+    grain: "(scorer_id, created_at)"
+    pk: [scorer_id, created_at]
+    columns:
+      - { name: scorer_id, dtype: str, sql_type: text }
+      - { name: player_name, dtype: str, sql_type: text }
+      - { name: position_raw, dtype: str, sql_type: text }
+      - { name: nfl_team, dtype: str, sql_type: text }
+      - { name: is_rookie, dtype: bool, sql_type: boolean }
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: player_key, dtype: str, sql_type: text }
+      - { name: match_method, dtype: str, sql_type: text }
+      - { name: match_score, dtype: Int64, sql_type: integer }
+      - { name: resolved_date, dtype: str, sql_type: date }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      04z's Fantrax crosswalk queue: one row per scorer_id it could not match
+      for certain, with its best guess.
+
+  - name: review_dynasty_crosswalk
+    type: fact
+    schema: ops
+    grain: "(source_uid, created_at)"
+    pk: [source_uid, created_at]
+    columns:
+      - { name: source, dtype: str, sql_type: text }
+      - { name: source_player_id, dtype: str, sql_type: text }
+      - { name: source_player_name, dtype: str, sql_type: text }
+      - { name: source_position, dtype: str, sql_type: text }
+      - { name: source_team, dtype: str, sql_type: text }
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: player_key, dtype: str, sql_type: text }
+      - { name: match_method, dtype: str, sql_type: text }
+      - { name: match_score, dtype: Int64, sql_type: integer }
+      - { name: resolved_date, dtype: str, sql_type: date }
+      - { name: source_uid, dtype: str, sql_type: text }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The dynasty crosswalk queue (etl.write_dynasty_review): one row per
+      source player it could not match for certain.
+
+  - name: review_fuzzy_matches
+    type: fact
+    schema: ops
+    grain: "(new_name, source, created_at)"
+    pk: [new_name, source, created_at]
+    columns:
+      - { name: new_name, dtype: str, sql_type: text }
+      - { name: new_name_clean, dtype: str, sql_type: text }
+      - { name: new_position, dtype: str, sql_type: text }
+      - { name: new_school, dtype: str, sql_type: text }
+      - { name: best_match_name, dtype: str, sql_type: text }
+      - { name: best_match_key, dtype: str, sql_type: text }
+      - { name: fuzzy_score, dtype: Int64, sql_type: integer }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: source, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The rookie name-match queue (etl.append_review, read by 03z): one row
+      per new name and source with its best fuzzy match.
+
+  - name: review_check
+    type: fact
+    schema: ops
+    grain: "(check_name, table_name, row_key, created_at)"
+    pk: [check_name, table_name, row_key, created_at]
+    indexes:
+      - { name: review_check_one_open_idx, columns: [check_name, table_name, row_key], unique: true, where: "resolved_at IS NULL" }
+    columns:
+      - { name: check_name, dtype: str, sql_type: text }
+      - { name: table_name, dtype: str, sql_type: text }
+      - { name: row_key, dtype: object, sql_type: jsonb }
+      - { name: detail, dtype: object, sql_type: jsonb }
+      - { name: run_id, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: last_seen_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: pending, dtype: bool, sql_type: boolean }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The publish gate's Review findings (etl_checks.file_review): one open
+      row per check, table and row key, the partial unique index holds it.
 
   # --------------------------------------------------------------- facts
   - name: fact_nfl_combine_pro_day_metrics
@@ -1501,79 +1731,6 @@ other_tables:
       - { name: hash_changed_at, sql_type: timestamptz }
       - { name: pending_since, sql_type: timestamptz }
 
-  - name: review_fantrax_crosswalk
-    schema: ops
-    pk: [scorer_id, created_at]
-    columns:
-      - { name: scorer_id, sql_type: text }
-      - { name: player_name, sql_type: text }
-      - { name: position_raw, sql_type: text }
-      - { name: nfl_team, sql_type: text }
-      - { name: is_rookie, sql_type: boolean }
-      - { name: gsis_id, sql_type: text }
-      - { name: player_key, sql_type: text }
-      - { name: match_method, sql_type: text }
-      - { name: match_score, sql_type: integer }
-      - { name: resolved_date, sql_type: date }
-      - { name: action, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_dynasty_crosswalk
-    schema: ops
-    pk: [source_uid, created_at]
-    columns:
-      - { name: source, sql_type: text }
-      - { name: source_player_id, sql_type: text }
-      - { name: source_player_name, sql_type: text }
-      - { name: source_position, sql_type: text }
-      - { name: source_team, sql_type: text }
-      - { name: gsis_id, sql_type: text }
-      - { name: player_key, sql_type: text }
-      - { name: match_method, sql_type: text }
-      - { name: match_score, sql_type: integer }
-      - { name: resolved_date, sql_type: date }
-      - { name: source_uid, sql_type: text }
-      - { name: action, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_fuzzy_matches
-    schema: ops
-    pk: [new_name, source, created_at]
-    columns:
-      - { name: new_name, sql_type: text }
-      - { name: new_name_clean, sql_type: text }
-      - { name: new_position, sql_type: text }
-      - { name: new_school, sql_type: text }
-      - { name: best_match_name, sql_type: text }
-      - { name: best_match_key, sql_type: text }
-      - { name: fuzzy_score, sql_type: integer }
-      - { name: action, sql_type: text }
-      - { name: source, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_check
-    schema: ops
-    pk: [check_name, table_name, row_key, created_at]
-    indexes:
-      - { name: review_check_one_open_idx, columns: [check_name, table_name, row_key], unique: true, where: "resolved_at IS NULL" }
-    columns:
-      - { name: check_name, sql_type: text }
-      - { name: table_name, sql_type: text }
-      - { name: row_key, sql_type: jsonb }
-      - { name: detail, sql_type: jsonb }
-      - { name: run_id, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: last_seen_at, sql_type: timestamptz }
-      - { name: pending, sql_type: boolean }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
   - name: owner
     schema: shared
     pk: [owner_id]
@@ -1583,3 +1740,425 @@ other_tables:
       - { name: human_name, sql_type: text }
       - { name: email, sql_type: text }
       - { name: fantrax_username, sql_type: text }
+
+  # The leagues (ADR-0026 decision 2 as amended 2026-11-26, #675): one row per row
+  # of the League Associations tab. `league_key` is the project's own key, the tab's
+  # Sport trimmed and lowercased, and never changes once set. Holds no Discord id,
+  # so it is not owner PII; RLS on, no grant, no policy. Loaded by the scheduled run
+  # through shared.load_leagues, which etl_writer alone may call.
+  - name: league
+    schema: shared
+    pk: [league_key]
+    required_keys: [fantrax_league_id]
+    indexes:
+      - { columns: [fantrax_league_id], unique: true, name: league_fantrax_league_id_key }
+    columns:
+      - { name: league_key, sql_type: text }
+      - { name: sport, sql_type: text }
+      - { name: league_name, sql_type: text }
+      - { name: fantrax_league_id, sql_type: text }
+
+  # One team list for every league (ADR-0026 decision 2 as amended 2026-11-26,
+  # #675), from the team tab. `team_key` is unique across leagues. Holds no Discord
+  # id; RLS on, no grant, no policy. The crosswalk and the commissioner check point
+  # here; football's dim_fantasy_teams stays the pipeline's table, and the scheduled
+  # run reports whether football's rows of the two agree. Loaded through
+  # shared.load_teams, which etl_writer alone may call.
+  - name: fantasy_team
+    schema: shared
+    pk: [team_key]
+    required_keys: [league_key]
+    fk:
+      - { columns: [league_key], to: league, ref: [league_key] }
+    columns:
+      - { name: team_key, sql_type: text }
+      - { name: league_key, sql_type: text }
+      - { name: fantrax_team_id, sql_type: text }
+      - { name: team_name, sql_type: text }
+      - { name: division, sql_type: text }
+
+  # Which Discord users own which team (ADR-0025 decision 5, #548 brief 3). Owner
+  # PII: database only, never exported, never committed, no grant to any role.
+  # Only the definer functions of `shared` read it. Loaded by the scheduled run
+  # (scripts/load_access_tables.py, through shared.load_owner_crosswalk); the
+  # manual fallback is scripts/load_owner_crosswalk.py, which writes a SQL file.
+  # Its team is a team of any league in shared.fantasy_team (#675; the key was
+  # retargeted from dim_fantasy_teams, generator RETARGETED_FKS).
+  - name: owner_crosswalk
+    schema: shared
+    pk: [team_key, discord_user_id]
+    checks:
+      - "length(discord_user_id) BETWEEN 17 AND 20 AND discord_user_id !~ '[^0-9]'"
+    fk:
+      - { columns: [team_key], to: fantasy_team, ref: [team_key] }
+    columns:
+      - { name: team_key, sql_type: text }
+      - { name: discord_user_id, sql_type: text }
+
+  # Who holds an app role (ADR-0026 decisions 1 and 2, #662; three role words,
+  # #675): one row per person, role and league. Owner PII, like the crosswalk:
+  # database only, never exported, never committed, no grant to any role; only the
+  # definer functions of `shared` read it. An `owner` or `commissioner` row names
+  # one league by its key in shared.league; an `app_admin` row holds `*`, every
+  # league, which is no league. An `owner` row grants nothing yet. Loaded by the
+  # scheduled run (scripts/load_access_tables.py, through shared.load_app_roles,
+  # which refuses a league shared.league does not hold); the manual fallback is
+  # scripts/load_app_roles.py, which writes a SQL file. `moves`: the admin's old
+  # word became `app_admin`, and the placeholder league `main` became `football`, in
+  # the rows already there.
+  - name: app_role
+    schema: shared
+    pk: [discord_user_id, role, league_key]
+    checks:
+      - "length(discord_user_id) BETWEEN 17 AND 20 AND discord_user_id !~ '[^0-9]'"
+      - "role IN ('owner', 'commissioner', 'app_admin')"
+      - "(role = 'app_admin' AND league_key = '*') OR (role IN ('owner', 'commissioner') AND league_key <> '*')"
+    moves:
+      - { column: role, from: site_admin, to: app_admin, ticket: 675 }
+      - { column: league_key, from: main, to: football, ticket: 675 }
+    columns:
+      - { name: discord_user_id, sql_type: text }
+      - { name: role, sql_type: text }
+      - { name: league_key, sql_type: text }
+
+  # The owners' contract choices (ADR-0025, #548 brief 2). Schema `app` is not
+  # granted the blanket way: the table names its own grants and its one policy.
+  # The key columns, `choice`, `origin` and `changed_at` are required; `changed_at`
+  # is set by the database (default on insert, trigger on update).
+  - name: contract_choices
+    schema: app
+    pk: [season_id, team_key, scorer_id, choice_kind]
+    required_keys: [choice, origin, changed_at]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "origin IN ('loader', 'app', 'commissioner')"
+      - "(choice_kind = 'resign' AND choice IN ('resign', 'decline')) OR (choice_kind = 'fa_keep' AND choice IN ('keep', 'let_go'))"
+    grants:
+      - { role: etl_writer, privileges: [SELECT] }
+      - role: authenticated
+        privileges: [SELECT, INSERT, UPDATE]
+        columns:
+          INSERT: [season_id, team_key, scorer_id, choice_kind, choice, origin, changed_by]
+          UPDATE: [choice, origin, changed_by]
+    policies:
+      - name: etl_writer_select_after_deadline
+        role: etl_writer
+        command: SELECT
+        using: "EXISTS (SELECT 1 FROM ops.choice_deadline d WHERE d.season_id = contract_choices.season_id AND d.choice_kind = contract_choices.choice_kind AND d.deadline_at < clock_timestamp())"
+      - name: owner_select_own_team
+        role: authenticated
+        command: SELECT
+        using: "team_key IN (SELECT shared.caller_team_keys())"
+      - name: signed_in_select_shared_team
+        role: authenticated
+        command: SELECT
+        using: "EXISTS (SELECT 1 FROM app.team_choice_sharing s WHERE s.season_id = contract_choices.season_id AND s.team_key = contract_choices.team_key AND s.shared)"
+      - name: signed_in_select_after_deadline
+        role: authenticated
+        command: SELECT
+        using: "shared.choice_window(season_id, choice_kind) IN ('passed', 'final')"
+      - name: owner_insert_own_team_while_open
+        role: authenticated
+        command: INSERT
+        check: "team_key IN (SELECT shared.caller_team_keys()) AND shared.choice_window(season_id, choice_kind) = 'open' AND origin = 'app' AND changed_by = auth.uid()"
+      - name: owner_update_own_team_while_open
+        role: authenticated
+        command: UPDATE
+        using: "team_key IN (SELECT shared.caller_team_keys()) AND shared.choice_window(season_id, choice_kind) = 'open'"
+        check: "team_key IN (SELECT shared.caller_team_keys()) AND shared.choice_window(season_id, choice_kind) = 'open' AND origin = 'app' AND changed_by = auth.uid()"
+    triggers:
+      - { name: contract_choices_set_changed_at, timing: BEFORE, events: [UPDATE], level: ROW, function: ops.set_changed_at }
+      - { name: contract_choices_record_history, timing: AFTER, events: [INSERT, UPDATE], level: ROW, function: ops.record_choice_history }
+    columns:
+      - { name: season_id, sql_type: text }
+      - { name: team_key, sql_type: text }
+      - { name: scorer_id, sql_type: text }
+      - { name: choice_kind, sql_type: text }
+      - { name: choice, sql_type: text }
+      - { name: locked_value, sql_type: "double precision" }
+      - { name: origin, sql_type: text }
+      - { name: changed_by, sql_type: uuid }
+      - { name: changed_at, sql_type: timestamptz, default: "clock_timestamp()" }
+
+  # Every version of a choice row (ADR-0026 decision 5, #661). Append-only: the
+  # trigger ops.record_choice_history writes it after every insert and update of
+  # app.contract_choices, by any role and route. No role holds INSERT, UPDATE or
+  # DELETE on it, and the ETL roles hold nothing. A signed-in user reads a version
+  # exactly when the choice row would be readable: the three policies below mirror
+  # the three authenticated SELECT policies of app.contract_choices. `action_id`
+  # is filled by the commissioner-action brief that follows; it has no key yet.
+  - name: contract_choice_history
+    schema: app
+    pk: [history_id]
+    required_keys: [season_id, team_key, scorer_id, choice_kind, choice, origin, changed_at, recorded_at]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+    indexes:
+      - { columns: [season_id, team_key, scorer_id, choice_kind], name: contract_choice_history_key_idx }
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+    policies:
+      - name: owner_select_own_team
+        role: authenticated
+        command: SELECT
+        using: "team_key IN (SELECT shared.caller_team_keys())"
+      - name: signed_in_select_shared_team
+        role: authenticated
+        command: SELECT
+        using: "EXISTS (SELECT 1 FROM app.team_choice_sharing s WHERE s.season_id = contract_choice_history.season_id AND s.team_key = contract_choice_history.team_key AND s.shared)"
+      - name: signed_in_select_after_deadline
+        role: authenticated
+        command: SELECT
+        using: "shared.choice_window(season_id, choice_kind) IN ('passed', 'final')"
+    columns:
+      - { name: history_id, sql_type: uuid, default: "gen_random_uuid()" }
+      - { name: season_id, sql_type: text }
+      - { name: team_key, sql_type: text }
+      - { name: scorer_id, sql_type: text }
+      - { name: choice_kind, sql_type: text }
+      - { name: choice, sql_type: text }
+      - { name: origin, sql_type: text }
+      - { name: changed_by, sql_type: uuid }
+      - { name: changed_at, sql_type: timestamptz }
+      - { name: action_id, sql_type: uuid }
+      - { name: recorded_at, sql_type: timestamptz, default: "clock_timestamp()" }
+
+  # The review queue's decisions (ADR-0025 decisions 1, 3 and 6 and ADR-0026 decisions 3 and 10
+  # point 1, as amended for #412; #787). One row per decision on an open row of a decided review
+  # table, named by `review_table`, `row_key` (its key columns without created_at, each a JSON
+  # string) and `row_created_at`. `review_check` takes no decision. Who and when are set by the
+  # database, never by the caller. Nothing is deleted: a decision is withdrawn by its decider or
+  # an app admin until a run has applied it, and the trigger stamps who and when. One live
+  # decision per row; `not_sure` is a live decision that leaves the row for the app admin. The
+  # trigger function is the generator's, built from the review tables' keys. etl_writer reads.
+  - name: review_decision
+    schema: app
+    pk: [decision_id]
+    required_keys: [review_table, row_key, row_created_at, decision, decided_by, decided_at, withdrawn]
+    checks:
+      - "review_table IN ('review_fuzzy_matches', 'review_fantrax_crosswalk', 'review_dynasty_crosswalk')"
+      - "decision IN ('same_player', 'another_candidate', 'new_player', 'not_sure')"
+      - "(decision = 'another_candidate') = (chosen_gsis_id IS NOT NULL OR chosen_player_key IS NOT NULL)"
+      - "jsonb_typeof(row_key) = 'object'"
+      - "withdrawn = (withdrawn_at IS NOT NULL)"
+    indexes:
+      - { name: review_decision_one_live_idx, columns: [review_table, row_key, row_created_at], unique: true, where: "NOT withdrawn" }
+    grants:
+      - { role: etl_writer, privileges: [SELECT] }
+      - role: authenticated
+        privileges: [SELECT, INSERT, UPDATE]
+        columns:
+          INSERT: [review_table, row_key, row_created_at, decision, chosen_gsis_id, chosen_player_key]
+          UPDATE: [withdrawn]
+    policies:
+      - name: etl_writer_select
+        role: etl_writer
+        command: SELECT
+        using: "true"
+      - name: resolver_select
+        role: authenticated
+        command: SELECT
+        using: "(SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))"
+      - name: resolver_insert
+        role: authenticated
+        command: INSERT
+        check: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND decided_by = (SELECT auth.uid()) AND NOT withdrawn"
+      - name: resolver_withdraw
+        role: authenticated
+        command: UPDATE
+        using: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND NOT withdrawn AND (decided_by = (SELECT auth.uid()) OR (SELECT shared.caller_is_app_admin()))"
+        check: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND withdrawn"
+    triggers:
+      - { name: review_decision_guard, timing: BEFORE, events: [INSERT, UPDATE], level: ROW, function: ops.guard_review_decision }
+    columns:
+      - { name: decision_id, sql_type: uuid, default: "gen_random_uuid()" }
+      - { name: review_table, sql_type: text }
+      - { name: row_key, sql_type: jsonb }
+      - { name: row_created_at, sql_type: timestamptz }
+      - { name: decision, sql_type: text }
+      - { name: chosen_gsis_id, sql_type: text }
+      - { name: chosen_player_key, sql_type: text }
+      - { name: decided_by, sql_type: uuid, default: "auth.uid()" }
+      - { name: decided_at, sql_type: timestamptz, default: "clock_timestamp()" }
+      - { name: withdrawn, sql_type: boolean, default: "false" }
+      - { name: withdrawn_by, sql_type: uuid }
+      - { name: withdrawn_at, sql_type: timestamptz }
+
+  # One share toggle per team and season (ADR-0025 decision 3, Q11). Every
+  # signed-in user reads every row; an owner of the team writes its toggle while
+  # at least one choice window of the season is open. No ETL role has a grant.
+  - name: team_choice_sharing
+    schema: app
+    pk: [season_id, team_key]
+    required_keys: [shared, changed_at]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+    grants:
+      - role: authenticated
+        privileges: [SELECT, INSERT, UPDATE]
+        columns:
+          INSERT: [season_id, team_key, shared, changed_by]
+          UPDATE: [shared, changed_by]
+    policies:
+      - name: signed_in_select_all
+        role: authenticated
+        command: SELECT
+        using: "true"
+      - name: owner_insert_own_team_while_open
+        role: authenticated
+        command: INSERT
+        check: "team_key IN (SELECT shared.caller_team_keys()) AND (shared.choice_window(season_id, 'resign') = 'open' OR shared.choice_window(season_id, 'fa_keep') = 'open') AND changed_by = auth.uid()"
+      - name: owner_update_own_team_while_open
+        role: authenticated
+        command: UPDATE
+        using: "team_key IN (SELECT shared.caller_team_keys()) AND (shared.choice_window(season_id, 'resign') = 'open' OR shared.choice_window(season_id, 'fa_keep') = 'open')"
+        check: "team_key IN (SELECT shared.caller_team_keys()) AND (shared.choice_window(season_id, 'resign') = 'open' OR shared.choice_window(season_id, 'fa_keep') = 'open') AND changed_by = auth.uid()"
+    triggers:
+      - { name: team_choice_sharing_set_changed_at, timing: BEFORE, events: [UPDATE], level: ROW, function: ops.set_changed_at }
+    columns:
+      - { name: season_id, sql_type: text }
+      - { name: team_key, sql_type: text }
+      - { name: shared, sql_type: boolean }
+      - { name: changed_by, sql_type: uuid }
+      - { name: changed_at, sql_type: timestamptz, default: "clock_timestamp()" }
+
+  # The deadline of each choice window (ADR-0025 decision 4). It gates the
+  # etl_writer read of app.contract_choices, so no ETL role may write it: both
+  # roles read it (the deadline is public) and only the table owner writes it,
+  # by the statement scripts/print_choice_deadline.py prints. A passed row
+  # cannot be changed or deleted, even by the owner.
+  - name: choice_deadline
+    schema: ops
+    pk: [season_id, choice_kind]
+    required_keys: [deadline_at, final_at]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "final_at > deadline_at"
+    grants:
+      - { role: etl_writer, privileges: [SELECT] }
+      - { role: etl_reader, privileges: [SELECT] }
+    policies:
+      - { name: etl_writer_select, role: etl_writer, command: SELECT, using: "true" }
+      - { name: etl_reader_select, role: etl_reader, command: SELECT, using: "true" }
+    triggers:
+      - { name: choice_deadline_guard_row, timing: BEFORE, events: [UPDATE, DELETE], level: ROW, function: ops.refuse_passed_deadline_change }
+    columns:
+      - { name: season_id, sql_type: text }
+      - { name: choice_kind, sql_type: text }
+      - { name: deadline_at, sql_type: timestamptz }
+      # The fourth phase (ADR-0026 decision 6, #661): at or after final_at the
+      # window is `final` and no role writes. `fill` is the value the one row
+      # that exists when this column is added takes (the season's last day, the
+      # end of 2027-02-28 in America/New_York); it is a default for that ADD COLUMN
+      # only and is dropped by the migration of its own that follows. That one is
+      # held by the destructive gate and applies on the owner's approval.
+      - { name: final_at, sql_type: timestamptz, fill: "timestamptz '2027-03-01 04:59:59+00'" }
+
+# The page's read path (ADR-0026 decision 10 point 1, #670). Each view runs as the
+# caller over a shared function granted to authenticated by name; no definer
+# function sits in `app`. Neither returns a Discord id.
+views:
+  # Every choice window with its state (none has no row) and its two instants.
+  - name: choice_windows
+    schema: app
+    reads: shared.choice_windows
+    columns: [season_id, choice_kind, state, deadline_at, final_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The caller's own teams, one row per team; a co-owner sees the shared team.
+  - name: my_teams
+    schema: app
+    reads: shared.caller_team_keys
+    columns: [team_key]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The caller's own commissioner and app admin rows, one row per role and league;
+  # a caller with neither gets no row, and a stored owner row is left out (#801).
+  - name: my_roles
+    schema: app
+    reads: shared.caller_roles
+    columns: [role, league_key]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The open rows of the four review tables, for a commissioner of football or an app admin;
+  # anyone else gets no row (#787). Each reads the generator's function of the same name, which
+  # returns the table's registry columns but resolved_at and resolution.
+  - name: review_open_fuzzy_matches
+    schema: app
+    reads: shared.review_open_fuzzy_matches
+    columns: [new_name, new_name_clean, new_position, new_school, best_match_name, best_match_key, fuzzy_score, action, source, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_fantrax_crosswalk
+    schema: app
+    reads: shared.review_open_fantrax_crosswalk
+    columns: [scorer_id, player_name, position_raw, nfl_team, is_rookie, gsis_id, player_key, match_method, match_score, resolved_date, action, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_dynasty_crosswalk
+    schema: app
+    reads: shared.review_open_dynasty_crosswalk
+    columns: [source, source_player_id, source_player_name, source_position, source_team, gsis_id, player_key, match_method, match_score, resolved_date, source_uid, action, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_checks
+    schema: app
+    reads: shared.review_open_checks
+    columns: [check_name, table_name, row_key, detail, run_id, created_at, last_seen_at, pending]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+
+# Trigger functions (ADR-0025 decision 10 point 3 and the brief's point 6). The
+# generator renders each as `CREATE FUNCTION ... RETURNS trigger LANGUAGE plpgsql
+# SET search_path = ''`, not SECURITY DEFINER unless the entry says `definer: true`
+# (#661), with EXECUTE revoked from PUBLIC and granted to no one. The registry holds
+# the name (in `ops`) and the body; a body names every object with its schema.
+trigger_functions:
+  - name: ops.set_changed_at
+    body: |
+      BEGIN
+          NEW.changed_at := clock_timestamp();
+          RETURN NEW;
+      END;
+  - name: ops.refuse_passed_deadline_change
+    body: |
+      BEGIN
+          IF OLD.deadline_at < clock_timestamp() THEN
+              RAISE EXCEPTION 'a deadline that has passed cannot be changed';
+          END IF;
+          IF TG_OP = 'DELETE' THEN
+              RETURN OLD;
+          END IF;
+          RETURN NEW;
+      END;
+  # Writes the history of app.contract_choices (ADR-0026 decision 5). A definer,
+  # because the caller holds no write on the history table. A row that has no
+  # history yet is recorded in its old version first, so rows loaded before the
+  # trigger existed keep their first version without a data migration.
+  - name: ops.record_choice_history
+    definer: true
+    body: |
+      BEGIN
+          IF TG_OP = 'UPDATE' AND NOT EXISTS (
+              SELECT 1 FROM app.contract_choice_history h
+              WHERE h.season_id = OLD.season_id AND h.team_key = OLD.team_key
+                AND h.scorer_id = OLD.scorer_id AND h.choice_kind = OLD.choice_kind
+          ) THEN
+              INSERT INTO app.contract_choice_history
+                  (season_id, team_key, scorer_id, choice_kind, choice, origin, changed_by, changed_at)
+              VALUES (OLD.season_id, OLD.team_key, OLD.scorer_id, OLD.choice_kind, OLD.choice,
+                      OLD.origin, OLD.changed_by, OLD.changed_at);
+          END IF;
+          INSERT INTO app.contract_choice_history
+              (season_id, team_key, scorer_id, choice_kind, choice, origin, changed_by, changed_at)
+          VALUES (NEW.season_id, NEW.team_key, NEW.scorer_id, NEW.choice_kind, NEW.choice,
+                  NEW.origin, NEW.changed_by, NEW.changed_at);
+          RETURN NULL;
+      END;

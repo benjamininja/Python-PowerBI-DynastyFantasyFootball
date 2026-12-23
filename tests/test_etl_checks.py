@@ -690,15 +690,16 @@ class TestFiling:
         out, stats = ec.file_findings(out, [self._f()], self.RAN, "r3", "t3")
         assert len(out) == 2 and stats["opened"] == 1 and stats["open"] == 1
 
-    def test_csv_round_trip(self, tmp_path):
+    def test_csv_round_trip(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
         path = tmp_path / "review_check.csv"
         res = [ec.Result("grain_null_key", "t", "rookie", "review", False,
                          findings=[("*", "2 rows")]),
                ec.Result("grain", "t", "rookie", "gate", True)]
-        assert ec.file_review(res, "r1", path=path, now="t1")["opened"] == 1
-        assert ec.file_review(res, "r2", path=path, now="t2") == {
+        assert ec.file_review(res, "r1", path=path, now="2026-11-10T11:17:00Z")["opened"] == 1
+        assert ec.file_review(res, "r2", path=path, now="2026-11-11T11:17:00Z") == {
             "opened": 0, "repeated": 1, "cleared": 0, "open": 1}
         back = pd.read_csv(path, dtype=str, keep_default_na=False)
         assert list(back.columns) == ec.FILING_COLUMNS and len(back) == 1
         clean = [ec.Result("grain_null_key", "t", "rookie", "review", True)]
-        assert ec.file_review(clean, "r3", path=path, now="t3")["cleared"] == 1
+        assert ec.file_review(clean, "r3", path=path, now="2026-11-12T11:17:00Z")["cleared"] == 1

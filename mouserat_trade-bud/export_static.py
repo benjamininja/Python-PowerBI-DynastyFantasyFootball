@@ -31,6 +31,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
+
 APP_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = APP_DIR / "backend"
 REPO_ROOT = APP_DIR.parent
@@ -92,6 +94,8 @@ def _nulls_for_nan(obj):
     2. The live API renders them as ``null``, so anything else breaks parity
        with the endpoints this export is meant to stand in for.
     """
+    if obj is pd.NA or obj is pd.NaT:
+        return None
     if isinstance(obj, float):
         return None if obj != obj or obj in (float("inf"), float("-inf")) else obj
     if isinstance(obj, dict):
@@ -168,12 +172,13 @@ def export(out_dir: Path) -> None:
         "stances": list(da.STANCES),
     })
 
-    shutil.copy2(APP_DIR / "frontend" / "index.html", out_dir / "index.html")
+    for page in ("index.html", "app.html", "app.js"):
+        shutil.copy2(APP_DIR / "frontend" / page, out_dir / page)
     # Pages' default Jekyll processing would drop files/dirs starting with
     # "_"; harmless here, but this makes the upload verbatim regardless.
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
-    print(f"[ok] index.html + .nojekyll")
+    print(f"[ok] index.html, app.html, app.js + .nojekyll")
     print(f"[done] {out_dir}  ({total / 1024:.0f} KB of JSON)")
 
 

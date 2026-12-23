@@ -1,6 +1,7 @@
 # ETL / notebook environment (.venv, pinned via run.ps1 -- see notebooks/README.md).
-# Curated top-level deps, not a full `pip freeze` (mirrors discord_bot/requirements.txt).
-# Install: .venv\Scripts\python.exe -m pip install -r requirements.txt
+# The loose list people edit: curated top-level deps, not a full `pip freeze`.
+# requirements.lock is generated from this file (exact versions of every package);
+# CI installs the lock. Refresh it with the command in notebooks/README.md; never edit it by hand.
 
 pandas>=2.0
 pyarrow>=15
@@ -11,11 +12,12 @@ python-dotenv>=1.0
 thefuzz>=0.20
 playwright>=1.45
 pyotp>=2.9           # 04a _login answers the Fantrax second-factor code prompt (FANTRAX_TOTP_SECRET)
-nflreadpy>=0.1
+nflreadpy>=0.1,<0.2  # the last green etl-daily run used 0.1.6; 0.2.0 waits for a scheduled run of its own
 openpyxl>=3.1        # 03x/04x manual-Excel ranking sources
 pyyaml>=6            # docs/*.yml registries (check_data_model.py, etl_checks.py)
 httpx>=0.27          # discord_bot/github_fetch.py, imported by tests/ through capmath
 psycopg[binary]>=3   # tests/test_migrations_apply.py, against TEST_DATABASE_URL
+google-auth>=2.30    # etl_helpers.read_sheet_tab: service-account token for the Restricted team-manifest (01c)
 protego>=0.3         # RFC 9309 robots.txt parsing for scripts/source_checks.py (urllib.robotparser gets two RFC cases wrong)
 
 # Headless/agent notebook execution (jupyter nbconvert --execute --inplace).

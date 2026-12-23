@@ -54,11 +54,23 @@ REGISTRY = {"tables": [
                  {"name": "flag", "dtype": "bool", "sql_type": "boolean"},
                  {"name": "text", "dtype": "str", "sql_type": "text"},
                  {"name": "camelCase", "dtype": "str", "sql_type": "text"}]},
+    {"name": "dim_people", "type": "dim", "grain": "gsis_id",
+     "columns": [{"name": "gsis_id", "dtype": "str", "sql_type": "text"},
+                 {"name": "years", "dtype": "Int32", "sql_type": "integer"},
+                 {"name": "status", "dtype": "str", "sql_type": "text"}]},
     {"name": "fact_unseen", "type": "fact", "grain": "id",
      "columns": [{"name": "id", "dtype": "int64", "sql_type": "integer"},
                  {"name": "games", "dtype": "object", "sql_type": "integer"}]},
 ]}
 PKS = {t["name"]: etl.table_grain(t) for t in REGISTRY["tables"]}
+
+
+def published_frame(table):
+    """The published table `table`, as a load of the snapshot takes it (#686):
+    a column its drops: entry names is left out, so a snapshot that lags a
+    column drop needs no hand re-run to be written or loaded here."""
+    return etl.without_dropped_columns(pd.read_parquet(REPO / "data" / f"{table}.parquet"),
+                                       etl._table_entry(table))
 
 
 def pg_state():
@@ -114,6 +126,36 @@ def database_url():
             pytest.fail("REQUIRE_TEST_DATABASE is set but psycopg is not installed", pytrace=False)
         pytest.skip("psycopg is not installed")
     return url
+
+
+def empty_published(url, names):
+    """Empty the football tables `names` for a fixture's setup and teardown (#699).
+    DELETE as etl_writer costs 15 to 18 s on the real snapshot, nearly all of it
+    the deferred foreign-key checks at COMMIT scanning child columns that hold no
+    index. etl_writer has no TRUNCATE, so where the job gives the admin login of
+    its throwaway server (PGUSER, PGPASSWORD), one TRUNCATE of all the tables,
+    and of any table holding a foreign key to them, runs as that login (the
+    DELETE needs those empty too, to commit); without one, pg.clear_published
+    runs as before. Cases
+    still read and write as the login in url."""
+    allowed = os.environ.get("TEST_DATABASE_URL")
+    if not allowed or url != allowed:
+        raise RuntimeError("empty_published runs only against TEST_DATABASE_URL")
+    admin, secret = os.environ.get("PGUSER"), os.environ.get("PGPASSWORD")
+    if not names or not admin or not secret or admin == "etl_writer":
+        pg.clear_published(url, names)
+        return
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+    with psycopg.connect(make_conninfo(url, user=admin, password=secret), autocommit=True) as conn:
+        held = conn.execute(
+            "WITH RECURSIVE r(oid) AS (SELECT c.oid FROM pg_class c WHERE c.relnamespace = %s::regnamespace "
+            "AND c.relname = ANY(%s) UNION SELECT k.conrelid FROM pg_constraint k JOIN r ON k.confrelid = r.oid "
+            "WHERE k.contype = 'f') SELECT n.nspname, c.relname FROM r JOIN pg_class c ON c.oid = r.oid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace ORDER BY 1, 2", (pg.SCHEMA, list(names))).fetchall()
+        tables = sql.SQL(", ").join(sql.Identifier(schema, name) for schema, name in held)
+        conn.execute(sql.SQL("TRUNCATE {}").format(tables))
 
 
 def pg_scratch(tmp_path, monkeypatch):
@@ -442,6 +484,19 @@ class TestDtypes:
         assert back["nullable_int"].isna().tolist() == [False, True, False]
         assert back["gappy"].isna().tolist() == [False, True, False]
 
+    def test_a_blank_whole_number_joins_stored_rows_and_reads_back_blank(self, store):
+        etl.write_table("dim_people", pd.DataFrame({"gsis_id": ["a", "b", "k"], "years": [1, 2, 9],
+                                                    "status": ["ACT", "ACT", "ACT"]}))
+        stored = etl.read_table("dim_people")
+        fresh = pd.DataFrame({"gsis_id": ["a", "b"], "years": [3.0, np.nan], "status": ["ACT", "ACT"]})
+        kept = stored[~stored["gsis_id"].isin(fresh["gsis_id"])].assign(status="DROPPED")
+        etl.write_table("dim_people", pd.concat([fresh, kept], ignore_index=True))
+        back = etl.read_table("dim_people").set_index("gsis_id")
+        assert str(back["years"].dtype) == "Int32"
+        assert back.loc["a", "years"] == 3 and back.loc["k", "years"] == 9
+        assert pd.isna(back.loc["b", "years"])
+        assert back.loc["k", "status"] == "DROPPED"
+
     def test_the_batch_is_cast_to_the_registry_on_write(self, parquet_store):
         loose = typed().assign(small_int=[7, 8, 9], nullable_int=[1.0, np.nan, 3.0],
                                day_us=pd.to_datetime(["2026-01-01", None, "2026-01-03"]))
@@ -588,7 +643,7 @@ class TestReplacePartitionAgainstTheOldHelpers:
 
     @pytest.mark.parametrize("table,part_cols", PARTITIONED)
     def test_keys_write_the_bytes_load_replace_partition_wrote(self, tmp_path, monkeypatch, table, part_cols):
-        published = pd.read_parquet(REPO / "data" / f"{table}.parquet")
+        published = published_frame(table)
         first = published[part_cols[0]].iloc[0]
         batch = published[published[part_cols[0]] == first]       # rewrite one real slice
         old_dir, new_dir = tmp_path / "old", tmp_path / "new"
@@ -602,7 +657,7 @@ class TestReplacePartitionAgainstTheOldHelpers:
 
     def test_keys_on_source_write_the_bytes_upsert_dynasty_crosswalk_wrote(self, tmp_path, monkeypatch):
         table = "dim_dynasty_crosswalk"
-        published = pd.read_parquet(REPO / "data" / f"{table}.parquet")
+        published = published_frame(table)
         batch = published[published["source"] == published["source"].iloc[0]]
         old_dir, new_dir = tmp_path / "old", tmp_path / "new"
         for d in (old_dir, new_dir):
@@ -615,7 +670,7 @@ class TestReplacePartitionAgainstTheOldHelpers:
         assert (new_dir / f"{table}.parquet").read_bytes() == (old_dir / f"{table}.parquet").read_bytes()
 
     def test_a_repeated_key_is_refused(self, tmp_path, monkeypatch):
-        published = pd.read_parquet(REPO / "data" / "fact_roster_state.parquet")
+        published = published_frame("fact_roster_state")
         monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))
         with pytest.raises(etl.StorageError, match="repeated key"):
             etl.write_table("fact_roster_state", pd.concat([published.iloc[:5]] * 2),
@@ -623,7 +678,13 @@ class TestReplacePartitionAgainstTheOldHelpers:
 
 
 # ---- Golden round-trip: every published table ---------------------------------------
-TABLES = sorted(p.stem for p in (REPO / "data").glob("*.parquet"))
+def git_ignored(path):
+    """True where git ignores `path`, as the local check file data/review_check.parquet is."""
+    import subprocess
+    return subprocess.run(["git", "check-ignore", "-q", str(path)], cwd=REPO).returncode == 0
+
+
+TABLES = sorted(p.stem for p in (REPO / "data").glob("*.parquet") if not git_ignored(p))
 # A published table the seam's guards refuse today, and the ticket that fixes
 # it. The case below asserts the refusal, so the entry has to go when the fix
 # lands. Nothing is written to such a table through the seam until then.
@@ -637,15 +698,15 @@ def golden_pg():
     the migrations' schema. Emptied again afterwards. The load and compare
     functions are the backfill's (etl_storage_pg)."""
     url = database_url()
-    frames = {t: pd.read_parquet(REPO / "data" / f"{t}.parquet") for t in TABLES}
-    pg.clear_published(url, TABLES)
+    frames = {t: published_frame(t) for t in TABLES}
+    empty_published(url, TABLES)
     try:
         report = pg.load_published(url, frames, replace=True).problems
         if report:
             pytest.fail("the database refuses published rows:\n  " + "\n  ".join(report), pytrace=False)
         yield url, frames
     finally:
-        pg.clear_published(url, TABLES)
+        empty_published(url, TABLES)
 
 
 class TestGolden:
@@ -663,7 +724,7 @@ class TestGolden:
 
     @pytest.mark.parametrize("table", TABLES)
     def test_write_then_read_gives_the_table_back(self, table, tmp_path, monkeypatch):
-        published = pd.read_parquet(REPO / "data" / f"{table}.parquet")
+        published = published_frame(table)
         monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))
         if table in REFUSED:
             with pytest.raises(etl.StorageError, match="breaks the grain"):

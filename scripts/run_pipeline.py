@@ -3,16 +3,33 @@
 Runs the scheduled slice of the pipeline in dependency order, gates each
 Chain, surfaces review-queue counts, commits the passing Chains' refreshed
 data (allowlisted `data/*.parquet` ONLY) by its own data PR, which it merges
-itself once pii-scan, tests and bot-tests pass (#361; see CONTRIBUTING.md),
-and notifies a private Discord channel via webhook.
+itself once pii-scan, tests, bot-tests, checks, storage-pg and validate pass
+(#361, #736; see CONTRIBUTING.md),
+and posts to a private Discord channel via webhook: a failed run, a held
+Chain or a run-log warning the same day, and one weekly digest of counts from the first daily run
+on or after CFG.digest_weekday when none has posted since, counting from the last posted digest
+(ADR-0015 as amended 2026-11-29, #785; #823). The full
+summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
-(fantrax_core, rookie, dynasty_profile, nflverse — each step and each
-registry table carries one). After the steps, notebooks/etl_checks.py runs
+(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest — each step
+and each registry table carries one). After the steps, notebooks/etl_checks.py runs
 the Gate checks on every table of each Chain that ran. A Chain with a failed
 or skipped step or a failed Gate is held: its tracked parquet is restored
-from git HEAD and never staged; the other Chains still publish. Manual-only
-tables (no Chain) are never staged here — they reach main by PR.
+from git HEAD and never staged; the other Chains still publish. One id-only
+exception (ADR-0008 amendment, #639): the gsis_id re-key belongs to the nflverse
+Chain and is all or nothing. A table holding a gsis_id of a Chain that did not
+run or was held goes back to its published rows, has each old gsis_id of
+dim_gsis_link put on its newest id and publishes with the nflverse Chain's link
+row, or neither does (one table refusing, one Gate failing or a step raising
+puts every remapped table back and holds nflverse). When nflverse is not a
+passing Chain, a passing Chain's table that an in-step writer already put on a
+link row that does not publish is put back on its published ids (#697), or its
+Chain is held. A run never
+stages a manual-only table (no Chain). It reaches main by a PR of its own or,
+on the owner's command only, by `--publish-manual TABLE ...` (#616): an
+allowlisted manual-only table is Gate-checked and exported from the store,
+then lands by the same data PR as a Chain publish.
 
 Phase model (derived from 04a's week label + the season calendar):
   INSEASON   week label != PRE and the NFL season hasn't ended
@@ -29,11 +46,16 @@ NOT scheduled, by design: live-draft chain (04w -> 02d -> 02e -> 05a), the
 03-group rookie chain (manual Excel gates), and review applies (03z; a
 crosswalk decision is the Record a crosswalk override workflow). Nothing here writes to Fantrax: the one
 write-side path (`04v --apply`) was removed under ADR-0011 and stays removed
-(ADR-0019: Fantrax sets the `Minor` contract itself).
+(ADR-0019: Fantrax sets the `Minor` contract itself). Nothing here signs in to
+Fantrax either (the owner's ruling of 2026-11-28, #760): a step that names a
+signed-in script, and every step that needs one, is retired by
+`retired_steps` and never runs; their tables keep their last published rows.
 
 Run:  .\\run_weekly.ps1            (Task Scheduler wrapper, logs console)
       .\\run.ps1 scripts\\run_pipeline.py --dry-run --phase OFFSEASON
       .\\run.ps1 scripts\\run_pipeline.py --check-only   (suite only, no steps)
+      .\\run.ps1 scripts\\run_pipeline.py --publish-manual TABLE [TABLE ...]
+                                                     (the owner only, #616)
 """
 from __future__ import annotations
 
@@ -48,9 +70,13 @@ import sys
 import tempfile
 import time
 import urllib.request
+import uuid
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
+
+import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -66,23 +92,25 @@ VENV_PY = _find_python(REPO)
 NB = REPO / "notebooks"
 OUT_DIR = REPO / "data" / "outputs"
 STEP_TIMEOUT_S = 1800
-REQUIRED_CHECKS = ("pii-scan", "tests", "bot-tests")
+REQUIRED_CHECKS = ("pii-scan", "tests", "bot-tests", "checks", "storage-pg", "validate")
 CHECKS_TIMEOUT_S = 1800
 CHECKS_POLL_S = 30
 
 sys.path.insert(0, str(NB))
 import etl_checks  # noqa: E402  (notebooks/ on the path, like the notebooks do)
+import etl_contract_moves  # noqa: E402
 import etl_helpers  # noqa: E402
 import etl_run_log  # noqa: E402
 
 CLOSE_DAY_STEPS = frozenset({"03b_walterfootball", "03d_draftsharks_rookie"})
 CADENCES = ("due", "all")
 
-# Review queues surfaced (never blocking): file -> the action that drains it.
+# Review queues surfaced (never blocking): ops table -> the action that drains
+# it. The counts are the table's open rows (#784).
 REVIEW_QUEUES = {
-    "review_fuzzy_matches.csv": "run 03z_apply_fuzzy_review",
-    "review_fantrax_crosswalk.csv": "GitHub Actions: Record a crosswalk override",
-    "review_dynasty_crosswalk.csv": "manual (no apply script exists yet)",
+    "review_fuzzy_matches": "run 03z_apply_fuzzy_review",
+    "review_fantrax_crosswalk": "GitHub Actions: Record a crosswalk override",
+    "review_dynasty_crosswalk": "manual (no apply script exists yet)",
 }
 
 
@@ -168,6 +196,42 @@ def fantrax_blocked(folder: Path | None) -> list[str]:
     return _ledger(folder, FANTRAX_BLOCKED_LEDGER)
 
 
+# The owner's ruling of 2026-11-28 (#760, #429 round 8): no scheduled run or
+# PC task signs in to Fantrax. A step whose command names one of these scripts
+# never runs from here, nor does any step that needs one (transitively); their
+# tables are not written, so they keep their last published rows.
+LOGIN_SCRIPTS = frozenset({
+    "04a_fantrax_weekly_scrape.py", "04s_fantrax_inseason_capture.py",
+    "04t_fantrax_transaction_history.py", "04v_minor_contracts.py",
+    "04w_fantrax_draft_results.py"})
+RETIRED_TEXT = ("Fantrax logged-in pulls retired by the owner's ruling of 2026-11-28 (#760): "
+                "{names} not run; their tables keep their last published rows")
+
+
+def signs_in(step: dict) -> bool:
+    return any(Path(str(c)).name in LOGIN_SCRIPTS for c in step.get("cmd", ()))
+
+
+def retired_steps(steps: list[dict]) -> set[str]:
+    """The steps that sign in to Fantrax and every step that needs one of them."""
+    retired = {s["name"] for s in steps if signs_in(s)}
+    grew = True
+    while grew:
+        more = {s["name"] for s in steps
+                if s["name"] not in retired and set(s.get("needs", ())) & retired}
+        retired |= more
+        grew = bool(more)
+    return retired
+
+
+def retired_line(steps: list[dict], phase: str, only: set[str] | None,
+                 groups: set[str] | None) -> str | None:
+    """The run log's one line on the retired steps this run would have run."""
+    retired = retired_steps(steps)
+    names = [s["name"] for s in steps if s["name"] in retired and _selected(s, phase, only, groups)]
+    return RETIRED_TEXT.format(names=", ".join(names)) if names else None
+
+
 def _script(p: str, *args: str) -> list[str]:
     return [str(VENV_PY), str(NB / p), *args]
 
@@ -175,6 +239,15 @@ def _script(p: str, *args: str) -> list[str]:
 def _nbconvert(p: str) -> list[str]:
     return [str(VENV_PY), "-m", "nbconvert", "--to", "notebook",
             "--execute", "--inplace", str(NB / p)]
+
+
+def _nbconvert_untracked(p: str) -> list[str]:
+    """Execute a notebook that reads the owner sheet without saving its
+    outputs into the tracked file: the executed copy goes to data/outputs
+    (gitignored). The tracked notebook stays output-free (nbstripout and
+    check_pii.py OUTPUT_FREE)."""
+    return [str(VENV_PY), "-m", "nbconvert", "--to", "notebook", "--execute",
+            "--output-dir", str(OUT_DIR), "--output", p, str(NB / p)]
 
 
 # Step table: name -> (cmd, phases it runs in, upstream deps, Chain, "group").
@@ -186,6 +259,14 @@ def _nbconvert(p: str) -> list[str]:
 # Order matters (sequential execution).
 def build_steps(profile: str | None) -> list[dict]:
     steps = [
+        # The team-manifest (a private Google Sheet, read as a service account;
+        # #609, #614) in a Chain of its own, so a missing or unreadable
+        # GOOGLE_SHEETS_KEY_FILE holds only this table's publish. First, so the
+        # fantrax_core steps that read dim_fantasy_teams (02d, 02e, 02h, 02k)
+        # read it as the run leaves it; none of them needs it. Runs out of
+        # data/outputs, so the owner's sheet never lands in the tracked notebook.
+        {"name": "01c_dim_fantasy_teams", "cmd": _nbconvert_untracked("01c_dim_fantasy_teams_seed.ipynb"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "team_manifest", "group": "pre_season"},
         {"name": "01f_dim_season", "cmd": _nbconvert("01f_dim_season_seed.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "pre_season"},
         # Public getLeagueInfo (no login): dim_scoring_period with the
@@ -204,6 +285,14 @@ def build_steps(profile: str | None) -> list[dict]:
         # follows 04r. A closed period is skipped.
         {"name": "04s_scoring", "cmd": _script("04s_fantrax_inseason_capture.py"),
          "phases": {"INSEASON"}, "needs": ["04r_roster_state"], "chain": "fantrax_core", "group": "regular_season"},
+        # Public getMatchupScores (no login; #520): writes fact_matchup from
+        # fxea (`--live`). It compares every ended period's rows, closed ones
+        # included, with fact_matchup as published, prints `[shadow]` count
+        # lines (kept by run_steps for the notice) and writes the periods not
+        # closed, only when no compared period differs. A failure exits 1
+        # with the error's kind alone on stderr, never a team key or id.
+        {"name": "04m_matchup_scores", "cmd": _script("04m_fantrax_matchup_scores.py", "--live"),
+         "phases": {"INSEASON"}, "needs": ["04p_league_info"], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "01e_dim_nfl_players", "cmd": _nbconvert("01e_dim_nfl_players_seed.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "nflverse", "group": "pre_season"},
         # Combine / pro-day metrics (nflverse, no login). Rebuilt right after
@@ -255,7 +344,7 @@ def build_steps(profile: str | None) -> list[dict]:
         # capture. dim_nfl_players and dim_gsis_link (both 01e) and
         # fact_nfl_minor_eligibility (02j) are read as the run leaves them,
         # with no need, so an nflverse failure does not hold this Chain.
-        # dim_fantasy_teams is a seed (01c), not a step.
+        # dim_fantasy_teams (01c, the team_manifest Chain) is read the same way.
         {"name": "02k_contract_moves", "cmd": _script("02k_fact_contract_move.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"},
          "needs": ["02e_derive", "04v_minor_contracts", "02d_ledger"], "chain": "fantrax_core", "group": "regular_season"},
@@ -276,8 +365,10 @@ def build_steps(profile: str | None) -> list[dict]:
             {"name": "04y_composite", "cmd": _nbconvert("04y_composite_dynasty_metrics.ipynb"),
              "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
         ]
+    retired = retired_steps(steps)
     for s in steps:
         s["cadence"] = "close_day" if s["name"] in CLOSE_DAY_STEPS else "daily"
+        s["retired"] = s["name"] in retired
     return steps
 
 
@@ -382,9 +473,10 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
     results = []
     status = {}   # name -> ok|failed|skipped
     env = {**os.environ, "PYTHONUTF8": "1"}
+    retired = retired_steps(steps)
     for s in steps:
         name = s["name"]
-        if not _selected(s, phase, only, groups):
+        if name in retired or not _selected(s, phase, only, groups):
             continue
         bad_dep = next((d for d in s["needs"] if status.get(d) in ("failed", "skipped")), None)
         if bad_dep:
@@ -405,29 +497,84 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
                                   timeout=STEP_TIMEOUT_S)
             ok = proc.returncode == 0
             tail = "\n".join((proc.stderr or proc.stdout or "").splitlines()[-8:])
+            shadow = shadow_lines(proc.stdout)
         except subprocess.TimeoutExpired:
-            ok, tail = False, f"timeout after {STEP_TIMEOUT_S}s"
+            ok, tail, shadow = False, f"timeout after {STEP_TIMEOUT_S}s", []
         status[name] = "ok" if ok else "failed"
         secs = (datetime.now() - t0).total_seconds()
         results.append({"name": name, "status": status[name],
-                        "detail": "" if ok else tail, "secs": round(secs)})
+                        "detail": "\n".join(shadow) if ok else tail, "secs": round(secs)})
         print(f"[{'ok' if ok else 'FAIL'}] {name} ({secs:.0f}s)")
-        if not ok:
-            print(tail)
+        for line in shadow if ok else tail.splitlines():
+            print(line)
     return results
 
 
+SHADOW_PREFIX = "[shadow]"
+
+
+def shadow_lines(text: str | None) -> list[str]:
+    """A passing step's shadow-check lines (#520): counts a shadow build prints
+    beside the build it may replace. A step's other output is kept only when it
+    fails; these are kept when it passes, so the run log and the notice carry
+    them."""
+    return [line.strip() for line in (text or "").splitlines() if line.startswith(SHADOW_PREFIX)]
+
+
+ACCESS_STEP = "access_loads"
+ACCESS_PREFIX = "access:"
+ACCESS_TIMEOUT_S = 300
+
+
+def access_lines(text: str | None) -> list[str]:
+    """Only the lines the access step marks as its own (counts, tab names and row
+    numbers, never an id). Whatever else it printed, a traceback included, stays
+    out of the notice and the log."""
+    return [line.strip() for line in (text or "").splitlines() if line.startswith(ACCESS_PREFIX)]
+
+
+def run_access_loads(dry_run: bool, no_commit: bool, only: set[str] | None,
+                     groups: set[str] | None, run=subprocess.run) -> dict | None:
+    """The scheduled run's load of the role table and the owner crosswalk (#700,
+    ADR-0026 decision 2). It is not a step of any Chain, so a failure holds no
+    data Chain: its result stays out of `results` and `plan_publish` and goes to
+    the notice and the exit code on its own. It runs when no subset is named, or
+    when `--steps` names it; never under --dry-run (the plan is printed) or
+    --no-commit. Returns None when it does not run, else {name, status, detail}."""
+    if (only or groups) and not (only and ACCESS_STEP in only):
+        return None
+    cmd = [str(VENV_PY), str(REPO / "scripts" / "load_access_tables.py")]
+    print(f"[step] {ACCESS_STEP} (no Chain): {' '.join(cmd[1:])}")
+    if dry_run:
+        return {"name": ACCESS_STEP, "status": "dry-run", "detail": ""}
+    if no_commit:
+        print(f"[skip] {ACCESS_STEP} (--no-commit)")
+        return None
+    try:
+        proc = run(cmd, cwd=REPO, env={**os.environ, "PYTHONUTF8": "1"},
+                   capture_output=True, text=True, timeout=ACCESS_TIMEOUT_S)
+        ok, lines = proc.returncode == 0, access_lines(proc.stdout)
+        if not ok and not lines:
+            lines = [f"{ACCESS_PREFIX} load stopped before it reported (exit {proc.returncode}); "
+                     "the four tables are as they were"]
+    except subprocess.TimeoutExpired:
+        ok, lines = False, [f"{ACCESS_PREFIX} load timed out after {ACCESS_TIMEOUT_S}s; the four tables are as they were"]
+    for line in lines:
+        print(line)
+    print(f"[{'ok' if ok else 'FAIL'}] {ACCESS_STEP}")
+    return {"name": ACCESS_STEP, "status": "ok" if ok else "failed", "detail": "\n".join(lines)}
+
+
 def review_counts() -> dict:
-    """Row counts (minus header) per review queue. Never raises."""
+    """Open rows per review queue, read from its ops table through the seam
+    (#784). Never raises: a table that cannot be read counts -1."""
     counts = {}
-    rd = REPO / "data" / "review"
-    for fname, action in REVIEW_QUEUES.items():
-        p = rd / fname
+    for name, action in REVIEW_QUEUES.items():
         try:
-            n = max(0, sum(1 for _ in p.open(encoding="utf-8")) - 1) if p.exists() else 0
+            n = etl_helpers.open_queue_rows(name)
         except Exception:
             n = -1
-        counts[fname] = {"rows": n, "action": action}
+        counts[name] = {"rows": n, "action": action}
     return counts
 
 
@@ -457,6 +604,13 @@ def plan_publish(steps: list[dict], results: list[dict],
 
 def _git(*args: str, cwd: Path = REPO) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+
+
+def _git_bytes(*args: str, cwd: Path = REPO) -> bytes:
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {args[0]} failed")
+    return r.stdout
 
 
 def _parquet_paths(tables: list[str]) -> list[str]:
@@ -512,10 +666,17 @@ def _pr_view(pr: int, cwd: Path) -> dict:
     return info if isinstance(info, dict) else {}
 
 
-def _pr_body(staged: list[str], run_id: str | None, rows: dict | None) -> str:
-    lines = ["Machine-generated parquet refresh via scripts/run_pipeline.py "
+PR_INTRO = "Machine-generated parquet refresh via scripts/run_pipeline.py"
+MANUAL_INTRO = ("Manual-only table(s) exported from the store on the owner's "
+                "--publish-manual command via scripts/run_pipeline.py (#616)")
+
+
+def _pr_body(staged: list[str], run_id: str | None, rows: dict | None,
+             intro: str = PR_INTRO) -> str:
+    lines = [f"{intro} "
              "(allowlisted data-only commit). Opened and merged by the pipeline "
-             "once pii-scan, tests and bot-tests pass.", "",
+             "once pii-scan, tests, bot-tests, checks, storage-pg and validate "
+             "pass.", "",
              f"Run log: {run_id or 'not written'}", "", "Tables:"]
     for path in staged:
         table = Path(path).stem
@@ -548,7 +709,8 @@ def commit_data(phase: str, week: str, push: bool, publish: list[str],
                 restore: list[str], cwd: Path = REPO, run_id: str | None = None,
                 rows: dict | None = None, landed: dict | None = None,
                 checks_timeout_s: float = CHECKS_TIMEOUT_S,
-                poll_s: float = CHECKS_POLL_S) -> str:
+                poll_s: float = CHECKS_POLL_S, title: str | None = None,
+                branch_stem: str | None = None, intro: str = PR_INTRO) -> str:
     """Allowlisted data commit, per Chain, landed by its own data PR (#361).
     Restores the failed Chains' tracked parquet from HEAD, stages exactly the
     passing Chains' tracked parquet (never a glob), verifies every staged
@@ -557,7 +719,9 @@ def commit_data(phase: str, week: str, push: bool, publish: list[str],
     a PR, waits for the required checks (bounded) and rebase-merges it. A
     failed check, a timeout or a refused merge leaves the PR open. `landed`,
     when given, receives {"pr", "sha"} once the PR has merged. Without push
-    the commit stays on local main and nothing is pushed.
+    the commit stays on local main and nothing is pushed. `title`,
+    `branch_stem` and `intro` replace the run's PR title, branch stem and
+    body opening (the manual publish of #616 sets them).
     `publish`/`restore` are table names. Returns a one-line outcome."""
     branch = _git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd).stdout.strip()
     if branch != "main":
@@ -582,15 +746,16 @@ def commit_data(phase: str, week: str, push: bool, publish: list[str],
     if bad:
         _git("reset", cwd=cwd)
         return f"ABORTED: non-allowlisted staged path(s): {bad}"
-    title = f"data: pipeline refresh {date.today().isoformat()} ({phase.lower()}, wk {week})"
+    title = title or f"data: pipeline refresh {date.today().isoformat()} ({phase.lower()}, wk {week})"
     msg = (f"{title}\n\n"
-           f"Machine-generated parquet refresh via scripts/run_pipeline.py "
+           f"{intro} "
            f"(allowlisted data-only commit).\n\n"
            f"Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>")
     data_branch = None
     if push:
         wk = re.sub(r"[^A-Za-z0-9._-]", "", week)
-        data_branch = _free_branch(f"data/{date.today().isoformat()}-{phase.lower()}-wk{wk}", cwd)
+        data_branch = _free_branch(
+            branch_stem or f"data/{date.today().isoformat()}-{phase.lower()}-wk{wk}", cwd)
         s = _git("switch", "-c", data_branch, cwd=cwd)
         if s.returncode != 0:
             _git("reset", cwd=cwd)
@@ -615,7 +780,7 @@ def commit_data(phase: str, week: str, push: bool, publish: list[str],
         _drop_branch(data_branch, cwd)
         return f"ABORTED: push failed: {p.stderr.strip()[:200]}"
     made = _gh("pr", "create", "--base", "main", "--head", data_branch, "--title", title,
-               "--body", _pr_body(staged, run_id, rows), cwd=cwd)
+               "--body", _pr_body(staged, run_id, rows, intro), cwd=cwd)
     found = re.search(r"/pull/(\d+)", made.stdout) if made.returncode == 0 else None
     if not found:
         _drop_branch(data_branch, cwd)
@@ -664,6 +829,7 @@ def _withhold(plan: dict) -> None:
     """Nothing publishes: the passing Chains are listed as not published."""
     plan["publish"] = []
     plan["unpublished"] = list(plan["passed"])
+    plan.pop("riders", None)
 
 
 def _dirty_data(tables: list[str], cwd: Path) -> int:
@@ -749,14 +915,393 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
     return None
 
 
-def notify(text: str) -> None:
-    """Discord webhook (DISCORD_WEBHOOK_URL in .env / env). Never raises."""
+def restore_to_head(tables: list[str], cwd: Path = REPO) -> None:
+    """Put `tables` back to the published snapshot in the store the run writes:
+    the files from git HEAD for parquet, a reload from data/ (which a Postgres
+    run leaves equal to HEAD) for the database. Raises when it cannot."""
+    if not storage_is_postgres():
+        _data_to_head(tables, cwd)
+        return
+    import etl_storage_pg as pg
+    url = os.environ.get(pg.URL_ENV)
+    if not url:
+        raise RuntimeError(f"{pg.URL_ENV} is not set")
+    moved = _dirty_data(tables, cwd)
+    if moved:
+        raise RuntimeError(f"{moved} file(s) under data/ differ from HEAD; the snapshot to reload from is not clean")
+    loaded = pg.reload_snapshot(url, tables, cwd / "data")
+    if loaded.problems:
+        raise RuntimeError(loaded.problems[0])
+
+
+GSIS_CHAIN = "nflverse"
+
+
+def hold_chain(plan: dict, chain: str, reason: str, chains: dict[str, list[str]]) -> None:
+    """Hold a Chain that had passed: it leaves plan["passed"], its tables go to
+    plan["restore"], and so do the riders, which stop publishing with it."""
+    riders = set(plan.pop("riders", ()))
+    plan["passed"] = [c for c in plan["passed"] if c != chain]
+    plan["failed"] = {**plan["failed"], chain: [reason]}
+    out = set(chains.get(chain, ())) | riders
+    plan["publish"] = sorted(set(plan["publish"]) - out)
+    plan["restore"] = sorted(set(plan["restore"]) | out)
+
+
+def rekey_all_or_nothing(plan: dict, chains: dict[str, list[str]], candidates: list[str],
+                         needs: Callable[[list[str]], list[str]],
+                         restore: Callable[[list[str]], None],
+                         rekey: Callable[[list[str], bool], dict],
+                         undo: Callable[[list[str]], None],
+                         gate: Callable[[list[str]], list[str]]) -> list[str]:
+    """The gsis_id re-key belongs to the nflverse Chain (#639, ADR-0008
+    amendment): the link row it publishes and the id change in every published
+    table that holds a gsis_id publish together, or none of it does.
+
+    Does nothing unless nflverse is a passing Chain. The targets are the gsis
+    tables of the passing Chains (this run's vetted rows) and the `candidates`
+    outside them, a Chain that did not run or was held, of which `needs` picks
+    those whose PUBLISHED rows hold an old id; each of those goes back to its
+    published rows first (`restore`), so a store a failed or `--no-commit` run
+    left remapped heals, and no unvetted row rides. `rekey(tables, dry_run)`
+    must return the rekey_gsis_tables dict. The dry run decides first: one
+    refused table holds nflverse and nothing is written. Then the remap is
+    written and `gate` returns the changed tables whose Gate fails; one failure,
+    or any step that raises, puts every remapped table back (`undo`) and holds
+    nflverse (`hold_chain`). A failing `restore` or `undo` is not caught: the
+    run ends as failed. On success the riders move into plan["publish"] and
+    plan["riders"]. Returns the riders."""
+    if GSIS_CHAIN not in plan["passed"]:
+        return []
+    passing = [t for c in plan["passed"] for t in chains.get(c, ())]
+    written: list[str] = []
+    reason = None
+    try:
+        riders = needs(candidates)
+    except Exception as exc:
+        return hold_with(plan, chains, f"gsis re-key held: published rows unreadable ({type(exc).__name__})")
+    if riders:
+        restore(riders)
+    targets = sorted(set(passing) | set(riders))
+    try:
+        dry = rekey(targets, True)
+        if dry["refused"]:
+            reason = "gsis re-key held: " + "; ".join(sorted(dry["refused"].values()))
+        elif dry["changed"]:
+            done = rekey(targets, False)
+            written = list(done["changed"])
+            failing = gate(written)
+            if failing:
+                reason = f"gsis re-key held: Gate failed on {', '.join(failing)} after the id change"
+    except Exception as exc:
+        reason = f"gsis re-key held: a step raised ({type(exc).__name__})"
+        written = written or targets
+    if reason:
+        if written:
+            undo(written)
+        hold_chain(plan, GSIS_CHAIN, reason, chains)
+        return []
+    rode = [t for t in written if t in riders]
+    if rode:
+        plan["publish"] = sorted(set(plan["publish"]) | set(rode))
+        plan["restore"] = sorted(set(plan["restore"]) - set(rode))
+        plan["riders"] = rode
+    return rode
+
+
+def hold_with(plan: dict, chains: dict[str, list[str]], reason: str) -> list[str]:
+    hold_chain(plan, GSIS_CHAIN, reason, chains)
+    return []
+
+
+def put_back_unpublished_ids(plan: dict, chains: dict[str, list[str]],
+                             put_back: Callable[[list[str], bool], dict],
+                             gate: Callable[[list[str]], list[str]]) -> list[str]:
+    """#697, the other half of the ADR-0008 amendment (#639): when nflverse is
+    not a passing Chain, no table publishes an id from a link row that does not
+    publish. An in-step writer (04z, the dynasty crosswalk) has already applied
+    the run's link row from the store, so each passing Chain's gsis tables are
+    put back on the ids the published rows knew (`put_back(tables, dry_run)`
+    must return the put_back_gsis_tables dict).
+
+    Does nothing when nflverse passes: `rekey_all_or_nothing` owns that case.
+    The dry run decides first: a Chain with a table that refuses (a key that
+    would break, a loop) is held, and so is a Chain whose put-back table then
+    fails its Gate (`gate` returns the tables that fail) or any Chain when a
+    step raises; a held Chain's tables go back to the published rows with it
+    (`hold_chain`), and the other Chains publish as before. Returns the tables
+    put back that still publish."""
+    if GSIS_CHAIN in plan["passed"]:
+        return []
+    chain_of = {t: c for c, ts in chains.items() for t in ts}
+
+    def passing() -> list[str]:
+        return [t for c in plan["passed"] for t in chains.get(c, ())]
+
+    def hold(why: dict[str, str]) -> None:
+        for chain in sorted({chain_of[t] for t in why}):
+            if chain in plan["passed"]:
+                reasons = "; ".join(sorted(r for t, r in why.items() if chain_of[t] == chain))
+                hold_chain(plan, chain, f"gsis put-back held: {reasons}", chains)
+
+    targets = passing()
+    try:
+        dry = put_back(targets, True)
+        hold(dry["refused"])
+        targets = passing()
+        if dry["refused"]:
+            dry = put_back(targets, True)
+            hold(dry["refused"])
+            targets = passing()
+        if not dry["changed"]:
+            return []
+        done = put_back(targets, False)
+        hold({t: "Gate failed after the id change" for t in gate(list(done["changed"]))})
+        kept = [t for t in done["changed"] if chain_of[t] in plan["passed"]]
+    except Exception as exc:
+        hold({t: f"a step raised ({type(exc).__name__})" for t in targets})
+        return []
+    for t in kept:
+        print(f"[gsis] {t}: ids of a link row that does not publish put back on the published ids")
+    return kept
+
+
+def read_published(tables: list[str], cwd: Path = REPO) -> dict[str, pd.DataFrame | None]:
+    """The rows HEAD publishes for each of `tables` (git show, so no file of the
+    store is touched), None for a table HEAD holds no snapshot of. Raises when
+    git cannot say."""
+    tracked = tracked_at_head(tables, cwd)
+    out: dict[str, pd.DataFrame | None] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for t in tables:
+            if f"data/{t}.parquet" not in tracked:
+                out[t] = None
+                continue
+            (Path(tmp) / f"{t}.parquet").write_bytes(_git_bytes("show", f"HEAD:data/{t}.parquet", cwd=cwd))
+            out[t] = etl_helpers.read_stored(t, tmp)
+    return out
+
+
+def put_back_links(plan: dict, chains: dict[str, list[str]], accept_shrink: list[str],
+                   read_from: dict) -> None:
+    """#697: `put_back_unpublished_ids` over the real store. The published rows
+    are read from HEAD (git show), so no file of the store is touched here."""
+    cache: dict = {}
+
+    def load() -> tuple:
+        if not cache:
+            published = read_published([etl_helpers.GSIS_LINK_TABLE, "dim_nfl_players"])
+            stored = (etl_helpers.read_table(etl_helpers.GSIS_LINK_TABLE)
+                      if etl_helpers.table_exists(etl_helpers.GSIS_LINK_TABLE)
+                      else pd.DataFrame(columns=etl_helpers.GSIS_LINK_COLUMNS))
+            players = published["dim_nfl_players"]
+            cache["unpublished"] = etl_helpers.unpublished_gsis_links(stored, published[etl_helpers.GSIS_LINK_TABLE])
+            cache["valid"] = set() if players is None else set(players["gsis_id"].dropna())
+        return cache["unpublished"], cache["valid"]
+
+    def put_back(tables, dry_run):
+        unpublished, valid = load()
+        return etl_helpers.put_back_gsis_tables(unpublished, valid, only=tables, dry_run=dry_run)
+
+    def gate(tables):
+        suite = etl_checks.run_suite(tables, accept_shrink, **read_from)
+        return sorted({r.table for r in suite if r.tier == "gate" and not r.ok})
+
+    put_back_unpublished_ids(plan, chains, put_back, gate)
+
+
+def rekey_report(result: dict) -> None:
+    """Print what a `rekey_gsis_tables` call changed, names and counts only."""
+    for name in result["changed"]:
+        moved = ", ".join(f"{c} {n}" for c, n in result["stats"][name]["changed"].items())
+        print(f"[gsis] {name}: old gsis_id put on its newest id ({moved})")
+
+
+def rekey_gsis_links(plan: dict, chains: dict[str, list[str]], accept_shrink: list[str],
+                     read_from: dict) -> None:
+    """#639: `rekey_all_or_nothing` over the real store. Not caught here: a
+    restore or an undo that fails ends the run as failed, its notice sent."""
+    if GSIS_CHAIN not in plan["passed"]:
+        print(f"[gsis] {GSIS_CHAIN} did not pass: no gsis_id is re-keyed from this run's links")
+        put_back_links(plan, chains, accept_shrink, read_from)
+        return
+    chain_of = {t: c for c, ts in chains.items() for t in ts}
+    listed = [t for t in etl_helpers.gsis_id_tables()
+              if chain_of.get(t) and chain_of[t] not in plan["passed"]]
+    tracked = tracked_at_head(listed) if listed else set()
+    candidates = [t for t in listed if f"data/{t}.parquet" in tracked]
+    old = (set(etl_helpers.read_table(etl_helpers.GSIS_LINK_TABLE)["old_gsis_id"])
+           if etl_helpers.table_exists(etl_helpers.GSIS_LINK_TABLE) else set())
+    saved: dict = {}
+
+    def needs(tables):
+        if storage_is_postgres():
+            if _dirty_data(tables, REPO):
+                raise RuntimeError("data/ differs from HEAD; the published rows are not clean")
+        else:
+            _data_to_head(tables, REPO)
+        out = []
+        for t in tables:
+            ids = etl_helpers.read_stored(t, REPO / "data")["gsis_id"].dropna()
+            if old & set(ids):
+                out.append(t)
+        return out
+
+    def rekey(tables, dry_run):
+        done = etl_helpers.rekey_gsis_tables(only=tables, dry_run=dry_run, undo=saved)
+        if not dry_run:
+            rekey_report(done)
+        return done
+
+    def undo(tables):
+        for t in tables:
+            if t in saved:
+                etl_helpers.write_table(t, saved[t])
+
+    def gate(tables):
+        suite = etl_checks.run_suite(tables, accept_shrink, **read_from)
+        return sorted({r.table for r in suite if r.tier == "gate" and not r.ok})
+
+    riders = rekey_all_or_nothing(plan, chains, candidates, needs, restore_to_head, rekey, undo, gate)
+    if riders:
+        print(f"[chain] riders: {', '.join(riders)} publish with the {GSIS_CHAIN} re-key")
+    elif GSIS_CHAIN not in plan["passed"]:
+        print(f"[chain] {GSIS_CHAIN}: HELD — {'; '.join(plan['failed'][GSIS_CHAIN])}")
+
+
+def tracked_at_head(tables: list[str], cwd: Path = REPO) -> set[str]:
+    """The `data/<table>.parquet` paths of `tables` that HEAD holds. Raises
+    when git cannot say, so a git error never reads as tracked."""
+    r = _git("ls-tree", "--name-only", "HEAD", "--", *_parquet_paths(tables), cwd=cwd)
+    if r.returncode != 0:
+        raise RuntimeError("git could not list data/ at HEAD")
+    return set(r.stdout.split())
+
+
+def manual_refusals(names: list[str], registry: dict[str, dict], tracked: set[str]) -> list[str]:
+    """The allowlist of --publish-manual (#616): one line per named table that
+    may not go by it. A table passes only when docs/data_model.yml declares it
+    with no `chain:`, it is published (not private), and HEAD already tracks
+    its snapshot. Pure: reads no store and no file."""
+    out = []
+    for name in names:
+        entry = registry.get(name)
+        if entry is None:
+            out.append(f"{name}: not declared in docs/data_model.yml")
+        elif entry.get("chain"):
+            out.append(f"{name}: in Chain {entry['chain']}, which publishes it")
+        elif etl_helpers.is_private(entry):
+            out.append(f"{name}: private, never published")
+        elif f"data/{name}.parquet" not in tracked:
+            out.append(f"{name}: no snapshot tracked at HEAD (a new table goes by its own PR)")
+    return out
+
+
+def manual_preflight(names: list[str], cwd: Path = REPO) -> list[str]:
+    """The checkout checks of --publish-manual (#616, PR #669 review), made
+    before any read: the checkout is on main, and the index holds no staged
+    path but the named tables' own, since commit_data commits all it finds
+    staged and a staged Chain table would land unchecked. Raises when git
+    cannot say."""
+    out = []
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)
+    if branch.returncode != 0:
+        raise RuntimeError("git could not read the current branch")
+    if branch.stdout.strip() != "main":
+        out.append(f"on branch '{branch.stdout.strip()}', not main")
+    staged = _git("diff", "--cached", "--name-only", cwd=cwd)
+    if staged.returncode != 0:
+        raise RuntimeError("git could not read the index")
+    named = set(_parquet_paths(names))
+    others = sorted(p for p in staged.stdout.splitlines() if p and p not in named)
+    if others:
+        out.append(f"the index holds staged path(s) that are not named tables: {', '.join(others)}")
+    return out
+
+
+def publish_manual(names: list[str], accepted_shrink: list[str], push: bool, dry_run: bool,
+                   cwd: Path = REPO) -> int:
+    """--publish-manual (#616, ADR-0008 decision 3): the owner's command to
+    publish named manual-only tables. Refuses, before any read, a table off
+    the allowlist (`manual_refusals`), a checkout off main or with other
+    staged paths (`manual_preflight`), or a store that is not Postgres. Then,
+    read-only, runs the tables' Gate checks against the store and exports
+    them to data/, and lands them by commit_data, the data PR of a Chain
+    publish. Runs no step and signs in nowhere. Exit 0 published or nothing
+    changed, 1 failed, 2 refused. Prints table names and counts only."""
+    names = list(dict.fromkeys(names))
+    refused = manual_refusals(names, etl_checks.load_registry(), tracked_at_head(names, cwd))
+    refused += manual_preflight(names, cwd)
+    for line in refused:
+        print(f"refused: {line}")
+    if refused:
+        return 2
+    if dry_run:
+        print(f"[dry run] would publish {len(names)} manual-only table(s): {', '.join(names)}")
+        if not storage_is_postgres():
+            print("[dry run] a real run refuses: ETL_STORAGE is not postgres")
+        return 0
+    import etl_storage_pg as pg
+    if not storage_is_postgres():
+        print("refused: ETL_STORAGE is not postgres; the store is the source of a manual publish")
+        return 2
+    if not os.environ.get(pg.URL_ENV):
+        print(f"refused: {pg.URL_ENV} is not set")
+        return 2
+    runlog = etl_run_log.RunLog("manual")
+    runlog.start(etl_run_log.head_sha(cwd))
+    rows, changes, landed = None, {}, {}
+    try:
+        with pg.session_read_only():
+            suite = etl_checks.run_suite(names, accepted_shrink, data_dir=None)
+        for r in suite:
+            if not r.ok:
+                mark = "FAIL" if r.tier == "gate" else "FIND"
+                print(f"[{mark}] {r.tier:6} {r.check:15} {r.table}"
+                      + (f" — {r.detail}" if r.detail else ""))
+        gate_fail = [r for r in suite if r.tier == "gate" and not r.ok]
+        if gate_fail:
+            line = ("ABORTED: Gate failed, nothing exported: "
+                    + "; ".join(f"{g.check} {g.table}" for g in gate_fail))
+        else:
+            try:
+                with pg.session_read_only():
+                    rows = pg.export_published(names, cwd / "data", changes)
+                line = None
+            except Exception as exc:
+                rows = None
+                _data_to_head(names, cwd)
+                line = f"ABORTED: export failed: {pg.describe(exc)}"
+            if line is None:
+                today = date.today().isoformat()
+                line = commit_data("MANUAL", "", push=push, publish=names, restore=[], cwd=cwd,
+                                   run_id=runlog.run_id, rows=rows, landed=landed,
+                                   title=f"data: manual publish {today} ({', '.join(names)})",
+                                   branch_stem=f"data/{today}-manual", intro=MANUAL_INTRO)
+        code = 1 if line.startswith("ABORTED") else 0
+        runlog.finish(
+            etl_run_log.final_status(code, line),
+            snapshot_commit_sha=(landed.get("sha") if etl_run_log.data_merged(line)
+                                 else etl_run_log.head_sha(cwd)
+                                 if etl_run_log.data_committed(line) else None),
+            rows_written=rows, error=line if code else None,
+            column_changes=changes or None)
+    except BaseException as exc:
+        runlog.finish("failed", error=f"{type(exc).__name__} raised before the manual publish finished")
+        raise
+    print(f"[info] {line}")
+    return code
+
+
+def notify(text: str) -> bool:
+    """Discord webhook (DISCORD_WEBHOOK_URL in .env / env). Never raises.
+    False when nothing was sent (no webhook, or the post failed), else True."""
     url = os.environ.get("DISCORD_WEBHOOK_URL")
     if not url:
         url = etl_run_log.env_value("DISCORD_WEBHOOK_URL", REPO / ".env")
     if not url:
         print("[info] no DISCORD_WEBHOOK_URL — notification skipped")
-        return
+        return False
     try:
         req = urllib.request.Request(
             url, data=json.dumps({"content": text[:1900]}).encode("utf-8"),
@@ -764,9 +1309,135 @@ def notify(text: str) -> None:
                      "User-Agent": "DiscordBot (https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball, 1.0)"})
         urllib.request.urlopen(req, timeout=15)
         print("[ok] Discord notification sent")
+        return True
     except Exception as e:
-        reason = str(e).replace(url, "<webhook>")
-        print(f"[warn] webhook failed: {type(e).__name__}: {reason}")
+        print(f"[warn] webhook failed: {type(e).__name__}")
+        return False
+
+
+CONTRACT_TABLE = "fact_contract_move"
+CONTRACT_WEBHOOK_ENV = "DISCORD_WEBHOOK_URL_ADMIN"
+CONTRACT_FORMATTER = REPO / "discord_bot" / "contract_moves.py"
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_CONTRACT_FMT = None
+
+
+def contract_formatter():
+    """The bot's xlsx formatter, loaded by file path: discord_bot/ has no
+    package and its sibling names (config, cap, render) would shadow others.
+    The file imports only pandas and openpyxl, so the ETL environment has all
+    it needs. Cached."""
+    global _CONTRACT_FMT
+    if _CONTRACT_FMT is None:
+        spec = importlib.util.spec_from_file_location("contract_moves_formatter", CONTRACT_FORMATTER)
+        _CONTRACT_FMT = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_CONTRACT_FMT)
+    return _CONTRACT_FMT
+
+
+def contract_webhook(env_file: Path | None = None) -> str | None:
+    """The admin webhook: the environment variable, else the repo .env, as
+    notify() does. The runner has no .env and gets the secret in its environment;
+    the PC task has the .env and no variable."""
+    url = os.environ.get(CONTRACT_WEBHOOK_ENV)
+    if not url:
+        url = etl_run_log.env_value(CONTRACT_WEBHOOK_ENV, REPO / ".env" if env_file is None else env_file)
+    return url
+
+
+def read_contract_list(data_dir: Path | None = None):
+    """The published snapshot of the contract lists. A table with no file is the
+    first run: an empty list. Any other failure is None, which skips the post
+    instead of reading as an empty list and posting every row."""
+    try:
+        return etl_helpers.read_stored(CONTRACT_TABLE, data_dir=etl_helpers.DATA if data_dir is None else data_dir)
+    except etl_helpers.TableNotFound:
+        return etl_contract_moves.empty()
+    except Exception as exc:
+        print(f"[warn] {CONTRACT_TABLE} could not be read ({type(exc).__name__}); "
+              f"the contract-moves post is skipped")
+        return None
+
+
+def read_team_names(data_dir: Path | None = None):
+    """team_key and team_name for the xlsx; None when the table cannot be read,
+    and the file then shows team keys."""
+    try:
+        return etl_helpers.read_stored("dim_fantasy_teams", data_dir=etl_helpers.DATA if data_dir is None else data_dir)
+    except Exception:
+        return None
+
+
+def send_webhook_file(url: str, content: str, filename: str, data: bytes) -> None:
+    """One plain multipart post: a message and one file, no mention allowed.
+    Raises on any failure; the caller logs the exception type and none of its
+    text, which can hold part of the URL."""
+    boundary = uuid.uuid4().hex
+    payload = json.dumps({"content": content[:1900], "allowed_mentions": {"parse": []},
+                          "attachments": [{"id": 0, "filename": filename}]})
+    parts = [
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
+        f"Content-Type: application/json\r\n\r\n{payload}\r\n".encode("utf-8"),
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"files[0]\"; "
+        f"filename=\"{filename}\"\r\nContent-Type: {XLSX_TYPE}\r\n\r\n".encode("utf-8"),
+        data,
+        f"\r\n--{boundary}--\r\n".encode("utf-8"),
+    ]
+    req = urllib.request.Request(
+        url, data=b"".join(parts),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
+                 "User-Agent": "DiscordBot (https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball, 1.0)"})
+    urllib.request.urlopen(req, timeout=30)
+
+
+def contract_post_text(current, new: set) -> str:
+    """A short, counts-only message: no team and no player in the text."""
+    fmt = contract_formatter()
+    keyed = current.assign(_key=list(map(tuple, current[etl_contract_moves.CHANGE_KEY].astype(str).to_numpy())))
+    rows = keyed[keyed["_key"].isin(new)]
+    by_status = " · ".join(f"{n} {s.lower()}" for s, n in rows["status"].value_counts().items())
+    by_list = " · ".join(f"{fmt.LIST_LABELS.get(n, n)} {c}" for n, c in rows["list_name"].value_counts().items())
+    return (f"**Contract moves**: {len(rows)} new on the commissioners' lists ({by_status}). "
+            f"{by_list}. The full list is attached; `/contract-moves` shows it any time.")
+
+
+def contract_post_due(dry_run: bool, no_commit: bool, commit_line: str) -> bool:
+    """Good for this table: no flag that stops short of publishing and the data
+    PR merged. The run's exit code is not part of it (ADR-0008: the publish unit
+    is a Chain, so another Chain failing must not freeze this table's post).
+    That the table itself was published this run is main()'s guard: the
+    after-list is read only when it is in the publish plan, and without it
+    post_contract_moves posts nothing."""
+    return not dry_run and not no_commit and etl_run_log.data_merged(commit_line)
+
+
+def post_contract_moves(previous, current, teams, webhook: str | None, sender=send_webhook_file,
+                        today: date | None = None) -> str:
+    """After a good run: post the xlsx and a short message to the admin webhook
+    only when a row is new by the change key (list, conference, team, player,
+    status) against the list the previous good run published. No state file: the
+    next run's previous list already holds these rows, so a failed post is not
+    retried until the list gains a row. Never raises; returns one line to log."""
+    try:
+        if previous is None or current is None:
+            return "contract-moves post skipped: no list to compare (not published this run, or not readable)"
+        if current.empty:
+            return "contract-moves post: nothing due, no post"
+        new = etl_contract_moves.new_keys(current, previous)
+        if not new:
+            return "contract-moves post: no new row, no post"
+        if not webhook:
+            return f"contract-moves post skipped: {CONTRACT_WEBHOOK_ENV} is not set ({len(new)} new row(s))"
+        fmt = contract_formatter()
+        if teams is None:
+            keys = current["team_key"].astype(str).unique()
+            teams = pd.DataFrame({"team_key": keys, "team_name": keys})
+        data = fmt.xlsx_bytes(fmt.prepare(current, teams))
+        name = f"contract-moves-{(today or league_today()).isoformat()}.xlsx"
+        sender(webhook, contract_post_text(current, new), name, data)
+        return f"contract-moves post sent: {len(new)} new row(s)"
+    except Exception as exc:
+        return f"[warn] contract-moves post failed, not retried: {type(exc).__name__}"
 
 
 def terms_line() -> str:
@@ -778,25 +1449,48 @@ def terms_line() -> str:
     return f"📜 Terms checks due: {n}"
 
 
+def step_line(r: dict) -> str:
+    mark = {"ok": "✅", "dry-run": "▫️", "skipped": "⏭️"}.get(r["status"], "❌")
+    return f"{mark} {r['name']}" + (f" — {r['detail']}" if r["detail"] else "")
+
+
+def access_result_lines(access: dict) -> list[str]:
+    mark = {"ok": "✅", "dry-run": "▫️"}.get(access["status"], "❌")
+    return ([f"{mark} {access['name']} (no Chain: a failure here holds no data Chain)"]
+            + [("⚠️ " if "CHANGED" in d else "   ") + d for d in access["detail"].splitlines()])
+
+
+def held_lines(plan: dict | None) -> list[str]:
+    return [f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
+            for c, w in (plan or {}).get("failed", {}).items()]
+
+
 def summarize(phase: str, week: str, results: list[dict], reviews: dict,
               commit_line: str, plan: dict | None = None,
-              filed: dict | None = None, cadence: dict | None = None) -> str:
+              filed: dict | None = None, cadence: dict | None = None,
+              access: dict | None = None, retired: str | None = None) -> str:
     lines = [f"**Pipeline {date.today().isoformat()}** — phase {phase}, week {week}"]
     if cadence:
         lines.append(f"🗓️ {cadence_line(cadence)}")
         if cadence_warning(cadence):
             lines.append(cadence_warning(cadence))
-    for r in results:
-        mark = {"ok": "✅", "dry-run": "▫️", "skipped": "⏭️"}.get(r["status"], "❌")
-        lines.append(f"{mark} {r['name']}" + (f" — {r['detail']}" if r["detail"] else ""))
+    if retired:
+        lines.append(f"🔒 {retired}")
+    lines += [step_line(r) for r in results]
+    if access:
+        lines += access_result_lines(access)
     if plan:
         lines.append("**Chains:**")
         lines += [f"✅ {c}: " + ("passed, not published" if c in plan.get("unpublished", ()) else "published")
                   for c in plan["passed"]]
-        lines += [f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
-                  for c, w in plan["failed"].items()]
+        lines += held_lines(plan)
+        if plan.get("riders"):
+            lines.append(f"♻️ gsis ids put on their newest id and published outside their Chain: "
+                         f"{', '.join(plan['riders'])}")
         lines += [f"♻️ {n}" for n in plan.get("notes", [])]
-    if filed:
+    if filed and "error" in filed:
+        lines.append(f"⚠️ Review findings not filed ({filed['error']}); the publish went ahead")
+    elif filed:
         lines.append(f"🔎 Review findings: {filed['open']} open "
                      f"({filed['opened']} new, {filed['cleared']} cleared)")
     pending = {f: v for f, v in reviews.items() if v["rows"] > 0}
@@ -808,21 +1502,190 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
     return "\n".join(lines)
 
 
+DIGEST_DAYS = 7
+DIGEST_LOOKBACK_DAYS = 5 * DIGEST_DAYS
+RAISED = "raised before the run finished"
+RAISED_AFTER = "raised after the run finished"
+DIGEST_UNSENT = "digest not sent"
+
+
+def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
+                 commit_line: str, access: dict | None = None,
+                 warning: str | None = None) -> str:
+    """The same-day post of a failed run, a held Chain being one: what failed
+    and nothing else (ADR-0015 as amended 2026-11-29, #785)."""
+    lines = [warning] if warning else []
+    lines.append(f"**Pipeline {date.today().isoformat()} failed** — phase {phase}, week {week}")
+    lines += [step_line(r) for r in results if r["status"] in ("failed", "skipped")]
+    if access and access["status"] == "failed":
+        lines += access_result_lines(access)
+    lines += held_lines(plan)
+    if commit_line.startswith("ABORTED"):
+        lines.append(f"📦 {commit_line}")
+    return "\n".join(lines)
+
+
+def warning_post(warning: str) -> str:
+    """The same-day post of a run that passed with a run-log warning: the log
+    not written, or earlier runs still marked running (the owner's answer on
+    #785, 2026-11-29). The other warnings of a passing run wait for the digest."""
+    return f"{warning}\n**Pipeline {date.today().isoformat()}**: the run itself passed."
+
+
+def raise_post(exc: BaseException, warning: str | None = None) -> str:
+    """The same-day post of a run that raised: the exception's type only."""
+    lines = [warning] if warning else []
+    lines.append(f"**Pipeline {date.today().isoformat()} failed**: "
+                 f"the pipeline raised {type(exc).__name__} before it finished.")
+    return "\n".join(lines)
+
+
+def review_finding_counts(since: datetime) -> dict | None:
+    """Review findings opened and cleared since `since`, and open now, from
+    ops.review_check through the seam (#784). A table with no rows is none of
+    each; None when it cannot be read. Never raises."""
+    try:
+        stamps = etl_helpers.read_table(etl_checks.REVIEW_TABLE,["created_at", "resolved_at"])
+    except etl_helpers.TableNotFound:
+        return {"new": 0, "cleared": 0, "open": 0}
+    except Exception as exc:
+        print(f"[warn] review findings not read ({type(exc).__name__})")
+        return None
+    since = pd.Timestamp(since)
+    return {"new": int((stamps["created_at"] >= since).sum()),
+            "cleared": int((stamps["resolved_at"] >= since).sum()),
+            "open": int(stamps["resolved_at"].isna().sum())}
+
+
+def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
+                queues: dict, days: int = DIGEST_DAYS) -> str:
+    """The weekly digest: counts only, for the `days` days to this run."""
+    lines = [f"**Weekly digest {today.isoformat()}** — the {days} days to this run"]
+    if runs is None:
+        lines.append("🗂️ Run history: not available (the run log could not be read)")
+    else:
+        status = Counter(r["status"] for r in runs)
+        line = (f"🗂️ Runs: {status['committed'] + status['published']} passed, "
+                f"{status['failed']} failed")
+        if status["running"]:
+            line += f", {status['running']} not finished"
+        lines.append(line)
+        held = Counter(c for r in runs for c in etl_run_log.held_chains(r["error"]))
+        lines.append("🛑 Chains held: " + (", ".join(f"{c} ×{n}" for c, n in sorted(held.items()))
+                                          if held else "none"))
+    if findings is None:
+        lines.append("🔎 Review findings: not available")
+    else:
+        lines.append(f"🔎 Review findings: {findings['new']} new, {findings['cleared']} cleared, "
+                     f"{findings['open']} open")
+    if queues:
+        lines.append("📥 Review queues: " + " · ".join(
+            f"{name} {'not available' if v['rows'] < 0 else v['rows']}" for name, v in queues.items()))
+    lines.append(terms_line())
+    return "\n".join(lines)
+
+
+def digest_day_on_or_before(day: date) -> date:
+    """The latest league day on or before `day` that is CFG.digest_weekday."""
+    return day - timedelta(days=(day.weekday() - etl_helpers.CFG.digest_weekday) % 7)
+
+
+def reached_posts(run: dict, run_id: str | None) -> bool:
+    """A daily run other than this one that reached its posts: finished, and
+    neither raised before it finished nor after, nor left its digest unsent or
+    unknown (the notes add_error makes)."""
+    return (run["trigger"] == "daily" and run["run_id"] != run_id
+            and run["status"] != "running"
+            and not (run["error"] or "").endswith((RAISED, RAISED_AFTER, DIGEST_UNSENT)))
+
+
+def posted_digest(run: dict, since_day: date, run_id: str | None) -> bool:
+    """An earlier daily run on or after the league day `since_day` that reached
+    its posts. The first one after a digest day is the run that posted that
+    day's digest, and a later one was held back by it."""
+    return reached_posts(run, run_id) and etl_helpers.league_date(run["started_at"]) >= since_day
+
+
+def last_digest_run(runs: list[dict], run_id: str | None) -> dict | None:
+    """The run that posted the latest digest the log shows: the first run that
+    reached its posts in the latest digest week that has one."""
+    reached = sorted((r for r in runs if reached_posts(r, run_id)), key=lambda r: r["started_at"])
+    if not reached:
+        return None
+
+    def week(r: dict) -> date:
+        return digest_day_on_or_before(etl_helpers.league_date(r["started_at"]))
+    return next(r for r in reached if week(r) == week(reached[-1]))
+
+
+def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
+                  now: datetime | None = None, note=None) -> str | None:
+    """The digest, from the first daily run on or after the league day
+    CFG.digest_weekday names that reached its posts, when no run has posted one
+    since that day; None on any other run. Its counts start where the last
+    posted digest ended, or DIGEST_DAYS days back when the log shows none. An
+    earlier run that raised or never finished posted none, so it does not
+    count. A run log that cannot be read still posts it on the digest day: a
+    second digest is better than none. On another day it posts none, and
+    `note` (the run's add_error) marks the run unknown, so a later run does
+    not take it for the one that posted."""
+    if trigger != "daily":
+        return None
+    now = now or datetime.now(timezone.utc)
+    due_day = digest_day_on_or_before(today)
+    runs = etl_run_log.recent_runs(now - timedelta(days=DIGEST_LOOKBACK_DAYS))
+    since = now - timedelta(days=DIGEST_DAYS)
+    days = DIGEST_DAYS
+    if runs is None:
+        if today != due_day:
+            if note:
+                note(DIGEST_UNSENT)
+            return None
+    else:
+        if any(posted_digest(r, due_day, run_id) for r in runs):
+            print("[info] an earlier daily run since the digest day posted the weekly digest")
+            return None
+        last = last_digest_run(runs, run_id)
+        if last:
+            since = last.get("finished_at") or last["started_at"]
+            days = max(1, round((now - since) / timedelta(days=1)))
+            runs = [r for r in runs if r["started_at"] > last["started_at"]]
+        else:
+            runs = [r for r in runs if r["started_at"] >= since]
+    return digest_text(today, runs, review_finding_counts(since), queues, days)
+
+
 def check_only(accepted_shrink: list[str]) -> int:
     """--check-only: the whole suite against the current snapshot (every
     registered table, manual ones included). No steps, no commit, no Discord.
-    Files Review findings to the local CSV. Exit 1 on any Gate failure."""
+    Files Review findings to the local CSV, and to ops.review_check only on
+    the parquet store: the suite reads the snapshot, which never files to the
+    database. Exit 1 on any Gate failure."""
     results = etl_checks.run_suite(accepted_shrink=accepted_shrink)
     for r in results:
         mark = "ok  " if r.ok else ("FAIL" if r.tier == "gate" else "FIND")
         extra = r.detail or "; ".join(d for _, d in r.findings)
         print(f"[{mark}] {r.tier:6} {r.check:15} {r.table}" + (f" — {extra}" if extra else ""))
-    filed = etl_checks.file_review(results, run_id=_run_id())
+    store = not storage_is_postgres()
+    filed = etl_checks.file_review(results, run_id=_run_id(), store=store)
     gate_fail = [r for r in results if r.tier == "gate" and not r.ok]
+    where = f"ops.{etl_checks.REVIEW_TABLE} and " if store else ""
     print(f"\n{len(results)} checks, {len(gate_fail)} Gate failure(s); review findings "
           f"{filed['open']} open ({filed['opened']} new, {filed['repeated']} repeat, "
-          f"{filed['cleared']} cleared) -> {etl_checks.REVIEW_CSV}")
+          f"{filed['cleared']} cleared) -> {where}{etl_checks.REVIEW_CSV}")
     return 1 if gate_fail else 0
+
+
+def file_findings_guarded(results: list) -> dict:
+    """File a run's Review findings (#784). A Review finding never holds the
+    publish (ADR-0008 decision 2), so a filing that raises (a lost
+    connection, a lock wait, open rows that kept moving) is reported by its
+    error's kind alone and the run goes on to publish."""
+    try:
+        return etl_checks.file_review(results, run_id=_run_id())
+    except Exception as exc:
+        print(f"[warn] review findings not filed: {type(exc).__name__}")
+        return {"error": type(exc).__name__}
 
 
 def _run_id() -> str:
@@ -873,9 +1736,22 @@ def main() -> int:
                     help="let TABLE shrink past its limit (known rollover); repeatable")
     ap.add_argument("--trigger", choices=etl_run_log.TRIGGERS, default="manual",
                     help="what started the run, for ops.etl_run_log")
+    ap.add_argument("--publish-manual", nargs="+", metavar="TABLE",
+                    help="the owner's command only (#616): export the named manual-only "
+                         "tables from the store and land them by the data PR; no steps")
     args = ap.parse_args()
 
     print(f"storage: {resolve_storage_env()}")
+
+    if args.publish_manual:
+        clash = [flag for flag, on in (("--steps", args.steps), ("--group", args.group),
+                                       ("--profile", args.profile), ("--check-only", args.check_only),
+                                       ("--no-commit", args.no_commit)) if on]
+        if clash:
+            print(f"refused: --publish-manual runs no steps; drop {', '.join(clash)}")
+            return 2
+        return publish_manual(args.publish_manual, args.accept_shrink,
+                              push=not args.no_push, dry_run=args.dry_run)
 
     if args.check_only:
         return check_only(args.accept_shrink)
@@ -884,6 +1760,8 @@ def main() -> int:
     session = None if args.dry_run else open_fantrax_session()
     logins: list[str] = []
     blocked: list[str] = []
+    contract_before = contract_after = None
+    access = None
     if not args.dry_run:
         runlog.start(etl_run_log.head_sha(REPO))
     try:
@@ -900,7 +1778,13 @@ def main() -> int:
         steps, cadence = apply_cadence(steps, phase, only, groups, args.cadence, state,
                                        today, etl_run_log.steps_done)
         print(f"[cadence] {cadence_line(cadence)}")
+        retired = retired_line(steps, phase, only, groups)
+        if retired:
+            print(f"[retired] {retired}")
+        if not args.dry_run and not args.no_commit:
+            contract_before = read_contract_list()
         results = run_steps(steps, phase, only, args.dry_run, groups)
+        access = run_access_loads(args.dry_run, args.no_commit, only, groups)
         logins = fantrax_logins(session)
         blocked = fantrax_blocked(session)
         if session:
@@ -916,16 +1800,25 @@ def main() -> int:
             ran = {s["chain"] for s in steps if s["name"] in {r["name"] for r in results}}
             # data_dir=None: under Postgres the Gates read the database.
             read_from = {"data_dir": None} if storage_is_postgres() else {}
-            suite = etl_checks.run_suite([t for c in ran for t in chains.get(c, [])],
-                                         args.accept_shrink, **read_from)
+            ran_tables = [t for c in ran for t in chains.get(c, [])]
+            suite = etl_checks.run_suite(ran_tables, args.accept_shrink, **read_from)
             plan = plan_publish(steps, results, suite, chains)
             for c in plan["passed"]:
                 print(f"[chain] {c}: pass")
             for c, w in plan["failed"].items():
                 print(f"[chain] {c}: HELD — {'; '.join(w)}")
+            # #639: the gsis_id re-key is the nflverse Chain's and is all or
+            # nothing. Nothing publishes under --no-commit, and a held Chain's
+            # output stays on disk for inspection, so it does not run there.
+            if not args.no_commit:
+                rekey_gsis_links(plan, chains, args.accept_shrink, read_from)
             # File only what publishes: a held Chain's tables revert to HEAD.
-            filed = etl_checks.file_review(
-                [r for r in suite if r.table in plan["publish"]], run_id=_run_id())
+            # A rider's rows are its published rows, whose findings were filed
+            # when they published, and the results here were computed on the
+            # held run's unvetted rows (ADR-0008 amendment, #639).
+            riders = set(plan.get("riders", ()))
+            filed = file_findings_guarded(
+                [r for r in suite if r.table in plan["publish"] and r.table not in riders])
 
         reviews = review_counts()
         rows, landed = None, {}
@@ -940,13 +1833,16 @@ def main() -> int:
             aborted = publish_postgres(plan) if storage_is_postgres() else None
             if not aborted:
                 rows = etl_run_log.row_counts(plan["publish"])
+                if CONTRACT_TABLE in plan["publish"]:
+                    contract_after = read_contract_list()
             commit_line = aborted or commit_data(phase, week, push=not args.no_push,
                                                  publish=plan["publish"], restore=plan["restore"],
                                                  run_id=runlog.run_id, rows=rows, landed=landed)
         print(f"[info] {commit_line}")
 
         failed = bool(plan and plan["failed"]) or any(
-            r["status"] not in ("ok", "dry-run") for r in results)
+            r["status"] not in ("ok", "dry-run") for r in results) or bool(
+            access and access["status"] == "failed")
         code = 1 if failed or commit_line.startswith("ABORTED") else 0
 
         cadence["done"] = [] if args.no_commit or not cadence["week_key"] else close_steps_done(
@@ -959,34 +1855,50 @@ def main() -> int:
                                      if etl_run_log.data_committed(commit_line) else None),
                 rows_written=(rows if rows is not None
                               else etl_run_log.row_counts(plan["publish"])),
-                error=(etl_run_log.failure_summary(results, plan, commit_line, blocked)
+                error=(etl_run_log.failure_summary(results, plan, commit_line, blocked, access)
                        if code else None),
                 cadence=cadence,
                 column_changes=(plan or {}).get("column_changes")
                 if not commit_line.startswith("ABORTED") else None,
                 fantrax_logins=len(logins))
     except BaseException as exc:
-        runlog.finish("failed", error=f"{type(exc).__name__} raised before the run finished",
+        runlog.finish("failed", error=f"{type(exc).__name__} {RAISED}",
                       fantrax_logins=len(fantrax_logins(session)) if session else None)
-        if runlog.warning and not args.dry_run:
-            notify(f"{runlog.warning}\nThe pipeline raised {type(exc).__name__} before it finished.")
+        if not args.dry_run:
+            notify(raise_post(exc, runlog.warning))
         raise
     finally:
         close_fantrax_session(session)
 
-    summary = summarize(phase, week, results, reviews, commit_line, plan, filed, cadence)
-    if blocked:
-        summary = (f"⚠️ Fantrax login cap reached: {len(blocked)} step(s) blocked "
-                   f"({', '.join(blocked)}); they catch up at the next run.\n{summary}")
-    elif len(logins) > 1:
-        summary = f"⚠️ {len(logins)} Fantrax logins in this run; one is expected.\n{summary}"
-    if runlog.warning:
-        summary = f"{runlog.warning}\n{summary}"
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUT_DIR / "pipeline_summary.md").write_text(summary, encoding="utf-8")
-    print("\n" + summary)
-    if not args.dry_run:
-        notify(summary)
+    try:
+        summary = summarize(phase, week, results, reviews, commit_line, plan, filed, cadence,
+                            access, retired)
+        if blocked:
+            summary = (f"⚠️ Fantrax login cap reached: {len(blocked)} step(s) blocked "
+                       f"({', '.join(blocked)}); they catch up at the next run.\n{summary}")
+        elif len(logins) > 1:
+            summary = f"⚠️ {len(logins)} Fantrax logins in this run; one is expected.\n{summary}"
+        if runlog.warning:
+            summary = f"{runlog.warning}\n{summary}"
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        (OUT_DIR / "pipeline_summary.md").write_text(summary, encoding="utf-8")
+        print("\n" + summary)
+        if not args.dry_run:
+            if code:
+                notify(failure_post(phase, week, results, plan, commit_line, access,
+                                    runlog.warning))
+            elif runlog.warning:
+                notify(warning_post(runlog.warning))
+            digest = weekly_digest(args.trigger, today, runlog.run_id, reviews,
+                                   note=runlog.add_error)
+            if digest and notify(digest) is False:
+                runlog.add_error(DIGEST_UNSENT)
+    except BaseException as exc:
+        runlog.add_error(f"{type(exc).__name__} {RAISED_AFTER}")
+        raise
+    if contract_post_due(args.dry_run, args.no_commit, commit_line):
+        print(post_contract_moves(contract_before, contract_after, read_team_names(),
+                                  contract_webhook()))
 
     return code
 

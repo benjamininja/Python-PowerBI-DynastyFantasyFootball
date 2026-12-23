@@ -27,7 +27,7 @@ import etl_helpers as etl
 import etl_storage_pg as pg
 import run_pipeline as rp
 from conftest import git
-from test_etl_storage import TABLES, database_url
+from test_etl_storage import TABLES, database_url, empty_published
 
 pytestmark = pytest.mark.pg
 
@@ -45,13 +45,13 @@ def db(monkeypatch):
     """The test database with every football table empty, before and after,
     and the seam pointed at it."""
     url = database_url()
-    pg.clear_published(url, TABLES)
+    empty_published(url, TABLES)
     monkeypatch.setenv(pg.URL_ENV, url)
     monkeypatch.setenv("ETL_STORAGE", "postgres")
     try:
         yield url
     finally:
-        pg.clear_published(url, TABLES)
+        empty_published(url, TABLES)
 
 
 @pytest.fixture
@@ -381,6 +381,7 @@ class TestWithoutADatabase:
         monkeypatch.setattr(rp.etl_checks, "file_review",
                             lambda *a, **k: {"open": 0, "opened": 0, "cleared": 0, "repeated": 0})
         monkeypatch.setattr(rp, "publish_postgres", lambda plan, **kw: seen.update(plan=dict(plan)))
+        monkeypatch.setattr(rp, "put_back_links", lambda *a, **k: None)
         monkeypatch.setattr(rp, "commit_data", lambda *a, **k: "no data changes — commit skipped")
         monkeypatch.setattr(rp, "notify", lambda text: None)
         monkeypatch.setattr(rp, "review_counts", lambda: {})

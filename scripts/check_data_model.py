@@ -50,14 +50,14 @@ VALID_TYPES = {"dim", "fact", "resolver"}
 # bigint: a value past the integer range is a finding, not a wider type.
 SQL_TYPES = {"text", "integer", "double precision", "boolean", "date",
              "timestamp", "timestamptz", "jsonb", "uuid"}
-SCHEMAS = ("football", "shared", "ops")
+SCHEMAS = generate_migrations.SCHEMAS
 # The types a pandas dtype may be declared as. `object` holds no value yet,
 # so it may be any. A string column of ISO dates is `date`; a whole-number
 # float column is `integer`. A zone-aware datetime is `timestamptz`
 # (decision 8, amended 2026-10-31); a naive one is `timestamp`.
 DTYPE_SQL_TYPES = {
     "str": {"text", "date"}, "string": {"text", "date"},
-    "int32": {"integer"}, "int64": {"integer"}, "Int64": {"integer"},
+    "int32": {"integer"}, "int64": {"integer"}, "Int32": {"integer"}, "Int64": {"integer"},
     "float64": {"double precision", "integer"},
     "bool": {"boolean"},
 }
@@ -196,6 +196,17 @@ def drop_errors(data: dict) -> list[str]:
     return []
 
 
+def model_errors(data: dict) -> list[str]:
+    """The registry as the migration generator reads it: grants, policies,
+    defaults, triggers and trigger functions (ADR-0025) are the generator's
+    rules, so its refusal is this check's failure."""
+    try:
+        generate_migrations.desired_model(data)
+    except generate_migrations.RegistryError as exc:
+        return [f"[generator] {exc}"]
+    return []
+
+
 def validate(data: dict) -> int:
     tables = data.get("tables", []) or []
     errors: list[str] = []
@@ -226,6 +237,12 @@ def validate(data: dict) -> int:
         errors += sql_type_errors(t)
         errors += key_errors(t, by_name)
     errors += drop_errors(data)
+    errors += model_errors(data)
+
+    try:
+        flagged = generate_migrations.registry_drops(data)["columns"]
+    except generate_migrations.RegistryError:
+        flagged = {}
 
     # column-drift check: declared columns vs real parquet schema
     for t in tables:
@@ -241,6 +258,13 @@ def validate(data: dict) -> int:
             errors.append(f"[{name}] no data/{name}.parquet found in the published snapshot")
             continue
         real_cols = {c: str(d) for c, d in stored.dtypes.items()}
+        key = f"{t.get('schema') or 'football'}.{name}"
+        for col in sorted(real_cols):
+            ticket = flagged.get((key, col))
+            if ticket is not None:
+                del real_cols[col]
+                print(f"WARN  [{name}] column {col} is still in the published snapshot; "
+                      f"its drops: entry (#{ticket}) means the next published snapshot removes it.")
         errors += etl_checks.schema_errors(t, real_cols)
 
     # edge-target check: every edge.to / edge.via must be a declared table

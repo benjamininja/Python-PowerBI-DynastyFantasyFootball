@@ -62,8 +62,10 @@ From `CLAUDE.md`:
 
 - **Storage seam:** a table is read and written by name through
   `etl.read_table` / `etl.write_table`, never `read_parquet` /
-  `to_parquet`; P7, P8 and P10 are its internals. A seam change also goes
-  to the supabase-auditor, as now.
+  `to_parquet`; P7, P8 and P10 are its internals. For a seam change the
+  packet also names the supabase-auditor's agent file as a further
+  ruleset, and one reviewer reads (`GOAL-RUN.md`, Green means all of;
+  #805).
 - **`etl_helpers` reuse:** logic needed by more than one notebook lives in
   `etl_helpers.py`; a copy with slight variation is a finding (#438 ruled
   no copy of the resolver; #460 removed six copied UA strings). Advisory

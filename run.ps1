@@ -8,7 +8,7 @@
   ships a broken pyarrow ("Repetition level histogram size mismatch"). This
   launcher always uses .venv\Scripts\python.exe, so scrapers (04a/04w) and the
   ledger builders (02d/02e) run against the full env. See the ENV note in
-  PLAN.md and Environment Gotchas in ~/.claude/memory/preferences.md.
+  PLAN.md and the Environment section of ~/.claude/memory/preferences.md.
 
   The repo has two venv folders (venv\ and .venv\); this pins the correct one.
 
@@ -16,8 +16,17 @@
   .\run.ps1 notebooks\04w_fantrax_draft_results.py
 .EXAMPLE
   .\run.ps1 notebooks\02d_fact_roster_transactions.py --some-flag value
+.EXAMPLE
+  .\run.ps1 -Store notebooks\01c_dim_fantasy_teams_seed.ipynb
+
+  A .ipynb runs through nbconvert (execute, in place). -Store, written before
+  the script, gives that one child process ETL_STORAGE and SUPABASE_DB_URL from
+  the environment or .env (scripts\with_store.py), so the run writes the store.
+  No value is printed and the shell's own environment is not changed. Without
+  -Store a run reaches the store only if both names are already set.
 #>
 param(
+    [switch]$Store,
     [Parameter(Position = 0)]
     [string]$Script,
     [Parameter(ValueFromRemainingArguments = $true)]
@@ -35,7 +44,7 @@ if (-not $Script) {
 }
 
 if (-not (Test-Path $py)) {
-    Write-Error "No .venv interpreter at $py. Create it:`n  python -m venv .venv`n  .\.venv\Scripts\python.exe -m pip install -r requirements.txt`n  .\.venv\Scripts\python.exe -m playwright install chromium"
+    Write-Error "No .venv interpreter at $py. Create it:`n  python -m venv .venv`n  .\.venv\Scripts\python.exe -m pip install -r requirements.lock`n  .\.venv\Scripts\python.exe -m playwright install chromium"
     exit 1
 }
 
@@ -46,7 +55,18 @@ if (-not (Test-Path $Script)) {
     else { Write-Error "Script not found: $Script"; exit 1 }
 }
 
+$childArgs = @($Script) + $Rest
+if ($Script -like '*.ipynb') {
+    $childArgs = @('-m', 'nbconvert', '--to', 'notebook', '--execute', '--inplace', $Script) + $Rest
+}
+
 $env:PYTHONUTF8 = '1'   # consistent UTF-8 I/O for the scrapers' unicode prints
-Write-Host "[run.ps1] $py $Script $Rest" -ForegroundColor DarkGray
-& $py $Script @Rest
+$mode = if ($Store) { ' (store)' } else { '' }
+Write-Host "[run.ps1]$mode $py $childArgs" -ForegroundColor DarkGray
+if ($Store) {
+    & $py (Join-Path $root 'scripts\with_store.py') -- $py @childArgs
+}
+else {
+    & $py @childArgs
+}
 exit $LASTEXITCODE
