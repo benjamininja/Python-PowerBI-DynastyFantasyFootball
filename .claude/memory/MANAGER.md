@@ -52,17 +52,17 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `ac238f86-a03d-427c-a81f-4a3aa460e561`. Prepared for a clear at the context limit; no compact since the last clear. Current block: 60 lines, 7870 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, about 17:50 UTC, session `d5998b0f-b69b-4fc8-9374-cf230f2f58c7`, started after a clear; no compact since. Current block: 60 lines, 8048 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **After the clear Ben types `session-dispatch` again** before any dispatch, merge, resume or closeout. A message to a builder from the new session, and its closeout, need Ben's direct word again.
+1. **Ben types `session-dispatch` in this session** before any dispatch, merge, resume or closeout. A message to a builder from this session, and its closeout, need Ben's direct word again. Nothing in `lane:general` or `lane:docs` is ready today, so nothing waits on it yet: #633 is held for PR #887, #895 and #620 are backlog, #814 is held.
 2. **PR #888 is merged and closed out** (#876), so `scripts/run_pipeline.py` is free: **#413** is next and belongs to the etl manager (item 5). The planner keeps the repeated recovery post for a later ticket (PR #888 issuecomment-8001200064).
-3. **`main` at `0accb10`** (PR #888's merge): every job green but `storage-pg`, still running at 17:09 UTC, past its usual 6 minutes (run 51388364262, step Contract tests on Postgres). **Read it first, and before any merge;** red means a revert PR and an Action for Ben. The first Daily Run after `385f7ca` files about 28 new `minor_contract` findings (99 to 126), as expected; it is also the first with PR #888's posting rule.
+3. **`main` at `0accb10` is green:** run 51388364262, every job, `storage-pg` included (read 2026-12-23). The first Daily Run after `385f7ca` files about 28 new `minor_contract` findings (99 to 126), as expected; it is also the first with PR #888's posting rule.
 4. **#682's PR #887** at `2f7faa9`: reviewed twice, no blocking, five advisory (PR #887 issuecomment-7996060247); insert or update by key stands. F1 (two unnamed players) and F5 (the retry has no test) are advised before owners use the page. It goes to the app manager once that session runs; until then it is held here. Merge from 2027-01-08 (ADR-0026), on Ben's word, after `export_static.py --out _site` and the security review at the merging head.
-5. **Lanes** (#884): the order of all work and each lane's first list are in #884 issuecomment-7998651855. The planner starts the etl and app managers after its own clear and says when they run. This manager keeps `lane:general` and `lane:docs`; it starts no `lane:etl` or `lane:app` ticket while those starts are imminent. The merged worktree `p884-lanes` is the planner's own to clean.
+5. **Lanes** (#884): the order of all work and each lane's first list are in #884 issuecomment-7998651855. The planner starts the etl and app managers after its own clear and says when they run; neither ran at 17:39 UTC. This manager keeps `lane:general` and `lane:docs`; it starts no `lane:etl` or `lane:app` ticket while those starts are imminent. The merged worktree `p884-lanes` is the planner's own to clean.
 6. **Small follow-ups for the planner:** the project memory still names DLF as a `03x` input (F1 of PR #893, issuecomment-7997049812). #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet.
-7. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 17:09 UTC on 2026-12-23), post it on #851, close.
+7. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 17:39 UTC on 2026-12-23), post it on #851, close.
 8. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 9. **Migrations:** until #826 is built, check that a migration sorts after the newest on `main` before its PR merges. #788, #789, #790, #867, #868 and #869 are the other lanes' (item 5).
 10. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben:** nothing. The queue file has no entry.
-- **On the planner:** the start of the etl and app managers (item 5).
+- **On the planner:** the start of the etl and app managers (item 5); the text of one clause for `GOAL-RUN.md`: a change to `scripts/reproof.py` keeps Ben's word (benjamininja/skills-plugins-hooks-agents#412 issuecomment-8001662815). That PR has merged, so the shared rule already holds.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
@@ -100,7 +100,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manage
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
 - count of worktrees, 2026-12-23: merged and still there 1; no commit of its own 0; unknown 0; open PR 2; locked 0; no readable HEAD 0; refused for another reason 2; outside the folder 0. count of loose branches: all 0.
-- The session-dispatch plugin's 0.9.0 (benjamininja/skills-plugins-hooks-agents#406) warns a role session at 215,000 and 250,000 tokens; builders started after its pull load it, the six running ones do not (told by tools-builder-manager, not checked).
+- The session-dispatch plugin's 0.9.2 is live (benjamininja/skills-plugins-hooks-agents#412); since 0.9.0 (benjamininja/skills-plugins-hooks-agents#406) it warns a role session at 215,000 and 250,000 tokens; builders started after its pull load it, the six running ones do not (told by tools-builder-manager, not checked).
 - A script that imports a notebook module runs from the worktree it tests: the bootstrap puts the current folder's `notebooks/` first, so from the main checkout it loads the wrong modules.
 - Before a local full test run: ask tools-builder-manager for the machine line.
 - While a reviewer runs, the manager stays in its folder: moving into a worktree refuses the reviewers' shell (PR #889 issuecomment-7996059441).
