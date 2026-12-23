@@ -55,12 +55,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `051aaf9a-0c40-4a99-986f-2e7a55e44311`, started after a clear. No compact since. Current block: 92 lines, 11324 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `051aaf9a-0c40-4a99-986f-2e7a55e44311`, started after a clear. No compact since. Current block: 92 lines, 11165 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. `main` at `bcd8569` is green: `tests`, `pii-scan` and the Pages deploy (read 2026-12-23).
-2. **PR #885** (#93 brief 3) at `6b1be57` is green on one read (CLEAN, every required check passed). Its one review, by the supabase-auditor (`etl-daily.yml` reads `SUPABASE_DB_URL`), found nothing blocking and one advisory, settled by the brief; posted on the PR 2026-12-23. The planner was asked for its read on 2026-12-23 and posts it on the PR. When the planner's read is in: post Green, then ask Ben for the merge word. **The four running builders** (In flight, below) were dispatched by session `97f22520`: in a new session each closeout needs Ben's word, so ask it in the same call as the merge word. At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015), #93 brief 3 (a workflow file) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
+1. **Read `tests` on `main` at `6e69f87`** (PR #885, merged 2026-12-23). It was still running at this save. Red stops every merge.
+2. **The three running builders** (In flight, below) were dispatched by session `97f22520`: in a new session each closeout needs Ben's word, so ask it in the same call as the merge word. At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
 3. **#682's PR #887 waits** (at `3349a95`, 1,187 lines: two review passes at high; its `app-browser` check failed and its builder has not reported it green) for 2027-01-07 and Ben's merge word, green or not. At its re-proof: `export_static.py --out _site` and the security review.
 4. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 13:39 UTC on 2026-12-23), post it on #851, close.
 5. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
@@ -71,23 +71,22 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing open but the `/clear`. The queue file has no entry.
-- **On the planner:** its read of PR #885, asked 2026-12-23, to be posted on the PR. Lanes for this project are proposed on #884; Ben has not approved them, so nothing changes yet.
+- **On Ben:** nothing. The queue file has no entry.
+- **On the planner:** nothing asked. Lanes for this project are proposed on #884; Ben has not approved them, so nothing changes yet.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
 - Builders, all dispatched by session `97f22520` on 2026-12-23:
   - `b876-notify` (#876, medium), session `8d37fa3b-a4c3-4d73-a000-a009ac12bbfb`, base `435ad2f`.
-  - `b93-keepalive` (#93 brief 3, low), session `2d9be322-5887-4dc9-bd74-768e7a7d7fd6`, base `bcd8569`.
   - `b524-minors` (#524, medium), session `9a86f817-6ff9-4036-8d3d-8a3a316fd02a`, base `bcd8569`.
   - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
-- Open PRs: #885 (item 2); #887 (item 3); #886 (draft, planner, #884); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Open PRs: #887 (item 3); #886 (draft, planner, #884); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
 ### The ground, read 2026-12-23
 
-- `main` is at `bcd8569`; the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `6e69f87`; the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green on 2026-12-21 and 2026-12-22, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
@@ -98,15 +97,16 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manage
 
 ### Reads and checks due
 
-- The first scheduled `etl-daily` run at or after `026f4a1` (#851).
+- The first scheduled `etl-daily` run at or after `026f4a1` (#851), and the first at or after `6e69f87`: its `keepalive` job reads success in `gh run view <id> --json jobs`, posted on #93. A refusal of `GITHUB_TOKEN` parks. A red `keepalive` alone turns the run red though the data landed.
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
-- count of worktrees, 2026-12-23, at this save: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 2; outside the folder 0. Loose branches: every bucket 0. Run the branch sweep only after reading its dry run against the builders just started: it counts a new builder's unused `worktree-<name>` branch as merged.
+- count of worktrees, 2026-12-23, at this save: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 2; outside the folder 0. Loose branches: merged 1 (`worktree-b876-notify`, a running builder's; sweep not applied). Run the branch sweep only after reading its dry run against the builders just started: it counts a new builder's unused `worktree-<name>` branch as merged.
 - Before a local full test run: ask tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: PR #885 merged at `6b1be57` on Ben's word, as `6e69f87` (#93 brief 3), and `b93-keepalive` closed out on his word (PR #885 issuecomment-7995518475).
 - 2026-12-23: PR #883 merged at `43d31a7` on Ben's word, as `bcd8569` (#878 closed), and `b878-lockfit` closed out on his word (PR #883 issuecomment-7994885603).
 - 2026-12-23: #93 brief 3 and #524 dispatched on Ben's go, by button (#93 issuecomment-7994885500, #524 issuecomment-7994885515); #876 and #682 on the goes given earlier the same day.
 - 2026-12-23: PR #880 merged at `aab2046` on Ben's word, as `435ad2f` (#823 closed), with the rare second digest accepted (by button, PR #880 issuecomment-7994497339); `b823-digest` closed out. #876 may start after it (by button, #876 issuecomment-7994498240).
