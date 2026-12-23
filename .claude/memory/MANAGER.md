@@ -55,16 +55,16 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `fcb0c650-fc34-426c-9bda-b75c99d17af8`. Prepared for a clear on Ben's word; no compact since the last clear. Current block: 109 lines, 15718 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `6cabc2c0-ec6e-4744-8bb6-6a0685ce0c1b`. No compact since the last clear. Current block: 109 lines, 15912 bytes. Read list: about 200,600 bytes, not re-measured (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **After the clear Ben types `session-dispatch` again.** Then ask Ben by button, first: may this session message `b876-notify` and `b524-minors` (dispatched by an earlier session; his last word was for a session now cleared)? **Neither builder has been told of its blocking findings yet**; both are idle. On his yes, send each one line with its link (items 2 and 3).
+1. **Ben gave three answers by button on 2026-12-23; nothing is acted on until he types `session-dispatch`.** Then, in this order: (a) send `b876-notify` and `b524-minors` one line each with its link (PR #888 issuecomment-7997864792; **neither has been told yet**); (b) merge PR #890, then #886 (PR #890 issuecomment-7997864840); (c) merge #891, #893, #894 in that order, close PR #595 after #893, and close out each builder after its own merge (PR #891 issuecomment-7997864804). The answers name session `6cabc2c0`; after another clear, ask again for the messages and the closeouts.
 2. **PR #888** (#876, medium) at `3f1c3f7`: checks green, the planner sees no breach left. Two cold review passes done (608 lines). **F1 and F2 are blocking and upheld, not Green**; F3 is asked for in the same push: PR #888 issuecomment-7997094935, which also answers the builder's question. After its answer a fresh reviewer re-checks F1 and F2 only, then Green, then Ben's word for the merge and the closeout in one call.
 3. **PR #889** (#524, medium) at `3e53049`: checks green, F1 and N1 closed. The second cold pass (631 lines) found **P1, blocking and upheld, not Green**: PR #889 issuecomment-7997120176. After the push a fresh reviewer re-checks P1 only. The planner has read the ADR text (issuecomment-7996830403). Then Ben's word for the merge and the closeout in one call. Tell him beside the question: `minor_contract` goes from 99 to 126 findings on the first Daily Run (28 new, 1 cleared), and the shadow rebuild was not run because the raw downloads are gone; a replay over the published tables showed 0 changed contracts.
 4. **#682's PR #887** at `2f7faa9`: reviewed twice, no blocking, five advisory (PR #887 issuecomment-7996060247); insert or update by key stands. F1 (two unnamed players) and F5 (the retry has no test) are advised before owners use the page. Merge not before 2027-01-07, on Ben's word, after `export_static.py --out _site` and the security review at the merging head.
-5. **Lanes** (#884). **PR #890** at `c0586d5` holds the planner's rulings on all nine findings (issuecomment-7997145014), and the planner's **PR #886** at `562626b` is read with no finding. No document review is owed on either. Left: every check green on #890's new head, the planner marks #886 ready (it is a draft; ask), then Ben's word once for both, #890 first or together. No new manager starts before that; until then this manager takes every label.
-6. **Ready for Ben's word, ask in one list, each at its head:** **PR #891** (#637) at `cebe6ed`, re-proved (issuecomment-7996759392); **PR #893** (#589) at `6461565`, reviewed and Green (issuecomment-7997049812); **PR #894** (#568) at `cac0f3a`, reviewed (issuecomment-7997050651) and Green (issuecomment-7997096181). None is on the closed list. The same question asks for the closeout of `b637-docs`, `b589-dlfin` and `b568-snapshot`, which an earlier session dispatched. After #893 merges, close PR #595. #893 and #889 both change `notebooks/README.md`: the second to merge takes `main` in if it conflicts. Then tell the planner once: the project memory still names DLF as a `03x` input (F1 of #893), worth a small ticket. #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet.
+5. **Lanes** (#884). **PR #890** at `c0586d5` holds the planner's rulings on all nine findings (issuecomment-7997145014), and the planner's **PR #886** at `562626b` is read with no finding. No document review is owed on either. Both are green and ready, with Ben's word for both, #890 first (item 1). No new manager starts before that; until then this manager takes every label.
+6. **Ben's word given (item 1), each at its head:** **PR #891** (#637) at `cebe6ed`, re-proved (issuecomment-7996759392); **PR #893** (#589) at `6461565`, reviewed and Green (issuecomment-7997049812); **PR #894** (#568) at `cac0f3a`, reviewed (issuecomment-7997050651) and Green (issuecomment-7997096181). None is on the closed list. The word covers the closeout of `b637-docs`, `b589-dlfin` and `b568-snapshot`, which an earlier session dispatched. After #893 merges, close PR #595. #893 and #889 both change `notebooks/README.md`: the second to merge takes `main` in if it conflicts. Then tell the planner once: the project memory still names DLF as a `03x` input (F1 of #893), worth a small ticket. #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet.
 7. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 14:25 UTC on 2026-12-23), post it on #851, close.
 8. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 9. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
@@ -74,8 +74,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing asked yet; the queue file has no entry. To ask after the clear: the builder messages (item 1), the merges of item 6, the lanes (item 5).
-- **On the planner:** marking PR #886 ready.
+- **On Ben:** the typed `session-dispatch` command (item 1). The queue file has no entry.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
@@ -87,7 +86,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - `b589-dlfin` (#589, low), session `f24d4940-1a09-472a-925f-af02f0d69bb4`, base `origin/worktree-b589-dlfout` at `112b718`.
   - `b637-docs` (#637, low), session `7d8ba0e3-8e7a-419d-94e0-58c25faadc76`, base `6e69f87`.
   - `b568-snapshot` (#568, low), session `1c318c7e-81b2-460d-8ea2-0889e3264f20`, base `6e69f87`.
-- Open PRs: #891 (`cebe6ed`), #893 (`6461565`) and #894 (`cac0f3a`), item 6; #890 (`c0586d5`) and #886 (`562626b`, draft, planner), item 5; #888 (`3f1c3f7`, item 2); #889 (`3e53049`, item 3); #887 (item 4); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (item 6); #563 (#556, Power BI backlog).
+- Open PRs: #891 (`cebe6ed`), #893 (`6461565`) and #894 (`cac0f3a`), item 6; #890 (`c0586d5`) and #886 (`562626b`, planner), item 5; #888 (`3f1c3f7`, item 2); #889 (`3e53049`, item 3); #887 (item 4); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (item 6); #563 (#556, Power BI backlog).
 - The manager's own worktree `m884-goal-run` (branch `docs/lanes-goal-run`, PR #890), with a light `.venv`.
 - Background tasks: none.
 
@@ -116,6 +115,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manage
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: Ben, by button: message both builders (PR #888 issuecomment-7997864792); merge PR #890 then #886 (PR #890 issuecomment-7997864840); merge PR #891, #893, #894 and close out their builders (PR #891 issuecomment-7997864804).
 - 2026-12-23: PR #889's P1 is upheld as blocking, a change of the manager's own earlier reading (PR #889 issuecomment-7997120176).
 - 2026-12-23: PR #888's F1 and F2 are upheld as blocking: they break #876's decision, though the ruleset's list does not name a missed post (PR #888 issuecomment-7997094935).
 - 2026-12-23: N1 on PR #889 is upheld as blocking; a replay stands in for the shadow rebuild, with its limits named (the manager's rulings, PR #889 issuecomment-7996758596).
