@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:39Z, ready for a clear, session d52f6442-8f6e-46b8-a2d0-71a118147ce2, started after a clear. Compacted since: no; the next boundary is a clear. Block: 122 lines, 17,991 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `0190102`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 19:42Z, ready for a clear, session d52f6442-8f6e-46b8-a2d0-71a118147ce2, started after a clear. Compacted since: no; the next boundary is a clear. Block: 121 lines, 17,995 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `0190102`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -42,11 +42,11 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 9. **PR #889** merged as `385f7ca`: read ADR-0019's last paragraph on `main`, which this planner did not read at the final head.
 10. **The order of the PRs that edit `CLAUDE.md`:** #682 (PR #887), then #633, then #895.
 11. **PR #865** (draft, branch `docs/contributors`, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for Ben's merge word at its head. No comment on it at 2026-12-23. After the merge: #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line. The repository listed two collaborators on 2026-12-23; whose the second login is was not read (#673 issuecomment-7439408210).
-12. **Late messages** (tools #351 issuecomment-7992894441): a peer's message after this session's hand-over waits for after the clear, and Ben is told in one line. **Four are held from 2026-12-23,** before every other item:
+12. **Late messages** (tools #351 issuecomment-7992894441): a peer's message after this session's hand-over waits for after the clear, and Ben is told in one line. **Held from 2026-12-23,** before every other item:
     a. **The session's piece of work, in place of item 2:** dff-etl-manager asks for the read of PR #904 (#826; it changes `migrate.yml`) once its head has moved from `f8f17b4` for F1 (its issuecomment-8006152527); plan at #826 issuecomment-8005711781, whose line on same-timestamp files falls with F1. A subagent reads, then "no breach" or "plan breach" goes on the PR; Ben's merge word waits on it. Its question: do the tests on a throwaway git repository meet the done condition (a test or a recorded trial), or is the two-PR trial needed, whose merges would apply two no-op migrations to the live database?
-    b. One line to tools-builder-manager: which dynasty manager gets its pull notices (#884 issuecomment-8005748122). Advice: dff-builder-manager alone.
-    c. One line to dff-builder-manager: that answer, and the notice on tools PR #422, to pass on where a lane manager needs it.
-    d. #906 (dff-etl-manager): a tier, and a route for its edit, which a builder's tools refuse.
+    b. One line each to tools-builder-manager and dff-builder-manager: who gets the tools pull notices (advice: dff-builder-manager alone), and the first one, tools PR #422 (#884 issuecomment-8005748122).
+    c. #906 (dff-etl-manager): a tier, and a route for its edit, which a builder's tools refuse.
+    d. PR #905 (dff-app-manager, not urgent; its issuecomment-8006317299): F3 is Ben's, by button: does the dead money list keep past seasons after the rollover? And does a867-team fix F1, F2 and F4 now?
 13. **#93:** the dead-man's switch waits until February (issuecomment-7994210618).
 14. **The coupling of `02j` (nflverse) to `04p` (fantrax_core)** is undecided (#848 issuecomment-7913128590). Raise it by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core.
 
@@ -128,8 +128,7 @@ The planner's:
 - The lane text's nine findings (PR #890 issuecomment-7996828684) and the start packet's six; #895 filed (#884 issuecomment-7998652745).
 - Reference notes move to `docs/reference/` (#633 issuecomment-7996499921); the trade card shows next season's room (#279 issuecomment-7996500741).
 - On #558, a season hold does not fail the run, and a hand load refuses to write during it (issuecomment-7997687634).
-- The order of the work (#884 issuecomment-7998651855); #413 before #879 (#413 issuecomment-7998652743). Ben can change it.
-- Tools PR #412 no breach; tools PR #414 no breach after one fix (its issuecomment-8002823814).
+- The order of the work (#884 issuecomment-7998651855); #413 before #879 (#413 issuecomment-7998652743).
 - #867: an assumed contract is marked as assumed (issuecomment-8003680609).
 - PR #898 no breach; F1 and F2 fixed in it (issuecomment-8004908098). #413's three readings stand (issuecomment-8004970911). #663 held (issuecomment-8004971749). #900 to low, `lane:etl`, under map #557.
 
