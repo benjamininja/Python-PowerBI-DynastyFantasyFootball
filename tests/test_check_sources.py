@@ -232,12 +232,12 @@ def test_real_manifest_starting_values():
     for sid, access in {
         "fantrax_playerstats_grid": "owner_login",
         "fantrax_inseason_scoring": "owner_login",
-        "fantrax_public_fxea": "public_get",
-        "fantrax_public_rosters": "public_get",
-        "fantrax_public_matchup_scores": "public_get",
+        "fantrax_public_fxea": "api_key",
+        "fantrax_public_rosters": "api_key",
+        "fantrax_public_matchup_scores": "api_key",
     }.items():
         assert by_id[sid]["status"] == "unresolved", sid
-        assert by_id[sid]["checked"] == date(2026, 11, 7), sid
+        assert by_id[sid]["checked"] == date(2026, 12, 20), sid
         assert by_id[sid]["access"] == access, sid
     fantrax = {sid: t for sid, t in by_id.items() if sid.startswith("fantrax_")}
     assert len(fantrax) == 12
@@ -250,7 +250,7 @@ def test_real_manifest_starting_values():
         assert any("fantrax.com/developer" in h for h in t["how"]) == sid.startswith("fantrax_public_"), sid
     assert by_id["collegefootballdata"]["status"] == "permitted"
     assert by_id["collegefootballdata"]["checked"] == date(2026, 11, 7)
-    assert by_id["fantrax_draftpicks_go"]["checked"] == date(2026, 11, 7)
+    assert by_id["fantrax_draftpicks_go"]["checked"] == date(2026, 12, 20)
     assert by_id["dynastysharks"]["status"] == "unresolved"
     assert by_id["dynastysharks"]["checked"] == date(2026, 11, 7)
     assert by_id["dynastysharks"]["checked_in"] == "#400"
@@ -275,9 +275,9 @@ def test_real_manifest_advisory_counts():
         "never": ["google_sheet_team_manifest", "manual_excel_misc", "google_sheet_manifest_write"],
         "past": [],
     }
-    assert len(cs.recite_due(sources)) == 29
+    assert len(cs.recite_due(sources)) == 30
     assert len(cs.security_due(sources, TODAY)) == 27
-    assert [ln.split()[1] for ln in cs.advisories(data, TODAY)] == ["3", "29", "27"]
+    assert [ln.split()[1] for ln in cs.advisories(data, TODAY)] == ["3", "30", "27"]
 
 
 def _bad(terms_changes, **kw):

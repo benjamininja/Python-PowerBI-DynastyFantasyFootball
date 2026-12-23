@@ -20,6 +20,7 @@
 1. **A Daily Run** is the one scheduled run a day.
 2. **Close Day** is the day after any Scoring Period ends, playoffs included, judged on the Eastern clock. In season it comes from `dim_scoring_period`. Off season it is a fixed weekday from config.
 3. **Each step declares `cadence: daily | close_day`.** A `close_day` step catches up: it runs on the first Daily Run on or after the Close Day where it has not yet succeeded for that week, per `etl_run_log`.
+   - *Amended 2026-11-07 (ADR-0021, #390): a step's cadence is to be declared in `docs/steps.yml`, with the values Daily, Close Day, Annual and Manual, optionally within a season window. Until #391 builds that file, the step list in `scripts/run_pipeline.py` holds it. The catch-up rule above is unchanged.*
 4. **The week key** is `(season, period)` in season and the ISO week off season.
 5. **Each run overwrites the current week's rows in place,** in both Postgres and the parquet. There is no cleanup job.
 6. **A week's final is the last good run.** A failed run never overwrites it.

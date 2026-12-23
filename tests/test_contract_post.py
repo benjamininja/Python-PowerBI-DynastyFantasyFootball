@@ -352,7 +352,10 @@ class TestMainWiring:
             def finish(self, *a, **k):
                 pass
 
-        plan = {"passed": ["fantrax_core"], "failed": {}, "publish": list(publish), "restore": [],
+            def add_error(self, text):
+                pass
+
+        plan ={"passed": ["fantrax_core"], "failed": {}, "publish": list(publish), "restore": [],
                 "unpublished": [], "notes": []}
         stubs = {
             "resolve_storage_env": lambda *a, **k: "parquet",

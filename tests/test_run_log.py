@@ -439,6 +439,19 @@ class TestPostgres:
                                            "WHERE run_id = %s::uuid", (log.run_id,)).fetchone())
         assert stored == [(changes, None), (None, None)]
 
+    def test_add_error_notes_a_finished_run_and_keeps_the_rest(self, pg):
+        note = "RuntimeError raised after the run finished"
+        stored = []
+        for failure in (None, "Chain c1 held"):
+            log = rl.RunLog("daily")
+            log.start(HEAD)
+            log.finish("failed" if failure else "published", rows_written={"dim_a": 3}, error=failure)
+            log.add_error(note)
+            stored.append([r for r in pg.mine() if r[0] == log.run_id][0])
+        assert [(r[2], r[5], r[6]) for r in stored] == [
+            ("published", {"dim_a": 3}, note), ("failed", {"dim_a": 3}, f"Chain c1 held; {note}")]
+        assert all(r[8] is not None for r in stored)
+
     def test_a_crash_finishes_the_row_failed_and_raises(self, pipe, pg):
         pipe.results = RuntimeError(SENTINEL)
         with pytest.raises(RuntimeError):

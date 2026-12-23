@@ -88,7 +88,7 @@ def test_read_only_token_and_no_secret():
 
 
 def test_installs_the_root_requirements_and_the_headless_shell_uncached():
-    assert _step("Install Python packages")["run"] == "pip install -r requirements.txt"
+    assert _step("Install Python packages")["run"] == "pip install -r requirements.lock"
     assert _step("Install Chromium's headless shell")["run"] == (
         "python -m playwright install --with-deps --only-shell chromium")
     assert not any(s.get("uses", "").startswith("actions/cache@") for s in _steps())

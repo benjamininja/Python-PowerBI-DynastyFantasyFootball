@@ -86,7 +86,10 @@ def build_roster_embeds(cfg: Config, team: str) -> list[discord.Embed]:
     embeds = render.paginate_fields(
         title=f"{tname} — Roster ({len(board)})",
         fields=fields,
-        footer=f"Spent {spent} · Remaining {rem}\nIR-exempt salary {ir}",
+        footer=render.with_credit(
+            f"Spent {spent} · Remaining {rem}\nIR-exempt salary {ir}",
+            render.CREDIT_NFLVERSE_FANTRAX,
+        ),
     )
     return embeds
 

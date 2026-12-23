@@ -82,8 +82,8 @@ class LeagueConfig:
     rookie_prospect_name: str = "dim_rookie_prospect"
     alias_name: str = "dim_player_alias"
     close_day_weekday: int = 3
-    # The weekday of the run's Discord digest (Monday = 0; ADR-0015 as amended
-    # 2026-11-29, #785): the first daily run of that league day posts it.
+    # The weekday the run's weekly Discord digest is due (Monday = 0; ADR-0015 as
+    # amended 2026-11-29 and 2026-12-23, #785, #823): the first daily run on or after it posts.
     digest_weekday: int = 1
     source_check_month: int = 5
     rookie_class_year: int = 2027
@@ -308,7 +308,8 @@ def parse_height_to_inches(ht_value) -> float | None:
         return None
 
 # ── Network ──────────────────────────────────────────────────────────
-def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0) -> requests.Session:
+def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0,
+                  allowed_methods: Sequence[str] = ("GET",)) -> requests.Session:
     # Shared session factory: retry on timeout/5xx with exponential backoff.
     # backoff waits: 2s, 4s, 8s between attempts.
     session = requests.Session()
@@ -316,7 +317,7 @@ def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0)
         total=retries,
         backoff_factor=backoff,
         status_forcelist=[429, 500, 502, 503, 504],
-        allowed_methods=["GET"],
+        allowed_methods=list(allowed_methods),
         raise_on_status=False,
     )
     adapter = HTTPAdapter(max_retries=retry)
@@ -496,32 +497,85 @@ def read_sheet_tab(sheet_id: str, gid: str, columns: Sequence[str],
 FANTRAX_PUBLIC_API = "https://www.fantrax.com/fxea/general"
 FANTRAX_PUBLIC_UA = ETL_USER_AGENT
 
+# Since 2026-12-16 every fxea call needs an API key (#849). One single-league key
+# per league, each a secret of the etl environment named FANTRAX_API_KEY_<LEAGUE>,
+# <LEAGUE> being the league key upper-cased. A second league adds one entry to each
+# table below and its own secret; the request code does not change. getPlayerIds
+# names no league, so its sport picks the league whose key it takes (a
+# single-league key covers it).
+FANTRAX_API_KEY_ENV = "FANTRAX_API_KEY_{league}"
+FANTRAX_LEAGUE_KEYS = {CFG.fantrax_league_id: CFG.football_league_key}
+FANTRAX_SPORT_LEAGUE_KEYS = {"NFL": CFG.football_league_key}
+
+
+def fantrax_api_key_env(league_id: str | None, sport: str | None = None) -> str:
+    # The name of the environment variable that holds the key for the league
+    # read, or for the sport when a call names no league. Raises, naming no
+    # value, when no league is known for it.
+    league = FANTRAX_LEAGUE_KEYS.get(league_id) if league_id else FANTRAX_SPORT_LEAGUE_KEYS.get(sport)
+    if not league:
+        raise RuntimeError("Fantrax public: no API key is set up for "
+                           + (f"league {league_id}" if league_id else f"sport {sport}")
+                           + "; add the league to FANTRAX_LEAGUE_KEYS in etl_helpers.py")
+    return FANTRAX_API_KEY_ENV.format(league=league.upper())
+
+
+def fantrax_api_key_names() -> frozenset[str]:
+    # Every API key name the league tables above can produce: the only FANTRAX_
+    # names a scheduled workflow may hold (the #760 guard tests read this).
+    leagues = {*FANTRAX_LEAGUE_KEYS.values(), *FANTRAX_SPORT_LEAGUE_KEYS.values()}
+    return frozenset(FANTRAX_API_KEY_ENV.format(league=league.upper()) for league in leagues)
+
+
+def _fantrax_api_key(league_id: str | None, sport: str | None) -> str:
+    name = fantrax_api_key_env(league_id, sport)
+    key = os.environ.get(name, "").strip()
+    if not key:
+        import etl_run_log
+        key = (etl_run_log.env_value(name) or "").strip()
+    if not key:
+        raise RuntimeError(f"Fantrax public: the API key is not set. Set the environment variable {name} "
+                           "(a secret of the etl environment on the scheduled run) or put it in .env "
+                           "(a run by hand) and run again")
+    return key
+
 
 def fantrax_public_get(method: str, league_id: str | None, expect: tuple = (),
                        timeout_sec: int = 30, **params) -> dict:
-    # Fantrax's public, no-login REST API (fxea/general). Every error comes
+    # Fantrax's public REST API (fxea/general). Every call carries the league's
+    # API key (see FANTRAX_LEAGUE_KEYS), sent as `apiKey` in a POST JSON body and
+    # never in the URL, so no URL, log or error text holds it. The other parameters
+    # go in the query as before and are repeated in the body. Every error comes
     # back as HTTP 200 with an `error` object, so the body is checked too:
     # raises on a non-200, an `error` body, or a body missing any `expect` key.
-    # A league-free method (getPlayerIds) passes league_id None.
+    # A league-free method (getPlayerIds) passes league_id None. A missing key
+    # stops here, before any request. Every message raised is scrubbed of the key.
+    key = _fantrax_api_key(league_id, params.get("sport"))
+    query = ({"leagueId": league_id} if league_id else {}) | params
+
+    def fail(message: str) -> RuntimeError:
+        return RuntimeError(message.replace(key, "<key>"))
+
     try:
-        resp = _make_session().get(f"{FANTRAX_PUBLIC_API}/{method}",
-                                   params=({"leagueId": league_id} if league_id else {}) | params,
-                                   headers={"User-Agent": FANTRAX_PUBLIC_UA},
-                                   timeout=timeout_sec)
+        resp = _make_session(allowed_methods=("GET", "POST")).post(
+            f"{FANTRAX_PUBLIC_API}/{method}", params=query, json=query | {"apiKey": key},
+            headers={"User-Agent": FANTRAX_PUBLIC_UA}, timeout=timeout_sec)
     except requests.RequestException as e:
-        raise RuntimeError(f"Fantrax public {method}: request failed ({type(e).__name__}: {e})") from e
+        raise fail(f"Fantrax public {method}: request failed ({type(e).__name__})") from None
     if resp.status_code != 200:
-        raise RuntimeError(f"Fantrax public {method}: HTTP {resp.status_code}")
+        raise fail(f"Fantrax public {method}: HTTP {resp.status_code}")
     try:
         body = resp.json()
-    except ValueError as e:
-        raise RuntimeError(f"Fantrax public {method}: body is not JSON") from e
+    except ValueError:
+        raise fail(f"Fantrax public {method}: body is not JSON") from None
     if not isinstance(body, dict) or "error" in body:
-        raise RuntimeError(f"Fantrax public {method}: error body "
-                           f"({body.get('error') if isinstance(body, dict) else type(body).__name__})")
+        raise fail(f"Fantrax public {method}: error body "
+                   f"({body.get('error') if isinstance(body, dict) else type(body).__name__})")
+    if key in json.dumps(body):
+        raise fail(f"Fantrax public {method}: the response holds the API key; it is not returned or saved")
     missing = [k for k in expect if k not in body]
     if missing:
-        raise RuntimeError(f"Fantrax public {method}: body has no {missing}")
+        raise fail(f"Fantrax public {method}: body has no {missing}")
     return body
 
 
@@ -745,7 +799,7 @@ def add_players_from_source(
 
     if new_rows:
         dim_rp = pd.concat([dim_rp, pd.DataFrame(new_rows)], ignore_index=True)
-        dim_rp.drop_duplicates(subset=["player_key"], inplace=True)
+        dim_rp = dim_rp.drop_duplicates(subset=["player_key"])
         write_table("dim_rookie_prospect", dim_rp)
 
     # Persist auto-matches to the alias (append + dedup on the (name_clean, pos) key).
@@ -753,7 +807,7 @@ def add_players_from_source(
         aa = pd.DataFrame(auto_alias_rows)
         if table_exists("dim_player_alias"):
             aa = pd.concat([read_table("dim_player_alias"), aa], ignore_index=True)
-        aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last", inplace=True)
+        aa = aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last")
         write_table("dim_player_alias", aa)
 
     review_df = pd.DataFrame(review_rows) if review_rows else pd.DataFrame()
@@ -858,7 +912,7 @@ def ingest_ranking_source(
     combined = pd.concat([existing, new_df], ignore_index=True)
     _DEDUP   = ["player_key", "source_name", "phase", "draft_year"]
     # rank_date travels with the ranks: the newest run's row wins, date included.
-    combined.drop_duplicates(subset=_DEDUP, keep="last", inplace=True)
+    combined = combined.drop_duplicates(subset=_DEDUP, keep="last")
     write_table("fact_rookie_rankings", combined)
 
     print(f"  Ingested: {len(rows)} rows | source={source_name} | site={source_site} | phase={phase}")
@@ -996,7 +1050,7 @@ def append_review(reviews: list, path: Path | None = None,
     if path.exists():
         existing = pd.read_csv(path)
         new = pd.concat([existing, new], ignore_index=True)
-        new.drop_duplicates(subset=["new_name", "source"], keep="first", inplace=True)
+        new = new.drop_duplicates(subset=["new_name", "source"], keep="first")
         new.to_csv(path, index=False)
         print(f"Review file updated: {len(new)} total rows -> {path}")
     else:

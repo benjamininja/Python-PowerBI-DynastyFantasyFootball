@@ -437,6 +437,9 @@ class FakeRunLog:
                              rows_written=rows_written, error=error)
         self.cadence = cadence
 
+    def add_error(self, text):
+        pass
+
 
 class TestMain:
     """main() with everything below commit_data stubbed."""

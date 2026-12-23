@@ -25,8 +25,9 @@ puts in an owner's hands. See
 - **Published tables.** One parquet file per table in `data/`. Power BI, the
   bot and the trade tool read these and nothing else.
 - **Power BI report.** A semantic model and report in `pbi/mouserat2/`.
-- **Discord bot.** Answers league questions from the published tables.
-  Replies are private unless the person chooses to share.
+- **Discord bot.** Offline for now, planned back before the March 1, 2027
+  rollover. It answers league questions from the published tables, with
+  replies private unless the person chooses to share.
 - **Trade tool.** Positional surplus and need, mixed player and pick baskets,
   and live cap impact for a proposed trade. It lives at the
   [root of this site](../).

@@ -28,11 +28,13 @@
 # (two digits), or PRE when none does; each run replaces its own `(season,
 # week)`, as `04v` does, so the table keeps one capture per period. Each run also moves every
 # capture it keeps to the newest gsis_id of `dim_gsis_link` (#629). Every row
-# of a run carries the same `capture_date`. `02d` does not read it yet: its
-# Minor default stays on Fantrax's `fact_minor_eligibility` (owner's ruling on
-# PR #535, 2026-11-12). The drift check in `etl_checks.py` compares the two
-# while `04v` still runs; the switch is the owner's call after a week of drift
-# data.
+# of a run carries the same `capture_date`. After Fantrax's newest capture in
+# `fact_minor_eligibility` (04v, last 2026-11-22) this table is the verdict:
+# `etl_minor_eligibility` merges the two, and `02d`'s Minor default, the
+# contract lists (`02k`) and the `minor_contract` check all read the merge
+# (owner's answer on #524, 2026-11-29; ADR-0019). The drift check in
+# `etl_checks.py` still compares the two on Fantrax's newest day, and reads
+# "not compared" once no capture of this table sits within a day of it.
 #
 # **Safe on a bad load:** an empty snap-count load would make every player look
 # fresh and eligible, so the step stops instead of writing.

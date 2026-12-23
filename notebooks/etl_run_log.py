@@ -25,8 +25,10 @@ UPDATE = ("UPDATE ops.etl_run_log SET finished_at = %s, status = %s, "
 STEPS_DONE = ("SELECT DISTINCT d FROM ops.etl_run_log, "
               "jsonb_array_elements_text(cadence -> 'done') AS d "
               "WHERE cadence ->> 'week_key' = %s AND status <> 'running'")
-RECENT = ("SELECT run_id::text, trigger, started_at, status, error FROM ops.etl_run_log "
-          "WHERE started_at >= %s ORDER BY started_at")
+RECENT = ("SELECT run_id::text, trigger, started_at, finished_at, status, error "
+          "FROM ops.etl_run_log WHERE started_at >= %s ORDER BY started_at")
+ADD_ERROR = ("UPDATE ops.etl_run_log SET error = CASE WHEN error IS NULL THEN %s "
+             "ELSE error || '; ' || %s END WHERE run_id = %s")
 HELD = re.compile(r"\bChain (\S+) held\b")
 COUNT_STALE = ("SELECT count(*) FROM ops.etl_run_log WHERE status = 'running' "
                "AND finished_at IS NULL AND started_at < now() - interval '6 hours'")
@@ -104,7 +106,7 @@ def steps_done(week_key: str) -> set[str] | None:
 
 def recent_runs(since: datetime) -> list[dict] | None:
     """The runs started at or after `since`, oldest first: run_id, trigger,
-    started_at, status and error. None when the log is off or cannot be read,
+    started_at, finished_at, status and error. None when the log is off or cannot be read,
     with one warning line of the error's first line. Never raises."""
     if not enabled():
         return None
@@ -113,7 +115,7 @@ def recent_runs(since: datetime) -> list[dict] | None:
     except Exception as exc:
         print(f"[warn] run history not read: {first_line(exc)}")
         return None
-    keys = ("run_id", "trigger", "started_at", "status", "error")
+    keys = ("run_id", "trigger", "started_at", "finished_at", "status", "error")
     return [dict(zip(keys, row)) for row in rows]
 
 
@@ -243,3 +245,14 @@ class RunLog:
             self._failed(exc)
             return
         print(f"[info] run log: {self.run_id} {status}")
+
+    def add_error(self, text: str) -> None:
+        """Note `text` on this run's `error`, after `finish`: a run that raised
+        once it had finished. Appends to what is there; status, rows and
+        cadence stay. Never raises."""
+        if self.run_id is None:
+            return
+        try:
+            _write(ADD_ERROR, (text, text, self.run_id))
+        except Exception as exc:
+            self._failed(exc)
