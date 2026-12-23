@@ -55,12 +55,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 06:45 Central, session `8b712e60-0432-4c63-a1f5-d2827d714403`, prepared for a clear. No compact since the last clear. Current block: 83 lines, about 9568 bytes. Read list: about 200,600 bytes (item 9). After the clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, about 06:45 Central, session `8b712e60-0432-4c63-a1f5-d2827d714403`, prepared for a clear. No compact since the last clear. Current block: 81 lines, about 9078 bytes. Read list: about 200,600 bytes (item 9). After the clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **PR #874** (#851, medium), draft at `4beff85`. Left for the final head: the line in `01a` (Ben's hand, queue Action), and two untrue workflow comments, which `b851-py315` was told to commit but **not push** until it hears about `01a`.
-   - When `git -C <worktree> status` shows `notebooks/01a_dim_rookie_prospect.ipynb` changed, or Ben ticks the Action: message the builder to check that only that line changed, commit it and push once.
+1. **PR #874** (#851, medium), draft at `4beff85`. Ben made the `01a` edit; `b851-py315` is told to commit it with the two workflow comments, push once, and message when CI is green.
    - At the new green head: the code review at `high`, `mrp-dff-code-review` with the supabase-auditor's file as a further ruleset. **Two passes**: the PR is 599 lines at `4beff85` and the last commit takes it past 600.
    - The planner has read it at `b71fa65`: no plan breach, and no third read if the next commit holds only those edits (PR #874 issuecomment-7992646611).
    - Then Ben's merge word by button, at that head, with `gh pr ready 874` for his own hand: the builder's call was refused, so no session runs it for the builder. Ask for the closeout of `b851-py315` in the same question.
@@ -76,9 +75,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben, in the queue,** both with `Session: 8b712e60-0432-4c63-a1f5-d2827d714403` (re-key after the clear if the mod did not):
-  - Action: `Run the one-line edit of notebook 01a for PR 874` (item 1).
-  - Decision: `Run the first branch sweep: delete two merged local branches`. On (a): `closeout.py <main checkout> --branches`, the dry run, then `--apply`.
+- **On Ben, in the queue:** nothing. The queue file has no entry.
 - **On the planner,** asked in one message on 2026-12-23: when #788 may start, and whether #682 may be built before its merge hold lifts on 2027-01-07; a ticket for `nflreadpy` 0.2; whether #655 closes (#655 issuecomment-7992673776); what is left on #853 after PR #863.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
@@ -105,11 +102,12 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manage
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
-- count of worktrees, 2026-12-23, after the closeout: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 1; no readable HEAD 0; refused for another reason 1; outside the folder 0. Loose branches: merged 2, every other bucket 0.
+- count of worktrees, 2026-12-23, after the closeout: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 1; no readable HEAD 0; refused for another reason 1; outside the folder 0. Loose branches: every bucket 0, after the first sweep.
 - Before a local full test run: ask tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: the branch sweep (`closeout.py --branches --apply`) runs at each closeout with no further word (Ben, by pane; #237, the comment of this day).
 - 2026-12-23: the `01a` line of #851 is Ben's own hand (by button, #851 issuecomment-7992755725); #823 may be dispatched (by button, #823 issuecomment-7992754696).
 - 2026-12-23: PR #873 merged at `860d0f5` on Ben's word, as `207ec3a` (#859 closed), and `b859-gaps` closed out on his word (PR #873 issuecomment-7992550272).
 - 2026-12-23: #851's lock tool is uv, the manager runs it (Ben, by button, #851 issuecomment-7992138657).
