@@ -13,15 +13,15 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23 12:27Z, session 5f160504-1582-4091-b39a-57144bcedb4f, PREPARED FOR A CLEAR. Compacted since the last clear: yes, once, so this boundary is a clear (session-rules of tools PR #397). Block: 70 lines, 11,026 bytes, against 300 and 18,000. Read list's bytes: not measured yet; measure at the next save. `main` stood at `d88cf2f`. State branch: `state/dff-planner` (worktree state-planner, draft PR #852). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23 12:31Z, session 5f160504-1582-4091-b39a-57144bcedb4f, PREPARED FOR A CLEAR. Compacted since the last clear: yes, once, so this boundary is a clear (session-rules of tools PR #397). Block: 69 lines, 10,890 bytes, against 300 and 18,000. Read list's bytes: not measured yet; measure at the next save. `main` stood at `207ec3a`. State branch: `state/dff-planner` (worktree state-planner, draft PR #852). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
 ### Next (in order)
 
-1. **Manager lanes, tools #398: the design is approved** (Ben, 2026-12-23; tools #398 issuecomment-7992425143). The Tools planner files the build with tiers (#351's claim by state branch, #142 first, one text PR). **The planner's next step:** when that text PR merges, write dynasty's lane table (general, app, docs, pipeline) into `GOAL-RUN.md` by a planner PR. Pipeline owns the schema, migrations and workflows. Dynasty keeps one manager until two lanes have tickets ready, likely after 2027-01-07; opening a lane is Ben's button.
-2. **#851, PR #874 (draft, medium): the second read is owed** when the three lock files are in: the locks, `pii-scan`'s time, two installs compared. First read at `6f023f6`: no breach so far (#851 issuecomment-7992451870). It waits on Ben's choice of locking tool and one command he runs, both through the manager. The body now names all seven `drop_duplicates(inplace=True)` calls. If a daily run fails before the merge, look at `nflreadpy` 0.2.0 first (#851 issuecomment-7991833338).
-3. **#859, PR #873 (low, the go-word trial):** CI green at `860d0f5`; the manager re-proves it, then Ben's merge word.
+1. **Manager lanes, tools #398: the design is approved** (Ben, 2026-12-23; tools #398 issuecomment-7992425143). The build is filed and #398 is closed: tools #142 (medium, first), #351 (high, the claim by state branch), #401 (owner-led, the text PR). **The planner's next step:** when #401's PR merges, write dynasty's lane table (general, app, docs, pipeline) into `GOAL-RUN.md` by a planner PR. Pipeline owns the schema, migrations and workflows. Dynasty keeps one manager until two lanes have tickets ready, likely after 2027-01-07; opening a lane is Ben's button.
+2. **#851, PR #874 (draft, medium):** the second read is done at `b71fa65` (PR #874 issuecomment-7992646611): no breach; six `drop_duplicates(inplace=True)` calls and two untrue workflow comments are left for the builder. No third read if the next commit holds only those edits; otherwise read what else changed. Then the manager's re-proof and Ben's merge word. If a daily run fails before the merge, look at `nflreadpy` 0.2.0 first (#851 issuecomment-7991833338).
+3. **#746, the go-word trial:** #859 merged as PR #873 on 2026-12-23. The count and Ben's button are due by 2027-01-18.
 4. **Discord, on Ben's buttons of 2026-12-23:** the bot is in planned downtime; **#875** (owner-led) brings the host to Ben by button in February 2027, before the March 1 rollover. **#604** (low, restated) says so in the docs; it dispatches after PR #874 merges, since both edit `CLAUDE.md`. **#823** (medium, out of the backlog), then **#876** (medium): a failure posts only when it starts, changes or recovers. Both medium ones wait for Ben's go. The notice to the league was given to Ben in chat to post by hand.
 5. **PR #865** (draft, branch `docs/contributors`, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for Ben's merge word at its head. No comment on it at 2026-12-23. After the merge: #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line. The repository listed two collaborators on 2026-12-23; whose the second login is was not read (#673 issuecomment-7439408210).
 6. **#429:** Ben renames the two transaction downloads to the loader's pattern and puts them in the raw folder; then the shadow load runs (#761) before any `--write`. Still to be read: whether a hand-loaded ledger publishes while 02d is retired. The Fantrax support ticket had no reply at the last check. If Ben says the bylaws wording on fees is in the commissioners' document, update the public copy by PR.
@@ -46,13 +46,13 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 ### Waiting
 
-**On Ben.** No queue entry from this session. In the manager's chat: the locking tool (#851), the merge words for PRs #873 and #874, the goes for #823 and #876. In the planner's chat: the merge word for state PR #852, whose merge empties the Decided list below. By hand: the league notice (item 4), PR #865 to SpunkyLlama, the two downloads (#429). The old branch `state/dff-central-planner` stays until his word.
+**On Ben.** No queue entry from this session. In the manager's chat: the merge word for PR #874, the goes for #823 and #876. In the planner's chat: the merge word for state PR #852, whose merge empties the Decided list below. By hand: the league notice (item 4), PR #865 to SpunkyLlama, the two downloads (#429). The old branch `state/dff-central-planner` stays until his word.
 
-**On others.** The Tools planner's build tickets and text PR (item 1). No background task runs.
+**On others.** The tools builds of item 1. No background task runs.
 
 ### Peers
 
-Find each by name; send to the `local_...` id. Four messages went out on 2026-12-23; those to the manager and to the Tools and Dugout planners were queued, not confirmed read.
+Find each by name; send to the `local_...` id. Messages went out on 2026-12-23; those to the manager and to the Tools and Dugout planners were queued, not confirmed read.
 
 - dff-builder-manager: local_fd87506e-7690-4e1f-ae83-0d6c84f5b025 (Claude session 4cd1d094).
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
@@ -64,8 +64,7 @@ Find each by name; send to the `local_...` id. Four messages went out on 2026-12
 
 | When | What |
 |---|---|
-| When the locks are in PR #874 | The planner's second read. |
-| When the Tools planner's lanes text PR merges | Dynasty's lane table, by a planner PR. |
+| When tools #401's PR merges | Dynasty's lane table, by a planner PR. |
 | When the manager or the Tools manager asks | The PRs of #790 and #826; tools PR #372, tools #111, tools #351's build, tools #187's workflow PR. |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | After 2027-01-07 | GM Desk pages in order; whether two lanes have tickets ready. |
