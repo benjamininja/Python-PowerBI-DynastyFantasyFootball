@@ -55,34 +55,37 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `051aaf9a-0c40-4a99-986f-2e7a55e44311`, started after a clear. No compact since. Current block: 92 lines, 11165 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `051aaf9a-0c40-4a99-986f-2e7a55e44311`, prepared for a clear. No compact since the last clear. Current block: 95 lines, 12524 bytes. Read list: about 200,600 bytes (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
-1. **Read `tests` on `main` at `6e69f87`** (PR #885, merged 2026-12-23). It was still running at this save. Red stops every merge.
-2. **The three running builders** (In flight, below) were dispatched by session `97f22520`: in a new session each closeout needs Ben's word, so ask it in the same call as the merge word. At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
-3. **#682's PR #887 waits** (at `3349a95`, 1,187 lines: two review passes at high; its `app-browser` check failed and its builder has not reported it green) for 2027-01-07 and Ben's merge word, green or not. At its re-proof: `export_static.py --out _site` and the security review.
-4. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 13:39 UTC on 2026-12-23), post it on #851, close.
-5. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
-6. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
-7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
-8. **#879** (medium) needs Ben's go. Ask after #876 and #524 merge: it edits `scripts/run_pipeline.py` and `scripts/load_fantrax_history.py` too. #93 brief 4 waits until February with #875.
-9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is held for Ben's answer to the planner (#633 issuecomment-7994426069): do not dispatch. Trim `GOAL-RUN.md` in a PR of its own.
+1. **Read `tests` on `main` at `6e69f87`** (PR #885, merged 2026-12-23; run 51350871089). It was still running at this save. Red stops every merge.
+2. **PR #888** (#876, medium) at `0ad0c16`: green, CLEAN on one read, 535 lines, so one pass at high by `pr-code-reviewer` with `mrp-dff-code-review`. Not started. It amends ADR-0015; the planner's read was asked on the PR 2026-12-23. Then rule, post Green, and ask Ben for the merge word and the closeout of `b876-notify` in one call.
+3. **PR #889** (#524, medium) at `1d271b0`, 584 lines: `storage-pg` was still running and its builder had not reported at this save. One pass at high by `pr-code-reviewer`, with `mrp-dff-code-review` and the files of the cap-ledger-auditor (`02d`) and the supabase-auditor (`docs/data_model.yml`) as further rulesets. It amends ADR-0019: ask the planner's read on the PR. The manager's shadow rebuild of the ledger, counts only. Then Ben's word, with the closeout of `b524-minors`.
+4. **#682's PR #887** (1,187 lines at its first head: two passes at high) at `2f7faa9`, CI running; its builder is fixing a failed `app-browser` test (the page's content security policy refuses the test's wait). Merge not before 2027-01-07 and on Ben's word. At its re-proof: `export_static.py --out _site` and the security review.
+5. **Lanes** (approved by Ben, #884 issuecomment-7994882600). (a) Put the lane text (#884 issuecomment-7995076019) into `GOAL-RUN.md` by the manager's own PR, trimmed as it says, with its checks; the planner rules that PR's document review. (b) Start one document review of the planner's PR #886 and rule its findings. Both need Ben's merge word; the manager's merges first or together with #886. No new manager starts before that. Until then this manager takes every label, and the running builders stay its own.
+6. **Low, named ready by the planner** (2026-12-23), for a no-go dispatch under the trial after the usual checks: #589 (brief issuecomment-7995587990, `-Base origin/worktree-b589-dlfout`), #637, #408 (wording issuecomment-7995588068), #568.
+7. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 13:39 UTC on 2026-12-23), post it on #851, close.
+8. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
+9. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
+10. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
+11. **#879** (medium) needs Ben's go. Ask after #876 and #524 merge: it edits `scripts/run_pipeline.py` and `scripts/load_fantrax_history.py` too. #93 brief 4 waits until February with #875.
+12. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is held for Ben's answer to the planner (#633 issuecomment-7994426069): do not dispatch. The lane PR (item 5) trims `GOAL-RUN.md`.
 
 ### Waiting
 
 - **On Ben:** nothing. The queue file has no entry.
-- **On the planner:** nothing asked. Lanes for this project are proposed on #884; Ben has not approved them, so nothing changes yet.
+- **On the planner:** its read of PR #888, asked on the PR 2026-12-23. The planner is being cleared too: put anything for it on the ticket or the PR.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
-- Builders, all dispatched by session `97f22520` on 2026-12-23:
+- Builders, all dispatched by session `97f22520` on 2026-12-23, so each closeout needs Ben's word in the closing session:
   - `b876-notify` (#876, medium), session `8d37fa3b-a4c3-4d73-a000-a009ac12bbfb`, base `435ad2f`.
   - `b524-minors` (#524, medium), session `9a86f817-6ff9-4036-8d3d-8a3a316fd02a`, base `bcd8569`.
   - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
-- Open PRs: #887 (item 3); #886 (draft, planner, #884); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
-- Background tasks: none.
+- Open PRs: #888 (item 2); #889 (item 3); #887 (item 4); #886 (draft, planner, item 5); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, item 6); #563 (#556, Power BI backlog).
+- Background tasks: one watch of the `tests` run in item 1; read the run instead.
 
 ### The ground, read 2026-12-23
 
