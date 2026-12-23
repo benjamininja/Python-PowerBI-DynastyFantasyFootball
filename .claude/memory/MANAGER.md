@@ -55,12 +55,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `97f22520-739e-4a87-9e3f-11307a56cb1b`, at work, not prepared for a clear. No compact since the last clear. Current block: 92 lines, 10584 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `97f22520-739e-4a87-9e3f-11307a56cb1b`, prepared for a clear. No compact since the last clear. Current block: 92 lines, 10845 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
 1. **Read `tests` on `main` at `bcd8569`** (PR #883, merged 2026-12-23). It was still running at this save. Red stops every merge.
-2. **The four running builders** (In flight, below). At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015), #93 brief 3 (a workflow file) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
+2. **PR #885** (#93 brief 3) at `6b1be57` is open; its builder was still working and had not reported it green. **The four running builders** (In flight, below) were dispatched by session `97f22520`: in a new session each closeout needs Ben's word, so ask it in the same call as the merge word. At each PR: the review at the tier's effort, the ruling, the Green note, then Ben's merge word by button. The planner reads the PRs of #876 (ADR-0015), #93 brief 3 (a workflow file) and #524 (ADR-0019). #524 also takes the manager's shadow rebuild, counts only, and the cap-ledger-auditor's rules at re-proof.
 3. **#682's PR waits** for 2027-01-07 and Ben's merge word, green or not. At its re-proof: `export_static.py --out _site` and the security review.
 4. **#851:** read the first scheduled `etl-daily` run on 3.15 (none had started by 13:39 UTC on 2026-12-23), post it on #851, close.
 5. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
@@ -71,7 +71,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing open. The queue file has no entry.
+- **On Ben:** nothing open but the `/clear`. The queue file has no entry.
 - **On the planner:** nothing sent and open. Lanes for this project are proposed on #884; Ben has not approved them, so nothing changes yet.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
@@ -82,7 +82,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
   - `b93-keepalive` (#93 brief 3, low), session `2d9be322-5887-4dc9-bd74-768e7a7d7fd6`, base `bcd8569`.
   - `b524-minors` (#524, medium), session `9a86f817-6ff9-4036-8d3d-8a3a316fd02a`, base `bcd8569`.
   - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, base `bcd8569`.
-- Open PRs: #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Open PRs: #885 (item 2); #865 (draft, planner, #673); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
 ### The ground, read 2026-12-23
