@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 18:05Z, ready for a clear, session c572e8a1-e751-450e-bb01-091f7366a3b8, started after a clear. Compacted since: no; the next boundary is a clear. Block: 111 lines, 17,385 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `0accb10` (PR #888); its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 18:25Z, ready for a clear, session 7a3927f6-f069-49e5-9532-e6d16f20ced1, started after a clear. Compacted since: no; the next boundary is a clear. Block: 112 lines, 17,818 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `67099ae` (the day's data PR #897); its `tests` run was still going. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,13 +21,13 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First, `/owner role planner`.** Ben types it right after `/clear` and before the start line, because a slash command waits while a turn runs (tools #351 ends the need). If the chat does not show that it ran, **end the turn as soon as this line is read:** no further read, no work, and one line to Ben that it has not run (Ben, 2026-12-23). Then work **one Next item per turn**, so that what Ben has queued can run in between (told to Ben, 2026-12-23).
 
-**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). Two planner sessions in a row compacted by themselves. A new one starts at 90,000 tokens and was at 190,000 three minutes later, from the start-up reads and one PR read. The third (c572e8a1) did one Next item and one small PR read in its first turn and ended it at 221,565 by the alarm's count, without a compact; so plan one Next item between two clears. It could have left out a full session list, the whole diff of this file and a manager's whole state file. So work by tools #404's rules 5, 7 and 8 now: a long read (a PR, a diff, an ADR, a ticket with many comments) goes to a subagent that returns its findings and the lines they rest on, in about 2,000 characters. A hand-over puts no question to Ben, and no work follows it. Ben's newer answer, 17:37Z the same day (tools #405 issuecomment-8002442576): at about 215,000 tokens a session saves and is compacted once; at the next 215,000, or when a piece of work ends, it saves and is cleared. A trial until 2027-01-04. It takes effect with the Tools planner's text PR; until that merges, `session-rules` stands.
+**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). Two planner sessions in a row compacted by themselves, and the next two reached the limit inside their first turn. A new one starts at about 90,000 tokens. The fourth (7a3927f6) got through one ticket of the two in its item: its own reads of code and data for #867's text cost the most. So plan **one ticket between two clears, and give its check to a subagent before any read of your own.** Work by tools #404's rules 5, 7 and 8 now: a long read (a PR, a diff, an ADR, a ticket with many comments, the code a brief rests on) goes to a subagent that returns its findings and the lines they rest on, in about 2,000 characters. A hand-over puts no question to Ben, and no work follows it. Ben's newer answer, 17:37Z the same day (tools #405 issuecomment-8002442576): at about 215,000 tokens a session saves and is compacted once; at the next 215,000, or when a piece of work ends, it saves and is cleared. A trial until 2027-01-04. It takes effect with the Tools planner's text PR; until that merges, `session-rules` stands.
 
 **Ben types every clear. Claude never clears this session** (Ben, 2026-12-23; it reverses his button answer of that day; tools #405 issuecomment-8000365536). A self-clear comes back only on his word. After the one try, another session's message reached the empty chat before Ben did.
 
 **What Stop means** (Ben, by button, 2026-12-23: "Yes, just pause"; tools #351 issuecomment-7999347694): it pauses the running step and is never a no. When his next message does not say what to do with that step, ask him. **Ben has declined no task,** so every item below stands. When he types the start line, that is his go for this list. The Tools planner has that link, for a rule.
 
-1. **Restate #867's body** from its last comment (issuecomment-7997771235); dff-app-manager waits for a comment on each of the two tickets that its text stands. Then **#663's:** it still calls #670 and #675 unmerged, starts "after #682", says `venv: yes` and bars a merge in the freeze. Ben's go is on both.
+1. **Restate #663's body.** Ben's go is on it (issuecomment-7134156775). Wrong today: it calls #670 and #675 unmerged (closed 2026-11-26 and 11-28), starts "after #682", says `venv: yes`, has no `Heavy:` line and bars a merge in the freeze; `app.my_roles` answers its question 3 (issuecomment-7257160317). Its other claims are not checked yet: a subagent does that first, against `main` and PR #887's branch. Then comment on it that its text stands, and send dff-app-manager one message with that link and #867's: #867 is restated and stands (issuecomment-8003680609).
 2. **To Ben by button: the plan for one PR on `.claude/agents/dff-builder-manager.md`** (findings 1 and 2, #884 issuecomment-7998652745). `RESUME.md` in item 4 of the read list, and #164 and #166 in item 6, are read only when a step needs them; lines 38 and 77 also name `RESUME.md`. After his yes: one document review, then his merge word.
 3. **File three tickets.**
    a. **Reinvestment:** bylaws 11.2 adds a bought tier to the cap, the code subtracts it. Evidence and places: #864 issuecomment-7997771324. No team bought one, so no figure is wrong. Advice: medium, `lane:etl`, milestone Fixes and gaps, a dated note in ADR-0016, `cap-ledger-auditor`.
@@ -54,7 +54,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **No ticket yet, noted so they are not lost:** the other steps that match a team by name (#770's plan); per-league settings (#658); what a stored `owner` role gives; the generator tying every named successor into a held file (PR #734 issuecomment-7217217148); dynasty's stage-builder file against tools PR #270; the consultant line in `GOAL-RUN.md`; a recovery post that repeats while the digest code raises, and the docstring of `weekly_digest` (PR #888 issuecomment-8001200064).
 
-**At filing, always:** a new ticket gets a milestone, and one filed from a map is linked as that map's sub-issue (#814 issuecomment-7259063888).
+**At filing, always:** a brief names its `Heavy:` line (tools PR #414, merged as `be32eef`); a new ticket gets a milestone, and one filed from a map is linked as that map's sub-issue (#814 issuecomment-7259063888).
 
 ### Lane board
 
@@ -63,7 +63,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
 | etl | none | #413; #558 briefs 4 and 2; on Ben's go: #590, #826 | after #413: #879, #558 brief 5, #683; #558 brief 3 (after #879); #857; Next 4 to 6; #789, #790 (after #788); #484; #392 to #395 (after #391); #396 (February); #403 (July). Held: #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
-| app | PR #887 (built; merges from 2027-01-08; dff-app-manager holds it) | #279, #788 | #867, #663 (Next 1); #868, #664, #665, #485; #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
+| app | PR #887 (built; merges from 2027-01-08; dff-app-manager holds it) | #279, #788, #867 (from PR #887's branch) | #663 (Next 1); #868, #664, #665, #485; #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
 | docs | none | none | #633 (after PR #887); #864 (Ben takes it up); #151 (map) |
 | general | none | none | Next 2 and 3c; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
 
@@ -81,7 +81,7 @@ Find each by name; send to the `local_...` id.
 - dff-etl-manager: local_8fe6efef-9e47-4026-9cf5-86c94975fbf0 (runs since 2026-12-23, 17:50Z).
 - dff-app-manager: local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc (runs since 2026-12-23, 17:50Z).
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 9de5ef15-7045-42ad-9211-788d6997ec75).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id c9c663f4-bc5d-400a-bdab-8a25f152435f).
 - tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id 8a8e666d-2144-4858-97bc-2f3379474c42).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
@@ -93,7 +93,6 @@ Find each by name; send to the `local_...` id.
 | After each clear, until tools #351 | Ben types `/owner role planner` in this chat, before the start line (tools PR #372 merged as `cf60e83`). |
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
 | When the manager or the Tools manager asks | The PRs of #790 and #826; tools #351's build, tools #187's workflow PR. |
-| When tools PR #414 merges | Each brief names its `Heavy:` line. |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | From 2027-01-08 | PR #887, then #788 with #789, and #867. |
 | By 2027-01-31 | #558 brief 5 is on `main`: Fantrax can renew the league on any day in February. |
@@ -122,6 +121,7 @@ PR #852 merged 2026-12-23 as `e81a5a0`; the list was emptied then.
 - 2026-12-23: on PR #888, the ADR-0008 sentence stays, and a run that raises may post the weekly digest (issuecomment-8001200064). The planner's.
 - 2026-12-23: tools PR #412 no breach; tools PR #414 a narrow plan breach, fixed, now no breach (its issuecomment-8002823814). The planner's.
 - 2026-12-23: the ETL and the app manager run (#884 issuecomment-8002824457).
+- 2026-12-23: on #867, the page marks an assumed contract as assumed, and is the first in trade-bud to read `fact_dead_money` (issuecomment-8003680609). The planner's.
 
 ## Reference
 
