@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 17:00Z, session 3042f242-5d9e-4cbb-a965-b5f95ea09a34. Compacted since the last clear: no. Block: 110 lines, 17,313 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `0accb10` (PR #888); its `tests` run was not finished. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 17:13Z, session 3042f242-5d9e-4cbb-a965-b5f95ea09a34. Compacted since the last clear: no; the next boundary is a clear. Block: 109 lines, 17,190 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `0accb10` (PR #888); its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -27,9 +27,6 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **What Stop means** (Ben, by button, 2026-12-23: "Yes, just pause"; tools #351 issuecomment-7999347694): it pauses the running step and is never a no. When his next message does not say what to do with that step, ask him. **Ben has declined no task,** so every item below stands. When he types the start line, that is his go for this list. Send the Tools planner that link, so that it becomes a rule.
 
-0. **Two reads that Ben's merges wait on** (asked 2026-12-23; a started, no verdict posted).
-   a. **Tools PR #412 at `f3ca30a`** (tools #353, gate text of both skills), for tools-builder-manager: "no breach" or "plan breach" on the PR. Read so far: the diff makes the ticket's text changes and adds its test. Left: the word exact elsewhere in the plugin, and the plugin version on tools `main`, which moved to `d135029`.
-   b. **Tools PR #414 at `63c9a86`** (tools #380, the memory check at dispatch), also for tools-builder-manager: the same verdict on the PR. No message back when both are "no breach".
 1. **Start the ETL and the app manager** (#884). Ben's yes: issuecomment-7997219948. The order of the work and both first Next lists are posted: issuecomment-7998651855. Read free memory first (floor 7 GB; 9.3 GB at 15:40Z; a manager takes about 1.1 GB). Start each with `start_session` (`user_asked`, `fresh`) and the start line in `.claude/agents/dff-builder-manager.md` on `main`: `dff-etl-manager` with lane etl, then `dff-app-manager` with lane app. Tell each to end its first turn right after its start-up reads (told to Ben, 2026-12-23), so that Ben's `/session-dispatch-managers-build-review:session-dispatch` goes in without a wait. Add both to Peers, and tell dff-builder-manager that they run, so that it hands over PR #887.
 2. **Restate #867's body** from its last comment (issuecomment-7997771235); the app manager may not dispatch it before. Then **#663's:** it still calls #670 and #675 unmerged, starts "after #682", says `venv: yes` and bars a merge in the freeze. Ben's go is on both.
 3. **To Ben by button: the plan for one PR on `.claude/agents/dff-builder-manager.md`** (findings 1 and 2, #884 issuecomment-7998652745). `RESUME.md` in item 4 of the read list, and #164 and #166 in item 6, are read only when a step needs them; lines 38 and 77 also name `RESUME.md`. After his yes: one document review, then his merge word.
@@ -55,7 +52,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 18. **The app chain** (GM Desk, design at #791 issuecomment-7917403864): PR #887 is not read by the planner (the manager has not asked). Its smoke test needs the 2027 deadlines in `ops.choice_deadline`. #663 and #664 each name their new action in `ROLE_OWN_ACTIONS` (#806). At #665: its body again, its plan's question 4, its PR, then the required-check question to Ben. The after-deadline copy brief has no ticket (#548 issuecomment-7104493151): file it when it is next.
 19. **Not ready for Ben yet:** the waiting-approval pattern for hand-run workflows (#746 issuecomment-7244391153); the draft advisory's new day, after tools #295 (#564 issuecomment-7239843007). A new detail of an open gap goes in the tools repository's second draft advisory, never the first, which is full (#564 issuecomment-7260528321).
 
-**No ticket yet, noted so they are not lost:** the other steps that match a team by name (#770's plan); per-league settings (#658); what a stored `owner` role gives; the generator tying every named successor into a held file (PR #734 issuecomment-7217217148); dynasty's stage-builder file against tools PR #270; the consultant line in `GOAL-RUN.md`; a recovery post that repeats while the digest code raises, and the docstring of `weekly_digest` (PR #888 issuecomment-8001200064).
+**No ticket yet, noted so they are not lost:** the other steps that match a team by name (#770's plan); per-league settings (#658); what a stored `owner` role gives; the generator tying every named successor into a held file (PR #734 issuecomment-7217217148); dynasty's stage-builder file against tools PR #270; the consultant line in `GOAL-RUN.md`; a recovery post that repeats while the digest code raises, and the docstring of `weekly_digest` (PR #888 issuecomment-8001200064); one clause in `GOAL-RUN.md` that takes `scripts/reproof.py` out of what merges on Green alone, due when tools PR #412 merges (its issuecomment-8001662815).
 
 **At filing, always:** a new ticket gets a milestone, and one filed from a map is linked as that map's sub-issue (#814 issuecomment-7259063888).
 
@@ -72,9 +69,9 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 ### Waiting
 
-**On Ben.** dff-builder-manager's clear was due; not checked since. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
+**On Ben.** This session's clear. dff-builder-manager's clear was due; not checked since. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): the closeout of PR #888 (merged 2026-12-23 as `0accb10`), its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
+**On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): the closeout of PR #888 (merged 2026-12-23 as `0accb10`), its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401, builds #142 and #351, and tools PR #414's new head. No background task runs.
 
 ### Peers
 
@@ -82,7 +79,7 @@ Find each by name; send to the `local_...` id.
 
 - dff-builder-manager: local_fd87506e-7690-4e1f-ae83-0d6c84f5b025 (waits for its next clear, 2026-12-23).
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 6878ab64-6bcc-4223-ae90-72b6d019df3a).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id f8e6c5b9-ab94-43e9-8cd2-2cbfb2432969).
 - tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id 48c6f1f6-657c-493c-9ebb-5e264db7213c).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
@@ -93,7 +90,8 @@ Find each by name; send to the `local_...` id.
 |---|---|
 | After each clear, until tools #351 | Ben types `/owner role planner` in this chat, before the start line (tools PR #372 merged as `cf60e83`). |
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
-| When the manager or the Tools manager asks | The PRs of #790 and #826; tools #351's build, tools #187's workflow PR. |
+| When the manager or the Tools manager asks | The PRs of #790 and #826; tools #351's build, tools #187's workflow PR; tools PR #414 at its new head, that change only (narrow plan breach, its issuecomment-8001663674). |
+| When tools PR #414 merges | Each brief names its `Heavy:` line. |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | From 2027-01-08 | PR #887, then #788 with #789, and #867. |
 | By 2027-01-31 | #558 brief 5 is on `main`: Fantrax can renew the league on any day in February. |
@@ -120,6 +118,7 @@ PR #852 merged 2026-12-23 as `e81a5a0`; the list was emptied then.
 - 2026-12-23: Stop pauses the running step and is never a no (tools #351 issuecomment-7999347694). Ben's.
 - 2026-12-23: Ben types every clear; his yes of the same day to a self-clear is reversed (tools #405 issuecomment-8000365536). Ben's.
 - 2026-12-23: on PR #888, the ADR-0008 sentence stays, and a run that raises may post the weekly digest (issuecomment-8001200064). The planner's.
+- 2026-12-23: tools PR #412 no breach, tools PR #414 a narrow plan breach. The planner's.
 
 ## Reference
 
