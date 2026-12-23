@@ -274,7 +274,10 @@ architecture change here.
   `Forbidden` (in `setup_hook`, not the whole gateway). Runtime errors during
   a command: generic user-facing message + `log.exception` server-side —
   never leak stack traces or data into the reply.
-- **Deploy**: Railway, `rootDirectory: discord_bot`, secrets as service
+- **Deploy**: the bot is offline since December 2026; it ran only on the
+  owner's PC, Railway is the planned host and not a current one, and a merge to
+  `main` puts no bot change live. The planned deploy: Railway,
+  `rootDirectory: discord_bot`, secrets as service
   variables (never baked into image/repo). `railway.json` is the **single**
   start-command source — no `Procfile` (Railway silently prefers it and will
   override `railway.json`). Bounded restarts (`ON_FAILURE`,
