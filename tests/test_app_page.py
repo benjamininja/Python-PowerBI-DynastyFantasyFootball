@@ -17,8 +17,8 @@ def _csp():
     return {d.split()[0]: d.split()[1:] for d in (p.strip() for p in content.split(";")) if d}
 
 
-def _const(name):
-    (value,) = re.findall(rf'^const {name} = "([^"]*)";$', JS, flags=re.M)
+def _const(name, js=JS):
+    (value,) = re.findall(rf'^const {name} = "([^"]*)";$', js, flags=re.M)
     return value
 
 
@@ -81,4 +81,102 @@ def test_the_trade_bud_page_keeps_no_dependency_and_its_one_api_function():
 
 def test_the_export_publishes_the_page_beside_index():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
-    assert '("index.html", "app.html", "app.js")' in export
+    assert '("index.html", "app.html", "app.js", "choices.html", "choices.js")' in export
+
+
+CH_HTML = (FRONTEND / "choices.html").read_text(encoding="utf-8")
+CH_JS = (FRONTEND / "choices.js").read_text(encoding="utf-8")
+CH_TABLES = ["choice_windows", "contract_choices", "my_teams", "team_choice_sharing"]
+
+
+def _csp_of(html):
+    (content,) = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html)
+    return {d.split()[0]: d.split()[1:] for d in (p.strip() for p in content.split(";")) if d}
+
+
+def _scripts(html):
+    return re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.S)
+
+
+def test_the_choices_page_policy_is_the_shell_policy_with_its_own_origin_for_the_static_file():
+    csp, shell = _csp_of(CH_HTML), _csp()
+    assert csp["default-src"] == ["'none'"]
+    assert csp["connect-src"] == ["'self'", BACKEND]
+    assert csp["script-src"] == ["'self'", CDN_BUILD]
+    assert csp["base-uri"] == ["'none'"] and csp["form-action"] == ["'none'"]
+    assert {k: v for k, v in csp.items() if k != "connect-src"} == {k: v for k, v in shell.items() if k != "connect-src"}
+    assert _const("BACKEND_URL", CH_JS) == BACKEND
+
+
+def test_the_choices_page_loads_its_own_file_and_the_same_pinned_build_with_the_same_hash():
+    scripts = _scripts(CH_HTML)
+    assert all(body.strip() == "" for _, body in scripts), "no inline script"
+    assert [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts] == [CDN_BUILD, "choices.js"]
+    shell_cdn = _scripts(HTML)[0][0]
+    cdn = scripts[0][0]
+    assert re.search(r'integrity="([^"]+)"', cdn).group(1) == re.search(r'integrity="([^"]+)"', shell_cdn).group(1)
+    assert 'crossorigin="anonymous"' in cdn
+
+
+def test_the_choices_page_holds_the_shells_constants_and_the_tab_only_session():
+    for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY"):
+        assert _const(name, CH_JS) == _const(name), name
+    assert _const("PUBLISHABLE_KEY", CH_JS).startswith("sb_publishable_")
+    assert "storage: window.sessionStorage" in CH_JS
+    assert "persistSession: true" in CH_JS and 'flowType: "pkce"' in CH_JS
+    assert "detectSessionInUrl: false" in CH_JS
+    assert "localStorage" not in CH_JS and "document.cookie" not in CH_JS
+    assert "sb_secret_" not in CH_JS and "service_role" not in CH_JS
+
+
+def test_the_choices_page_leaves_sign_in_and_sign_out_to_the_shell():
+    assert _const("SHELL_URL", CH_JS) == "app.html"
+    assert "window.location.replace(SHELL_URL)" in CH_JS
+    for needle in ("signInWithOAuth", "signOut", "redirectTo", "provider:"):
+        assert needle not in CH_JS, needle
+    assert re.search(r'<a href="choices\.html"', HTML)
+    assert re.search(r'<a href="app\.html"', CH_HTML)
+
+
+def test_the_choices_page_reads_and_writes_only_the_listed_app_tables_and_columns():
+    assert 'db: { schema: "app" }' in CH_JS
+    assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', CH_JS))) == CH_TABLES
+    for needle in (".rpc(", ".schema(", ".delete(", ".upsert(", "locked_value", "changed_at", "action_id"):
+        assert needle not in CH_JS, needle
+    assert 'const body = { choice, origin: "app", changed_by: state.userId };' in CH_JS
+    assert 'const body = { shared, changed_by: state.userId };' in CH_JS
+
+
+def test_the_choices_page_reads_no_discord_id_or_profile_and_logs_nothing():
+    for needle in ("user_metadata", "identities", "provider_id", "getUser", "console."):
+        assert needle not in CH_JS, needle
+
+
+def test_every_value_the_choices_page_shows_is_written_as_text_never_as_markup():
+    for needle in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+        assert needle not in CH_JS, needle
+    assert "textContent" in CH_JS
+
+
+def test_the_choices_page_network_layer_is_one_static_function_and_one_client():
+    assert len(re.findall(r"\bfunction api\(", CH_JS)) == 1
+    assert len(re.findall(r"\bfetch\(", CH_JS)) == 1
+    assert len(re.findall(r"\bcreateClient\(", CH_JS)) == 1
+    for needle in ("XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "import("):
+        assert needle not in CH_JS, needle
+    assert _const("CANDIDATES_URL", CH_JS) == "data/choices.json"
+    assert "http://" not in CH_JS and "http://" not in CH_HTML
+
+
+def test_the_choices_page_is_named_gm_desk_and_credits_its_sources():
+    assert re.search(r"<title>GM Desk\b", CH_HTML)
+    assert "GM Desk" in re.search(r"<h1>(.*?)</h1>", CH_HTML).group(1)
+    (footer,) = re.findall(r'<footer class="source-credit">(.*?)</footer>', CH_HTML, flags=re.S)
+    assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
+    assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
+    assert "/docs/DATA-USE.md" in footer
+
+
+def test_the_export_writes_the_candidate_file_from_the_router():
+    export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
+    assert 'choices_router.candidates()' in export and '"choices.json"' in export

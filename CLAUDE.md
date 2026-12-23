@@ -320,7 +320,10 @@ server of its own and no secret.
   pinned `supabase-js` build with an integrity hash, their content security
   policy names the one backend, every value is written as text, and they read
   no Discord id. Row-level security is the boundary, never the page.
-  `tests/test_app_page.py` holds these.
+  `tests/test_app_page.py` holds these. GM Desk's first page, the owners'
+  contract choices (`choices.html`, `choices.js`, #682), holds the same, takes
+  its candidates and locked prices from `routers/choices.py` through
+  `data/choices.json`, and leaves the sign-in to `app.html`.
 - **CI installs `docs/site/requirements.lock`, which is made from
   `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
   `backend/requirements.txt` must still cover the whole
