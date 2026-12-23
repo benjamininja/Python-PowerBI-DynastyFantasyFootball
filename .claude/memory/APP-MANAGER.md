@@ -6,21 +6,20 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:25 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since at this save. Current block: 53 lines, 5670 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes. Worktrees (closeout list): merged and still there 1; open PR 2; locked 4; refused for another reason 4; loose merged branches 1. None of these is a finished builder of this lane.
+**Saved:** 2026-12-23, about 19:42 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since at this save. Current block: 52 lines, 5781 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes. Worktrees (closeout list): merged and still there 1; open PR 2; locked 4; refused for another reason 4; loose merged branches 1. None of these is a finished builder of this lane.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben typed it in session `0ca37535` on 2026-12-23. A compact keeps that; after a clear he types it again before any dispatch, merge, resume or closeout.
-2. **PR #898 is finished:** merged as `0190102`, builder closed out (PR #898 issuecomment-8005697320), and `tests`, `pii-scan` and the site deploy are green on it. Nothing is left; this line goes at the next save.
+2. **#867**, PR #905 at `c12b648` (builder `a867-team`, done and idle): every check that ran is SUCCESS and `CLEAN`; the files are the brief's. The branch's own commit is 1,057 lines, so two cold passes at high by `pr-code-reviewer` run since about 19:40Z, limited to `2f7faa9..c12b648`. The export at this head passes: 34 valid JSON files, 392 figures equal `fact_team_cap`, each team's charges add up to its `dead_money` (difference 0). **Next:** merge both passes into one list, rule each finding, post it on PR #905; for a blocking one, the round; the `security-review` skill on the page. If the passes were lost, start both again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
 3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). **Not Green yet:** the export at this head and the `security-review` skill on the page are left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
    - the merge, from 2027-01-08 (ADR-0026), on Ben's word for that head;
    - then one line to dff-builder-manager: #633 waits on it, and #895 after that.
-5. **#867** (medium): **dispatched** as `a867-team` (#867 issuecomment-8005759741). dff-etl-manager gave the turn for one sentence of `docs/data_model.yml` and no more (the comment before it). **Next:** wait for its plan and its message; at re-proof the code review, `export_static.py --out _site` and the security review. The PR merges after PR #887, on Ben's word, with one line to dff-etl-manager first: #558 brief 5 may change the same file. The second of it and #788 to merge takes `main` in.
-6. **#663**: held, not dispatched (#663 issuecomment-8004971749). The planner splits it into a database half (etl lane) and a page half (this lane), and asks Ben's go again for the new briefs.
-7. **Later, in the planner's order** (#884 issuecomment-7998651855): #868 after #867 and before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February).
+5. **#663**: held, not dispatched (#663 issuecomment-8004971749). The planner splits it into a database half (etl lane) and a page half (this lane), and asks Ben's go again for the new briefs.
+6. **Later, in the planner's order** (#884 issuecomment-7998651855): #868 after #867 and before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February).
 
 ### Waiting
 
