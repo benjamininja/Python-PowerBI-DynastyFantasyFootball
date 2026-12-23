@@ -91,7 +91,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Peers
 
-dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manager (`f8e6c5b9-ab94-43e9-8cd2-2cbfb2432969`), tools-owner-queue-manager (`48c6f1f6-657c-493c-9ebb-5e264db7213c`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manager (`f8e6c5b9-ab94-43e9-8cd2-2cbfb2432969`), tools-owner-queue-manager (`8a8e666d-2144-4858-97bc-2f3379474c42`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
