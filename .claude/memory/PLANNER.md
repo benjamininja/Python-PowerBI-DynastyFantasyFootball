@@ -13,16 +13,20 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 16:00Z, session 042916ec-59a1-4867-841b-25ec85d64e55. Compacted since the last clear: yes, once, so the next boundary is a clear. Ben asked for it. Block: 99 lines, 15,205 bytes, against 300 and 18,000. Read list: about 28,000 bytes. `main` stood at `385f7ca`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 15:55Z, session c0a44109-4b92-4507-8d55-88794882ad68. Compacted since the last clear: no. The context alarm asked for this save, at about 215,000 tokens, after the start-up reads and part of item 0; the next boundary is a clear. Block: 103 lines, 16,854 bytes, against 300 and 18,000. Read list: about 30,000 bytes. `main` stood at `385f7ca`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
 ### Next (in order)
 
-0. **First: two reads that Ben's merge questions wait on** (asked 2026-12-23, about 15:40Z; not started).
-   a. **PR #888 at `59653ef`** (#876), for dff-builder-manager: read `3f1c3f7..59653ef` and post the read on the PR. It changes `docs/adr/0008-regression-testing-standard.md`, which #876 does not name. Rule whether the one-sentence amendment stays, and whether the digest that a raising run now sends fits #876. The builder's answer: PR #888 issuecomment-7998381901. The PR also changes ADR-0015. Both blocking findings are closed and CI is green at that head (dff-builder-manager, 2026-12-23), so only this read and Ben's word are left.
-   b. **Tools PR #412 at `f3ca30a`** (tools #353, gate text of both skills), for tools-builder-manager: "no breach" or "plan breach" on the PR, then one line back.
-1. **Start the ETL and the app manager** (#884). Ben's yes: issuecomment-7997219948. The order of the work and both first Next lists are posted: issuecomment-7998651855. Read free memory first (floor 7 GB; 9.3 GB at 15:40Z; a manager takes about 1.1 GB). Start each with `start_session` (`user_asked`, `fresh`) and the start line in `.claude/agents/dff-builder-manager.md` on `main`: `dff-etl-manager` with lane etl, then `dff-app-manager` with lane app. Ben then types `/session-dispatch-managers-build-review:session-dispatch` in each. Add both to Peers, and tell dff-builder-manager that they run, so that it hands over PR #887.
+**First, `/owner role planner`.** Ben types it right after `/clear` and before the start line, because a slash command waits while a turn runs (tools #351 ends the need). If the chat does not show that it ran, end the first turn after the start-up reads and ask for it. Then work **one Next item per turn**, so that what Ben has queued can run in between (told to Ben, 2026-12-23).
+
+**The Stop of 2026-12-23, about 15:50Z.** Ben pressed it while that command was waiting. It refused two read-only checks of item 0. **Ben has declined no task,** so every item below stands. What Stop means to a role session is Ben's to say, and he is asked by button. Advice: it pauses the running step, it is never a no, and the session asks when his next message does not say what to do with that step. His answer goes on tools #351. When Ben types the start line, that is his go for this list.
+
+0. **Two reads that Ben's merges wait on** (asked 2026-12-23, about 15:40Z; started, no verdict posted).
+   a. **PR #888 at `59653ef`** (#876), for dff-builder-manager: read `3f1c3f7..59653ef`, post "no breach" or "plan breach" on the PR and message the manager. **Only this read holds the merge:** Ben's word is "Yes, if no breach" at that head (PR #888 issuecomment-7998989934). Rule whether the one-sentence ADR-0008 amendment stays (#876 does not name that file), and whether the digest that a raising run now sends fits #876. The builder's answer: issuecomment-7998381901. Read so far: the script's change, both ADR lines and the tests. Without the sentence, ADR-0008 decision 12 still says that a failed run posts the same day. The digest is the weekly one, once per digest week. The docstring of `weekly_digest` still says that a raised run posts none. Left: 39 of 149 notify and run-log tests failed in a copy with no `data/` folder, while CI passes at the head; confirm the cause in a copy that has `data/`.
+   b. **Tools PR #412 at `f3ca30a`** (tools #353, gate text of both skills), for tools-builder-manager: "no breach" or "plan breach" on the PR, then one line back. Read so far: the diff makes the ticket's text changes and adds its test. Left: the word exact elsewhere in the plugin, and the plugin version on tools `main`, which moved to `d135029`.
+1. **Start the ETL and the app manager** (#884). Ben's yes: issuecomment-7997219948. The order of the work and both first Next lists are posted: issuecomment-7998651855. Read free memory first (floor 7 GB; 9.3 GB at 15:40Z; a manager takes about 1.1 GB). Start each with `start_session` (`user_asked`, `fresh`) and the start line in `.claude/agents/dff-builder-manager.md` on `main`: `dff-etl-manager` with lane etl, then `dff-app-manager` with lane app. Tell each to end its first turn right after its start-up reads (told to Ben, 2026-12-23), so that Ben's `/session-dispatch-managers-build-review:session-dispatch` goes in without a wait. Add both to Peers, and tell dff-builder-manager that they run, so that it hands over PR #887.
 2. **Restate #867's body** from its last comment (issuecomment-7997771235); the app manager may not dispatch it before. Then **#663's:** it still calls #670 and #675 unmerged, starts "after #682", says `venv: yes` and bars a merge in the freeze. Ben's go is on both.
 3. **To Ben by button: the plan for one PR on `.claude/agents/dff-builder-manager.md`** (findings 1 and 2, #884 issuecomment-7998652745). `RESUME.md` in item 4 of the read list, and #164 and #166 in item 6, are read only when a step needs them; lines 38 and 77 also name `RESUME.md`. After his yes: one document review, then his merge word.
 4. **File two tickets.**
@@ -64,7 +68,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 ### Waiting
 
-**On Ben.** This session's clear, and dff-builder-manager's. No queue entry. In dff-builder-manager's chat, after the planner's read: the merge word for PR #888. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
+**On Ben.** This session's clear (dff-builder-manager's was due too; not checked since). What Stop means to a role session, by button in this chat. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
 **On others.** dff-builder-manager (ready for a clear, its state at `acf0a79`): PR #888's merge, its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
 
@@ -75,7 +79,7 @@ Find each by name; send to the `local_...` id.
 - dff-builder-manager: local_fd87506e-7690-4e1f-ae83-0d6c84f5b025 (waits for its next clear, 2026-12-23).
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
 - tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 28056c53-3643-4be2-8673-5809a4bad9ae).
-- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id db1990f3-e59e-4b90-bdef-d5f634443d29).
+- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id a7b20232-f302-4f52-8825-0f0e11df6df9).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
 
@@ -83,7 +87,7 @@ Find each by name; send to the `local_...` id.
 
 | When | What |
 |---|---|
-| After each clear, until tools #351 | Ben types `/owner role planner` in this chat (tools PR #372 merged as `cf60e83`). |
+| After each clear, until tools #351 | Ben types `/owner role planner` in this chat, before the start line (tools PR #372 merged as `cf60e83`). |
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
 | When the manager or the Tools manager asks | The PRs of #790 and #826; tools #351's build, tools #187's workflow PR. |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
