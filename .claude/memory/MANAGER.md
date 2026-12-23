@@ -55,14 +55,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 06:30 Central, session `4cd1d094-eeba-4a51-a1c1-b0541d6ab55d`, prepared for a clear. No compact since the last clear. Current block: 74 lines, about 8,800 bytes. Read list: about 200,200 bytes (item 9). The clear takes in tools PR #397 (session-rules: a clear by default, prep at about 200K, budgets). After it Ben types `session-dispatch` again before any merge, resume or closeout.
+**Saved:** 2026-12-23, session `8b712e60-0432-4c63-a1f5-d2827d714403`, mid-session save. No compact since the last clear. Read list: about 200,200 bytes (item 9). Ben has not yet typed `session-dispatch` in this session: no merge, resume or closeout before it.
 
 ### Next (in order)
 
-1. **PR #873** (#859, low): **Green at `860d0f5`, reviewed, no finding** (PR #873 issuecomment-7992242399). Ask Ben for the merge word by button, at that head: it changes `docs/data_model.yml` (a header comment) and `scripts/check_data_model.py`. After the merge: pull the main checkout, read CI on `main`, close out `b859-gaps`, then post on #655 that the light setup held (its first dispatch; the builder's tests and checks ran in it) and ask the planner whether #655 closes.
-2. **PR #874** (#851, medium): draft at `b71fa65`; `storage-pg` was still running at this save, every other check was SUCCESS on Linux with 3.15. The builder takes it out of draft and messages when green. Then the code review at `high`, one pass, `mrp-dff-code-review` (a workflow file that names a `SUPABASE_*` secret changes, so the supabase-auditor's file is a further ruleset); the planner's read (workflow files, `CLAUDE.md`); Ben's word. It may conflict with PR #873 in `notebooks/etl_helpers.py`: then it takes a merge of `main`. After the merge: read one scheduled `etl-daily` run on 3.15, post it on #851, close.
+1. **PR #873** (#859, low): Green at `860d0f5`, reviewed, no finding. **Ben's word to merge at that head, and to close out `b859-gaps` after it, is given** (PR #873 issuecomment-7992550272). Waits only for Ben to type `session-dispatch`. Then: read the head, the checks and `main` again, merge, pull the main checkout, read CI on `main`, close out `b859-gaps`, post on #655 that the light setup held (its first dispatch) and ask the planner whether #655 closes.
+2. **PR #874** (#851, medium): sent back at `b71fa65` (CI all SUCCESS there): six `drop_duplicates(..., inplace=True)` calls that the planner added to #851 on 2026-12-23 are left. At the new green head: the code review at `high`, one pass unless the PR reaches 600 lines (589 at `b71fa65`; then two), `mrp-dff-code-review` with the supabase-auditor's file as a further ruleset; the planner's read (workflow files, `CLAUDE.md`); Ben's word. `gh pr ready 874` was refused to the builder, so it is Ben's hand: give him the command with the merge question. A conflict with PR #873 takes a merge of `main`. After the merge: read one scheduled `etl-daily` run on 3.15, post it on #851, close.
 3. **After PR #874 merges, for Ben:** `setupFull` in `.claude/dispatch.json` installs `requirements.txt`; it should install `requirements.lock`. Ben's own edit: give him the exact line. The bot host's Python and lock are parked too (#851 issuecomment-7991978716).
-4. **One message to the planner,** with the read request for PR #874: `etl_helpers.py` lines 798, 806 and 1049 hold the same `inplace` keyword (a follow-up); `nflreadpy` is held below 0.2, so 0.2 needs a ticket; two loose merged branches are left for the sweep.
+4. **One message to the planner,** with the read request for PR #874: `nflreadpy` is held below 0.2, so 0.2 needs a ticket; two loose merged branches are left for the sweep.
 5. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227), given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 6. **GM Desk order** (#791, Ben's word, 2026-12-21): #682 first once its hold lifts on 2027-01-07, then #788, then #867, #868, #869 (all medium; none before 2027-01-07).
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go.
@@ -72,12 +72,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben, in the queue:** nothing. The queue file has no entry.
-- **On Ben, in chat:** the merge word for PR #873 (not asked yet). Two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press.
+- **On Ben, in chat:** the typed `session-dispatch` command (item 1). Two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press.
 - **On the planner:** nothing yet (item 4).
 
 ### In flight
 
-- Builders: `b851-py315` (#851, session `13847c51-76f7-4599-aa28-5e05a169d32a`, working); `b859-gaps` (#859, session `c1994ccc-1608-4db6-8224-99fbec0f23f5`, branch `fix/859-registry-int32-gaps`, finished, not closed out). Both were dispatched by session `4cd1d094`; a later session closes them out only on Ben's direct word, per builder (`GOAL-RUN.md`): ask with the merge question.
+- Builders: `b851-py315` (#851, session `13847c51-76f7-4599-aa28-5e05a169d32a`, working); `b859-gaps` (#859, session `c1994ccc-1608-4db6-8224-99fbec0f23f5`, branch `fix/859-registry-int32-gaps`, finished, not closed out). Both were dispatched by session `4cd1d094`; a later session closes them out only on Ben's direct word, per builder (`GOAL-RUN.md`): given for `b859-gaps`, not yet asked for `b851-py315`.
 - Open PRs: #873 and #874 (above); #865 (draft, planner, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
@@ -90,7 +90,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Peers
 
-dff-planner (`5f160504-1582-4091-b39a-57144bcedb4f`), tools-builder-manager (`89da42e4-cbad-40b2-a04b-4be66d9073d5`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`5f160504-1582-4091-b39a-57144bcedb4f`), tools-builder-manager (`2de35077-a053-4566-b786-6db72bf8ee49`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
@@ -103,6 +103,7 @@ dff-planner (`5f160504-1582-4091-b39a-57144bcedb4f`), tools-builder-manager (`89
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: PR #873 merges at `860d0f5` and `b859-gaps` is closed out after it (Ben, by button, PR #873 issuecomment-7992550272).
 - 2026-12-23: #851's lock tool is uv, the manager runs it (Ben, by button, #851 issuecomment-7992138657).
 - 2026-12-23: #851 dispatched on Ben's go (#851 issuecomment-7991565123); #859 with no go, the second trial's first (#746).
 - 2026-12-23: #849 and #848 closed on Ben's word (#849 issuecomment-7991470497, #848 issuecomment-7991472116).
