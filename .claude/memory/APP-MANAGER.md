@@ -6,12 +6,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:42 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since at this save. Current block: 52 lines, 5781 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes. Worktrees (closeout list): merged and still there 1; open PR 2; locked 4; refused for another reason 4; loose merged branches 1. None of these is a finished builder of this lane.
+**Saved:** 2026-12-23, about 19:45 UTC, session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`, started after a clear of `96abe9ff`; no compact since at this save. Current block: 52 lines, 5665 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes. Worktrees (closeout list): merged and still there 1; open PR 2; locked 4; refused for another reason 4; loose merged branches 1. None of these is a finished builder of this lane.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben typed it in session `0ca37535` on 2026-12-23. A compact keeps that; after a clear he types it again before any dispatch, merge, resume or closeout.
-2. **#867**, PR #905 at `c12b648` (builder `a867-team`, done and idle): every check that ran is SUCCESS and `CLEAN`; the files are the brief's. The branch's own commit is 1,057 lines, so two cold passes at high by `pr-code-reviewer` run since about 19:40Z, limited to `2f7faa9..c12b648`. The export at this head passes: 34 valid JSON files, 392 figures equal `fact_team_cap`, each team's charges add up to its `dead_money` (difference 0). **Next:** merge both passes into one list, rule each finding, post it on PR #905; for a blocking one, the round; the `security-review` skill on the page. If the passes were lost, start both again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
+2. **#867**, PR #905 at `c12b648` (builder `a867-team`, done and idle): CI, the export and the code review pass, with no blocking finding and four advisory (PR #905 issuecomment-8006317299). **Not Green yet. Next:** the `security-review` skill on the page; the planner's ruling on F3 (charges of past seasons after the rollover), and with it whether `a867-team` also fixes F1, F2 and F4. A fix makes a new head, where Green is read again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
 3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). **Not Green yet:** the export at this head and the `security-review` skill on the page are left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
@@ -24,11 +24,11 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** nothing now. Coming later: his word to message or close out `b682-choices`. No queue entry is raised.
-- **On the planner:** the split of #663; the routing rule between the etl and app lanes, to be settled on #884. Until then: one line to the planner before a dispatch whose ticket changes files in the etl lane's folders beyond what its brief names.
+- **On the planner:** F3 of PR #905, asked 2026-12-23; the split of #663; the routing rule between the etl and app lanes, to be settled on #884. Until then: one line to the planner before a dispatch whose ticket changes files in the etl lane's folders beyond what its brief names.
 
 ### In flight
 
-- `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, from `2f7faa9`; started 19:23Z by this session.
+- `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, pushed at `c12b648`, idle. Started by session `0ca37535`; closed out only after PR #905 merges.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, pushed at `eec3371`. Ben allows this session its messages, and its closeout after PR #901 merges.
 - `b682-choices` (#682, medium) was not in the list of running sessions on 2026-12-23.
 - PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-23). Gate: 2027-01-08 and Ben's word.
