@@ -5,8 +5,8 @@
 # trade-bud PR gets a build of the static site. The deploy is pages.yml, which
 # runs only on main.
 #
-# Zensical is installed here from docs/site/requirements.txt only; it is not in
-# the root requirements.txt.
+# Zensical is installed here from docs/site/requirements.lock only; it is not in
+# the root requirements.lock.
 name: docs-build
 
 on:

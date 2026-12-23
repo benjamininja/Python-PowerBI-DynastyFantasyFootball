@@ -1,8 +1,9 @@
 # Unit + parser tests in clean venvs (ADR-0008 amendment decision 14, #115).
 #
-# Two jobs, one per requirements file, so a dependency that exists only in a
-# developer's .venv fails here instead of in production (a third, storage-pg,
-# runs the storage seam's contract on a throwaway Postgres). Parser tests run on
+# Each job installs from a lock file (requirements.lock, or
+# discord_bot/requirements.lock for bot-tests), so a dependency that exists only
+# in a developer's .venv fails here instead of in production (storage-pg runs
+# the storage seam's contract on a throwaway Postgres). Parser tests run on
 # the committed fixtures in tests/fixtures/fantrax/ -- no network, no
 # data/raw. Make "tests" and "bot-tests" required status checks on main
 # (Settings -> Branches) once green.
