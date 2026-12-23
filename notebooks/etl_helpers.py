@@ -795,7 +795,7 @@ def add_players_from_source(
 
     if new_rows:
         dim_rp = pd.concat([dim_rp, pd.DataFrame(new_rows)], ignore_index=True)
-        dim_rp.drop_duplicates(subset=["player_key"], inplace=True)
+        dim_rp = dim_rp.drop_duplicates(subset=["player_key"])
         write_table("dim_rookie_prospect", dim_rp)
 
     # Persist auto-matches to the alias (append + dedup on the (name_clean, pos) key).
@@ -803,7 +803,7 @@ def add_players_from_source(
         aa = pd.DataFrame(auto_alias_rows)
         if table_exists("dim_player_alias"):
             aa = pd.concat([read_table("dim_player_alias"), aa], ignore_index=True)
-        aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last", inplace=True)
+        aa = aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last")
         write_table("dim_player_alias", aa)
 
     review_df = pd.DataFrame(review_rows) if review_rows else pd.DataFrame()
@@ -1046,7 +1046,7 @@ def append_review(reviews: list, path: Path | None = None,
     if path.exists():
         existing = pd.read_csv(path)
         new = pd.concat([existing, new], ignore_index=True)
-        new.drop_duplicates(subset=["new_name", "source"], keep="first", inplace=True)
+        new = new.drop_duplicates(subset=["new_name", "source"], keep="first")
         new.to_csv(path, index=False)
         print(f"Review file updated: {len(new)} total rows -> {path}")
     else:
