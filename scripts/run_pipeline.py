@@ -362,6 +362,8 @@ def build_steps(profile: str | None) -> list[dict]:
         # Dynasty chain (#413): 04c's metric rows first (the dsros_ keys have a
         # foreign key to it), then every DraftSharks board in one write. Both run
         # each Close Day; one Chain verdict covers both. 04y stays under the profile.
+        # 04h also reads tables of 01e and 04p (the nflverse and fantrax_core
+        # Chains) as an earlier run left them, so only 04c is named in needs.
         {"name": "04c_dim_dynasty_metric", "cmd": _nbconvert("04c_dim_dynasty_metric.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
         {"name": "04h_draftsharks_boards", "cmd": _nbconvert("04h_draftsharks_boards.ipynb"),

@@ -5,6 +5,7 @@ fixtures in tests/fixtures/draftsharks_boards (one per board), with a fake sessi
 for the paging. No network.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -36,6 +37,11 @@ ROW = """
         <td class="rank"><div class="column-title rank-index"><span>{key}</span></div></td>
         <td class="player-cell"><span class="player-details-group__team-name">AAA</span>
             <div class="pos-roster-spot"><div>WR{key}</div></div></td>
+        <td data-attribute="dsValue" data-value="{key}"></td>
+        <td data-attribute="fantasy_points" data-value="{key}"></td>
+        <td data-attribute="threeYrPts" data-value="{key}"></td>
+        <td data-attribute="fiveYrPts" data-value="{key}"></td>
+        <td data-attribute="tenYrPts" data-value="{key}"></td>
     </tr>
 </tbody>
 """
@@ -219,6 +225,116 @@ class TestFetch:
             assert len(nb["fetch_board"](b, s)) == 505
         finally:
             nb["MAX_PAGES"] = 12
+
+
+def page(offset, n, mutate=None, nameless=()):
+    out = ""
+    for i in range(n):
+        key = offset + i + 1
+        row = ROW.format(key=key)
+        if key in nameless:
+            row = row.replace(f'data-player-name="Fake Player {key}"', 'data-player-name=""')
+        out += mutate(row, key) if mutate else row
+    return out
+
+
+class HtmlSession:
+    def __init__(self, page_html):
+        self.page_html = page_html
+        self.calls = []
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.calls.append(params["offset"])
+        return FakeResponse(self.page_html(params["offset"]))
+
+
+class TestPagingEnd:
+    def test_a_nameless_row_in_a_full_page_does_not_end_the_board(self, nb):
+        b = {**board(nb, "dynasty TEPP"), "min_rows": 10}
+        s = HtmlSession(lambda off: page(off, 250 if off < 500 else 40, nameless={300}))
+        rows = nb["fetch_board"](b, s)
+        assert s.calls == [0, 250, 500]
+        assert len(rows) == 539
+
+    def test_a_page_with_nothing_new_ends_the_board(self, nb):
+        b = {**board(nb, "dynasty TEPP"), "min_rows": 10}
+        s = HtmlSession(lambda off: page(0, 250))
+        rows = nb["fetch_board"](b, s)
+        assert s.calls == [0, 250]
+        assert len(rows) == 250
+
+
+def _blank(pattern, repl):
+    return lambda row, key: re.sub(pattern, repl, row)
+
+
+class TestEmptyColumn:
+    def run(self, nb, name, mutate, n=30):
+        b = {**board(nb, name), "min_rows": 10}
+        return nb["fetch_board"](b, HtmlSession(lambda off: page(off, n if off == 0 else 0, mutate)))
+
+    def test_a_rank_column_empty_throughout_fails_the_board(self, nb):
+        mutate = _blank(r'(rank-index"><span>)\d+(</span>)', r'\1\2')
+        for name in ("dynasty TEPP", "redraft TEPP", "ros TEPP"):
+            with pytest.raises(RuntimeError, match="overall_rank"):
+                self.run(nb, name, mutate)
+
+    def test_a_positional_rank_column_empty_throughout_fails_the_board(self, nb):
+        mutate = _blank(r'<div>WR\d+</div>', '<div></div>')
+        with pytest.raises(RuntimeError, match="positional_rank"):
+            self.run(nb, "ros TEPP", mutate)
+
+    @pytest.mark.parametrize("attr,key", [("dsValue", "ds_value"), ("fantasy_points", "proj_1yr"),
+                                          ("threeYrPts", "proj_3yr"), ("fiveYrPts", "proj_5yr"),
+                                          ("tenYrPts", "proj_10yr")])
+    def test_a_value_or_projection_column_empty_fails_a_dynasty_board(self, nb, attr, key):
+        mutate = _blank(rf'(data-attribute="{attr}" data-value=")\d+(")', r'\1\2')
+        with pytest.raises(RuntimeError, match=key):
+            self.run(nb, "dynasty SF", mutate)
+        assert len(self.run(nb, "redraft TEPP", mutate)) == 30
+
+    def test_one_blank_cell_writes_no_row_and_fails_nothing(self, nb):
+        def mutate(row, key):
+            return re.sub(r'(rank-index"><span>)\d+(</span>)', r'\1\2', row) if key == 5 else row
+        rows = self.run(nb, "dynasty TEPP", mutate)
+        assert len(rows) == 30
+        kept, _ = nb["board_frame"](rows, DIM_POSITION)
+        out = nb["board_long"](kept, board(nb, "dynasty TEPP"))
+        ranked = out[out["metric_key"] == "ds_overall_rank"]
+        assert "fake-player-5" not in set(ranked["source_player_id"]) and len(ranked) == 29
+
+    def test_an_empty_adp_column_is_no_error(self, nb):
+        assert len(self.run(nb, "dynasty TEPP", None)) == 30
+
+
+class TestSlugClash:
+    def frame(self, nb, key, position):
+        html_ = (ROW.format(key=key).replace('data-fantasy-position="WR"', f'data-fantasy-position="{position}"')
+                 .replace(f"Fake Player {key}", "Same Name"))
+        kept, _ = nb["board_frame"](nb["parse_rows"](html_), DIM_POSITION)
+        return kept
+
+    def test_a_row_of_another_player_under_the_slug_is_dropped_and_counted(self, nb):
+        frames = {"dynasty SF": self.frame(nb, 1, "RB"), "redraft TEPP": self.frame(nb, 2, "DB")}
+        identities, aligned, clashes = nb["claim_identities"](frames, DIM_POSITION)
+        assert list(identities["source_player_id"]) == ["same-name"]
+        assert list(identities["position_raw"]) == ["RB"]
+        assert len(aligned["dynasty SF"]) == 1 and len(aligned["redraft TEPP"]) == 0
+        assert clashes == [("redraft TEPP", "same-name", "DB")]
+        out = nb["board_long"](aligned["redraft TEPP"], board(nb, "redraft TEPP"))
+        assert len(out) == 0
+
+    def test_the_identity_is_the_first_boards_player(self, nb):
+        frames = {"dynasty SF": self.frame(nb, 1, "DB"), "redraft TEPP": self.frame(nb, 2, "RB")}
+        identities, _, clashes = nb["claim_identities"](frames, DIM_POSITION)
+        assert list(identities["position_raw"]) == ["DB"]
+        assert [c[0] for c in clashes] == ["redraft TEPP"]
+
+    def test_the_same_player_on_two_boards_keeps_both_rows(self, nb):
+        frames = {"dynasty SF": self.frame(nb, 1, "RB"), "redraft TEPP": self.frame(nb, 2, "RB")}
+        identities, aligned, clashes = nb["claim_identities"](frames, DIM_POSITION)
+        assert clashes == [] and len(identities) == 1
+        assert len(aligned["dynasty SF"]) == 1 and len(aligned["redraft TEPP"]) == 1
 
 
 class RoutedSession:
