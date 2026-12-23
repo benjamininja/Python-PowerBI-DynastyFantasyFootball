@@ -55,13 +55,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `051aaf9a-0c40-4a99-986f-2e7a55e44311`, prepared for a clear. No compact since the last clear. Current block: 95 lines, 12524 bytes. Read list: about 200,600 bytes (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `051aaf9a-0c40-4a99-986f-2e7a55e44311`, prepared for a clear. No compact since the last clear. Current block: 95 lines, 12694 bytes. Read list: about 200,600 bytes (item 12). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
 1. **Read `tests` on `main` at `6e69f87`** (PR #885, merged 2026-12-23; run 51350871089). It was still running at this save. Red stops every merge.
 2. **PR #888** (#876, medium) at `0ad0c16`: green, CLEAN on one read, 535 lines, so one pass at high by `pr-code-reviewer` with `mrp-dff-code-review`. Not started. It amends ADR-0015; the planner's read was asked on the PR 2026-12-23. Then rule, post Green, and ask Ben for the merge word and the closeout of `b876-notify` in one call.
-3. **PR #889** (#524, medium) at `1d271b0`, 584 lines: `storage-pg` was still running and its builder had not reported at this save. One pass at high by `pr-code-reviewer`, with `mrp-dff-code-review` and the files of the cap-ledger-auditor (`02d`) and the supabase-auditor (`docs/data_model.yml`) as further rulesets. It amends ADR-0019: ask the planner's read on the PR. The manager's shadow rebuild of the ledger, counts only. Then Ben's word, with the closeout of `b524-minors`.
+3. **PR #889** (#524, medium) at `1d271b0`, 584 lines: green, CLEAN on one read, reported by its builder. Review not started. One pass at high by `pr-code-reviewer`, with `mrp-dff-code-review` and the files of the cap-ledger-auditor (`02d`) and the supabase-auditor (`docs/data_model.yml`) as further rulesets. It amends ADR-0019: the planner's read was asked on the PR 2026-12-23, with one open question (may a scorer Fantrax already dropped read eligible again on nflverse's count?). The merge question waits for that answer. The manager's shadow rebuild of the ledger, counts only. Then Ben's word, with the closeout of `b524-minors`.
 4. **#682's PR #887** (1,187 lines at its first head: two passes at high) at `2f7faa9`, CI running; its builder is fixing a failed `app-browser` test (the page's content security policy refuses the test's wait). Merge not before 2027-01-07 and on Ben's word. At its re-proof: `export_static.py --out _site` and the security review.
 5. **Lanes** (approved by Ben, #884 issuecomment-7994882600). (a) Put the lane text (#884 issuecomment-7995076019) into `GOAL-RUN.md` by the manager's own PR, trimmed as it says, with its checks; the planner rules that PR's document review. (b) Start one document review of the planner's PR #886 and rule its findings. Both need Ben's merge word; the manager's merges first or together with #886. No new manager starts before that. Until then this manager takes every label, and the running builders stay its own.
 6. **Low, named ready by the planner** (2026-12-23), for a no-go dispatch under the trial after the usual checks: #589 (brief issuecomment-7995587990, `-Base origin/worktree-b589-dlfout`), #637, #408 (wording issuecomment-7995588068), #568.
@@ -75,7 +75,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben:** nothing. The queue file has no entry.
-- **On the planner:** its read of PR #888, asked on the PR 2026-12-23. The planner is being cleared too: put anything for it on the ticket or the PR.
+- **On the planner:** its reads of PR #888 and PR #889, asked on the PRs 2026-12-23. The planner is being cleared too: put anything for it on the ticket or the PR.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
