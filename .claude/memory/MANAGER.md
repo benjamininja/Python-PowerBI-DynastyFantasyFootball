@@ -55,13 +55,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `4cd1d094-eeba-4a51-a1c1-b0541d6ab55d`, started after the clear. Compacts since the last clear: 0. Ben has not yet invoked `session-dispatch` in this session: no dispatch or merge before he does. No builder is running, no background task, the queue is empty.
+**Saved:** 2026-12-23, session `4cd1d094-eeba-4a51-a1c1-b0541d6ab55d`, started after the clear. Compacts since the last clear: 0. Ben invoked `session-dispatch` in this session on 2026-12-23. Two builders are running; the queue is empty.
 
 ### Next (in order)
 
-1. **#851** (medium, profile none, venv full): Ben's go is given (#851 issuecomment-7991565123). Dispatch as soon as Ben invokes `session-dispatch`. Its PR changes workflow files: the planner's read, then Ben's word.
+1. **#851** (medium, profile none, venv full): dispatched 2026-12-23 on Ben's go (issuecomment-7991565123). Next: its plan comment, then its PR. The PR changes workflow files: the planner's read, then Ben's word. After the merge, read one scheduled `etl-daily` run on 3.15 before the ticket closes.
 2. **The dispatch config** (#655): merged as `dd08000`. The first dispatch under the light setup is its live test. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
-3. **#859** (low, profile none, light): ready. The planner cleared the blocker line and added the `.env` fix as point 5 (2026-12-23). Next: a trial dispatch (low, to 2027-01-18) or Ben's go, after `session-dispatch` is invoked. The first dispatch under the light setup.
+3. **#859** (low, profile none, light): dispatched 2026-12-23 under the go-word trial, with no go from Ben. Next: its PR, the code review, then Ben's word (it changes `docs/data_model.yml` and a script a workflow names). It is #655's live test of the light setup: post how it went there.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 6b. **GM Desk order** (#791, Ben's word in the planner's grill, 2026-12-21): #682 first once its hold lifts on 2027-01-07, then #788, then #867, #868, #869 (all medium; none dispatched before 2027-01-07). PR #870 (the name GM Desk) merged on Ben's word at `9386c4d`, as `d3d8b04`.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
@@ -71,12 +71,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben, in the queue:** nothing. Queue Options lines go one key per semicolon (`(a) ...; (b) ...`): the pane drew no buttons for the #849 entry.
-- **On Ben, in chat:** typing `session-dispatch`, for #851 and #859. Carried: two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press. The worktrees `dispatch-light` and `trial-again` are gone (read 2026-12-23); the local branch `docs/746-trial-again` (PR #862, merged) is left.
+- **On Ben, in chat:** nothing. Carried: two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press. The worktrees `dispatch-light` and `trial-again` are gone (read 2026-12-23); the local branch `docs/746-trial-again` (PR #862, merged) is left.
 - **On the planner:** nothing.
 
 ### In flight
 
-- Builders: none.
+- Builders: `b851-py315` (#851, session `13847c51-76f7-4599-aa28-5e05a169d32a`); `b859-gaps` (#859, session `c1994ccc-1608-4db6-8224-99fbec0f23f5`). Both from `d88cf2f`; both edit `notebooks/etl_helpers.py`, in different places.
 - Open PRs: #865 (draft, planner, CONTRIBUTORS.md, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
@@ -102,6 +102,7 @@ dff-planner (`5f160504-1582-4091-b39a-57144bcedb4f`, after its clear), tools-bui
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: #851 dispatched on Ben's go, medium. #859 dispatched with no go, low: the second trial's first no-go dispatch (#746).
 - 2026-12-23: #849 and #848 closed on Ben's word, counts posted (#849 issuecomment-7991470497, #848 issuecomment-7991472116).
 - 2026-12-21: PR #866 merged on Ben's word (by button) at `3e487ea`, as `dd52b39` (#849); the planner's F1 breach fixed first. #791 closed on the planner's done read; the repo description is Ben's by hand.
 - 2026-12-21: PR #870 merged on Ben's word (by button) at `9386c4d`, as `d3d8b04` (#791). PR #866 (#849) green at `1caa128`, reviewed (no blocking, three advisories, issuecomment-7917161541); waits for the planner's read and its ruling on F1, then Ben's word.
