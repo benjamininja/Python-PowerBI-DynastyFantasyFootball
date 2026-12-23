@@ -55,36 +55,36 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, session `99f57a5e-2779-4e68-8409-eac43d7ef75e`, prepared for a clear. No compact since the last clear. Current block: 85 lines, 10253 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
+**Saved:** 2026-12-23, session `6c3544fe-5183-4349-9b61-89a42c410a38` (after the clear), a save between preps. `session-dispatch` is invoked in this session. No compact since the last clear. Current block: 86 lines, 10914 bytes. Read list: about 200,600 bytes (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep. After a clear Ben types `session-dispatch` again before any dispatch, merge, resume or closeout.
 
 ### Next (in order)
 
 1. **PR #874** (#851, medium), draft, every check green at `6d7e9ee`, no conflict, 612 lines.
    - **The code review is done:** two passes, nothing blocking, five advisories; the review and the Green note are on PR #874. Four advisories are in #878 (`Tier: unset`, the planner's to set); the fifth is #875's.
    - The planner needs no third read: the last commit holds only the `01a` line and the two workflow comments (PR #874 issuecomment-7992646611; the diff from `4beff85` was read).
-   - **Ben's merge word and his word for the closeout of `b851-py315` are given** at `6d7e9ee` (PR #874 issuecomment-7993312041). **Not merged:** it is still a draft, and `gh pr ready 874` is Ben's own hand (the builder's call was refused; no session runs it for the builder).
-   - Once it is ready: read the head, Green and `main`'s last finished runs again, merge squash with `--match-head-commit`, pull, read `main`'s CI, record it on the PR. A moved head needs a new word. The closeout word was given in session `99f57a5e`; `GOAL-RUN.md` asks for it in the closing session, so confirm it by button first.
+   - **Ben's merge word** is given at `6d7e9ee` (PR #874 issuecomment-7993312041). **His closeout word for `b851-py315`** is confirmed in session `6c3544fe` (PR #874 issuecomment-7993540475); a later session asks again. **Not merged:** it is still a draft, and `gh pr ready 874` is Ben's own hand (the builder's call was refused; no session runs it for the builder).
+   - Once it is ready: read the head, Green and `main`'s last finished runs again, merge squash with `--match-head-commit`, pull, read `main`'s CI, record it on the PR, close out the builder. A moved head needs a new word.
    - After the merge: read one scheduled `etl-daily` run on 3.15, post it on #851, close.
-2. **#823** (medium): `b823-digest` is building. Its plan is on the ticket (2026-12-23): no new column; missed Tuesdays and a raise after `finish` are closed. Ask the planner to read the PR: F1 is closed only once a `daily` run exists again, and a kill between `finish` and the post stays silent, against a ticket that says all three close. Its PR keeps Ben's merge word. Then **#876** (medium, needs Ben's go): both edit `scripts/run_pipeline.py`, one at a time.
+2. **#823** (medium): **PR #880** is open at `7b1a6f6`. The code review found two blocking findings, F1 (a failed log read on a catch-up day loses the digest) and F2 (a failed Discord POST counts as posted), and three advisories (PR #880 issuecomment-7993539799). `b823-digest` has its one answer round. Then: a fresh reviewer re-checks F1 and F2 only, the manager rules, Green is read at the new head, and Ben's merge word is asked. The planner is asked for its read (F1 of the ticket needs a `daily` run; a kill between `finish` and the post; who fixes ADR-0015 and the comment at `etl_helpers.py` line 86). Then **#876** (medium, needs Ben's go): both edit `scripts/run_pipeline.py`, one at a time.
 3. **CI on `main` at `207ec3a`** (PR #873) is SUCCESS: `tests`, `migrate`, `pii-scan`. Read the last finished run again before the next merge.
 4. **#604** (low, restated) after PR #874 merges: both touch `CLAUDE.md`. Its PR keeps Ben's merge word. It may go under the go-word trial.
 5. **After PR #874 merges, for Ben:** `setupFull` in `.claude/dispatch.json` installs `requirements.txt`; it should install `requirements.lock`. Ben's own edit: give him the exact line. The bot host's Python and lock stay parked with #875 (owner-led).
 6. **#682** (medium, needs Ben's go) comes first of the app's pages: its body was checked against `main` by the planner on 2026-12-23. It waits for PR #874 and #604; the merge waits for 2027-01-07. Ben's order of 2026-12-21 puts the page after that hold lifts (#682's last comment), so an early build is asked by button as a change to it; the planner advises yes. **#788 and #789 are held** until #682 has merged and the planner has checked #788 again (#788's body). Then **#790** (a workflow file: the planner's read), and #867, #868, #869 (none before 2027-01-07). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go.
-8. **#878** (`Tier: unset`): the lock check and four stale texts. The planner is to be told its number. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
-9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. Proposal for Ben, by button: cut `RESUME.md` to a pointer (git keeps the history; #633 is the ticket), and trim `GOAL-RUN.md` in a PR of its own.
+8. **#878** (low; tier and order set by the planner): after PR #874 and #604 merge, before #682. **#879** (medium, new from the planner, found at #429) needs Ben's go. **#473 brief 4** waits for the planner's re-scope: the raw captures are gone. Its pushed commits are in draft PR #827.
+9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633** (low, its waits #629 and #630 are closed) already removes `RESUME.md`, so no new question to Ben. It edits `CLAUDE.md`: it goes after #604 and #878. The role file and `GOAL-RUN.md` name `RESUME.md` too, and a builder writes nothing under `.claude/`: ask the planner to restate it first. Trim `GOAL-RUN.md` in a PR of its own.
 
 ### Waiting
 
-- **On Ben:** `gh pr ready 874` (item 1), given to him in chat. The queue file has no entry.
-- **On the planner:** nothing new. Its answers of 2026-12-23 are on the tickets: #682 and #788 (item 6), #877 (`nflreadpy` 0.2, backlog), #655 and #853 (closed).
+- **On Ben:** `gh pr ready 874` (item 1), given in chat with the command. The queue file has no entry.
+- **On the planner:** its read of PR #880 (item 2).
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
-- Builder: `b823-digest` (#823, session `8dc88972-797f-4a36-a706-f5c439407d7e`), busy. Dispatched by session `99f57a5e`: after a clear its closeout needs Ben's direct word.
-- Builder: `b851-py315` (#851, session `13847c51-76f7-4599-aa28-5e05a169d32a`), alive. It was dispatched by session `4cd1d094`: closing it out needs Ben's direct word (`GOAL-RUN.md`), not yet asked.
-- Open PRs: #874 (above); #865 (draft, planner, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
+- Builder: `b823-digest` (#823, PR #880, session `8dc88972-797f-4a36-a706-f5c439407d7e`), answering the review. Dispatched by session `99f57a5e`: its closeout needs Ben's direct word.
+- Builder: `b851-py315` (#851, session `13847c51-76f7-4599-aa28-5e05a169d32a`), idle. Its closeout word is given (item 1).
+- Open PRs: #880 (item 2, at the review round); #874 (above); #865 (draft, planner, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
 ### The ground, read 2026-12-23
@@ -96,7 +96,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Peers
 
-dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manager (`c48682b4-6981-465d-99d9-20ce89bf4095`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manager (`bbb4cd57-0808-4f9a-9ad2-95ff97172033`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
@@ -109,7 +109,8 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), tools-builder-manage
 
 ### Decided since the last merged state PR
 
-- 2026-12-23: PR #874 may merge at `6d7e9ee` and `b851-py315` be closed out (Ben, by button, PR #874 issuecomment-7993312041).
+- 2026-12-23: `b851-py315` may be closed out after the merge, confirmed in the closing session (Ben, by button, PR #874 issuecomment-7993540475).
+- 2026-12-23: PR #874 may merge at `6d7e9ee` (Ben, by button, PR #874 issuecomment-7993312041).
 - 2026-12-23: #823 dispatched on Ben's go, by button (#823 issuecomment-7993138080); #655 and #853 closed on the planner's reads.
 - 2026-12-23: the branch sweep (`closeout.py --branches --apply`) runs at each closeout with no further word (Ben, by pane; #237, the comment of this day).
 - 2026-12-23: the `01a` line of #851 is Ben's own hand (by button, #851 issuecomment-7992755725); #823 may be dispatched (by button, #823 issuecomment-7992754696).
