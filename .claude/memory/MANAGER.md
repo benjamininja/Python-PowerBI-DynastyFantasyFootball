@@ -55,15 +55,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-21, session `f30fe423-e46f-45e0-95f9-6630735b9bd6`, prepared for a clear, after PRs #863, #870 and #866 merged. Compacts since the last clear: 1. The clear is due: tools PRs #381, #377 and #394 changed session-dispatch, the owner-queue mod, session-rules and the pr-code-reviewer role file. After the clear Ben invokes `session-dispatch` again before any dispatch or merge. No builder is running, no background task, the queue is empty.
+**Saved:** 2026-12-23, session `4cd1d094-eeba-4a51-a1c1-b0541d6ab55d`, started after the clear. Compacts since the last clear: 0. Ben has not yet invoked `session-dispatch` in this session: no dispatch or merge before he does. No builder is running, no background task, the queue is empty.
 
 ### Next (in order)
 
-1. **#848** (medium): the fix held in run 50648148257 (`01e` passed), but the `nflverse` Chain is still held: `02j_minor_eligibility` needs `04p_league_info`, which fails without the Fantrax key (#849). Posted at issuecomment-7912269697; the planner is asking Ben whether `02j` should hold the whole Chain, and records the answer on #848. Act on that answer. Otherwise read the first scheduled run after #849 merges, post counts, close.
-2. **The dispatch config** (#655): PR #861 merged on Ben's word at `5e37971`, as `dd08000`; the main checkout is restored and pulled (#655 issuecomment-7913198474). The first dispatch under the light setup is its live test. Claude's PR worktree `.claude/worktrees/dispatch-light` is left: the git guard hook refused its removal (it found no local branch to match its merged PR). The same holds for `.claude/worktrees/trial-again` (PR #862's, merged). Ask Ben once whether to remove both by hand. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
-3. **#859** (low, profile none, light): four small gaps from PR #856's review. Its `Blocked by: #848 closes first.` line still stands, so it is held and takes no trial dispatch; only the planner can lift that line. Then a trial dispatch (low, to 2027-01-18) or Ben's go.
-4. **#849** (medium): PR #866 merged on Ben's word at `3e487ea`, as `dd52b39`; `b849-fxkey` stopped and closed out. Next: read the first scheduled `etl-daily` run after `dd52b39` for `fantrax_core` and `nflverse`; counts on #849 and #848. Review F3 (a by-hand run does not read the key from `.env`) is a line on #859 (issuecomment-7917581589).
-5. **#853** done: PR #863 merged on Ben's word at `eadd175`, as `5ac464d`; review had no blocking finding, one advisory (PR #863 issuecomment-7915430984); `b853-credits` stopped and closed out. Read CI on `5ac464d` (tests and the Pages deploy were running at the merge). **#851** (medium, venv full): after the daily run is green.
+1. **#859** (low, profile none, light): free since #848 closed on 2026-12-23. Five points: the ticket's 1, 2 and 4, and the `.env` read from PR #866's review; point 3 is left as it is. Its body still says `Blocked by: #848 closes first.` and its Files list lacks what the `.env` point needs: ask the planner to update both. Then a trial dispatch (low, to 2027-01-18) or Ben's go. It is the first dispatch under the light setup.
+2. **The dispatch config** (#655): merged as `dd08000`. The first dispatch under the light setup is its live test. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
+3. **#851** (medium, venv full): its wait is over, the daily run is green. Next: Ben's go.
 6. **#788, then #789** (both medium; they merge together), under Ben's go on #412 (issuecomment-7258793227). It was given before the reset: tell Ben before the first dispatch under it. Then **#790** (a workflow file: the planner's read). Until #826 is built, check that a migration sorts after the newest on `main` before its PR merges.
 6b. **GM Desk order** (#791, Ben's word in the planner's grill, 2026-12-21): #682 first once its hold lifts on 2027-01-07, then #788, then #867, #868, #869 (all medium; none dispatched before 2027-01-07). PR #870 (the name GM Desk) merged on Ben's word at `9386c4d`, as `d3d8b04`.
 7. **#522, #523** wait for the planner's restatement (no `Profile:` or `venv:` line); #523 also waits for #521. **#524** waits for Ben's go. **#682** merges outside 2026-12-03 to 2027-01-07.
@@ -73,8 +71,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben, in the queue:** nothing. Queue Options lines go one key per semicolon (`(a) ...; (b) ...`): the pane drew no buttons for the #849 entry.
-- **On Ben, in chat:** nothing. Carried: two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press. The worktrees `dispatch-light` and `trial-again` (Claude's merged PRs #861, #862) are left: the git guard hook refused their removal.
-- **On the planner:** nothing (it ruled on #853 and read #849's Decision).
+- **On Ben, in chat:** nothing. Carried: two lines on VS Code in his private `preferences.md` were offered for a commit and not answered; do not press. The worktrees `dispatch-light` and `trial-again` are gone (read 2026-12-23); the local branch `docs/746-trial-again` (PR #862, merged) is left.
+- **On the planner:** #859's `Blocked by:` line and Files list.
 
 ### In flight
 
@@ -82,10 +80,10 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 - Open PRs: #865 (draft, planner, CONTRIBUTORS.md, #673); #852 (draft, planner state); #827 (draft, #473, parked); #595 (#589, parked); #563 (#556, Power BI backlog).
 - Background tasks: none.
 
-### The ground, read 2026-12-21
+### The ground, read 2026-12-23
 
-- `main` is at `bc3e95c` (PR #862), with `tests` and `pii-scan` green at `dd08000`; the main checkout is level with it. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
-- `etl-daily` is red: the last run, 50507537554 (2026-12-19), holds `nflverse` (#848) and `fantrax_core` (#849). `team_manifest` passed; `rookie` last published on 2026-12-18.
+- `main` is at `d88cf2f` (data PR #872), with `tests`, `pii-scan` and the Pages deploy green; the main checkout is two data commits behind it. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `etl-daily` is green: runs 50889052914 (2026-12-21) and 51129580031 (2026-12-22) published `fantrax_core`, `nflverse` and `team_manifest`. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (undecided, #848).
 - The main checkout's `.venv`: Python 3.15.3, `pip check` clean. The pre-commit hook is installed.
 - The owner's list of projects for the dispatch script names this repository.
 - `supabase-dynasty` (read-only) is signed in since this session's start: its tools are loaded here. The advisor check after a schema merge can run.
@@ -93,19 +91,18 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Peers
 
-dff-planner (`ebb61d2c-269d-4690-a851-005ed04cb93f`, after its clear), tools-builder-manager (queue id `4535648e-21c4-4a75-8298-157876eba5e8`; no reproof run there until its Python 3.15 fix merges), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`5f160504-1582-4091-b39a-57144bcedb4f`, after its clear), tools-builder-manager (queue id `4535648e-21c4-4a75-8298-157876eba5e8`; no reproof run there until its Python 3.15 fix merges), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
-- `etl-daily` run 50648148257 (2026-12-20, at `cc43ec2`) read: `team_manifest` pass; `fantrax_core` and `nflverse` held by `04p_league_info` (API key). The next run: same expected until #849.
-- After #849 merges: the next scheduled run's `fantrax_core` Chain, counts on #849.
 - Carried from 2026-11-29, not re-checked: #784's read of two scheduled runs in a row (the ticket is closed); the Saturday load of Ben's export, counts on #770.
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
-- Worktree count, 2026-12-21: merged and still there 2; no commit of its own 0; unknown 0; open PR 2; locked 2; no readable HEAD 0; refused for another reason 1; outside the folder 0.
+- Worktree count, 2026-12-23: three beside the main checkout (`p673-contributors`, `state-manager`, `state-planner`).
 - Before a local full test run: ask tools-builder-manager for the machine line.
 
 ### Decided since the last merged state PR
 
+- 2026-12-23: #849 and #848 closed on Ben's word, counts posted (#849 issuecomment-7991470497, #848 issuecomment-7991472116).
 - 2026-12-21: PR #866 merged on Ben's word (by button) at `3e487ea`, as `dd52b39` (#849); the planner's F1 breach fixed first. #791 closed on the planner's done read; the repo description is Ben's by hand.
 - 2026-12-21: PR #870 merged on Ben's word (by button) at `9386c4d`, as `d3d8b04` (#791). PR #866 (#849) green at `1caa128`, reviewed (no blocking, three advisories, issuecomment-7917161541); waits for the planner's read and its ruling on F1, then Ben's word.
 - 2026-12-21: #849 guard tests become an allowlist, Ben's option (a) by button (#849 issuecomment-7916827970).
