@@ -25,6 +25,7 @@ import etl_run_log as rl  # noqa: E402
 import run_pipeline as rp  # noqa: E402
 from test_run_log import pipe  # noqa: E402,F401  (the fixture)
 
+REAL_NOTIFY = rp.notify
 URL = "https://discord.example.invalid/api/webhooks/123/tokenvalue"
 TUESDAY = date(2026, 12, 1)
 WEDNESDAY = date(2026, 12, 2)
@@ -40,7 +41,7 @@ def test_notify_sends_user_agent_and_json_body(monkeypatch, capsys):
         return None
 
     monkeypatch.setattr(rp.urllib.request, "urlopen", fake_urlopen)
-    rp.notify("hello")
+    assert rp.notify("hello") is True
     req = seen["req"]
     ua = req.get_header("User-agent")
     assert ua.startswith("DiscordBot (https://github.com/")
@@ -57,7 +58,7 @@ def test_notify_http_error_is_caught_and_url_not_printed(monkeypatch, capsys):
         raise urllib.error.HTTPError(URL, 403, "Forbidden", {}, io.BytesIO(b""))
 
     monkeypatch.setattr(rp.urllib.request, "urlopen", fake_urlopen)
-    rp.notify("hello")
+    assert rp.notify("hello") is False
     out = capsys.readouterr().out
     assert "[warn] webhook failed" in out
     assert "HTTPError" in out
@@ -279,6 +280,7 @@ class MemoryLog:
 
     def __init__(self, monkeypatch, rows):
         self.rows = [dict(r) for r in rows]
+        self.reads_fail = False
         monkeypatch.setattr(rl, "enabled", lambda: True)
         monkeypatch.setattr(rl, "_count", lambda sql: 0)
         monkeypatch.setattr(rl, "_write", self.write)
@@ -304,6 +306,8 @@ class MemoryLog:
             raise AssertionError(sql)
 
     def recent(self, since):
+        if self.reads_fail:
+            return None
         return sorted((dict(r) for r in self.rows if r["started_at"] >= since),
                       key=lambda r: r["started_at"])
 
@@ -325,7 +329,8 @@ def world(pipe, monkeypatch):
     def daily():
         assert pipe.run("--trigger", "daily") == 0
     log = MemoryLog(monkeypatch, [LAST_DIGEST])
-    return SimpleNamespace(log=log, finds=finds, at=at, daily=daily, pipe=pipe)
+    return SimpleNamespace(log=log, finds=finds, at=at, daily=daily, pipe=pipe,
+                           real_notify=REAL_NOTIFY)
 
 
 def digests(pipe):
@@ -422,6 +427,45 @@ class TestADigestIsNotLost:
         monkeypatch.setattr(rp, "notify", world.pipe.notified.append)
         world.daily()
         assert len(digests(world.pipe)) == 1
+
+    def test_a_digest_the_webhook_refused_is_noted_and_the_next_daily_run_posts_it(
+            self, world, monkeypatch):
+        monkeypatch.setattr(rp, "notify", world.real_notify)
+        monkeypatch.setenv("DISCORD_WEBHOOK_URL", URL)
+        sent = []
+
+        def refused(req, timeout=None):
+            raise urllib.error.HTTPError(URL, 503, "Unavailable", {}, io.BytesIO(b""))
+
+        def accepted(req, timeout=None):
+            sent.append(json.loads(req.data.decode("utf-8"))["content"])
+        monkeypatch.setattr(rp.urllib.request, "urlopen", refused)
+        world.at(TUESDAY)
+        world.daily()
+        (tuesday,) = [r for r in world.log.rows if r["run_id"] != LAST_DIGEST["run_id"]]
+        assert tuesday["status"] == "published" and tuesday["error"] == rp.DIGEST_UNSENT
+        monkeypatch.setattr(rp.urllib.request, "urlopen", accepted)
+        world.at(WEDNESDAY)
+        world.daily()
+        world.at(date(2026, 12, 3))
+        world.daily()
+        (digest,) = sent
+        assert digest.startswith("**Weekly digest 2026-12-02** — the 8 days to this run")
+        assert world.finds[-1] == LAST_DIGEST["finished_at"]
+
+    def test_a_catch_up_day_whose_log_read_failed_is_not_taken_for_the_run_that_posted(self, world):
+        world.at(WEDNESDAY)
+        world.log.reads_fail = True
+        world.daily()
+        assert world.pipe.notified == []
+        (wednesday,) = [r for r in world.log.rows if r["run_id"] != LAST_DIGEST["run_id"]]
+        assert wednesday["status"] == "published" and wednesday["error"] == rp.DIGEST_UNSENT
+        world.log.reads_fail = False
+        world.at(date(2026, 12, 3))
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert digest.startswith("**Weekly digest 2026-12-03** — the 9 days to this run")
+        assert world.finds == [LAST_DIGEST["finished_at"]]
 
     def test_a_failed_run_keeps_its_held_chains_in_the_note(self, world, monkeypatch):
         monkeypatch.setattr(rp, "summarize", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))

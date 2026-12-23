@@ -1293,14 +1293,15 @@ def publish_manual(names: list[str], accepted_shrink: list[str], push: bool, dry
     return code
 
 
-def notify(text: str) -> None:
-    """Discord webhook (DISCORD_WEBHOOK_URL in .env / env). Never raises."""
+def notify(text: str) -> bool:
+    """Discord webhook (DISCORD_WEBHOOK_URL in .env / env). Never raises.
+    False when nothing was sent (no webhook, or the post failed), else True."""
     url = os.environ.get("DISCORD_WEBHOOK_URL")
     if not url:
         url = etl_run_log.env_value("DISCORD_WEBHOOK_URL", REPO / ".env")
     if not url:
         print("[info] no DISCORD_WEBHOOK_URL — notification skipped")
-        return
+        return False
     try:
         req = urllib.request.Request(
             url, data=json.dumps({"content": text[:1900]}).encode("utf-8"),
@@ -1308,8 +1309,10 @@ def notify(text: str) -> None:
                      "User-Agent": "DiscordBot (https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball, 1.0)"})
         urllib.request.urlopen(req, timeout=15)
         print("[ok] Discord notification sent")
+        return True
     except Exception as e:
         print(f"[warn] webhook failed: {type(e).__name__}")
+        return False
 
 
 CONTRACT_TABLE = "fact_contract_move"
@@ -1503,6 +1506,7 @@ DIGEST_DAYS = 7
 DIGEST_LOOKBACK_DAYS = 5 * DIGEST_DAYS
 RAISED = "raised before the run finished"
 RAISED_AFTER = "raised after the run finished"
+DIGEST_UNSENT = "digest not sent"
 
 
 def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
@@ -1588,10 +1592,11 @@ def digest_day_on_or_before(day: date) -> date:
 
 def reached_posts(run: dict, run_id: str | None) -> bool:
     """A daily run other than this one that reached its posts: finished, and
-    neither raised before it finished nor after (add_error's note)."""
+    neither raised before it finished nor after, nor left its digest unsent or
+    unknown (the notes add_error makes)."""
     return (run["trigger"] == "daily" and run["run_id"] != run_id
             and run["status"] != "running"
-            and not (run["error"] or "").endswith((RAISED, RAISED_AFTER)))
+            and not (run["error"] or "").endswith((RAISED, RAISED_AFTER, DIGEST_UNSENT)))
 
 
 def posted_digest(run: dict, since_day: date, run_id: str | None) -> bool:
@@ -1614,14 +1619,16 @@ def last_digest_run(runs: list[dict], run_id: str | None) -> dict | None:
 
 
 def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
-                  now: datetime | None = None) -> str | None:
+                  now: datetime | None = None, note=None) -> str | None:
     """The digest, from the first daily run on or after the league day
     CFG.digest_weekday names that reached its posts, when no run has posted one
     since that day; None on any other run. Its counts start where the last
     posted digest ended, or DIGEST_DAYS days back when the log shows none. An
     earlier run that raised or never finished posted none, so it does not
     count. A run log that cannot be read still posts it on the digest day: a
-    second digest is better than none, and never on another day."""
+    second digest is better than none. On another day it posts none, and
+    `note` (the run's add_error) marks the run unknown, so a later run does
+    not take it for the one that posted."""
     if trigger != "daily":
         return None
     now = now or datetime.now(timezone.utc)
@@ -1631,6 +1638,8 @@ def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
     days = DIGEST_DAYS
     if runs is None:
         if today != due_day:
+            if note:
+                note(DIGEST_UNSENT)
             return None
     else:
         if any(posted_digest(r, due_day, run_id) for r in runs):
@@ -1880,9 +1889,10 @@ def main() -> int:
                                     runlog.warning))
             elif runlog.warning:
                 notify(warning_post(runlog.warning))
-            digest = weekly_digest(args.trigger, today, runlog.run_id, reviews)
-            if digest:
-                notify(digest)
+            digest = weekly_digest(args.trigger, today, runlog.run_id, reviews,
+                                   note=runlog.add_error)
+            if digest and notify(digest) is False:
+                runlog.add_error(DIGEST_UNSENT)
     except BaseException as exc:
         runlog.add_error(f"{type(exc).__name__} {RAISED_AFTER}")
         raise
