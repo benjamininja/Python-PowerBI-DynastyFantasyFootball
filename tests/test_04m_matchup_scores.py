@@ -276,6 +276,68 @@ class TestMain:
             mm.main(["--raw", "x.json", "--live"])
 
 
+class TestSecondSeason:
+    """A reply of seasonYear 2027 with 2026-27's rows on hand (#558)."""
+
+    WEEK = pd.Timedelta(weeks=1)
+
+    @pytest.fixture
+    def tables(self, monkeypatch, tmp_path):
+        import etl_helpers as etl
+        import importlib as _il
+        lg = _il.import_module("04p_fantrax_league_info")
+        monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path / "data"))
+        (tmp_path / "data").mkdir()
+        now = pd.Timestamp.now(tz="UTC").floor("s")
+
+        def calendar(first, year):
+            return {"seasonYear": year,
+                    "playoffs": {"lastRegularSeasonPeriod": 4, "firstPlayoffPeriod": 5},
+                    "scoringPeriods": [
+                        {"number": n, "startDate": (first + (n - 1) * self.WEEK).isoformat(),
+                         "endDate": (first + n * self.WEEK - pd.Timedelta(seconds=1)).isoformat()}
+                        for n in range(1, 7)]}
+
+        old = lg.parse_scoring_periods(calendar(now - 53 * self.WEEK, 2026), now,
+                                       checks_passed=set(range(1, 7)))
+        new = lg.parse_scoring_periods(
+            calendar(now - 2 * self.WEEK - pd.Timedelta(days=2), 2027), now)
+        etl.write_table("dim_scoring_period", pd.concat([old, new], ignore_index=True))
+        TEAMS.to_parquet(tmp_path / "data" / "dim_fantasy_teams.parquet", index=False)
+        kept = pd.concat([frame(period=9).assign(period=p) for p in (9, 10)], ignore_index=True)
+        etl.write_table("fact_matchup", kept)
+
+        def fetch(method, league_id, expect=(), **params):
+            if method == "getLeagueInfo":
+                return {"seasonYear": 2027}
+            assert method == "getMatchupScores"
+            return {**reply(), "period": params["period"]}
+
+        monkeypatch.setattr(mm, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path / "raw"),
+                                                          league_id="L"))
+        monkeypatch.setattr(mm, "fantrax_public_get", fetch)
+        monkeypatch.setattr(mm.time, "sleep", lambda s: None)
+        return kept
+
+    def test_live_writes_under_2027_28_and_leaves_2026_27_as_it_was(self, tables):
+        import etl_helpers as etl
+        assert mm.main(["--live"]) == 0
+        df = etl.read_table("fact_matchup")
+        new = df[df["season_id"] == "2027-2028"]
+        assert new.groupby("period").size().to_dict() == {1: 4, 2: 4}
+        old = df[df["season_id"] == SEASON].reset_index(drop=True)
+        pd.testing.assert_frame_equal(old, tables)
+        assert len(df) == len(tables) + len(new)
+
+    def test_a_season_the_period_dim_lacks_writes_nothing(self, tables, monkeypatch, capsys):
+        import etl_helpers as etl
+        both = etl.read_table("dim_scoring_period")
+        etl.write_table("dim_scoring_period", both[both["season_id"] == SEASON])
+        assert mm.main(["--live"]) == 1
+        assert "nothing written" in capsys.readouterr().err
+        pd.testing.assert_frame_equal(etl.read_table("fact_matchup").reset_index(drop=True), tables)
+
+
 class TestPipelineStep:
     STEPS = rp.build_steps(None)
 

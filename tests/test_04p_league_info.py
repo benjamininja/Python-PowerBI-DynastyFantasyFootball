@@ -72,9 +72,9 @@ class TestUpdateSetState:
         assert state(NEXT_END + SECOND, checks_pass=True, next_end_at=None) == "closing"
 
 
-def info(n_periods=4, first_playoff=4, season_year=2026):
+def info(n_periods=4, first_playoff=4, season_year=2026, first=None):
     """Weekly periods from 2026-09-10 00:15 UTC; the last one is a playoff."""
-    first = ts("2026-09-10 00:15")
+    first = ts("2026-09-10 00:15") if first is None else first
     week = pd.Timedelta(weeks=1)
     return {
         "seasonYear": season_year,
@@ -219,6 +219,84 @@ class TestClosing:
             raise FileNotFoundError(f"{name}.parquet")
         assert lg.close_checks("2026-2027", [1], load) == {
             1: ["check raised: dim_fantasy_teams.parquet"]}
+
+
+FIRST_2027 = ts("2027-09-09 00:15")
+IN_PERIOD_3_2027 = ts("2027-09-25 12:00")
+AFTER_PERIOD_3_2027 = ts("2027-10-01 12:00")
+
+
+def info_2027():
+    return info(season_year=2027, first=FIRST_2027)
+
+
+class TestSecondSeason:
+    """A reply of seasonYear 2027 while the table holds 2026-27's periods
+    (#558): the new season's parse reads and writes only its own rows."""
+
+    def prior_2026(self):
+        return lg.parse_scoring_periods(info(), AFTER_PERIOD_3, checks_passed={1, 2})
+
+    def test_the_new_seasons_periods_are_written_and_the_old_rows_are_untouched(self):
+        prior = self.prior_2026()
+        before = prior.copy()
+        assert (prior["update_set_state"].iloc[:2] == "closed").all()
+        df = lg.parse_scoring_periods(info_2027(), IN_PERIOD_3_2027, prior=prior)
+        assert set(df["season_id"]) == {"2027-2028"}
+        assert list(df["period"]) == [1, 2, 3, 4]
+        assert {p: s if isinstance(s, str) else None
+                for p, s in zip(df["period"], df["update_set_state"])} == {
+            1: "closing", 2: "closing", 3: "open", 4: None}
+        assert df["closed_at"].isna().all()
+        pd.testing.assert_frame_equal(prior, before)
+
+    def test_no_closed_state_leaks_in_from_the_old_season_at_any_instant(self):
+        prior = self.prior_2026()
+        df = lg.parse_scoring_periods(info_2027(), AFTER_PERIOD_3_2027, prior=prior)
+        assert not df["update_set_state"].eq("closed").any()
+        assert df["closed_at"].isna().all()
+
+    def test_a_replace_partition_write_keeps_every_old_row(self, tmp_path, monkeypatch):
+        import etl_helpers as etl
+        monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))
+        prior = self.prior_2026()
+        etl.write_table("dim_scoring_period", prior, mode="replace_partition",
+                        keys=("season_id",))
+        new = lg.parse_scoring_periods(info_2027(), IN_PERIOD_3_2027,
+                                       prior=etl.read_table("dim_scoring_period"))
+        etl.write_table("dim_scoring_period", new, mode="replace_partition",
+                        keys=("season_id",))
+        both = etl.read_table("dim_scoring_period")
+        old = both[both["season_id"] == "2026-2027"].reset_index(drop=True)
+        pd.testing.assert_frame_equal(old, prior.reset_index(drop=True))
+        assert set(both[both["season_id"] == "2027-2028"]["period"]) == {1, 2, 3, 4}
+
+    def test_a_rerun_of_the_new_season_carries_only_its_own_closed_periods(self):
+        prior = self.prior_2026()
+        first = lg.parse_scoring_periods(info_2027(), AFTER_PERIOD_3_2027,
+                                         prior=prior, checks_passed={1})
+        both = pd.concat([prior, first], ignore_index=True)
+        again = lg.parse_scoring_periods(info_2027(), AFTER_PERIOD_3_2027, prior=both)
+        by = again.set_index("period")
+        assert by.loc[1, "update_set_state"] == "closed"
+        assert by.loc[1, "closed_at"] == AFTER_PERIOD_3_2027
+        assert by.loc[2, "update_set_state"] == "closing"      # closed last season, not this one
+
+    def test_periods_due_look_only_at_the_replys_own_season(self):
+        prior = self.prior_2026()
+        both = pd.concat([prior, lg.parse_scoring_periods(
+            info_2027(), AFTER_PERIOD_3_2027, checks_passed={1})], ignore_index=True)
+        assert lg.periods_due(info_2027(), AFTER_PERIOD_3_2027, prior) == [1, 2]
+        assert lg.periods_due(info_2027(), AFTER_PERIOD_3_2027, both) == [2]
+        assert lg.periods_due(info_2027(), AFTER_PERIOD_3_2027) == [1, 2]
+
+    def test_close_checks_look_only_at_the_replys_own_season(self):
+        old, new = closeable(periods=(1, 2, 3)), closeable(periods=(1,), season_id="2027-2028")
+        tables = {name: pd.concat([old[name], new[name]], ignore_index=True)
+                  if name != "dim_fantasy_teams" else old[name] for name in old}
+        checked = lg.close_checks("2027-2028", [1, 2], tables.__getitem__)
+        assert checked[1] == []
+        assert checked[2] != []            # 2026-27's period 2 does not stand in for it
 
 
 TEAMS = pd.DataFrame({"fantrax_team_id": ["t1", "t2", "t3", "t4"],
