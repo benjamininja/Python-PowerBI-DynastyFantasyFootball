@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 16:33Z, session 3042f242-5d9e-4cbb-a965-b5f95ea09a34. Compacted since the last clear: no. Block: 110 lines, 17,931 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `c325b9d`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, about 16:59Z, session 3042f242-5d9e-4cbb-a965-b5f95ea09a34. Compacted since the last clear: no. Block: 110 lines, 17,352 bytes, against 300 and 18,000. Read list: about 31,000 bytes. `main` stood at `c325b9d`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,16 +21,15 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First, `/owner role planner`.** Ben types it right after `/clear` and before the start line, because a slash command waits while a turn runs (tools #351 ends the need). If the chat does not show that it ran, **end the turn as soon as this line is read:** no further read, no work, and one line to Ben that it has not run (Ben, 2026-12-23). Then work **one Next item per turn**, so that what Ben has queued can run in between (told to Ben, 2026-12-23).
 
-**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). Two planner sessions in a row compacted by themselves. A new one starts at 90,000 tokens and was at 190,000 three minutes later, from the start-up reads and one PR read. So work by tools #404's rules 5, 7 and 8 now: a long read (a PR, a diff, an ADR, a ticket with many comments) goes to a subagent that returns its findings and the lines they rest on, in about 2,000 characters. A hand-over puts no question to Ben, and no work follows it.
+**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). Two planner sessions in a row compacted by themselves. A new one starts at 90,000 tokens and was at 190,000 three minutes later, from the start-up reads and one PR read. So work by tools #404's rules 5, 7 and 8 now: a long read (a PR, a diff, an ADR, a ticket with many comments) goes to a subagent that returns its findings and the lines they rest on, in about 2,000 characters. A hand-over puts no question to Ben, and no work follows it. Ben set the automatic compact to 400,000 tokens for Opus 5.6 on 2026-12-23; the prep lines are unchanged.
 
 **Ben types every clear. Claude never clears this session** (Ben, 2026-12-23; it reverses his button answer of that day; tools #405 issuecomment-8000365536). A self-clear comes back only on his word. After the one try, another session's message reached the empty chat before Ben did.
 
 **What Stop means** (Ben, by button, 2026-12-23: "Yes, just pause"; tools #351 issuecomment-7999347694): it pauses the running step and is never a no. When his next message does not say what to do with that step, ask him. **Ben has declined no task,** so every item below stands. When he types the start line, that is his go for this list. Send the Tools planner that link, so that it becomes a rule.
 
-0. **Three reads that Ben's merges wait on** (asked 2026-12-23; a and b started, no verdict posted).
-   a. **PR #888 at `59653ef`** (#876), for dff-builder-manager: have a subagent read `3f1c3f7..59653ef` and settle what is left below, check the lines it quotes, then post "no breach" or "plan breach" on the PR and message the manager. **Only this read holds the merge:** Ben's word is "Yes, if no breach" at that head (PR #888 issuecomment-7998989934). Rule whether the one-sentence ADR-0008 amendment stays (#876 does not name that file), and whether the digest that a raising run now sends fits #876. The builder's answer: issuecomment-7998381901. Read so far: the script's change, both ADR lines and the tests. Without the sentence, ADR-0008 decision 12 still says that a failed run posts the same day. The digest is the weekly one, once per digest week. The docstring of `weekly_digest` still says that a raised run posts none. Left: 39 of 149 notify and run-log tests failed in a copy with no `data/` folder, while CI passes at the head; confirm the cause in a copy that has `data/`.
-   b. **Tools PR #412 at `f3ca30a`** (tools #353, gate text of both skills), for tools-builder-manager: "no breach" or "plan breach" on the PR. Read so far: the diff makes the ticket's text changes and adds its test. Left: the word exact elsewhere in the plugin, and the plugin version on tools `main`, which moved to `d135029`.
-   c. **Tools PR #414 at `63c9a86`** (tools #380, the memory check at dispatch), also for tools-builder-manager: the same verdict on the PR. No message back when b and c are both "no breach".
+0. **Two reads that Ben's merges wait on** (asked 2026-12-23; a started, no verdict posted).
+   a. **Tools PR #412 at `f3ca30a`** (tools #353, gate text of both skills), for tools-builder-manager: "no breach" or "plan breach" on the PR. Read so far: the diff makes the ticket's text changes and adds its test. Left: the word exact elsewhere in the plugin, and the plugin version on tools `main`, which moved to `d135029`.
+   b. **Tools PR #414 at `63c9a86`** (tools #380, the memory check at dispatch), also for tools-builder-manager: the same verdict on the PR. No message back when both are "no breach".
 1. **Start the ETL and the app manager** (#884). Ben's yes: issuecomment-7997219948. The order of the work and both first Next lists are posted: issuecomment-7998651855. Read free memory first (floor 7 GB; 9.3 GB at 15:40Z; a manager takes about 1.1 GB). Start each with `start_session` (`user_asked`, `fresh`) and the start line in `.claude/agents/dff-builder-manager.md` on `main`: `dff-etl-manager` with lane etl, then `dff-app-manager` with lane app. Tell each to end its first turn right after its start-up reads (told to Ben, 2026-12-23), so that Ben's `/session-dispatch-managers-build-review:session-dispatch` goes in without a wait. Add both to Peers, and tell dff-builder-manager that they run, so that it hands over PR #887.
 2. **Restate #867's body** from its last comment (issuecomment-7997771235); the app manager may not dispatch it before. Then **#663's:** it still calls #670 and #675 unmerged, starts "after #682", says `venv: yes` and bars a merge in the freeze. Ben's go is on both.
 3. **To Ben by button: the plan for one PR on `.claude/agents/dff-builder-manager.md`** (findings 1 and 2, #884 issuecomment-7998652745). `RESUME.md` in item 4 of the read list, and #164 and #166 in item 6, are read only when a step needs them; lines 38 and 77 also name `RESUME.md`. After his yes: one document review, then his merge word.
@@ -56,7 +55,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 18. **The app chain** (GM Desk, design at #791 issuecomment-7917403864): PR #887 is not read by the planner (the manager has not asked). Its smoke test needs the 2027 deadlines in `ops.choice_deadline`. #663 and #664 each name their new action in `ROLE_OWN_ACTIONS` (#806). At #665: its body again, its plan's question 4, its PR, then the required-check question to Ben. The after-deadline copy brief has no ticket (#548 issuecomment-7104493151): file it when it is next.
 19. **Not ready for Ben yet:** the waiting-approval pattern for hand-run workflows (#746 issuecomment-7244391153); the draft advisory's new day, after tools #295 (#564 issuecomment-7239843007). A new detail of an open gap goes in the tools repository's second draft advisory, never the first, which is full (#564 issuecomment-7260528321).
 
-**No ticket yet, noted so they are not lost:** the other steps that match a team by name (#770's plan); per-league settings (#658); what a stored `owner` role gives; the generator tying every named successor into a held file (PR #734 issuecomment-7217217148); dynasty's stage-builder file against tools PR #270; the consultant line in `GOAL-RUN.md`.
+**No ticket yet, noted so they are not lost:** the other steps that match a team by name (#770's plan); per-league settings (#658); what a stored `owner` role gives; the generator tying every named successor into a held file (PR #734 issuecomment-7217217148); dynasty's stage-builder file against tools PR #270; the consultant line in `GOAL-RUN.md`; a recovery post that repeats while the digest code raises, and the docstring of `weekly_digest` (PR #888 issuecomment-8001200064).
 
 **At filing, always:** a new ticket gets a milestone, and one filed from a map is linked as that map's sub-issue (#814 issuecomment-7259063888).
 
@@ -75,7 +74,7 @@ Read 2026-12-23. The order inside each lane, and why, is at #884 issuecomment-79
 
 **On Ben.** dff-builder-manager's clear was due; not checked since. No queue entry. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8), the allow rule of #568 (issuecomment-7996478874). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): PR #888's merge, its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
+**On others.** dff-builder-manager (its state at `2bc8d27`; PR #896 merged as `c325b9d`): PR #888's merge (no breach posted, issuecomment-8001200064), its findings 3 and 4 (#884 issuecomment-7998652745), and the close of #655 and #853. It, tools-builder-manager and personal-assistant had their messages of this save. Tools PR #401 and builds #142 and #351. No background task runs.
 
 ### Peers
 
@@ -84,7 +83,7 @@ Find each by name; send to the `local_...` id.
 - dff-builder-manager: local_fd87506e-7690-4e1f-ae83-0d6c84f5b025 (waits for its next clear, 2026-12-23).
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
 - tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 6878ab64-6bcc-4223-ae90-72b6d019df3a).
-- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id 7c9089b2-f849-4af0-87d6-5c0e658d01bf).
+- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id 48c6f1f6-657c-493c-9ebb-5e264db7213c).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
 
@@ -120,6 +119,7 @@ PR #852 merged 2026-12-23 as `e81a5a0`; the list was emptied then.
 - 2026-12-23: the six start-packet findings are ruled, and #895 is filed (#884 issuecomment-7998652745). The planner's.
 - 2026-12-23: Stop pauses the running step and is never a no (tools #351 issuecomment-7999347694). Ben's.
 - 2026-12-23: Ben types every clear; his yes of the same day to a self-clear is reversed (tools #405 issuecomment-8000365536). Ben's.
+- 2026-12-23: on PR #888, the ADR-0008 sentence stays, and a run that raises may post the weekly digest (issuecomment-8001200064). The planner's.
 
 ## Reference
 
@@ -187,6 +187,7 @@ Milestones: 1 Stage A: Ledger and cap; 2 Stage B: Seam; 3 Stage C: Postgres; 4 S
 - A peer missing from `ListAgents` is not gone: read the app's session list and send to its `local_...` id.
 - The Write tool saves CRLF here: strip it before a body file goes to GitHub. Git Bash eats the backslashes of an inline jq filter: use a file and `jq -f`.
 - A PR's head can move after a read: look again before the turn ends.
+- The run tests of `scripts/run_pipeline.py` need a git repository: in a plain copy 39 of them fail as held, because the gsis put-back reads git's `HEAD`. Run `git init` and commit in the copy first.
 - The git guard refuses a forced delete of a branch whose tip is no merged PR's head, and any shell command that only names that delete.
 
 ### The start line
