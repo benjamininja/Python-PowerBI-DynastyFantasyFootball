@@ -6,30 +6,30 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 18:56 UTC, session `96abe9ff-344e-4e69-a2d1-50a9543680c0`, the lane's first session; no clear and no compact yet. Current block: 49 lines, 4509 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
+**Saved:** 2026-12-23, about 18:59 UTC, session `96abe9ff-344e-4e69-a2d1-50a9543680c0`, the lane's first session; no clear and no compact yet. Current block: 49 lines, 4824 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
 
 ### Next (in order)
 
 1. **Ben typed `session-dispatch`** in session `96abe9ff` on 2026-12-23. After a clear it is typed again before any dispatch, merge, resume or closeout.
-2. **#279**, PR #898 at `bf95696`: Green, no blocking finding (PR #898 issuecomment-8004826844). Waits for dff-planner: its read, and whether F1 and F2 are fixed in this PR (asked 2026-12-23). If yes, resume `a279-nextcap` with `scripts/resume_plain.ps1`, then Green and a re-check at the new head. Then ask Ben's merge word by button. Then merge, closeout, `claude rm`. Dispatched without a separate go under the trial: not gone wrong so far.
+2. **#279**, PR #898: the planner read `bf95696`, no breach, and ruled F1, F2 and F3 fixed in this PR within the limits of PR #898 issuecomment-8004908098. `a279-nextcap` was resumed for it on 2026-12-23. At the new head: check the change is only those three files, read CI, run the export check, post. The planner's read then still holds. Then ask Ben's merge word by button, then merge, closeout, `claude rm`. Dispatched without a separate go under the trial: not gone wrong so far.
 3. **#788** (medium): builder `a788-review` runs since 2026-12-23 (issuecomment-8004873888), from PR #887's branch. When its PR is green: re-prove, code review, export, security review. It merges after PR #887 and together with #789 (etl lane), on Ben's word.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
    - the merge, from 2027-01-08 (ADR-0026), on Ben's word for that head;
    - then one line to dff-builder-manager: #633 waits on it, and #895 after that.
-5. **#867** (medium): ready, held by memory and the builder count. Ben's go is in #884 issuecomment-7997219948. From PR #887's branch. It shares four files with #788; the second of the two PRs to merge takes `main` in.
-6. **#663** (medium; Ben's go of 2026-11-24 on the ticket): not before the planner has restated it. It adds a migration: ask dff-etl-manager for the turn first.
-7. **Later, in the planner's order** (#884 issuecomment-7998651855): #868 after #867 and before 2027-03-01; #664 after #663; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February).
+5. **#867** (medium): ready (#867 issuecomment-8003680609), held by memory and the builder count. Ben's go is in #884 issuecomment-7997219948. From PR #887's branch. Its brief changes one sentence of `docs/data_model.yml`: ask dff-etl-manager for the turn before the dispatch. It shares four files with #788; the second of the two PRs to merge takes `main` in.
+6. **#663**: held, not dispatched (#663 issuecomment-8004971749). The planner splits it into a database half (etl lane) and a page half (this lane), and asks Ben's go again for the new briefs.
+7. **Later, in the planner's order** (#884 issuecomment-7998651855): #868 after #867 and before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February).
 
 ### Waiting
 
 - **On Ben:** nothing is asked. Coming later: his word to message or close out builder `b682-choices`, which an earlier manager session dispatched. No queue entry is raised.
-- **On the planner:** its read of PR #898 and the ruling on F1 and F2; the restated text of #663.
+- **On the planner:** the split of #663; the routing rule between the etl and app lanes, to be settled on #884. Until then: one line to the planner before a dispatch whose ticket changes files in the etl lane's folders beyond what its brief names.
 
 ### In flight
 
-- `a279-nextcap` (#279, low), session `37a57f8f-12e2-41e3-ab55-965874a5bd85`, branch `worktree-a279-nextcap`, clean and pushed. Stopped by this manager on 2026-12-23 to free memory; its worktree stands.
+- `a279-nextcap` (#279, low), session `37a57f8f-12e2-41e3-ab55-965874a5bd85`, branch `worktree-a279-nextcap`, runs again on the three fixes.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`. No PR yet.
 - `b682-choices` (#682, medium) was not in the list of running sessions on 2026-12-23.
 - PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-23). Gate: 2027-01-08 and Ben's word.
