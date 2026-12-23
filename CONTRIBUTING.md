@@ -241,6 +241,11 @@ approves or starts either. A failed `push` or `apply-held` run is not re-run:
 it goes to the planner with the log, because it may have applied part of a
 migration.
 
+A PR that adds a published table commits its first, zero-row snapshot, made
+by `.venv/Scripts/python.exe scripts/make_empty_snapshot.py <table>` (the
+registry's columns and dtypes, written through the storage seam; it refuses a
+table that is private, unregistered or already has a snapshot).
+
 ### A column change on a published table
 
 Adding, dropping or renaming a column of a table that has a
