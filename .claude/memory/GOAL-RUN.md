@@ -263,7 +263,7 @@ Medium and high tickets are untouched: each keeps the owner's go.
 
 ## Lanes (owner, 2026-12-23, #884)
 
-Four managers run side by side, on one role text
+Up to four managers run side by side, on one role text
 (`.claude/agents/dff-builder-manager.md`).
 
 | Lane | Session | Folders | State branch and file | Builder prefix | Label |
@@ -295,9 +295,10 @@ Four managers run side by side, on one role text
 - **In no lane:** rules, role files, state files, README, CONTRIBUTING
   and ADRs, except an ADR line a ticket's brief names.
 - **Opening and closing.** The planner proposes, the owner decides by
-  button. At each closeout a manager checks its lane; when nothing in it
-  is ready and nothing is in flight, it tells the planner, saves its
-  state and ends. The general manager stays.
+  button. While a lane has no manager, the general manager takes its
+  tickets. At each closeout a manager checks its lane; when nothing in
+  it is ready and nothing is in flight, it tells the planner, who asks
+  the owner whether the lane ends. The general manager stays.
 
 ## Stages
 
