@@ -52,14 +52,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 18:35 UTC, session `a4748518-d3dc-4602-966c-0747ccbcddca`, after its start; no compact since the last clear. The next boundary is a clear. Current block: 56 lines, 6617 bytes. Read list: about 200,600 bytes, not re-measured (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-23, about 18:35 UTC, session `a4748518-d3dc-4602-966c-0747ccbcddca`, after its start; no compact since the last clear. The next boundary is a clear. Current block: 56 lines, 6830 bytes. Read list: about 200,600 bytes, not re-measured (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
 1. **Ben types `session-dispatch`** before any dispatch, merge, resume or closeout; not typed yet in this session. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-23, 18:25 UTC: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
 2. **PR #887 (#682) went to dff-app-manager** on 2026-12-23 (PR #887 issuecomment-8002774072). It sends one line here when it has merged; then #633 may go, and #895 after it.
 3. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
-4. **One follow-up not asked yet:** #568's allow rule for Ben's settings file is on #568 issuecomment-7996478874: Ben's own edit, not asked yet.
+4. **#568's allow rule** is in Ben's queue as an Action since 2026-12-23. On his tick: copy `.claude/builders.settings.json` unchanged to a branch and a PR, then ask his merge word by button.
 5. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 6. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
 7. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
@@ -68,7 +68,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing. The queue file has no entry.
+- **On Ben:** the Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` a4748518-d3dc-4602-966c-0747ccbcddca. It is the queue's only entry.
 - **On the planner:** the text of one clause for `GOAL-RUN.md`, on a ticket: a change to `scripts/reproof.py` keeps Ben's word (benjamininja/skills-plugins-hooks-agents#412 issuecomment-8001662815). That PR has merged, so the shared rule already holds.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
