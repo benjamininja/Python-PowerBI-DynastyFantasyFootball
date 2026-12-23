@@ -13,20 +13,21 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23 15:20Z, session 62b3685e-1e4c-4be6-a318-0aba2642a932. Compacted since the last clear: yes, twice, so the next boundary is a clear. A stop at the context limit, with work left in items 0 and 1. Block: 101 lines, 16,189 bytes, against 300 and 18,000. Read list: about 28,000 bytes. `main` stood at `44d87f0`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23, after 15:20Z, session 62b3685e-1e4c-4be6-a318-0aba2642a932. Compacted since the last clear: yes, twice, so the next boundary is a clear. A stop at the context limit, with work left in items 0 and 1. Block: 102 lines, 16,613 bytes, against 300 and 18,000. Read list: about 28,000 bytes. `main` stood at `44d87f0`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
 ### Next (in order)
 
-0. **Finish what the last session stopped in:**
+0. **First, before PR #886 merges: rule the personal-assistant's six findings on the start packets** (#884 issuecomment-7997866640, not checked yet). Finding 1 is on PR #886's own text (`RESUME.md` on the general manager's read list); the PR carries a note. Findings 3 and 4 are the manager's file. Answer the assistant in one message: a ticket number or "rejected" per finding.
+   **Then finish what the last session stopped in:**
    a. **Restate #867's body** from its last comment (issuecomment-7997771235: Ben's "Build without", the facts, the base branch). Only then may it be dispatched.
    b. **File the reinvestment ticket:** bylaws 11.2 adds a bought tier to the cap, the code subtracts it. Evidence and places: #864 issuecomment-7997771324. No team bought one, so no figure is wrong. Advice: medium, `lane:etl`, milestone Fixes and gaps, a dated note in ADR-0016, `cap-ledger-auditor`.
    c. **File the check that shows the age of each published table** (item 2). Advice: medium, `lane:etl`, a Review check with a limit in days per table in `docs/data_model.yml`, named in the weekly digest; after PRs #888 and #889.
    d. **#879:** its body reads sound; post "text checked", it starts after PRs #888 and #889.
    e. **Tell the manager, in one message, after its clear:** Ben's answers (#884 issuecomment-7997219948, #558 issuecomment-7997771251, #867 issuecomment-7997771235), and what is ready: #279, #788, #413 (after PR #893), #558 brief 4. PR #886 is marked ready.
 1. **Lanes (#884).** Ben: "ETL and app (Recommended)" start beside the general manager, which keeps docs (issuecomment-7997219948). ADR-0024 bars a *switch* between 2026-12-03 and 2027-01-07, not a build.
-   a. PR #890 (`c0586d5`, the planner's text is in: 435 lines, 31,687 bytes) and PR #886 (`562626b`, ready) are green. They wait for Ben's one merge word, in the manager's chat.
+   a. PR #890 (`c0586d5`, the planner's text is in: 435 lines, 31,687 bytes) and PR #886 (`562626b`, ready) are green. PR #886 waits for item 0's ruling; then both wait for Ben's one merge word, in the manager's chat.
    b. When both are on `main`: post a new first Next list for etl and app on #884, then start the two managers, each with its start line from the role file. Ben types `session-dispatch` in each. Add them to Peers.
    c. Restated and checked on 2026-12-23: #279, #788, #633, #413 (issuecomment-7997686812). Left: #663.
    d. **The rollover (#558): Ben's go for briefs 2 to 5.** The re-check with order and rulings is issuecomment-7997687634: 4 now, 5 after PR #888 (merged by 2027-01-31), 2 after PR #889, 3 after #879. A rollover also needs a hand load after March 1 (#557 issuecomment-7997688675). Then check #559 and #553 against `main` and bring them to Ben.
