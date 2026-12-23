@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23 15:20Z, session 62b3685e-1e4c-4be6-a318-0aba2642a932. Compacted since the last clear: yes, once, so the next boundary is a clear. A stop at the context limit, with work left in items 0 and 1. Block: 101 lines, 16,188 bytes, against 300 and 18,000. Read list: about 28,000 bytes. `main` stood at `44d87f0`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-23 15:20Z, session 62b3685e-1e4c-4be6-a318-0aba2642a932. Compacted since the last clear: yes, twice, so the next boundary is a clear. A stop at the context limit, with work left in items 0 and 1. Block: 101 lines, 16,189 bytes, against 300 and 18,000. Read list: about 28,000 bytes. `main` stood at `44d87f0`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
