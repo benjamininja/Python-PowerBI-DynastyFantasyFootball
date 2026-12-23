@@ -1563,15 +1563,18 @@ def read_history(now: datetime | None = None) -> list[dict] | None:
 
 
 def prior_run(history: list[dict] | None, run_id: str | None) -> Prior:
-    """The latest run of any trigger that is not this one and started before it.
-    Unreadable: no log, no row of this run's own, no earlier run, one that never
-    finished, or a failed one with no cause."""
+    """The latest daily run that is not this one and started before it (a run of
+    another trigger posts no recovery, and `--publish-manual` and `--steps` runs
+    prove nothing about the daily steps). Unreadable: no log, no row of this
+    run's own, no earlier daily run, one that never finished, or a failed one
+    with no cause."""
     if history is None or run_id is None:
         return Prior("unreadable", unfinished=True)
     own = next((r for r in history if r["run_id"] == run_id), None)
     if own is None:
         return Prior("unreadable", unfinished=True)
-    earlier = [r for r in history if r["run_id"] != run_id and r["started_at"] < own["started_at"]]
+    earlier = [r for r in history if r["run_id"] != run_id and r["trigger"] == "daily"
+               and r["started_at"] < own["started_at"]]
     if not earlier:
         return Prior("unreadable")
     prev = max(earlier, key=lambda r: r["started_at"])
@@ -1588,12 +1591,13 @@ def prior_run(history: list[dict] | None, run_id: str | None) -> Prior:
 
 def failure_streak(history: list[dict], run_id: str | None, key: frozenset | None
                    ) -> tuple[datetime | None, int, bool]:
-    """The unbroken run of failed runs with cause `key` that ends at the run
-    before this one (a still-running row neither breaks nor extends it): the
-    start of the first, how many, and whether it runs back to the start of the
-    read, so the true start is earlier."""
+    """The unbroken run of failed daily runs with cause `key` that ends at the
+    daily run before this one (a still-running row neither breaks nor extends
+    it; other triggers are not in it): the start of the first, how many, and
+    whether it runs back to the start of the read, so the true start is
+    earlier."""
     own = next((r for r in history if r["run_id"] == run_id), None)
-    rows = sorted((r for r in history if r["run_id"] != run_id
+    rows = sorted((r for r in history if r["run_id"] != run_id and r["trigger"] == "daily"
                    and (own is None or r["started_at"] < own["started_at"])),
                   key=lambda r: r["started_at"])
     first, count, broke = None, 0, False
@@ -1688,18 +1692,19 @@ def recovery_post(prior: Prior, history: list[dict] | None, run_id: str | None,
 
 def state_post(code: int, cause: str | None, prior: Prior, history: list[dict] | None,
                run_id: str | None, warning: str | None,
-               failure: Callable[[str | None, str], str]) -> str | None:
+               failure: Callable[[str | None, str], str], trigger: str = "daily") -> str | None:
     """The one post a finished run makes about its own state, or None: a failure
     that starts, changes or follows a run that could not be read (`failure`
     builds it from the warning due and the note); the first passing run after a
-    failure; a run-log warning that is due."""
+    failure; a run-log warning that is due. A run of another trigger than
+    daily posts its own failure every time and never a recovery."""
     due = warning if warning_due(warning, prior) else None
     if code:
-        note = failure_note(prior, cause_key(cause))
+        note = failure_note(prior, cause_key(cause)) if trigger == "daily" else ""
         if note is not None:
             return failure(due, note)
         return warning_post(due, failed=True) if due else None
-    if prior.kind == "failed":
+    if prior.kind == "failed" and trigger == "daily":
         return recovery_post(prior, history, run_id, due)
     return warning_post(due) if due else None
 
@@ -1711,7 +1716,7 @@ def raise_text(exc: BaseException, runlog, cause: str) -> str | None:
     try:
         prior = prior_run(read_history(), runlog.run_id)
         due = runlog.warning if warning_due(runlog.warning, prior) else None
-        note = failure_note(prior, cause_key(cause))
+        note = failure_note(prior, cause_key(cause)) if runlog.trigger == "daily" else ""
     except Exception as err:
         print(f"[warn] the run before was not compared ({type(err).__name__})")
     if note is None:
@@ -2098,7 +2103,8 @@ def main() -> int:
                 code, cause, prior_run(history, runlog.run_id), history, runlog.run_id,
                 runlog.warning,
                 lambda warning, note: failure_post(phase, week, results, plan, commit_line,
-                                                   access, warning, note))
+                                                   access, warning, note),
+                args.trigger)
             if text and notify(text) is False:
                 runlog.add_error(STATE_UNSENT)
             digest = weekly_digest(args.trigger, today, runlog.run_id, reviews,

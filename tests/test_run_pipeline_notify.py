@@ -663,12 +663,79 @@ class TestAFailurePostsOnlyOnAChange:
                 world.pipe.run("--trigger", "daily")
         assert len(posts(world)) == 2 and rp.PRIOR_UNREAD in posts(world)[1]
 
-    def test_a_manual_run_counts_as_the_run_before(self, world):
+    def test_a_failed_run_of_another_trigger_posts_every_time(self, world):
+        for day in (WEDNESDAY, THURSDAY):
+            world.at(day)
+            world.pipe.results = STEP_FAILS
+            assert world.pipe.run("--trigger", "manual") == 1
+        assert len(posts(world)) == 2
+        assert all(rp.CAUSE_CHANGED not in p and rp.PRIOR_UNREAD not in p for p in posts(world))
+
+    def test_a_daily_failure_after_a_failed_manual_run_posts_as_a_start(self, world):
         world.at(WEDNESDAY)
         world.pipe.results = STEP_FAILS
         assert world.pipe.run("--trigger", "manual") == 1
         go(world, THURSDAY, 1, STEP_FAILS)
+        assert len(posts(world)) == 2
+
+    def test_a_manual_run_that_passes_posts_no_recovery(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.at(THURSDAY)
+        world.pipe.results = [{"name": "s1", "status": "ok", "detail": ""}]
+        assert world.pipe.run("--trigger", "manual", "--steps", "s1") == 0
         assert len(posts(world)) == 1
+
+
+def manual_row(day, status, error=None, month=12):
+    return run_row(day, status, trigger="manual", error=error, month=month, run_id=f"manual-{month}-{day}")
+
+
+class TestOnlyTheDailyRunIsTheRunBefore:
+    """The planner's ruling on #888: a manual run (`--publish-manual` writes a
+    row and never posts; a `--steps` run can pass without the failed step)
+    neither hides a recovery nor makes a false one."""
+
+    def test_a_daily_fail_a_manual_publish_and_a_daily_pass_post_the_recovery(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.log.rows.append(manual_row(3, "published"))
+        go(world, date(2026, 12, 4))
+        failure, recovered = posts(world)
+        assert " recovered**" in recovered and "since 2026-12-02, 1 run(s)" in recovered
+
+    def test_a_daily_fail_a_manual_publish_and_the_same_daily_fail_post_once(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.log.rows.append(manual_row(3, "published"))
+        go(world, date(2026, 12, 4), 1, STEP_FAILS)
+        assert len(posts(world)) == 1
+
+    def test_a_manual_fail_between_two_daily_passes_posts_no_recovery(self, world):
+        go(world, WEDNESDAY)
+        world.log.rows.append(manual_row(3, "failed", error=STEP_CAUSE))
+        go(world, date(2026, 12, 4))
+        assert posts(world) == []
+
+    def test_a_partial_manual_pass_after_a_daily_fail_is_no_recovery_and_no_break(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.log.rows.append(manual_row(3, "published"))
+        go(world, date(2026, 12, 4), 1, STEP_FAILS)
+        go(world, date(2026, 12, 5), 1, STEP_FAILS)
+        assert len(posts(world)) == 1
+
+    def test_the_digest_counts_the_daily_streak_only(self, world):
+        world.log.rows += [run_row(26, "failed", error=STEP_CAUSE),
+                           manual_row(27, "published", month=11),
+                           run_row(28, "failed", error=STEP_CAUSE)]
+        go(world, TUESDAY, 1, STEP_FAILS)
+        (digest,) = digests(world.pipe)
+        assert "since 2026-11-26, 3 run(s)" in digest
+
+    def test_a_manual_run_that_raised_posts_each_time(self, world):
+        for day in (WEDNESDAY, THURSDAY):
+            world.at(day)
+            world.pipe.results = KeyError("k")
+            with pytest.raises(KeyError):
+                world.pipe.run("--trigger", "manual")
+        assert len(posts(world)) == 2
 
 
 class TestTheDigestNamesWhatStillFails:
