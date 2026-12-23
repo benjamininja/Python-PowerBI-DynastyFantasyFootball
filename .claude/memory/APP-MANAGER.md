@@ -1,0 +1,57 @@
+# APP-MANAGER: the app lane manager's state
+
+The working copy of dff-app-manager's state. It links to the record on
+GitHub and does not replace it. Only the newest state is kept: earlier
+ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
+
+## Current
+
+**Saved:** 2026-12-23, about 17:55 UTC, session `96abe9ff-344e-4e69-a2d1-50a9543680c0`, the lane's first session; no clear and no compact yet. Current block: 46 lines, 3721 bytes. Read list not measured in full; `GOAL-RUN.md` alone is 31687 bytes.
+
+### Next (in order)
+
+1. **Ben types `session-dispatch` in this chat.** Not typed yet at this save. Until then: no dispatch, merge, closeout or message to a builder. It is typed again after each clear.
+2. **#279** (low): ready, from `main`. No go needed under the trial to 2027-01-18 (`GOAL-RUN.md`). Name it in the next report as a no-go dispatch. Its PR changes `mouserat_trade-bud/` and an ADR line, so it merges on Ben's word.
+3. **#788** (medium): ready, from `origin/worktree-b682-choices`, not from `main`. Ben's go: #884 issuecomment-7997219948. Its PR merges after PR #887 and together with #789 (etl lane).
+4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
+   - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
+   - at the head that merges: `export_static.py --out _site`, and the security review of the page;
+   - the merge, from 2027-01-08 (ADR-0026), on Ben's word for that head;
+   - then one line to dff-builder-manager: #633 waits on it, and #895 after that.
+5. **#867** (medium; Ben's go in the same comment as #788): not before the planner has restated its body (#867, last comment). Then from PR #887's branch. It shares four files with #788; the second of the two PRs to merge takes `main` in.
+6. **#663** (medium; Ben's go of 2026-11-24 on the ticket): not before the planner has restated it. It adds a migration: ask dff-etl-manager for the turn first.
+7. **Later, in the planner's order** (#884 issuecomment-7998651855): #868 after #867 and before 2027-03-01; #664 after #663; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February).
+
+### Waiting
+
+- **On Ben:** the `session-dispatch` command (item 1). Coming later, not asked yet: his direct word to message or close out builder `b682-choices`, which an earlier manager session dispatched. No queue entry is raised.
+- **On the planner:** the restated text of #867 and of #663.
+
+### In flight
+
+- No builder of this lane runs. `b682-choices` (#682, medium) was not in the list of running sessions on 2026-12-23, by dff-builder-manager's report.
+- PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-23). Gate: 2027-01-08 and Ben's word.
+- PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
+
+### Peers
+
+- dff-planner `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`
+- dff-builder-manager `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`: the owner's queue, the pull of the main checkout, `lane:general` and `lane:docs`. A queue entry goes to it ready to paste, with this session's id on the `Session:` line.
+- dff-etl-manager `local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`: the turn for a migration.
+- tools-builder-manager `local_16fb63ef-dbeb-445a-8e53-894900befbd4`
+
+### Reads and checks due
+
+- Before each dispatch: free memory on the PC, floor 7 GB (10.9 GB on 2026-12-23), and the ticket's text and comments again.
+- Before each merge: the `tests` run on `main`'s newest commit has finished green.
+- By 2027-01-18: the no-go trial ends; the planner counts it on #746.
+
+### Decided since the last merged state PR
+
+- Nothing yet. This file is not on `main`: its first state PR opens at a check-in with Ben.
+
+## Reference
+
+- Lane: folders `mouserat_trade-bud/`, `discord_bot/`, `pbi/`; builder prefix `a`; label `lane:app` (`GOAL-RUN.md`, "Lanes").
+- The main checkout is shared: nothing is written there. This file is edited in the worktree of `state/dff-app-manager`, entered with `EnterWorktree` and left with keep.
+- Milestones: "Owners' app" (GM Desk; its map #658 is closed), milestone "Review queue" (#788, #789, #790).
