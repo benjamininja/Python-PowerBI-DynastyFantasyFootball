@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-23, about 19:15 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 45 lines, 5,198 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-23, about 19:15 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second; no compact since the start. Current block: 45 lines, 5,107 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
@@ -22,7 +22,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** "Add three deny lines to the research sessions' settings file, so research builders can start again" (#590), in the queue file, not ticked, and the three lines are not in the settings file (read 2026-12-23). `Session:` id `ce2d1240-0e3a-48d2-85da-425fc7026c3c`; dff-builder-manager was asked on 2026-12-23 to re-key it to `f17d308a-bd7a-48f8-93ba-461b07aea19c`, not checked.
+- **On Ben:** "Add three deny lines to the research sessions' settings file, so research builders can start again" (#590), in the queue file, not ticked, and the three lines are not in the settings file (read 2026-12-23). `Session:` id `f17d308a-bd7a-48f8-93ba-461b07aea19c` (re-keyed, read back).
 - **On the planner:** the tier and lane of #900; the routing rule between the etl and app lanes, on #884. Until it is settled: before a dispatch that changes files in the app lane's folders, or a published table the bot, trade-bud or Power BI reads, beyond what its brief names, send the planner one line.
 - **Behind other tickets:** #789 and #790 (after #788), #484 (after #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
