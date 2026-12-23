@@ -91,7 +91,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Peers
 
-dff-planner (`5f160504-1582-4091-b39a-57144bcedb4f`, after its clear), tools-builder-manager (queue id `4535648e-21c4-4a75-8298-157876eba5e8`; no reproof run there until its Python 3.15 fix merges), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`5f160504-1582-4091-b39a-57144bcedb4f`, after its clear), tools-builder-manager (queue id `89da42e4-cbad-40b2-a04b-4be66d9073d5`; no reproof run there until its Python 3.15 fix merges), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
