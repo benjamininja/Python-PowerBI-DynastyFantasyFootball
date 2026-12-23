@@ -22,6 +22,7 @@ from app_page_choices import (CANDIDATES, KEY, SEASON, UIDS, FakeBackend, choice
 
 pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
+expect = sync_api.expect
 
 FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
 BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
@@ -137,11 +138,9 @@ def test_he_saves_a_choice_changes_it_and_toggles_sharing(tab):
     row(page, "s-101").locator(".status.good").wait_for()
     assert pressed(page, "s-101") == ["decline"]
     row(page, "s-101").locator('button[data-choice="resign"]').click()
-    page.wait_for_function("document.querySelector('[data-scorer=\"s-101\"] [data-choice=\"resign\"]')"
-                           ".getAttribute('aria-pressed') === 'true'")
+    expect(row(page, "s-101").locator('button[data-choice="resign"]')).to_have_attribute("aria-pressed", "true")
     row(page, "s-100").locator('button[data-choice="decline"]').click()
-    page.wait_for_function("document.querySelector('[data-scorer=\"s-100\"] [data-choice=\"decline\"]')"
-                           ".getAttribute('aria-pressed') === 'true'")
+    expect(row(page, "s-100").locator('button[data-choice="decline"]')).to_have_attribute("aria-pressed", "true")
     row(page, "s-102").locator('button[data-choice="keep"]').click()
     row(page, "s-102").locator(".status.good").wait_for()
 
@@ -160,7 +159,7 @@ def test_he_saves_a_choice_changes_it_and_toggles_sharing(tab):
     box.check()
     page.locator(f"{OWN} .share .status.good").wait_for()
     box.uncheck()
-    page.wait_for_function("document.querySelector('.share .status').textContent === 'Not shared.'")
+    expect(page.locator(f"{OWN} .share .status")).to_have_text("Not shared.")
     shares = [(m, t, b) for m, t, b, _ in backend.writes if t == "team_choice_sharing"]
     assert shares == [
         ("POST", "team_choice_sharing", {"season_id": SEASON, "team_key": "T1", "shared": True, "changed_by": owner}),
