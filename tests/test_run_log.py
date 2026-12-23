@@ -91,6 +91,11 @@ class Pipeline:
         self.mp.setattr(sys, "argv", ["run_pipeline.py", *argv])
         return rp.main()
 
+    def summary(self):
+        """The run's summary: pipeline_summary.md. A run that did not fail
+        posts none of it to Discord (#785)."""
+        return self.summary_file.read_text(encoding="utf-8")
+
 
 @pytest.fixture
 def pipe(monkeypatch, tmp_path):
@@ -124,7 +129,7 @@ class TestHelpers:
                    {"name": "s_ok", "status": "ok", "detail": ""}]
         plan = {"failed": {"fantrax_core": ["step s_core failed", f"grain dim_a: {SENTINEL}"]}}
         text = rl.failure_summary(results, plan, f"ABORTED: push failed: {SENTINEL}")
-        assert text == ("step s_core failed; step s_two skipped; Chain fantrax_core held; "
+        assert text == ("Chain fantrax_core held; step s_core failed; step s_two skipped; "
                         "grain dim_a; ABORTED: push failed")
         assert SENTINEL not in text
 
@@ -153,7 +158,7 @@ class TestNoRunLog:
         assert pipe.run() == 0
         assert connects == []
         assert pipe.committed
-        assert not pipe.notified[0].startswith("⚠️")
+        assert not pipe.summary().startswith("⚠️")
         assert f"{rl.URL_ENV} not set - run log skipped" in capsys.readouterr().out
 
     def test_dry_run_writes_nothing(self, pipe, connects, monkeypatch):
@@ -263,10 +268,10 @@ class TestUnreachable:
         monkeypatch.setenv(rl.URL_ENV, UNREACHABLE)
         assert pipe.run() == 0
         assert len(pipe.committed) == 1
-        first = pipe.notified[0].splitlines()[0]
+        first = pipe.summary().splitlines()[0]
         assert first.startswith("⚠️ run log not written: ")
         assert first.endswith("The Supabase project may be paused; resume it from the dashboard.")
-        assert pipe.summary_file.read_text(encoding="utf-8").splitlines()[0] == first
+        assert len(pipe.notified) == 1 and pipe.notified[0].splitlines()[0] == first
         shown = capsys.readouterr()
         assert "hunter2-pw" not in shown.out + shown.err + "".join(pipe.notified)
 
@@ -279,11 +284,13 @@ class TestUnreachable:
         assert pipe.notified[0].startswith("⚠️ run log not written: ")
         assert "RuntimeError" in pipe.notified[0] and SENTINEL not in pipe.notified[0]
 
-    def test_a_crash_with_a_working_log_sends_nothing_new(self, pipe, monkeypatch):
+    def test_a_crash_with_a_working_log_posts_the_failure_alone(self, pipe, monkeypatch):
         pipe.results = RuntimeError(SENTINEL)
         with pytest.raises(RuntimeError):
             pipe.run()
-        assert pipe.notified == []
+        assert len(pipe.notified) == 1
+        assert pipe.notified[0].startswith("**Pipeline ")
+        assert "RuntimeError" in pipe.notified[0] and SENTINEL not in pipe.notified[0]
 
     def test_a_failed_run_keeps_its_exit_code(self, pipe, monkeypatch):
         import psycopg
@@ -317,7 +324,7 @@ class TestUnreachable:
             raise ImportError("No module named 'psycopg'")
         monkeypatch.setattr(rl, "_connect", no_driver)
         assert pipe.run() == 0
-        assert "No module named 'psycopg'" in pipe.notified[0].splitlines()[0]
+        assert "No module named 'psycopg'" in pipe.summary().splitlines()[0]
 
     def test_a_failed_update_warns_and_leaves_the_exit_code(self, pipe, monkeypatch):
         monkeypatch.setenv(rl.URL_ENV, UNREACHABLE)
@@ -340,7 +347,7 @@ class TestUnreachable:
         assert [s.split()[0] for s in seen] == ["SET", "SELECT", "SET", "INSERT", "SET", "UPDATE"]
         assert seen[0] == f"SET LOCAL statement_timeout = {rl.STATEMENT_TIMEOUT_MS}"
         assert rl.STATEMENT_TIMEOUT_MS == 10000
-        assert pipe.notified[0].startswith("⚠️ run log not written: server closed the connection")
+        assert pipe.summary().startswith("⚠️ run log not written: server closed the connection")
 
 
 class TestDotenvGuard:
@@ -389,7 +396,7 @@ class TestPostgres:
         assert rows_written == {"dim_a": 3}
         assert error is None
         assert started.tzinfo is not None and started <= finished
-        assert not pipe.notified[0].startswith("⚠️")
+        assert not pipe.summary().startswith("⚠️")
         assert run_id in capsys.readouterr().out
 
     def test_the_trigger_defaults_to_manual(self, pipe, pg):
@@ -413,7 +420,7 @@ class TestPostgres:
         assert pipe.run() == 1
         (row,) = pg.mine()
         assert row[2] == "failed"
-        assert row[6] == "step s1 failed; Chain c1 held"
+        assert row[6] == "Chain c1 held; step s1 failed"
         shown = capsys.readouterr()
         assert SENTINEL not in row[6]
         assert SENTINEL not in "".join(l for l in (shown.out + shown.err).splitlines()
@@ -450,7 +457,7 @@ class TestPostgres:
                 "VALUES (gen_random_uuid(), 'manual', now() - interval '2 days', 'running') "
                 "RETURNING run_id::text").fetchone()[0]
         assert pipe.run() == 0
-        assert pipe.notified[0].splitlines()[0].startswith(f"⚠️ {before + 1} earlier run(s) still marked running")
+        assert pipe.summary().splitlines()[0].startswith(f"⚠️ {before + 1} earlier run(s) still marked running")
         by_id = {r[0]: r for r in pg.mine()}
         assert by_id[old][2] == "running" and by_id[old][8] is None
 
@@ -493,7 +500,7 @@ class TestPostgres:
         finally:
             holder.close()
         assert len(pipe.committed) == 1
-        first = pipe.notified[0].splitlines()[0]
+        first = pipe.summary().splitlines()[0]
         assert first.startswith("⚠️ run log not written: ")
         assert "statement timeout" in first
         assert [r[2] for r in pg.mine()] == ["running"]

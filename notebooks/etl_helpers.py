@@ -82,6 +82,9 @@ class LeagueConfig:
     rookie_prospect_name: str = "dim_rookie_prospect"
     alias_name: str = "dim_player_alias"
     close_day_weekday: int = 3
+    # The weekday of the run's Discord digest (Monday = 0; ADR-0015 as amended
+    # 2026-11-29, #785): the first daily run of that league day posts it.
+    digest_weekday: int = 1
     source_check_month: int = 5
     rookie_class_year: int = 2027
     rookie_class_combine_end: str = "2027-03-08"
@@ -186,21 +189,25 @@ class TeamNames(NamedTuple):
 
 def team_names(teams: pd.DataFrame, aliases: pd.DataFrame | None = None) -> TeamNames:
     """The crosswalk's rows, then the current names of `teams`
-    (dim_fantasy_teams). A name they give to two teams is ambiguous: it
-    resolves to neither."""
+    (dim_fantasy_teams). A name they give to two teams is ambiguous for good
+    (#819): it resolves to neither. It is judged over every row, so a crosswalk
+    row whose team id `teams` no longer holds still makes its name ambiguous;
+    such a row neither resolves a name nor seeds a guess."""
     pairs = []
     if aliases is not None:
         pairs += [(n, f, "crosswalk") for n, f in zip(aliases["name_clean"], aliases["fantrax_team_id"])]
     pairs += [(clean_team_name(n), f, "current") for n, f in zip(teams["team_name"], teams["fantrax_team_id"])]
+    held = set(teams["fantrax_team_id"])
     ids, lookup = {}, {}
     for name, team_id, origin in pairs:
         if not name or not isinstance(team_id, str) or not team_id:
             continue
         ids.setdefault(name, set()).add(team_id)
-        lookup.setdefault(name, (team_id, origin))
+        if team_id in held:
+            lookup.setdefault(name, (team_id, origin))
     ambiguous = {n for n, found in ids.items() if len(found) > 1}
     return TeamNames({n: v for n, v in lookup.items() if n not in ambiguous}, ambiguous,
-                     sorted({(n, t) for n, found in ids.items() for t in found}))
+                     sorted({(n, t) for n, found in ids.items() for t in found if t in held}))
 
 
 class TeamMatch(NamedTuple):
@@ -301,7 +308,8 @@ def parse_height_to_inches(ht_value) -> float | None:
         return None
 
 # ── Network ──────────────────────────────────────────────────────────
-def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0) -> requests.Session:
+def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0,
+                  allowed_methods: Sequence[str] = ("GET",)) -> requests.Session:
     # Shared session factory: retry on timeout/5xx with exponential backoff.
     # backoff waits: 2s, 4s, 8s between attempts.
     session = requests.Session()
@@ -309,7 +317,7 @@ def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0)
         total=retries,
         backoff_factor=backoff,
         status_forcelist=[429, 500, 502, 503, 504],
-        allowed_methods=["GET"],
+        allowed_methods=list(allowed_methods),
         raise_on_status=False,
     )
     adapter = HTTPAdapter(max_retries=retry)
@@ -489,32 +497,85 @@ def read_sheet_tab(sheet_id: str, gid: str, columns: Sequence[str],
 FANTRAX_PUBLIC_API = "https://www.fantrax.com/fxea/general"
 FANTRAX_PUBLIC_UA = ETL_USER_AGENT
 
+# Since 2026-12-16 every fxea call needs an API key (#849). One single-league key
+# per league, each a secret of the etl environment named FANTRAX_API_KEY_<LEAGUE>,
+# <LEAGUE> being the league key upper-cased. A second league adds one entry to each
+# table below and its own secret; the request code does not change. getPlayerIds
+# names no league, so its sport picks the league whose key it takes (a
+# single-league key covers it).
+FANTRAX_API_KEY_ENV = "FANTRAX_API_KEY_{league}"
+FANTRAX_LEAGUE_KEYS = {CFG.fantrax_league_id: CFG.football_league_key}
+FANTRAX_SPORT_LEAGUE_KEYS = {"NFL": CFG.football_league_key}
+
+
+def fantrax_api_key_env(league_id: str | None, sport: str | None = None) -> str:
+    # The name of the environment variable that holds the key for the league
+    # read, or for the sport when a call names no league. Raises, naming no
+    # value, when no league is known for it.
+    league = FANTRAX_LEAGUE_KEYS.get(league_id) if league_id else FANTRAX_SPORT_LEAGUE_KEYS.get(sport)
+    if not league:
+        raise RuntimeError("Fantrax public: no API key is set up for "
+                           + (f"league {league_id}" if league_id else f"sport {sport}")
+                           + "; add the league to FANTRAX_LEAGUE_KEYS in etl_helpers.py")
+    return FANTRAX_API_KEY_ENV.format(league=league.upper())
+
+
+def fantrax_api_key_names() -> frozenset[str]:
+    # Every API key name the league tables above can produce: the only FANTRAX_
+    # names a scheduled workflow may hold (the #760 guard tests read this).
+    leagues = {*FANTRAX_LEAGUE_KEYS.values(), *FANTRAX_SPORT_LEAGUE_KEYS.values()}
+    return frozenset(FANTRAX_API_KEY_ENV.format(league=league.upper()) for league in leagues)
+
+
+def _fantrax_api_key(league_id: str | None, sport: str | None) -> str:
+    name = fantrax_api_key_env(league_id, sport)
+    key = os.environ.get(name, "").strip()
+    if not key:
+        import etl_run_log
+        key = (etl_run_log.env_value(name) or "").strip()
+    if not key:
+        raise RuntimeError(f"Fantrax public: the API key is not set. Set the environment variable {name} "
+                           "(a secret of the etl environment on the scheduled run) or put it in .env "
+                           "(a run by hand) and run again")
+    return key
+
 
 def fantrax_public_get(method: str, league_id: str | None, expect: tuple = (),
                        timeout_sec: int = 30, **params) -> dict:
-    # Fantrax's public, no-login REST API (fxea/general). Every error comes
+    # Fantrax's public REST API (fxea/general). Every call carries the league's
+    # API key (see FANTRAX_LEAGUE_KEYS), sent as `apiKey` in a POST JSON body and
+    # never in the URL, so no URL, log or error text holds it. The other parameters
+    # go in the query as before and are repeated in the body. Every error comes
     # back as HTTP 200 with an `error` object, so the body is checked too:
     # raises on a non-200, an `error` body, or a body missing any `expect` key.
-    # A league-free method (getPlayerIds) passes league_id None.
+    # A league-free method (getPlayerIds) passes league_id None. A missing key
+    # stops here, before any request. Every message raised is scrubbed of the key.
+    key = _fantrax_api_key(league_id, params.get("sport"))
+    query = ({"leagueId": league_id} if league_id else {}) | params
+
+    def fail(message: str) -> RuntimeError:
+        return RuntimeError(message.replace(key, "<key>"))
+
     try:
-        resp = _make_session().get(f"{FANTRAX_PUBLIC_API}/{method}",
-                                   params=({"leagueId": league_id} if league_id else {}) | params,
-                                   headers={"User-Agent": FANTRAX_PUBLIC_UA},
-                                   timeout=timeout_sec)
+        resp = _make_session(allowed_methods=("GET", "POST")).post(
+            f"{FANTRAX_PUBLIC_API}/{method}", params=query, json=query | {"apiKey": key},
+            headers={"User-Agent": FANTRAX_PUBLIC_UA}, timeout=timeout_sec)
     except requests.RequestException as e:
-        raise RuntimeError(f"Fantrax public {method}: request failed ({type(e).__name__}: {e})") from e
+        raise fail(f"Fantrax public {method}: request failed ({type(e).__name__})") from None
     if resp.status_code != 200:
-        raise RuntimeError(f"Fantrax public {method}: HTTP {resp.status_code}")
+        raise fail(f"Fantrax public {method}: HTTP {resp.status_code}")
     try:
         body = resp.json()
-    except ValueError as e:
-        raise RuntimeError(f"Fantrax public {method}: body is not JSON") from e
+    except ValueError:
+        raise fail(f"Fantrax public {method}: body is not JSON") from None
     if not isinstance(body, dict) or "error" in body:
-        raise RuntimeError(f"Fantrax public {method}: error body "
-                           f"({body.get('error') if isinstance(body, dict) else type(body).__name__})")
+        raise fail(f"Fantrax public {method}: error body "
+                   f"({body.get('error') if isinstance(body, dict) else type(body).__name__})")
+    if key in json.dumps(body):
+        raise fail(f"Fantrax public {method}: the response holds the API key; it is not returned or saved")
     missing = [k for k in expect if k not in body]
     if missing:
-        raise RuntimeError(f"Fantrax public {method}: body has no {missing}")
+        raise fail(f"Fantrax public {method}: body has no {missing}")
     return body
 
 
@@ -738,7 +799,7 @@ def add_players_from_source(
 
     if new_rows:
         dim_rp = pd.concat([dim_rp, pd.DataFrame(new_rows)], ignore_index=True)
-        dim_rp.drop_duplicates(subset=["player_key"], inplace=True)
+        dim_rp = dim_rp.drop_duplicates(subset=["player_key"])
         write_table("dim_rookie_prospect", dim_rp)
 
     # Persist auto-matches to the alias (append + dedup on the (name_clean, pos) key).
@@ -746,7 +807,7 @@ def add_players_from_source(
         aa = pd.DataFrame(auto_alias_rows)
         if table_exists("dim_player_alias"):
             aa = pd.concat([read_table("dim_player_alias"), aa], ignore_index=True)
-        aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last", inplace=True)
+        aa = aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last")
         write_table("dim_player_alias", aa)
 
     review_df = pd.DataFrame(review_rows) if review_rows else pd.DataFrame()
@@ -851,29 +912,145 @@ def ingest_ranking_source(
     combined = pd.concat([existing, new_df], ignore_index=True)
     _DEDUP   = ["player_key", "source_name", "phase", "draft_year"]
     # rank_date travels with the ranks: the newest run's row wins, date included.
-    combined.drop_duplicates(subset=_DEDUP, keep="last", inplace=True)
+    combined = combined.drop_duplicates(subset=_DEDUP, keep="last")
     write_table("fact_rookie_rankings", combined)
 
     print(f"  Ingested: {len(rows)} rows | source={source_name} | site={source_site} | phase={phase}")
     print(f"  fact_rookie_rankings total: {len(combined)}")
     return new_df
 
+# ── Review queues in the store (#784) ────────────────────────────────
+
+QUEUE_STAMPS = ("created_at", "resolved_at", "resolution")
+
+
+def review_stamp(when=None) -> pd.Timestamp:
+    """`when` (default now) as a UTC stamp to the second: the filing clock of
+    the review tables. A naive value is taken as UTC."""
+    stamp = pd.Timestamp.now(tz="UTC") if when is None else pd.Timestamp(when)
+    if stamp.tzinfo is None:
+        stamp = stamp.tz_localize("UTC")
+    return stamp.tz_convert("UTC").floor("s")
+
+
+REVIEW_WRITE_TRIES = 3
+
+
+def open_review_rows(df: pd.DataFrame | None, key: Sequence[str]) -> set[tuple]:
+    """The open rows (no resolved_at) of a review table, as (key..., created_at)
+    text tuples: what a filing was built from."""
+    if df is None or not len(df):
+        return set()
+    held = df[df["resolved_at"].isna()]
+    return set(map(tuple, held[[*key, "created_at"]].astype(str).to_numpy()))
+
+
+def upsert_if_open_unchanged(name: str, batch: pd.DataFrame, key: Sequence[str],
+                             built_from: set[tuple]) -> bool:
+    """Upsert `batch` into the review table `name` only if its open rows are
+    still `built_from`. Under Postgres the lock, the read, the comparison and
+    the upsert are one transaction (`write_table_checked`), so two filings
+    that overlap never both write from one read. False when the open rows
+    moved: the caller reads again and rebuilds."""
+    reads = {name: [*key, "created_at", "resolved_at"]}
+    checked = write_table_checked(name, batch, reads=reads, check=lambda frames: (
+        [] if open_review_rows(frames[name], key) == built_from else ["open rows moved"]))
+    return not checked.problems
+
+
+def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
+               within: Mapping[str, Collection] | None = None, now=None) -> dict:
+    """File the rows a review queue raised this run into its table `name`
+    (ADR-0015 decision 5; the lifecycle of ADR-0008 decision 8).
+
+    One open row per `key`. A row raised again keeps its created_at and takes
+    the new fields, except a filled `action`, which an empty one never wipes.
+    An open row not raised again is stamped resolved_at, resolution
+    'cleared', but only inside `within` ({column: values}; default the whole
+    table), so a source that did not run clears nothing. An empty string is
+    stored as null. Writes only the rows it touched, and only if the open rows
+    are still those it read (`upsert_if_open_unchanged`); else it reads again,
+    up to REVIEW_WRITE_TRIES times. Returns {opened, repeated, cleared, open}."""
+    now = review_stamp(now)
+    for _ in range(REVIEW_WRITE_TRIES):
+        stored = read_table(name) if table_exists(name) else empty_frame(_table_entry(name))
+        batch, stats = _queue_batch(name, stored, rows, key, within, now)
+        if batch is None or upsert_if_open_unchanged(name, batch, key, open_review_rows(stored, key)):
+            return stats
+    raise StorageError(f"{name}: its open rows changed under {REVIEW_WRITE_TRIES} filings in a row; "
+                       f"nothing filed")
+
+
+def _queue_batch(name, stored, rows, key, within, now):
+    """`file_queue`'s rows to write (None for none) and its counts, built from
+    the stored table `stored`."""
+    columns = [c["name"] for c in _table_entry(name)["columns"]]
+    fields = [c for c in columns if c not in QUEUE_STAMPS]
+    held = stored[stored["resolved_at"].isna()]
+
+    def keys(df):
+        return [tuple(map(str, k)) for k in df[list(key)].itertuples(index=False, name=None)]
+
+    rows = rows.reindex(columns=fields).astype(object)
+    rows = rows.mask(rows.eq("")).drop_duplicates(subset=list(key), keep="first").reset_index(drop=True)
+    raised = keys(rows)
+    first = dict(zip(keys(held), held["created_at"]))
+    if "action" in fields:
+        decided = dict(zip(keys(held), held["action"]))
+        rows["action"] = [decided.get(k) if pd.isna(a) else a for a, k in zip(rows["action"], raised)]
+    rows["created_at"] = pd.Series([first.get(k, now) for k in raised], dtype="datetime64[us, UTC]")
+    rows["resolved_at"] = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[us, UTC]")
+    rows["resolution"] = None
+
+    seen = set(raised)
+    gone = held[pd.Series([k not in seen for k in keys(held)], index=held.index, dtype=bool)]
+    for col, values in (within or {}).items():
+        gone = gone[gone[col].isin(list(values))]
+    gone = gone.assign(resolved_at=now, resolution="cleared")
+
+    touched = [f[columns] for f in (rows, gone) if len(f)]
+    opened = sum(k not in first for k in raised)
+    stats = {"opened": opened, "repeated": len(raised) - opened,
+             "cleared": len(gone), "open": len(held) - len(gone) + opened}
+    return (pd.concat(touched, ignore_index=True) if touched else None), stats
+
+
+def open_queue_rows(name: str) -> int:
+    """The open rows (no resolved_at) of the review table `name`; 0 when it
+    holds none."""
+    if not table_exists(name):
+        return 0
+    return int(read_table(name, ["resolved_at"])["resolved_at"].isna().sum())
+
+
 # ── Review file writer ───────────────────────────────────────────────
 
-def append_review(reviews: list, path: Path | None = None) -> None:
+def append_review(reviews: list, path: Path | None = None,
+                  sources: Collection[str] | None = None) -> None:
     """Merge per-source review frames into the review CSV, preserving any
-    already-filled `action` values (keep='first' on [new_name, source])."""
+    already-filled `action` values (keep='first' on [new_name, source]), and
+    file them into ops.review_fuzzy_matches (#784). Only the rows of
+    `sources` (default: the sources the frames hold) can clear there, so pass
+    every source that was matched this run, flagged or not."""
     if path is None:
         path = REVIEW / "review_fuzzy_matches.csv"
     path = Path(path)
+    raised = (pd.concat(reviews, ignore_index=True) if reviews
+              else pd.DataFrame(columns=["new_name", "source"]))
+    scope = set(raised["source"]) if sources is None else set(sources)
+    if scope:
+        filed = file_queue("review_fuzzy_matches", raised, ["new_name", "source"],
+                           within={"source": scope})
+        print(f"Review table ops.review_fuzzy_matches: {filed['open']} open "
+              f"({filed['opened']} new, {filed['cleared']} cleared)")
     if not reviews:
         print("No fuzzy review items — all players matched cleanly.")
         return
-    new = pd.concat(reviews, ignore_index=True)
+    new = raised
     if path.exists():
         existing = pd.read_csv(path)
         new = pd.concat([existing, new], ignore_index=True)
-        new.drop_duplicates(subset=["new_name", "source"], keep="first", inplace=True)
+        new = new.drop_duplicates(subset=["new_name", "source"], keep="first")
         new.to_csv(path, index=False)
         print(f"Review file updated: {len(new)} total rows -> {path}")
     else:
@@ -2019,10 +2196,12 @@ def write_dynasty_review(crosswalk, path):
     """Rebuild the dynasty crosswalk review CSV as a projection of ALL unresolved
     rows across the full crosswalk (not an accumulator, and source-agnostic so no
     notebook clobbers another's rows). Removes the file when nothing is unresolved.
-    Returns the unresolved count."""
+    Files the same rows into ops.review_dynasty_crosswalk (#784), where a row no
+    longer unresolved clears. Returns the unresolved count."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     unresolved = crosswalk[crosswalk["match_method"].isin(["review", "unmatched"])].copy()
+    file_queue("review_dynasty_crosswalk", unresolved, ["source_uid"])
     if len(unresolved):
         unresolved["action"] = ""          # user fills: a gsis_id, or "new"
         unresolved.to_csv(path, index=False)

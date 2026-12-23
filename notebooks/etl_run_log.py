@@ -25,6 +25,9 @@ UPDATE = ("UPDATE ops.etl_run_log SET finished_at = %s, status = %s, "
 STEPS_DONE = ("SELECT DISTINCT d FROM ops.etl_run_log, "
               "jsonb_array_elements_text(cadence -> 'done') AS d "
               "WHERE cadence ->> 'week_key' = %s AND status <> 'running'")
+RECENT = ("SELECT run_id::text, trigger, started_at, status, error FROM ops.etl_run_log "
+          "WHERE started_at >= %s ORDER BY started_at")
+HELD = re.compile(r"\bChain (\S+) held\b")
 COUNT_STALE = ("SELECT count(*) FROM ops.etl_run_log WHERE status = 'running' "
                "AND finished_at IS NULL AND started_at < now() - interval '6 hours'")
 
@@ -99,6 +102,27 @@ def steps_done(week_key: str) -> set[str] | None:
         return None
 
 
+def recent_runs(since: datetime) -> list[dict] | None:
+    """The runs started at or after `since`, oldest first: run_id, trigger,
+    started_at, status and error. None when the log is off or cannot be read,
+    with one warning line of the error's first line. Never raises."""
+    if not enabled():
+        return None
+    try:
+        rows = _rows(RECENT, (since,))
+    except Exception as exc:
+        print(f"[warn] run history not read: {first_line(exc)}")
+        return None
+    keys = ("run_id", "trigger", "started_at", "status", "error")
+    return [dict(zip(keys, row)) for row in rows]
+
+
+def held_chains(error: str | None) -> list[str]:
+    """The Chains a run's `error` names as held (failure_summary's
+    `Chain <name> held`)."""
+    return HELD.findall(error or "")
+
+
 def _secrets() -> list[str]:
     url = database_url() or ""
     found = [url]
@@ -145,14 +169,15 @@ def final_status(code: int, commit_line: str) -> str:
 
 def failure_summary(results: list[dict], plan: dict | None, commit_line: str,
                     blocked: list[str] = (), access: dict | None = None) -> str:
-    parts = [f"step {r['name']} {r['status']}" for r in results
-             if r["status"] not in ("ok", "dry-run")]
+    held = (plan or {}).get("failed", {})
+    parts = [f"Chain {chain} held" for chain in held]
+    parts += [f"step {r['name']} {r['status']}" for r in results
+              if r["status"] not in ("ok", "dry-run")]
     if access and access["status"] == "failed":
         parts.append(f"step {access['name']} failed (no Chain held)")
     if blocked:
         parts.append(f"Fantrax login cap reached ({len(blocked)} step(s) blocked)")
-    for chain, reasons in (plan or {}).get("failed", {}).items():
-        parts.append(f"Chain {chain} held")
+    for reasons in held.values():
         parts += [r.split(":", 1)[0] for r in reasons if not r.startswith("step ")]
     if commit_line.startswith("ABORTED"):
         parts.append(":".join(commit_line.split(":")[:2]))

@@ -449,7 +449,8 @@ class TestMainOnTheNewForms:
         committed = gm.load_state(REPO / "supabase" / gm.STATE_FILE)
         assert "app.contract_choices" in committed["tables"] and "ops.choice_deadline" in committed["tables"]
         assert set(committed["trigger_functions"]) == {"ops.record_choice_history",
-                                                       "ops.refuse_passed_deadline_change", "ops.set_changed_at"}
+                                                       "ops.refuse_passed_deadline_change", "ops.set_changed_at",
+                                                       gm.GUARD_FUNCTION}
 
 
 class TestADefinerTriggerFunction:

@@ -8,6 +8,13 @@ League details: [README.md](README.md). Branch/PR/commit conventions:
 > **Always read overarching developer preferences from
 > `C:\Users\benha\.claude\memory\preferences.md` before generating code.**
 
+> **A contributor's agent (any checkout but the owner's):** that file, the
+> global memory, the session roles, `GOAL-RUN.md` and `NEEDS-OWNER.md` are the
+> owner's side; skip them. Follow
+> [CONTRIBUTING.md](CONTRIBUTING.md), "Contributors other than the owner" and
+> "Contributor agreement", and the code standards in this file. Commit under
+> the contributor's own noreply address, never the owner's.
+
 ## Memory layout
 
 Two memory stores, different scopes:
@@ -37,9 +44,11 @@ Two memory stores, different scopes:
     runs; `NEEDS-OWNER.md` — what waits on the owner: a local file in the
     main checkout, kept out of git
 - **`C:\Users\benha\.claude\memory\` (global, cross-project)**:
-  - `preferences.md` — working style: caveman lite, grill-me before code,
-    `AskUserQuestion` for design decisions, `.ipynb`-only notebooks, git/TMDL
-    editing conventions, scraper standards, environment gotchas
+  - `preferences.md` — working style, one line per rule: caveman lite,
+    sessions, the plan gate before any change, how to ask Ben, decisions on
+    rules and ADRs, git and GitHub, environment
+  - `preferences-detail.md` — each rule's date and reason; `preferences.md`
+    says when to read it
   - `MEMORY.md` — index across all of Ben's projects
 
 Read the relevant `.claude/memory/*.md` file before touching dynasty/PBI
@@ -51,20 +60,25 @@ the parquet alone.
 - **Principles**: [docs/PRINCIPLES.md](docs/PRINCIPLES.md) — owners are front
   and center; judge every change by what it puts in an owner's hands.
 - **Session roles**: `.claude/agents/` holds three main-agent roles —
-  `dff-central-planner` (decisions, maps, tickets, tiers, milestones, gaps),
-  `dff-central-builder-manager`
+  `dff-planner` (decisions, maps, tickets, tiers, milestones, gaps),
+  `dff-builder-manager`
   (dispatches and closes out builders) and `stage-builder` (works one brief
   or stage). Each points at the `session-rules` skill and
   `.claude/memory/GOAL-RUN.md`; the rules live there, not in the role files.
-- **Dependencies**: `requirements.txt` (repo root) is the single source of
-  truth for the `.venv` used by `run.ps1` — curated, loosely pinned (mirrors
-  `discord_bot/requirements.txt`), not a full `pip freeze`. Hitting a
-  `ModuleNotFoundError` while running a notebook/script means the package is
-  missing from this file — add it there, don't just `pip install` ad hoc.
+- **Dependencies**: `requirements.txt` (repo root) is the one list people edit
+  and the source of truth for the `.venv` used by `run.ps1` — curated, loosely
+  pinned (mirrors `discord_bot/requirements.txt`). `requirements.lock` beside it
+  is generated from it (exact versions of every package), never edited by
+  hand, and is what CI installs; so do `discord_bot/` and `docs/site/`, each
+  with its own `.lock`. The refresh command is in `notebooks/README.md`.
+  Hitting a `ModuleNotFoundError` while running a notebook/script means the
+  package is missing from the loose list — add it there, refresh the lock,
+  don't just `pip install` ad hoc.
 - **Storage** (ADR-0014): Supabase Postgres is the **system of record** for
   every dim/fact table, written only through the `etl_helpers` storage seam.
   `data/*.parquet` is the **published snapshot**, exported after a good run;
   Power BI, the bot and trade-bud read only the snapshot, never the database.
+  The owners' app is the one reader and writer of the `app` schema (ADR-0025).
   The PC runner writes Postgres through the seam when `ETL_STORAGE=postgres`
   is set; `data/*.parquet` stays the published snapshot, exported after a
   good run. CSV is only for human-review staging (`data/review/*.csv`).
@@ -116,9 +130,10 @@ the parquet alone.
   [ADR-0001](docs/adr/0001-token-gated-grill-execute-loop.md). `PLAN.md` is the
   heartbeat, updated every seam; ADR/CONTEXT/memory crystallize on real signal.
 - **Git**: feature branch → `main` via PR, squash-merge,
-  `--delete-branch`. One logical change per PR. Commits use the GitHub noreply
-  author email (`38588919+benjamininja@users.noreply.github.com`) — repo
-  `user.email` is already set to it. Commit only when asked. **One codified
+  `--delete-branch`. One logical change per PR. The owner's commits use the
+  GitHub noreply author email
+  (`38588919+benjamininja@users.noreply.github.com`) — `user.email` is set to
+  it in the owner's checkout; a contributor uses their own. Commit only when asked. **One codified
   exception**: `scripts/run_pipeline.py` (the scheduled orchestrator) lands the
   machine-generated published snapshot (`data/*.parquet`) by its own data PR,
   gated by the required checks, which it merges itself — only the passing
@@ -259,7 +274,10 @@ architecture change here.
   `Forbidden` (in `setup_hook`, not the whole gateway). Runtime errors during
   a command: generic user-facing message + `log.exception` server-side —
   never leak stack traces or data into the reply.
-- **Deploy**: Railway, `rootDirectory: discord_bot`, secrets as service
+- **Deploy**: the bot is offline since December 2026; it ran only on the
+  owner's PC, Railway is the planned host and not a current one, and a merge to
+  `main` puts no bot change live. The planned deploy: Railway,
+  `rootDirectory: discord_bot`, secrets as service
   variables (never baked into image/repo). `railway.json` is the **single**
   start-command source — no `Procfile` (Railway silently prefers it and will
   override `railway.json`). Bounded restarts (`ON_FAILURE`,
@@ -271,7 +289,13 @@ Dynasty trade-diagnostic app, published to GitHub Pages as **fully static
 JSON with no backend** ([ADR-0012](docs/adr/0012-static-export-for-trade-bud.md),
 [subfolder README](mouserat_trade-bud/README.md)). The FastAPI app under
 `backend/` is a **local dev server only** — production has no server, no
-database, no secrets.
+database, no secrets. The owners' app is the one exception
+(`frontend/app.html` and `app.js`;
+[ADR-0025](docs/adr/0025-owner-write-path-contract-choices.md),
+[ADR-0026](docs/adr/0026-app-roles-commissioner-actions-and-phases.md)): a
+signed-in page that reads and writes the `app` schema through the Supabase
+Data API, holding the publishable key and no other. Production still has no
+server of its own and no secret.
 
 - **One source of truth**: `export_static.py` precomputes every GET endpoint by
   **calling the router functions directly**. Never reimplement endpoint logic
@@ -288,9 +312,15 @@ database, no secrets.
 - **The exporter's `lru_cache` memoization stays in the exporter.** Moving it
   into `data_access.py` would make the long-lived dev server serve stale data
   after a pipeline run.
-- **Frontend is one dependency-free `index.html`** — no framework, no build
-  step, and its entire network layer is the single `api(path)` function. Keep
-  both properties.
+- **The trade-bud page is one dependency-free `index.html`** — no framework,
+  no build step, and its entire network layer is the single `api(path)`
+  function. Keep both properties.
+- **The app's pages** (`app.html`, `app.js`) sign a person in with Discord
+  through Supabase Auth and keep the session for the tab only. They load one
+  pinned `supabase-js` build with an integrity hash, their content security
+  policy names the one backend, every value is written as text, and they read
+  no Discord id. Row-level security is the boundary, never the page.
+  `tests/test_app_page.py` holds these.
 - **`backend/requirements.txt` is what CI installs** — it must cover the whole
   import chain of the backend, which imports nothing from `discord_bot/` (it
   reads the published cap tables). The local `.venv` also has the root

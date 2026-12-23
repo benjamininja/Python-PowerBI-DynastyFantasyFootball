@@ -5,7 +5,10 @@ Chain, surfaces review-queue counts, commits the passing Chains' refreshed
 data (allowlisted `data/*.parquet` ONLY) by its own data PR, which it merges
 itself once pii-scan, tests, bot-tests, checks, storage-pg and validate pass
 (#361, #736; see CONTRIBUTING.md),
-and notifies a private Discord channel via webhook.
+and posts to a private Discord channel via webhook: a failed run, a held
+Chain or a run-log warning the same day, and one weekly digest of counts from the first daily run
+of CFG.digest_weekday (ADR-0015 as amended 2026-11-29, #785). The full
+summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
 (fantrax_core, rookie, dynasty_profile, nflverse, team_manifest — each step
@@ -67,6 +70,7 @@ import tempfile
 import time
 import urllib.request
 import uuid
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
@@ -100,11 +104,12 @@ import etl_run_log  # noqa: E402
 CLOSE_DAY_STEPS = frozenset({"03b_walterfootball", "03d_draftsharks_rookie"})
 CADENCES = ("due", "all")
 
-# Review queues surfaced (never blocking): file -> the action that drains it.
+# Review queues surfaced (never blocking): ops table -> the action that drains
+# it. The counts are the table's open rows (#784).
 REVIEW_QUEUES = {
-    "review_fuzzy_matches.csv": "run 03z_apply_fuzzy_review",
-    "review_fantrax_crosswalk.csv": "GitHub Actions: Record a crosswalk override",
-    "review_dynasty_crosswalk.csv": "manual (no apply script exists yet)",
+    "review_fuzzy_matches": "run 03z_apply_fuzzy_review",
+    "review_fantrax_crosswalk": "GitHub Actions: Record a crosswalk override",
+    "review_dynasty_crosswalk": "manual (no apply script exists yet)",
 }
 
 
@@ -560,16 +565,15 @@ def run_access_loads(dry_run: bool, no_commit: bool, only: set[str] | None,
 
 
 def review_counts() -> dict:
-    """Row counts (minus header) per review queue. Never raises."""
+    """Open rows per review queue, read from its ops table through the seam
+    (#784). Never raises: a table that cannot be read counts -1."""
     counts = {}
-    rd = REPO / "data" / "review"
-    for fname, action in REVIEW_QUEUES.items():
-        p = rd / fname
+    for name, action in REVIEW_QUEUES.items():
         try:
-            n = max(0, sum(1 for _ in p.open(encoding="utf-8")) - 1) if p.exists() else 0
+            n = etl_helpers.open_queue_rows(name)
         except Exception:
             n = -1
-        counts[fname] = {"rows": n, "action": action}
+        counts[name] = {"rows": n, "action": action}
     return counts
 
 
@@ -1441,6 +1445,22 @@ def terms_line() -> str:
     return f"📜 Terms checks due: {n}"
 
 
+def step_line(r: dict) -> str:
+    mark = {"ok": "✅", "dry-run": "▫️", "skipped": "⏭️"}.get(r["status"], "❌")
+    return f"{mark} {r['name']}" + (f" — {r['detail']}" if r["detail"] else "")
+
+
+def access_result_lines(access: dict) -> list[str]:
+    mark = {"ok": "✅", "dry-run": "▫️"}.get(access["status"], "❌")
+    return ([f"{mark} {access['name']} (no Chain: a failure here holds no data Chain)"]
+            + [("⚠️ " if "CHANGED" in d else "   ") + d for d in access["detail"].splitlines()])
+
+
+def held_lines(plan: dict | None) -> list[str]:
+    return [f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
+            for c, w in (plan or {}).get("failed", {}).items()]
+
+
 def summarize(phase: str, week: str, results: list[dict], reviews: dict,
               commit_line: str, plan: dict | None = None,
               filed: dict | None = None, cadence: dict | None = None,
@@ -1452,24 +1472,21 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
             lines.append(cadence_warning(cadence))
     if retired:
         lines.append(f"🔒 {retired}")
-    for r in results:
-        mark = {"ok": "✅", "dry-run": "▫️", "skipped": "⏭️"}.get(r["status"], "❌")
-        lines.append(f"{mark} {r['name']}" + (f" — {r['detail']}" if r["detail"] else ""))
+    lines += [step_line(r) for r in results]
     if access:
-        mark = {"ok": "✅", "dry-run": "▫️"}.get(access["status"], "❌")
-        lines.append(f"{mark} {access['name']} (no Chain: a failure here holds no data Chain)")
-        lines += [("⚠️ " if "CHANGED" in d else "   ") + d for d in access["detail"].splitlines()]
+        lines += access_result_lines(access)
     if plan:
         lines.append("**Chains:**")
         lines += [f"✅ {c}: " + ("passed, not published" if c in plan.get("unpublished", ()) else "published")
                   for c in plan["passed"]]
-        lines += [f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
-                  for c, w in plan["failed"].items()]
+        lines += held_lines(plan)
         if plan.get("riders"):
             lines.append(f"♻️ gsis ids put on their newest id and published outside their Chain: "
                          f"{', '.join(plan['riders'])}")
         lines += [f"♻️ {n}" for n in plan.get("notes", [])]
-    if filed:
+    if filed and "error" in filed:
+        lines.append(f"⚠️ Review findings not filed ({filed['error']}); the publish went ahead")
+    elif filed:
         lines.append(f"🔎 Review findings: {filed['open']} open "
                      f"({filed['opened']} new, {filed['cleared']} cleared)")
     pending = {f: v for f, v in reviews.items() if v["rows"] > 0}
@@ -1481,21 +1498,141 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
     return "\n".join(lines)
 
 
+DIGEST_DAYS = 7
+RAISED = "raised before the run finished"
+
+
+def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
+                 commit_line: str, access: dict | None = None,
+                 warning: str | None = None) -> str:
+    """The same-day post of a failed run, a held Chain being one: what failed
+    and nothing else (ADR-0015 as amended 2026-11-29, #785)."""
+    lines = [warning] if warning else []
+    lines.append(f"**Pipeline {date.today().isoformat()} failed** — phase {phase}, week {week}")
+    lines += [step_line(r) for r in results if r["status"] in ("failed", "skipped")]
+    if access and access["status"] == "failed":
+        lines += access_result_lines(access)
+    lines += held_lines(plan)
+    if commit_line.startswith("ABORTED"):
+        lines.append(f"📦 {commit_line}")
+    return "\n".join(lines)
+
+
+def warning_post(warning: str) -> str:
+    """The same-day post of a run that passed with a run-log warning: the log
+    not written, or earlier runs still marked running (the owner's answer on
+    #785, 2026-11-29). The other warnings of a passing run wait for the digest."""
+    return f"{warning}\n**Pipeline {date.today().isoformat()}**: the run itself passed."
+
+
+def raise_post(exc: BaseException, warning: str | None = None) -> str:
+    """The same-day post of a run that raised: the exception's type only."""
+    lines = [warning] if warning else []
+    lines.append(f"**Pipeline {date.today().isoformat()} failed**: "
+                 f"the pipeline raised {type(exc).__name__} before it finished.")
+    return "\n".join(lines)
+
+
+def review_finding_counts(since: datetime) -> dict | None:
+    """Review findings opened and cleared since `since`, and open now, from
+    ops.review_check through the seam (#784). A table with no rows is none of
+    each; None when it cannot be read. Never raises."""
+    try:
+        stamps = etl_helpers.read_table(etl_checks.REVIEW_TABLE,["created_at", "resolved_at"])
+    except etl_helpers.TableNotFound:
+        return {"new": 0, "cleared": 0, "open": 0}
+    except Exception as exc:
+        print(f"[warn] review findings not read ({type(exc).__name__})")
+        return None
+    since = pd.Timestamp(since)
+    return {"new": int((stamps["created_at"] >= since).sum()),
+            "cleared": int((stamps["resolved_at"] >= since).sum()),
+            "open": int(stamps["resolved_at"].isna().sum())}
+
+
+def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
+                queues: dict) -> str:
+    """The weekly digest: counts only, for the DIGEST_DAYS days to this run."""
+    lines = [f"**Weekly digest {today.isoformat()}** — the {DIGEST_DAYS} days to this run"]
+    if runs is None:
+        lines.append("🗂️ Run history: not available (the run log could not be read)")
+    else:
+        status = Counter(r["status"] for r in runs)
+        line = (f"🗂️ Runs: {status['committed'] + status['published']} passed, "
+                f"{status['failed']} failed")
+        if status["running"]:
+            line += f", {status['running']} not finished"
+        lines.append(line)
+        held = Counter(c for r in runs for c in etl_run_log.held_chains(r["error"]))
+        lines.append("🛑 Chains held: " + (", ".join(f"{c} ×{n}" for c, n in sorted(held.items()))
+                                          if held else "none"))
+    if findings is None:
+        lines.append("🔎 Review findings: not available")
+    else:
+        lines.append(f"🔎 Review findings: {findings['new']} new, {findings['cleared']} cleared, "
+                     f"{findings['open']} open")
+    if queues:
+        lines.append("📥 Review queues: " + " · ".join(
+            f"{name} {'not available' if v['rows'] < 0 else v['rows']}" for name, v in queues.items()))
+    lines.append(terms_line())
+    return "\n".join(lines)
+
+
+def weekly_digest(trigger: str, today: date, run_id: str | None, queues: dict,
+                  now: datetime | None = None) -> str | None:
+    """The digest, from the first daily run of the league day CFG.digest_weekday
+    names that reached its posts; None on any other run. An earlier run that
+    raised or never finished posted none, so it does not count. A run log that
+    cannot be read still posts it: a second digest is better than none."""
+    if trigger != "daily" or today.weekday() != etl_helpers.CFG.digest_weekday:
+        return None
+    since = (now or datetime.now(timezone.utc)) - timedelta(days=DIGEST_DAYS)
+    runs = etl_run_log.recent_runs(since)
+    if runs is not None and any(posted_digest(r, today, run_id) for r in runs):
+        print("[info] an earlier daily run today posted the weekly digest")
+        return None
+    return digest_text(today, runs, review_finding_counts(since), queues)
+
+
+def posted_digest(run: dict, today: date, run_id: str | None) -> bool:
+    """An earlier daily run on `today` that reached its posts: finished, and
+    not by raising."""
+    return (run["trigger"] == "daily" and run["run_id"] != run_id
+            and run["status"] != "running" and not (run["error"] or "").endswith(RAISED)
+            and etl_helpers.league_date(run["started_at"]) == today)
+
+
 def check_only(accepted_shrink: list[str]) -> int:
     """--check-only: the whole suite against the current snapshot (every
     registered table, manual ones included). No steps, no commit, no Discord.
-    Files Review findings to the local CSV. Exit 1 on any Gate failure."""
+    Files Review findings to the local CSV, and to ops.review_check only on
+    the parquet store: the suite reads the snapshot, which never files to the
+    database. Exit 1 on any Gate failure."""
     results = etl_checks.run_suite(accepted_shrink=accepted_shrink)
     for r in results:
         mark = "ok  " if r.ok else ("FAIL" if r.tier == "gate" else "FIND")
         extra = r.detail or "; ".join(d for _, d in r.findings)
         print(f"[{mark}] {r.tier:6} {r.check:15} {r.table}" + (f" — {extra}" if extra else ""))
-    filed = etl_checks.file_review(results, run_id=_run_id())
+    store = not storage_is_postgres()
+    filed = etl_checks.file_review(results, run_id=_run_id(), store=store)
     gate_fail = [r for r in results if r.tier == "gate" and not r.ok]
+    where = f"ops.{etl_checks.REVIEW_TABLE} and " if store else ""
     print(f"\n{len(results)} checks, {len(gate_fail)} Gate failure(s); review findings "
           f"{filed['open']} open ({filed['opened']} new, {filed['repeated']} repeat, "
-          f"{filed['cleared']} cleared) -> {etl_checks.REVIEW_CSV}")
+          f"{filed['cleared']} cleared) -> {where}{etl_checks.REVIEW_CSV}")
     return 1 if gate_fail else 0
+
+
+def file_findings_guarded(results: list) -> dict:
+    """File a run's Review findings (#784). A Review finding never holds the
+    publish (ADR-0008 decision 2), so a filing that raises (a lost
+    connection, a lock wait, open rows that kept moving) is reported by its
+    error's kind alone and the run goes on to publish."""
+    try:
+        return etl_checks.file_review(results, run_id=_run_id())
+    except Exception as exc:
+        print(f"[warn] review findings not filed: {type(exc).__name__}")
+        return {"error": type(exc).__name__}
 
 
 def _run_id() -> str:
@@ -1627,9 +1764,8 @@ def main() -> int:
             # when they published, and the results here were computed on the
             # held run's unvetted rows (ADR-0008 amendment, #639).
             riders = set(plan.get("riders", ()))
-            filed = etl_checks.file_review(
-                [r for r in suite if r.table in plan["publish"] and r.table not in riders],
-                run_id=_run_id())
+            filed = file_findings_guarded(
+                [r for r in suite if r.table in plan["publish"] and r.table not in riders])
 
         reviews = review_counts()
         rows, landed = None, {}
@@ -1673,10 +1809,10 @@ def main() -> int:
                 if not commit_line.startswith("ABORTED") else None,
                 fantrax_logins=len(logins))
     except BaseException as exc:
-        runlog.finish("failed", error=f"{type(exc).__name__} raised before the run finished",
+        runlog.finish("failed", error=f"{type(exc).__name__} {RAISED}",
                       fantrax_logins=len(fantrax_logins(session)) if session else None)
-        if runlog.warning and not args.dry_run:
-            notify(f"{runlog.warning}\nThe pipeline raised {type(exc).__name__} before it finished.")
+        if not args.dry_run:
+            notify(raise_post(exc, runlog.warning))
         raise
     finally:
         close_fantrax_session(session)
@@ -1694,7 +1830,13 @@ def main() -> int:
     (OUT_DIR / "pipeline_summary.md").write_text(summary, encoding="utf-8")
     print("\n" + summary)
     if not args.dry_run:
-        notify(summary)
+        if code:
+            notify(failure_post(phase, week, results, plan, commit_line, access, runlog.warning))
+        elif runlog.warning:
+            notify(warning_post(runlog.warning))
+        digest = weekly_digest(args.trigger, today, runlog.run_id, reviews)
+        if digest:
+            notify(digest)
     if contract_post_due(args.dry_run, args.no_commit, commit_line):
         print(post_contract_moves(contract_before, contract_after, read_team_names(),
                                   contract_webhook()))

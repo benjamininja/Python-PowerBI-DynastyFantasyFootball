@@ -166,7 +166,10 @@ def build_rankings_embeds(
     embeds = render.paginate_fields(
         title=f"Dynasty Rankings — {fmt} ({src})",
         fields=fields,
-        footer=f"Source: {src} · Format: {fmt} · Snapshot: {latest_label}",
+        footer=render.with_credit(
+            f"Source: {src} · Format: {fmt} · Snapshot: {latest_label}",
+            render.CREDIT_NFLVERSE,
+        ),
     )
     if not embeds:
         raise CommandError(f"No rankings to show for {fmt}/{src}.")

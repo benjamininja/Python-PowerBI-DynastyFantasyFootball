@@ -1,5 +1,102 @@
 # Contributing & Branch Convention
 
+## Contributors other than the owner
+
+This section is for a person the owner has given write access, and for that
+person's coding agent. The rest of this file holds for everyone; where a line
+below names the owner's sessions, roles or queue, it is the owner's side and
+a contributor skips it.
+
+**Before the first PR**
+
+- Accept the invitation to the repository. Work on a branch in this
+  repository, not in a fork: a fork's PR may wait for the owner to approve
+  its run.
+- Read the "Contributor agreement" below. The first PR's body carries the
+  line `I accept the contributor agreement in CONTRIBUTING.md.`
+- Commit under your own name and your own GitHub noreply address
+  (`git config user.email <id>+<login>@users.noreply.github.com`). The
+  address in `CLAUDE.md` is the owner's and is not set in a new clone.
+- Set up as in [README.md](README.md), "Setup", then "One-time environment
+  setup" below. No secret is needed for the tests: the `tests` job runs
+  `python -m pytest tests/ -m "not browser"` and reads none. The tests marked
+  `pg` need a Postgres; CI runs them on a throwaway one. A notebook or script
+  that reads Fantrax or the database needs the owner's credentials and is not
+  a contributor's to run.
+
+**What a contributor merges alone**
+
+Any PR of their own whose six required checks pass (below), by squash, with
+the branch deleted. No review is asked. One logical change per PR, and an
+issue for it first when it is more than a small fix.
+
+**What waits for the owner's word on the PR**
+
+A PR that changes any of these is opened as usual and merged only after the
+owner says so on it:
+
+| Path | Why |
+|---|---|
+| `supabase/migrations/` | The merge applies it to the live database |
+| `.github/` | A workflow is a gate, and it can read the secrets |
+| `data/*.parquet` | The published snapshot; only the pipeline's data PR writes it |
+| `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `.claude/` | Rule text, and the owner's agent set-up |
+
+This is a written rule; the ruleset does not enforce it.
+
+**Never, by a contributor or an agent**
+
+- A push to `main`, a force push, `--no-verify`, an admin merge.
+- Starting, re-running or approving a workflow run or a waiting deployment.
+  Those are the owner's.
+- A secret's value in a file, an issue, a PR or a commit. The repository is
+  public.
+- A league owner's personal data (a name, an email, a Discord id) anywhere in
+  the repository or on GitHub. `scripts/check_pii.py` checks files; it cannot
+  check an issue or a PR body.
+- The owner's hand scripts (the delete, export and `--publish-manual` commands
+  below) or a pipeline run that writes the database.
+- Weakening a test or a check to make a PR pass.
+
+**How the owner's sessions read a contributor**
+
+The owner's agent sessions take instructions only from the owner's GitHub
+login. An issue or a comment by anyone else is read as a report, never as a
+ticket to build or an approval. To have something planned, ask the owner.
+
+## Contributor agreement
+
+These terms hold for every contribution (a commit, a PR, an issue's text) by
+anyone but the owner.
+
+1. **You keep what you write.** The copyright in your contribution stays
+   yours, and you may use your own contribution anywhere.
+2. **What you give the owner.** You give the owner (`benjamininja`) a
+   lasting, worldwide, free, non-exclusive licence, which cannot be taken
+   back, to use, copy, change and publish your contribution as part of this
+   project, and to license the project as a whole on any terms.
+3. **What you do not get.** Write access and a merged PR give no right in the
+   rest of the repository. [LICENSE](LICENSE) still holds: nothing here lets
+   anyone copy the project's code into another project, unless a signed
+   agreement with the owner says so.
+4. **It is yours to give.** You state that each contribution is your own work
+   or that you have the right to submit it. Work made with a coding agent
+   counts as yours, and you answer for it.
+5. **Data.** Data from Fantrax, nflverse and the ranking sites belongs to
+   those sources ([ADR-0022](docs/adr/0022-source-terms-and-licences.md)). No
+   contribution adds a league owner's personal data.
+6. **No promise either way.** A contribution is unpaid and comes with no
+   warranty. The owner need not merge it. Either side may stop at any time;
+   the licence in point 2 stays for what was already contributed.
+7. **Access.** Write access is the owner's to give and to take back.
+8. **How you accept.** By the line in your first PR's body (above). That PR
+   is the record.
+9. **Changes.** These terms change only by a PR the owner merges, and a change
+   holds for contributions made after it.
+
+A signed agreement between the owner and one contributor may add to these
+terms. Where the two differ, the signed one holds between those two people.
+
 ## Branch structure
 
 ```
@@ -108,8 +205,9 @@ Co-Authored-By: <the assisting model's attribution line, when one helped>
 
 `<type>` is one of `feat`, `fix`, `docs`, `chore`, `refactor`, `test`. The
 squash-merge title follows the same shape and becomes the commit on `main`.
-Commits use the GitHub noreply author email, already set as this repo's
-`user.email`.
+The owner's commits use the owner's GitHub noreply author email, set as
+`user.email` in the owner's checkout. A contributor commits under their own
+("Contributors other than the owner", above).
 
 ## What lives in git
 

@@ -1076,3 +1076,91 @@ class TestMain:
         monkeypatch.undo()
         assert gm.REGISTRY_FILE == REPO / "docs" / "data_model.yml"
         assert gm.OUT_DIR == REPO / "supabase"
+
+
+ALIAS = "football.resolver_alias"
+WIDE = ["alias", "team_id"]
+
+
+def alias_registry(pk=WIDE, required=("team_id",)):
+    """The fixture registry with resolver_alias holding a required team_id and a
+    nullable note, under `pk`."""
+    reg = fixture_registry()
+    entry = table(reg, "resolver_alias")
+    entry.update(pk=list(pk), required_keys=list(required),
+                 columns=[col("alias"), col("team_id"), col("note")])
+    return reg
+
+
+def alias_state(pk=("alias",)):
+    return model(alias_registry(pk=pk))
+
+
+class TestAWidenedKey:
+    """ADR-0018 decision 3 as amended 2026-11-29 (#819): a primary key WIDENED_KEYS
+    flags may widen, in a held file; every other change of a key stays refused."""
+
+    @pytest.fixture(autouse=True)
+    def flagged(self, monkeypatch):
+        monkeypatch.setattr(gm, "WIDENED_KEYS", {ALIAS: (["alias"], 819),
+                                                 "football.dim_team": (["team_key"], 819)})
+
+    def test_the_key_is_dropped_and_directly_added_with_its_new_columns(self):
+        changes = gm.diff(alias_state(), model(alias_registry()))
+        assert changes["refusals"] == [] and changes["key_widenings"] == [(ALIAS, WIDE)]
+        assert gm.render(changes) == (
+            "ALTER TABLE football.resolver_alias DROP CONSTRAINT resolver_alias_pkey;\n\n"
+            "ALTER TABLE football.resolver_alias ADD CONSTRAINT resolver_alias_pkey PRIMARY KEY (alias, team_id);\n")
+
+    def test_it_is_a_held_file_of_its_own_and_an_unrelated_addition_goes_first_unheld(self):
+        import migration_gate as mg
+        old = alias_state()
+        reg = alias_registry()
+        table(reg, "dim_player")["columns"].append(col("born", "date"))
+        new = model(reg)
+        parts = gm.split_drops(old, new, gm.diff(old, new))
+        assert len(parts) == 2
+        (first, first_state), (held, held_state) = parts
+        assert "ADD COLUMN born" in gm.render(first) and not mg.is_destructive(gm.render(first))
+        assert first_state["tables"][ALIAS]["pk"] == ["alias"] and held_state == new
+        assert gm.render(held).count("ALTER TABLE") == 2 and mg.is_destructive(gm.render(held))
+        rest = gm.diff(first_state, new)
+        assert rest["refusals"] == [] and rest["key_widenings"] == [(ALIAS, WIDE)] and not rest["columns"]
+
+    def test_main_writes_the_unheld_file_then_the_held_one_and_a_second_run_writes_nothing(self, tmp_path):
+        run(tmp_path, alias_registry(pk=("alias",)))
+        reg = alias_registry()
+        table(reg, "dim_player")["columns"].append(col("born", "date"))
+        assert run(tmp_path, reg, "--name", "wide", now=LATER) == 0
+        names = [p.name for p in migrations(tmp_path)][1:]
+        assert names == ["20261101093000_wide.sql", "20261101093001_wide_held.sql"]
+        state = json.loads((tmp_path / "supabase" / gm.STATE_FILE).read_text(encoding="utf-8"))
+        assert state["tables"][ALIAS]["pk"] == WIDE
+        assert run(tmp_path, reg, now=LATER) == 0 and len(migrations(tmp_path)) == 3
+
+    @pytest.mark.parametrize("old_pk,new_pk,flag", [
+        (WIDE, ["alias"], (WIDE, 819)),
+        (["alias"], ["team_id", "alias"], (["alias"], 819)),
+        (["alias"], ["alias", "note"], (["alias"], 819)),
+        (["alias"], ["alias", "fresh"], (["alias"], 819)),
+        (["alias"], WIDE, None),
+        (["alias"], WIDE, (["other"], 819)),
+    ], ids=["a column leaves the key", "a change of order", "a column that may be null",
+            "a column the same run adds", "no flag", "a flag that names another old key"])
+    def test_every_other_change_of_a_key_is_refused(self, monkeypatch, old_pk, new_pk, flag):
+        monkeypatch.setattr(gm, "WIDENED_KEYS", {ALIAS: flag} if flag else {})
+        reg = alias_registry(pk=new_pk)
+        if "fresh" in new_pk:
+            table(reg, "resolver_alias")["columns"].append(col("fresh"))
+        changes = gm.diff(alias_state(pk=old_pk), model(reg))
+        assert any(r.startswith(f"{ALIAS}: change of primary key") for r in changes["refusals"]), changes["refusals"]
+        assert not changes["key_widenings"]
+
+    def test_a_key_a_foreign_key_points_at_is_refused(self):
+        changes = gm.diff(model(), model(_broken(change_pk)))
+        assert any(r.startswith("football.dim_team: change of primary key") for r in changes["refusals"])
+        assert not changes["key_widenings"]
+
+    def test_the_real_constant_names_the_team_name_crosswalk_only(self, monkeypatch):
+        monkeypatch.undo()
+        assert gm.WIDENED_KEYS == {"ops.dim_fantasy_team_alias": (["name_clean"], 819)}

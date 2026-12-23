@@ -2,9 +2,14 @@
 and ETL_DAILY_ENABLED gate, the etl environment, one concurrency group, and
 every action pinned to a commit SHA."""
 import re
+import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "notebooks"))
+
+import etl_helpers as etl  # noqa: E402
 
 WORKFLOW = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "etl-daily.yml"
 SHA = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
@@ -81,9 +86,38 @@ def test_run_step_env_and_command():
     assert env["GH_TOKEN"] == "${{ steps.app-token.outputs.token }}"
 
 
-def test_no_fantrax_secret_and_no_browser():
-    """#760: the run signs in to Fantrax nowhere, so it reads no Fantrax secret
-    and installs no browser to sign in with."""
+FANTRAX_NAME = re.compile(r"FANTRAX_\w*", re.IGNORECASE)
+
+
+def _fantrax_names_not_a_key(text: str) -> list[str]:
+    allowed = etl.fantrax_api_key_names()
+    return [n for n in FANTRAX_NAME.findall(text) if n not in allowed]
+
+
+def test_no_fantrax_login_secret_and_no_browser():
+    """#760: the run signs in to Fantrax nowhere, so it reads no Fantrax login
+    secret and installs no browser to sign in with. The only Fantrax names it
+    may hold are the API key names the code's own league list produces (#849);
+    any other FANTRAX_ name fails, in any letter case."""
     text = WORKFLOW.read_text(encoding="utf-8")
-    assert "FANTRAX_" not in text
+    assert _fantrax_names_not_a_key(text) == []
     assert "playwright" not in text.lower()
+
+
+def test_the_run_step_reads_the_football_key():
+    run = next(s for s in _job(_load())["steps"] if s.get("run") == "bash scripts/run_daily.sh")
+    assert run["env"]["FANTRAX_API_KEY_FOOTBALL"] == "${{ secrets.FANTRAX_API_KEY_FOOTBALL }}"
+
+
+def test_the_allowlist_fails_a_login_style_name():
+    for name in ("FANTRAX_EMAIL", "FANTRAX_PASSWORD", "FANTRAX_TOTP_SECRET", "FANTRAX_API_KEY",
+                 "FANTRAX_API_KEY_", "FANTRAX_API_KEY_football", "FANTRAX_API_KEY_FOOTBALL_2",
+                 "FANTRAX_API_KEY_PASSWORD", "FANTRAX_API_KEY_TOTP", "fantrax_password", "FANTRAX_"):
+        assert _fantrax_names_not_a_key(f"secrets.{name}") == [name], name
+    assert _fantrax_names_not_a_key("secrets.FANTRAX_API_KEY_FOOTBALL") == []
+
+
+def test_the_allowlist_follows_the_league_list(monkeypatch):
+    monkeypatch.setitem(etl.FANTRAX_LEAGUE_KEYS, "SECOND", "idp_south")
+    assert _fantrax_names_not_a_key("secrets.FANTRAX_API_KEY_IDP_SOUTH") == []
+    assert _fantrax_names_not_a_key("secrets.FANTRAX_API_KEY_IDP_NORTH") == ["FANTRAX_API_KEY_IDP_NORTH"]

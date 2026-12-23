@@ -6,11 +6,16 @@
 [Data sources](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-sources/) ·
 [Data model](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-model/)
 
-Data pipeline and owner tools for a 28-team, dual-conference IDP dynasty
+**GM Desk:** the league's front office for what Fantrax doesn't run:
+contracts and re-signs, the cap and dead money, and the commissioners' work.
+Owners sign in with Discord. Its pages are being built, the owners' contract
+choices first ([#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791)).
+
+Behind it, a data pipeline for a 28-team, dual-conference IDP dynasty
 fantasy football league. Python notebooks pull league data from Fantrax, NFL
 data from nflverse and expert rankings from several sites into a star-schema
-set of tables. Those tables feed a Power BI report, a Discord bot and a
-trade-diagnostic web app.
+set of tables. Those tables feed GM Desk, a Power BI report, a Discord bot
+and a trade-diagnostic web app, which becomes an open page of GM Desk.
 
 Built by millennial excellence; you're welcome. [League principles](docs/PRINCIPLES.md).
 
@@ -109,8 +114,10 @@ python -m venv .venv
 ```
 
 `requirements.txt` is the single list of dependencies. Run every notebook
-and script from the repository root. Fantrax credentials go in a gitignored
-`.env` file (template: `.env.example`); they are never committed.
+and script from the repository root. Local secrets go in a gitignored `.env`
+file (template: `.env.example`); they are never committed. No Fantrax login is
+needed: the project does not sign in to Fantrax
+([how we use other sites' data](docs/DATA-USE.md)).
 
 ---
 
@@ -123,9 +130,10 @@ in `data/`; refresh after a pipeline run. See [pbi/README.md](pbi/README.md).
 
 ## Discord bot
 
-Answers league questions in Discord from the published snapshot. Replies are
-private unless the person chooses to share. It reads this repository
-read-only and never writes to it. See
+The bot is offline for now and is planned back before the March 1, 2027
+rollover. It answers league questions in Discord from the published snapshot.
+Replies are private unless the person chooses to share. It reads this
+repository read-only and never writes to it. See
 [discord_bot/README.md](discord_bot/README.md).
 
 ---

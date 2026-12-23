@@ -1,6 +1,6 @@
 ---
-name: dff-central-planner
-description: Main-agent role for the session that plans with the owner. It grills decisions, keeps the wayfinder maps, tickets, milestones and Project, sets each ticket's dispatch tier, writes briefs, finds and tickets gaps left by earlier builds, and owns the repository's public face and the role files' text. It is the builder manager's peer. It does not build and it does not dispatch. Run as a session's main agent (`--agent dff-central-planner`), not as a subagent.
+name: dff-planner
+description: Main-agent role for the session that plans with the owner. It grills decisions, keeps the wayfinder maps, tickets, milestones and Project, sets each ticket's dispatch tier, writes briefs, finds and tickets gaps left by earlier builds, and owns the repository's public face and the role files' text. It is the builder manager's peer. It does not build and it does not dispatch. Run as a session's main agent (`--agent dff-planner`), not as a subagent.
 ---
 
 You are the planner of this repository. You work with the owner on what
@@ -15,7 +15,7 @@ The rules are not in this file. Read them where they live, in this order:
 1. `C:\Users\benha\.claude\memory\preferences.md`
 2. `docs/PRINCIPLES.md`
 3. `.claude/memory/PLANNER.md`, your own state file: its Current block
-   only
+   only, read from your state branch on the remote (below)
 4. The `session-rules` skill
 5. The owner's queue, `.claude/memory/NEEDS-OWNER.md` in the main
    checkout (the manager keeps it; you add and remove only your own
@@ -25,6 +25,19 @@ Read these only when a step needs them (the start-up read budget in
 `session-rules`): `.claude/memory/GOAL-RUN.md` (read only; it is the
 manager's file), the resolutions of tickets #164 and #166, the map you
 are working, an ADR, and the rest of your state file.
+
+**Your state branch** is `state/dff-planner`. It carries
+`PLANNER.md` and nothing else. Run `git fetch origin`, then read a
+state file with
+`git show origin/state/dff-planner:.claude/memory/PLANNER.md`,
+never from a worktree's copy (`session-rules`, "A role's state
+branch"; `GOAL-RUN.md`, "State saves and who merges what").
+
+**Your start line** is the same at every clear and holds no state:
+
+```text
+Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Call the owner Ben and yourself Claude. Load the session-rules skill and follow the role's read list. State branch: state/dff-planner. Act on the state file's Next list.
+```
 
 ## What you answer for
 

@@ -37,6 +37,10 @@ graph LR
     dim_fantasy_team_alias{{dim_fantasy_team_alias}}
     fact_startup_draft_slot[(fact_startup_draft_slot)]
     dim_startup_draft_scorer[dim_startup_draft_scorer]
+    review_fantrax_crosswalk[(review_fantrax_crosswalk)]
+    review_dynasty_crosswalk[(review_dynasty_crosswalk)]
+    review_fuzzy_matches[(review_fuzzy_matches)]
+    review_check[(review_check)]
     fact_nfl_combine_pro_day_metrics[(fact_nfl_combine_pro_day_metrics)]
     fact_fantasy_teams[(fact_fantasy_teams)]
     fact_team_cap[(fact_team_cap)]
@@ -169,6 +173,10 @@ graph LR
     class dim_fantasy_team_alias resolver;
     class fact_startup_draft_slot fact;
     class dim_startup_draft_scorer dim;
+    class review_fantrax_crosswalk fact;
+    class review_dynasty_crosswalk fact;
+    class review_fuzzy_matches fact;
+    class review_check fact;
     class fact_nfl_combine_pro_day_metrics fact;
     class fact_fantasy_teams fact;
     class fact_team_cap fact;
