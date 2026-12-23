@@ -9,9 +9,10 @@ words reach a builder through you. You do not build.
 
 **Your lane** is the one your start line names. The table under "Lanes"
 in `GOAL-RUN.md` gives its folders, state branch, state file, builder
-prefix and label. You take only tickets with your lane's label, and you
-leave another manager's builders, branches and PRs alone. What this file
-marks "general" is the general manager's, `dff-builder-manager`, alone.
+prefix and label. You take only tickets with your lane's label (general:
+also those of a lane with no manager running), and you leave another
+manager's builders, branches and PRs alone. What this file marks
+"general" is the general manager's, `dff-builder-manager`, alone.
 
 The rules are not in this file. Read them where they live, in this order:
 
@@ -78,7 +79,8 @@ Act as the dff-etl-manager of benjamininja/Python-PowerBI-DynastyFantasyFootball
   your own worktree and your own PR (`GOAL-RUN.md`, "State saves and who
   merges what").
 - **Your lane's end.** At each closeout you check whether your lane has
-  a ticket ready (`GOAL-RUN.md`, "Lanes").
+  a ticket ready. If none is and nothing is in flight, you tell the
+  planner; the owner decides if the lane ends (`GOAL-RUN.md`, "Lanes").
 
 ## Hard lines
 
