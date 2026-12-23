@@ -46,6 +46,9 @@ def _position_sort_order() -> pd.DataFrame:
 def team_assets(team_key: str) -> dict:
     roster = da.roster_with_cap_hit()
     roster = roster[roster["team_key"] == team_key]
+    roster = roster.assign(
+        next_season_salary=roster["contract_value"].astype("float64").where(
+            da.carries_next_season(roster["contract_id"]), 0.0))
     players_dim = da.read_parquet("dim_nfl_players")[
         ["gsis_id", "display_name", "position", "position_group", "team_abbr", "birth_date"]
     ]
@@ -80,6 +83,7 @@ def team_assets(team_key: str) -> dict:
                 "contract_value": r.get("contract_value"),
                 "cap_hit": float(r["cap_hit"]) if pd.notna(r.get("cap_hit")) else 0.0,
                 "cap_exempt": bool(r.get("cap_exempt")),
+                "next_season_salary": float(r["next_season_salary"]) if pd.notna(r["next_season_salary"]) else 0.0,
                 "roster_slot": r.get("roster_slot"),
                 "age": da.player_age(r["gsis_id"], players=players_dim),
                 # One value per stance -- the static export ships all three so
@@ -108,6 +112,7 @@ def team_assets(team_key: str) -> dict:
                 "side_of_ball_sort_order": int(pick_sort["side_of_ball_sort_order"]),
                 "position_sort_order": int(pick_sort["position_sort_order"]),
                 "cap_hit": 0.0,
+                "next_season_salary": 0.0,
                 "cap_exempt": True,
                 # Same shape as a player asset so the frontend has one value
                 # accessor. A pick has no board to choose between, so the

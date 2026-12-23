@@ -11,7 +11,8 @@ router = APIRouter(prefix="/teams", tags=["teams"])
 @router.get("")
 def list_teams() -> list[dict]:
     teams = da.teams_with_cap()
-    cols = ["team_key", "team_name", "conference", "division", "remaining_cap_current_yr"]
+    cols = ["team_key", "team_name", "conference", "division", "remaining_cap_current_yr",
+            "remaining_cap_next_yr"]
     return teams[cols].to_dict(orient="records")
 
 

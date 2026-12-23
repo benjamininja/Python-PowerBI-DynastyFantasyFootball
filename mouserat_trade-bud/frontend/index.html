@@ -641,16 +641,24 @@ function removeAsset(basketKey, assetId) {
   evaluateTrade();
 }
 
-function capCardHtml(team, trueCap, resultCap) {
-  if (!team) return '';
+function capDeltaHtml(trueCap, resultCap) {
   const rawDelta = resultCap - trueCap;
   const delta = Math.abs(rawDelta) < 0.5 ? 0 : rawDelta;
   const deltaClass = delta > 0 ? 'up' : delta < 0 ? 'down' : '';
   const deltaText = delta === 0 ? '' : ` (${delta > 0 ? '+' : ''}${fmtSalary(delta)})`;
+  return `<span class="${deltaClass}">${deltaText}</span>`;
+}
+
+function capCardHtml(team, trueCap, resultCap, nextCap, nextResultCap) {
+  if (!team) return '';
+  const hasNext = nextCap != null && nextResultCap != null;
+  const nextLines = hasNext ? `
+    <div class="cap-line">Next Season Cap Room: <b>${fmtSalary(nextCap)}</b></div>
+    <div class="cap-line">Next Season Cap Room After Trade: <b>${fmtSalary(nextResultCap)}</b>${capDeltaHtml(nextCap, nextResultCap)}</div>` : '';
   return `
     <div class="signal-line"><b>${team.team_name}</b></div>
     <div class="cap-line">Cap Room: <b>${fmtSalary(trueCap)}</b></div>
-    <div class="cap-line">Cap Room After Trade: <b>${fmtSalary(resultCap)}</b><span class="${deltaClass}">${deltaText}</span></div>
+    <div class="cap-line">Cap Room After Trade: <b>${fmtSalary(resultCap)}</b>${capDeltaHtml(trueCap, resultCap)}</div>${nextLines}
     <div class="cap-line" style="color:var(--muted)">Assumes received players go on the active roster.</div>`;
 }
 
@@ -668,6 +676,18 @@ function whatIfCapRooms(myRoom, cpRoom, give, receive) {
   };
 }
 
+// Next season's room moves by the next_season_salary of each asset, a figure
+// Python computes per player by the ETL's carries_next_season rule (0 for an
+// ended contract and for a pick). A team sheds what it gives and takes on what
+// it receives; no slot is exempt next season.
+function whatIfNextSeasonRooms(myRoom, cpRoom, give, receive) {
+  const sum = list => list.reduce((s, a) => s + (a.next_season_salary ?? 0), 0);
+  return {
+    my: myRoom + sum(give) - sum(receive),
+    cp: cpRoom + sum(receive) - sum(give),
+  };
+}
+
 function renderCapCards() {
   const myTeam = state.teams.find(t => t.team_key === state.myTeam);
   const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
@@ -675,12 +695,17 @@ function renderCapCards() {
     myTeam ? myTeam.remaining_cap_current_yr : 0,
     cpTeam ? cpTeam.remaining_cap_current_yr : 0,
     state.give, state.receive);
+  const nextRoom = t => (t && t.remaining_cap_next_yr != null ? t.remaining_cap_next_yr : null);
+  const nextAfter = whatIfNextSeasonRooms(
+    nextRoom(myTeam) ?? 0, nextRoom(cpTeam) ?? 0, state.give, state.receive);
 
   document.getElementById('capCard-my').innerHTML = myTeam
-    ? capCardHtml(myTeam, myTeam.remaining_cap_current_yr, after.my)
+    ? capCardHtml(myTeam, myTeam.remaining_cap_current_yr, after.my,
+        nextRoom(myTeam), nextRoom(myTeam) === null ? null : nextAfter.my)
     : '';
   document.getElementById('capCard-cp').innerHTML = cpTeam
-    ? capCardHtml(cpTeam, cpTeam.remaining_cap_current_yr, after.cp)
+    ? capCardHtml(cpTeam, cpTeam.remaining_cap_current_yr, after.cp,
+        nextRoom(cpTeam), nextRoom(cpTeam) === null ? null : nextAfter.cp)
     : '';
 }
 
