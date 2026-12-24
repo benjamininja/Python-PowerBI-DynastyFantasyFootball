@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 17:02Z, session 17401871-d234-4397-b87f-ad3295692baa. Not compacted; prepared for a clear at about 265,000 tokens, after one item. Block: 123 lines, 17,979 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `c7a8909`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 17:02Z, session 17401871-d234-4397-b87f-ad3295692baa. Not compacted; prepared for a clear at about 270,000 tokens. Block: 123 lines, 18,002 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `c7a8909`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, with the queue's command line (tools #142 is closed). A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -77,7 +77,7 @@ Read 2026-12-24, 16:55Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete dotclaude's branches `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). No background task runs and no button is open. dff-etl-manager (`b2a7994`) and dff-app-manager (`f1de3e6`) are prepared, have work and wait for their reset; both gave Ben their lines. dff-builder-manager is past 215,000 tokens: it finishes PR #933, then prepares. All three have the stop text (#884 issuecomment-8039429074).
+**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). No background task runs and no button is open. dff-etl-manager (`b2a7994`) and dff-app-manager (`f1de3e6`) are prepared, have work and wait for their reset; Ben has their lines. dff-builder-manager is past 215,000 tokens: it finishes PR #933, then prepares. dff-etl-manager never read the stop text: send it again after its restart (#884 issuecomment-8039429074).
 
 ### Peers
 
