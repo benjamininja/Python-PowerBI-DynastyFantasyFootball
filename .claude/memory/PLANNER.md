@@ -13,7 +13,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ### Next (in order)
 
-**First turn:** as `session-rules` says. Ben still types `/owner role planner`: the rule asks for it, though mod 0.15.0 also reads the role from a start line he types (tools #439 issuecomment-8044081643). Sessions save at 300,000 tokens now, as a test (tools PR #452). Every hand-over ends with the lines Ben types.
+**First turn:** as `session-rules` says. Ben still types `/owner role planner`: the rule asks for it, though mod 0.15.0 also reads the role from a start line he types (tools #439 issuecomment-8044081643). Mod 0.16.0 loads at the next app start; then a start line this role sends at a reset claims the role too: see if it does, and say so on tools #443. Sessions save at 300,000 tokens now, as a test (tools PR #452). Every hand-over ends with the lines Ben types.
 
 1. **The morning.** Ask Ben's word for the day's resets, by button: the last one has ended. Then reset each manager, as `references/reset.md` says: all three are prepared and have work. Right before a reset read its chat once more; Ben often restarts one himself. Then the queue, the open PRs, `main`'s last run, and one short list to him.
 2. **This role's state PR,** for his merge word.
