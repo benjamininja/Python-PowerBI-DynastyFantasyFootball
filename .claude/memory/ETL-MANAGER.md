@@ -12,7 +12,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 1. **#413: PR #902**, head `447f583`, every check SUCCESS, no conflict, F1 closed (issuecomment-8035706826), no blocking finding open. Left, in order: `main`'s `tests` run on its newest commit green (51601499978 at `8de70c2` was running); the re-proof posted with the merge state read again; Ben's merge word by button (`docs/sources.yml` and `docs/site/stages.yml` change), with his word for the closeout, since another session dispatched the builder; merge with no `--delete-branch`; `closeout.py`; then `claude rm`. Its `probe.py` is read: one host, checked on every hop, no data changed.
 2. **#909** (review F4 and F6 of PR #902): low, `lane:etl`, after PR #902 and before #484; it may go under the low-tier trial.
-3. **#590** (medium, `Profile: research`, `venv: no`; Ben's go: issuecomment-8004638313) is held by the settings edit under Waiting. The brief is on the ticket (issuecomment-8005312226). When Ben has ticked the entry: copy the file unchanged into a PR, ask the merge word, restore the main checkout's copy, then dispatch with `-Profile research -NoSetup`.
+3. **#590** (medium, `Profile: research`, `venv: no`; Ben's go: issuecomment-8004638313) Ben ticked the settings edit on 2026-12-24 08:12 local; the main checkout's `.claude/research.settings.json` holds it, uncommitted, and the manager read it (0 shared deny lines still missing). The brief is on the ticket (issuecomment-8005312226). Next: copy the file unchanged into a PR, ask the merge word, restore the main checkout's copy, then dispatch with `-Profile research -NoSetup`.
 4. **`scripts/run_pipeline.py`, one builder at a time:** #413, then #879 (no `--write` of the hand load before it merges), then #789, then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
 5. **#789** (medium): Ben's go, after #879 (#789 issuecomment-8035215140). It changes `scripts/run_pipeline.py`. PR #901 (app) merges only together with it. The planner was told the order.
 6. **#558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; may start now, changes `02d`) at the slot #900 frees; merges from 2027-01-08. **Brief 3** (low) after #879. The dispatch text is on the ticket (issuecomment-8035739452); the dry run held on memory at 6 live builders, so run it again after a closeout.
@@ -20,7 +20,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** "Add three deny lines to the research sessions' settings file, so research builders can start again" (#590), in the queue file, not ticked. `Session:` id there is the old `68d95621-2566-4bb5-a9dc-b5d757d99ee5`; dff-builder-manager was asked on 2026-12-24 to re-key it to `ed30823e-ec25-40bc-9725-8c96a83eef28`.
+- **On Ben:** the compact of this session. The queue entry for #590 is ticked; dff-builder-manager takes it out.
 - **On the planner:** nothing open.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #790 (after #789), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
