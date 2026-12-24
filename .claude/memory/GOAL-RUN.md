@@ -59,14 +59,21 @@ line under that skill's "Never".
   cap-ledger-auditor's rules is unresolved;
 - for a PR that adds a migration, the required `validate` job of
   `migrate.yml` (#688, #731) is the proof that its file sorts after the
-  newest one on `main`: the check at the head is the proof, and the
-  manager runs no local order check. A file that sorts before the newest
-  one goes back to the builder to regenerate, never to rename by hand.
-  When `main` has gained a migration since the PR's last push, the PR
-  takes a merge of `main` before its merge, and `validate` at the new
-  head is the proof.
+  newest one on `main`; the manager runs no local order check. A file that
+  sorts at or before the newest one goes back to the builder to
+  regenerate, never to rename by hand. When `main` has gained a migration
+  since the PR's last push, or the PR's base was changed to `main`, the PR
+  takes a merge of `main` before its merge, and `validate` at the new head
+  is the proof. A merge that adds a migration also runs the `stale-prs`
+  job, which posts a failing status `validate` on the head of each open PR
+  whose own migration now sorts at or before the newest (#826). Until that
+  job has ended, no other migration PR is read as Green. Where it is red,
+  or warns that a head could not be fetched, the PR takes a merge of
+  `main` first. A failing `validate`, check or status, is not Green, and
+  it clears only with a new head: the builder takes `main` in and
+  regenerates the file.
 
-A Green holds while the PR's head is unchanged and GitHub shows no conflict. A merge elsewhere does not make it stale. A PR that conflicts takes a merge of `main`, and CI runs on the new head.
+A Green holds while the PR's head is unchanged and GitHub shows no conflict. A merge elsewhere does not make it stale, except that a merged migration can mark a PR that adds one of its own (above). A PR that conflicts takes a merge of `main`, and CI runs on the new head.
 
 After each merge the manager reads CI on `main`'s new commit. Red there means a revert PR and an Action for the owner. Two PRs that are each green alone can break `main` together: a red `main` after a merge is read as that case. A merged migration is not reverted: it is fixed forward, and parks with the owner as a Decision. A merged tree is not proved again.
 
@@ -174,7 +181,7 @@ Times are whole-job times at the heads of PR #727 and PR #728, read
 | `bot-tests` | the Discord bot's own tests | the same PRs as `tests` | 0.4 min | yes |
 | `checks` | the data model file agrees with the generator and the registry, the sources file is valid, and no Gate fails on the published tables | every PR, each push to `main` | 0.6 min | yes |
 | `storage-pg` | the storage seam and every migration, applied on a throwaway database with the real roles. It stops a migration that cannot apply, and a merged migration is applied, not reverted | every PR except one whose changed paths all make `tests` skip or sit under `pbi/`, `mouserat_trade-bud/`, `discord_bot/` or `docs/site/`; each push to `main` | 6.3 min | yes |
-| `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`); it also runs when its scope job fails | 1.2 min | yes |
+| `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`); it also runs when its scope job fails. On a push to `main` that touches the migration paths, the `stale-prs` job marks an open PR whose own migration now sorts too early | 1.2 min | yes |
 | `docs-build` | the docs site and the trade-bud export still build | a PR that changes the site, trade-bud, or the two files the site reads | not measured | no: a broken site build is undone by a revert |
 | `app-browser` | the app's pages in a real browser: the sign-in, the tab-only session and what each role sees, against a fake of the one backend | a PR that changes trade-bud, a browser test or its helper files (`tests/app_page_*.py`), or the workflow file | 1.0 min | no: #665 decides, with measured times |
 | Windows | nothing runs on Windows in CI | none | none | not run. Every job that publishes, applies or schedules runs on `ubuntu-latest`: the scheduled run, the migrations, the site. Windows is only the owner's machine, where the manager's local scripts run; a fault there publishes nothing and a fix undoes it |
@@ -411,12 +418,6 @@ Notes per stage:
   comes off by its own PR.
 
 ## Goal texts
-
-**C**
-
-```
-/goal Work stage C of .claude/memory/GOAL-RUN.md under its delegation rules. Met when the last message shows, from commands run in that turn: gh issue view state CLOSED for #97, #110, #108 and for the backend, export, run-log and restore-drill tickets created in this stage, or each one still open is listed in .claude/memory/NEEDS-OWNER.md with a reason; the restore drill passes on an empty schema; #111's options are in NEEDS-OWNER.md; gh pr list shows no open PR; git status shows main in sync with origin with only .claude/memory files, PLAN.md, .agents/ and GEMINI.md outside the index; pytest tests/ passes. Cutover is not part of this goal. Do not weaken a test, a Gate or a rule to get there. Or stop after 200 turns.
-```
 
 **D**
 
