@@ -21,7 +21,9 @@ import etl_helpers  # noqa: E402
 import etl_run_log as rl  # noqa: E402
 import run_pipeline as rp  # noqa: E402
 
-ROOKIE = ["03b_walterfootball", "03d_draftsharks_rookie"]
+ROOKIE_SCRAPES = ["03b_walterfootball", "03d_draftsharks_rookie"]
+DYNASTY = ["04c_dim_dynasty_metric", "04h_draftsharks_boards"]
+ROOKIE = ROOKIE_SCRAPES + DYNASTY  # every Close Day step, in build order; the name predates #413
 REJECTED = ["03a_fantasypros", "03c_ktc_rookie", "04b_ktc_dynasty", "04b_ktc_dynasty_p"]
 THURSDAY = 3
 
@@ -52,9 +54,20 @@ def plan(phase, today, record, cadence="due", only=None, groups=None, table=None
 class TestStepTable:
     STEPS = rp.build_steps(None)
 
-    def test_close_day_steps_are_the_two_kept_rookie_scrapes(self):
+    def test_close_day_steps_are_the_rookie_scrapes_and_the_dynasty_pair(self):
         close = {s["name"] for s in self.STEPS if s["cadence"] == "close_day"}
-        assert close == set(ROOKIE)
+        assert close == set(ROOKIE_SCRAPES) | set(DYNASTY)
+
+    def test_the_dynasty_pair_shares_one_chain_and_04h_needs_04c(self):
+        by_name = {s["name"]: s for s in self.STEPS}
+        assert {by_name[n]["chain"] for n in DYNASTY} == {"dynasty_profile"}
+        assert by_name["04h_draftsharks_boards"]["needs"] == ["04c_dim_dynasty_metric"]
+        names = [s["name"] for s in self.STEPS]
+        assert names.index("04c_dim_dynasty_metric") < names.index("04h_draftsharks_boards")
+
+    def test_04y_stays_under_the_dynasty_profile(self):
+        assert "04y_composite" not in {s["name"] for s in self.STEPS}
+        assert "04y_composite" in {s["name"] for s in rp.build_steps("dynasty")}
 
     def test_the_rejected_sites_are_in_no_step_in_any_profile(self):
         for profile in (None, "dynasty"):
@@ -297,7 +310,7 @@ class TestInSeason:
 
     def test_a_catch_up_runs_only_what_has_no_success_for_the_week(self):
         _, report = plan("INSEASON", date(2026, 9, 27), {"03b_walterfootball"})
-        assert report["ran"] == ["03d_draftsharks_rookie"]
+        assert report["ran"] == ["03d_draftsharks_rookie"] + DYNASTY
         assert report["deferred"] == ["03b_walterfootball"]
 
     def test_a_success_in_an_earlier_week_does_not_count(self):
@@ -347,7 +360,7 @@ class TestOffSeason:
 
     def test_a_missed_thursday_is_caught_up_on_a_later_day(self):
         _, report = plan("OFFSEASON", date(2027, 2, 14), {"03b_walterfootball"})
-        assert report["ran"] == ["03d_draftsharks_rookie"] and report["deferred"] == ["03b_walterfootball"]
+        assert report["ran"] == ["03d_draftsharks_rookie"] + DYNASTY and report["deferred"] == ["03b_walterfootball"]
 
 
 class TestOverrides:
@@ -374,7 +387,7 @@ class TestOverrides:
         assert report["ran"] == [] and report["deferred"] == []
         assert not set(kept) & set(ROOKIE)
         kept, report = plan("INSEASON", date(2026, 9, 25), set(), groups={"rookie"})
-        assert report["ran"] == ROOKIE
+        assert report["ran"] == ROOKIE_SCRAPES
 
     def test_a_daily_step_is_never_dropped(self):
         every = [s["name"] for s in rp.build_steps(None) if s["cadence"] == "daily"]
@@ -387,7 +400,7 @@ class TestOverrides:
 class TestRecord:
     STEPS = rp.build_steps(None)
     REPORT = {"ran": ROOKIE}
-    PASSED = {"passed": ["rookie", "fantrax_core"], "failed": {}}
+    PASSED = {"passed": ["rookie", "dynasty_profile", "fantrax_core"], "failed": {}}
     OK = [{"name": n, "status": "ok", "detail": ""} for n in ROOKIE]
     LANDED = "committed + merged 1 parquet file(s) via data PR #7"
 
@@ -409,7 +422,11 @@ class TestRecord:
         assert self.done(plan_={"passed": ["fantrax_core"], "failed": {"rookie": ["x"]}}) == []
 
     def test_a_withheld_chain_does_not_count(self):
-        assert self.done(plan_={**self.PASSED, "unpublished": ["rookie"]}) == []
+        assert self.done(plan_={**self.PASSED, "unpublished": ["rookie", "dynasty_profile"]}) == []
+
+    def test_a_held_dynasty_chain_counts_neither_of_its_steps_and_leaves_the_rookie_ones(self):
+        held = {"passed": ["rookie", "fantrax_core"], "failed": {"dynasty_profile": ["04h_draftsharks_boards"]}}
+        assert self.done(plan_=held) == ROOKIE_SCRAPES
 
     @pytest.mark.parametrize("line", ["ABORTED: data PR #7 left open, merge refused",
                                       "commit skipped (flag)",

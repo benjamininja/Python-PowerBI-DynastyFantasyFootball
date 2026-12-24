@@ -42,10 +42,22 @@ def _position_sort_order() -> pd.DataFrame:
     return dp.drop_duplicates("position_group").set_index("position_group")
 
 
+def _tradeable_picks(inv: pd.DataFrame, team_key: str) -> pd.DataFrame:
+    """The picks `team_key` can still trade: every unslotted future pick and
+    every unmade slot of a draft that is open. The unused slots of a finished
+    draft are already gone from `inv` (data_access._skipped_slots)."""
+    return inv[
+        (inv["current_owner"] == team_key) & ((~inv["is_made"]) | (~inv["is_slotted"]))
+    ]
+
+
 @router.get("/{team_key}/assets")
 def team_assets(team_key: str) -> dict:
     roster = da.roster_with_cap_hit()
     roster = roster[roster["team_key"] == team_key]
+    roster = roster.assign(
+        next_season_salary=roster["contract_value"].astype("float64").where(
+            da.carries_next_season(roster["contract_id"]), 0.0))
     players_dim = da.read_parquet("dim_nfl_players")[
         ["gsis_id", "display_name", "position", "position_group", "team_abbr", "birth_date"]
     ]
@@ -80,6 +92,7 @@ def team_assets(team_key: str) -> dict:
                 "contract_value": r.get("contract_value"),
                 "cap_hit": float(r["cap_hit"]) if pd.notna(r.get("cap_hit")) else 0.0,
                 "cap_exempt": bool(r.get("cap_exempt")),
+                "next_season_salary": float(r["next_season_salary"]) if pd.notna(r["next_season_salary"]) else 0.0,
                 "roster_slot": r.get("roster_slot"),
                 "age": da.player_age(r["gsis_id"], players=players_dim),
                 # One value per stance -- the static export ships all three so
@@ -91,9 +104,7 @@ def team_assets(team_key: str) -> dict:
         )
 
     inv = da.draft_pick_inventory()
-    tradeable_picks = inv[
-        (inv["current_owner"] == team_key) & ((~inv["is_made"]) | (~inv["is_slotted"]))
-    ]
+    tradeable_picks = _tradeable_picks(inv, team_key)
     pick_sort = sort_order.reindex(["Pick"]).iloc[0]
     picks_out = []
     for _, r in tradeable_picks.iterrows():
@@ -108,6 +119,7 @@ def team_assets(team_key: str) -> dict:
                 "side_of_ball_sort_order": int(pick_sort["side_of_ball_sort_order"]),
                 "position_sort_order": int(pick_sort["position_sort_order"]),
                 "cap_hit": 0.0,
+                "next_season_salary": 0.0,
                 "cap_exempt": True,
                 # Same shape as a player asset so the frontend has one value
                 # accessor. A pick has no board to choose between, so the

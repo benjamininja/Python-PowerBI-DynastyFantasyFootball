@@ -54,8 +54,8 @@ Migration path to Microsoft Fabric: swap to `abfss://` + `spark.read.parquet` �
 - `raw/RookieRankings_2026_ManualExtraction.xlsx` — manual rookie-ranking sheets, ingested by `03x` (one sheet per source).
 - `raw/DynastyRankings_2026_ManualExtraction.xlsx` — manual dynasty-ranking sheets (DynastySharks SF-PPR/TE-prem), ingested by `04x`.
 
-> Note: `raw/` is gitignored, so these hand-curated inputs are **not tracked in git** —
-> they rely on OneDrive for backup. Un-ignore them explicitly if you want them in the repo.
+> Note: `raw/` is gitignored, so these hand-curated inputs are **not tracked in git**.
+> Un-ignore them explicitly if you want them in the repo.
 
 ## Not in git (see `../.gitignore`)
 

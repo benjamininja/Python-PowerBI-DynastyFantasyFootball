@@ -68,6 +68,21 @@ def roster_with_cap_hit() -> pd.DataFrame:
     return read_parquet("fact_fantasy_teams").copy()
 
 
+MINOR_CONTRACT = "Minor"
+
+
+def carries_next_season(contract_ids: pd.Series) -> pd.Series:
+    """Does each contract have a following year? The rule of the ETL's
+    `carries_next_season` (the backend may not import it; a test holds the two
+    equal): `Minor`, or a termed contract with contract_year < total_years,
+    read from the published dim_contract. An unknown contract does not."""
+    terms = read_parquet("dim_contract").set_index("contract_id")
+    year = pd.to_numeric(contract_ids.map(terms["contract_year"]))
+    total = pd.to_numeric(contract_ids.map(terms["total_years"]))
+    termed = (year.notna() & total.notna() & (year < total)).fillna(False).astype(bool)
+    return (contract_ids.eq(MINOR_CONTRACT).fillna(False) | termed).astype(bool)
+
+
 STANCES = ("contending", "balanced", "future")
 
 # Stance primarily selects a ranking *source*: a contending team is buying this
@@ -237,6 +252,24 @@ def player_values(stance: str) -> pd.DataFrame:
     return out
 
 
+def _skipped_slots(grid: pd.DataFrame) -> pd.Series:
+    """True for each unmade slot of a draft that is over.
+
+    fact_draft_pick holds every slot of a draft, made or not, one grid per
+    (draft_season, division_id) with overall_slot running 1..N. No status
+    column says a draft is over, so it is read off the grid: the draft is over
+    for a division once its last slot is made. Every unmade slot before that
+    was skipped for good and is no longer a pick. While the last slot is
+    unmade the draft is open and nothing is dropped. A draft whose last slot
+    is itself skipped never reads as over, which fails toward listing a pick.
+    """
+    key = [grid["draft_season"], grid["division_id"]]
+    last_slot = grid.groupby(key)["overall_slot"].transform("max")
+    last_made = (grid["overall_slot"] == last_slot) & grid["is_made"]
+    over = last_made.groupby(key).transform("any")
+    return over & ~grid["is_made"]
+
+
 def draft_pick_inventory() -> pd.DataFrame:
     """Real fact_draft_pick (completed 2026 startup draft, slotted) + real
     fact_draft_pick_future (2027-2028 rounds 1-5, unslotted -- pre-draft picks
@@ -245,8 +278,13 @@ def draft_pick_inventory() -> pd.DataFrame:
     future table's `current_owner` already reflects any pick-for-pick trades
     executed on-platform. `is_slotted` replaces the old `is_synthetic` flag
     now that nothing here is synthesized.
+
+    An unmade slot of a finished draft is not a pick (see _skipped_slots), so
+    it is dropped here, once, and every reader of the inventory agrees: the
+    listing, the pick values, the trade check and the export.
     """
     real = read_parquet("fact_draft_pick").copy()
+    real = real[~_skipped_slots(real)].reset_index(drop=True)
     real["is_slotted"] = True
 
     future = read_parquet("fact_draft_pick_future").copy()

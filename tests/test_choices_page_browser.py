@@ -33,6 +33,30 @@ SIGNED_OUT = "#signed-out:not([hidden])"
 OWN = '#teams [data-team="T1"]'
 
 
+# supabase-js hands back an error from getSession only when a refresh of an expired
+# session fails in a way worth retrying, and it retries for about half a minute. So a
+# test that needs the library's getSession to fail puts its own in place, on the
+# client the page makes, before the page's script runs.
+_BREAK_GET_SESSION = """
+(() => {
+  let real;
+  Object.defineProperty(window, "supabase", {
+    configurable: true,
+    get() { return real; },
+    set(lib) {
+      real = { ...lib, createClient: (...args) => {
+        const made = lib.createClient(...args);
+        made.auth.getSession = MODE;
+        return made;
+      } };
+    },
+  });
+})();
+"""
+RETURNS_AN_ERROR = "async () => ({ data: { session: null }, error: { message: 'made-up failure' } })"
+REJECTS = "async () => { throw new Error('made-up failure'); }"
+
+
 class _Quiet(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".html": "text/html"}
 
@@ -74,10 +98,12 @@ def tab(browser, site, request):
     context.on("request", lambda r: requested.append(r.url))
     context.route("**/data/choices.json", lambda route: route.fulfill(status=200, json=CANDIDATES))
 
-    def open_page(person, window_rows=None, choices=(), sharing=(), refuse=False):
+    def open_page(person, window_rows=None, choices=(), sharing=(), refuse=False, get_session=None):
         backend = FakeBackend(person, window_rows or windows(), choices, sharing, refuse)
         context.route(f"{BACKEND}/**", backend.handle)
         page = context.new_page()
+        if get_session:
+            page.add_init_script(script=_BREAK_GET_SESSION.replace("MODE", get_session))
         stored = json.dumps(json.dumps(session(person)))
         page.add_init_script(script=(
             "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
@@ -171,6 +197,42 @@ def test_he_saves_a_choice_changes_it_and_toggles_sharing(tab):
     assert pressed(page, "s-100") == ["decline"] and pressed(page, "s-101") == ["resign"]
     assert pressed(page, "s-102") == ["keep"]
     assert page.locator(f"{OWN} .share input").is_checked() is False
+
+
+def test_a_save_on_a_choice_another_tab_already_wrote_is_retried_as_an_update(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    backend.choices.append(choice_row("T1", "s-101", "resign", "resign"))
+    backend.sharing["T1"] = False
+
+    row(page, "s-101").locator('button[data-choice="decline"]').click()
+    expect(row(page, "s-101").locator(".status")).to_have_text("Saved.")
+    assert pressed(page, "s-101") == ["decline"]
+    assert [(m, t) for m, t, _, _ in backend.writes] == [("POST", "contract_choices"), ("PATCH", "contract_choices")]
+    assert backend.writes[0][2]["choice"] == "decline" and backend.writes[1][2] == {
+        "choice": "decline", "origin": "app", "changed_by": UIDS["owner"]}
+    assert backend.writes[1][3] == {"season_id": SEASON, "team_key": "T1", "scorer_id": "s-101", "choice_kind": "resign"}
+    assert backend.choices == [{**choice_row("T1", "s-101", "resign", "decline"), "origin": "app", "changed_by": UIDS["owner"]}]
+
+    page.locator(f"{OWN} .share input").check()
+    expect(page.locator(f"{OWN} .share .status")).to_have_text("Shared.")
+    assert [(m, t) for m, t, _, _ in backend.writes[2:]] == [
+        ("POST", "team_choice_sharing"), ("PATCH", "team_choice_sharing")]
+    assert backend.writes[3][2] == {"shared": True, "changed_by": UIDS["owner"]}
+    assert backend.sharing == {"T1": True}
+
+
+@pytest.mark.parametrize("get_session", [RETURNS_AN_ERROR, REJECTS], ids=["returns-an-error", "rejects"])
+def test_a_getsession_that_fails_shows_the_error_and_neither_loading_nor_sign_in(tab, site, get_session):
+    _, open_page, requested = tab
+    page, backend = open_page("owner", get_session=get_session)
+    assert page.locator("#read-error").is_visible()
+    assert page.locator("#loading").is_hidden() and page.locator("#content").is_hidden()
+    assert "could not be read" in page.locator("#read-error").text_content()
+    assert page.url == site + "choices.html"
+    assert page.locator("button").count() == 0 and page.locator("li.candidate").count() == 0
+    assert backend.calls == [] and backend.writes == []
+    assert not any(url.endswith("app.html") for url in requested)
 
 
 def test_outside_open_every_control_is_read_only(tab):

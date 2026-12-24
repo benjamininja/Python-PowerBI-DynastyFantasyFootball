@@ -19,6 +19,8 @@ TEAMS = pd.DataFrame({"team_key": ["t1", "t2", "t3"], "conference": ["A", "B", "
 PLAYERS = pd.DataFrame({"gsis_id": [f"g{i}" for i in range(1, 9)],
                         "display_name": [f"Player {i}" for i in range(1, 9)],
                         "position": "WR", "team_abbr": "KC"})
+CROSSWALK = pd.DataFrame({"scorer_id": [f"s{i}" for i in range(1, 9)],
+                          "gsis_id": [f"g{i}" for i in range(1, 9)]})
 
 
 def copy(scorer, contract, team="t1", method="startup_draft", slot="Bench", when="2026-09-01",
@@ -126,6 +128,105 @@ class TestGameBoundaries:
         out = cm.build_lists(pd.DataFrame([row]), TEAMS, PLAYERS, pd.concat([new, old]), nflverse(),
                              drops(), DAY, RESIGN, FINAL)
         assert out["player_name"].tolist() == ["New Name"]
+
+
+class TestAfterFantraxsLastList:
+    """#524: Fantrax's list stands for the days it covers; after its newest
+    capture nflverse's count is the verdict, and a player nflverse cannot place
+    keeps Fantrax's last verdict."""
+    LAST = "2026-11-12"
+    LATER = "2026-11-19"
+
+    def lists(self, rows, fx, nv, nv_day=LATER, crosswalk=CROSSWALK, links=None):
+        return only(cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fantrax(*fx, day=self.LAST),
+                                   nflverse(*nv, day=nv_day), opened_by(rows), DAY, RESIGN, FINAL,
+                                   links, crosswalk), cm.LIST_MINOR)
+
+    def test_a_copy_past_game_20_by_nflverse_s_count_is_due_now_with_its_source(self):
+        out = self.lists([copy("s1", "Minor")], fx=["s1"], nv=[("g1", 21)])
+        assert out[["move_to", "status", "nfl_games"]].iloc[0].tolist() == ["1st", cm.DUE_NOW, 21]
+        assert "nflverse counts the player at 21 games" in out["reason"].iloc[0]
+        assert "Fantrax's last list (2026-11-12) still held the player" in out["reason"].iloc[0]
+
+    def test_a_copy_fantrax_s_own_list_dropped_keeps_fantrax_s_reason(self):
+        out = self.lists([copy("s1", "Minor")], fx=["s2"], nv=[("g1", 25)])
+        assert out["reason"].iloc[0].endswith("Fantrax no longer lists the player as Minors-eligible")
+
+    @pytest.mark.parametrize("games", [19, 20])
+    def test_a_copy_at_19_or_20_games_is_near(self, games):
+        out = self.lists([copy("s1", "Minor")], fx=["s1"], nv=[("g1", games)])
+        assert out["status"].tolist() == [cm.DUE_SOON]
+
+    def test_a_copy_at_20_games_is_not_due_now(self):
+        assert cm.DUE_NOW not in self.lists([copy("s1", "Minor")], fx=["s1"], nv=[("g1", 20)])["status"].tolist()
+
+    def test_a_copy_nflverse_cannot_place_keeps_fantrax_s_last_verdict(self):
+        no_gsis = CROSSWALK.assign(gsis_id=[None, "g2", "g3", "g4", "g5", "g6", "g7", "g8"])
+        outside = copy("s2", "Minor")
+        out = self.lists([copy("s1", "Minor"), outside], fx=["s1", "s2"], nv=[("g4", 5)],
+                         crosswalk=no_gsis)
+        assert out.empty
+
+    def test_a_nflverse_capture_on_fantrax_s_newest_day_changes_nothing(self):
+        out = self.lists([copy("s1", "Minor")], fx=["s1"], nv=[("g1", 30)], nv_day=self.LAST)
+        assert out.empty
+
+    def test_without_the_crosswalk_fantrax_s_list_alone_decides(self):
+        assert self.lists([copy("s1", "Minor")], fx=["s1"], nv=[("g1", 30)], crosswalk=None).empty
+
+    def test_a_listed_copy_on_first_that_nflverse_counts_past_20_is_not_sent_back_to_minor(self):
+        out = self.lists([copy("s1", "1st")], fx=["s1"], nv=[("g1", 25)])
+        assert out.empty
+
+    def test_a_copy_on_first_that_nflverse_counts_eligible_belongs_on_minor(self):
+        out = self.lists([copy("s1", "1st")], fx=["s2"], nv=[("g1", 5)])
+        assert out[["move_to", "status"]].iloc[0].tolist() == ["Minor", cm.DUE_NOW]
+
+    LINKS = pd.DataFrame({"old_gsis_id": ["g1"], "new_gsis_id": ["g9"]})
+
+    @pytest.mark.parametrize("old_first", [True, False])
+    def test_an_old_and_a_new_id_in_the_capture_show_the_larger_count_in_the_reason(self, old_first):
+        pair = [("g1", 30), ("g9", 0)]
+        out = self.lists([copy("s1", "Minor")], fx=["s1"], nv=pair if old_first else pair[::-1],
+                         links=self.LINKS)
+        assert out[["move_to", "status", "nfl_games"]].iloc[0].tolist() == ["1st", cm.DUE_NOW, 30]
+        assert "nflverse counts the player at 30 games" in out["reason"].iloc[0]
+
+    @pytest.mark.parametrize("old_first", [True, False])
+    def test_an_old_and_a_new_id_in_the_capture_give_the_heads_up_at_20_games(self, old_first):
+        pair = [("g1", 20), ("g9", 0)]
+        out = self.lists([copy("s1", "Minor")], fx=["s1"], nv=pair if old_first else pair[::-1],
+                         links=self.LINKS)
+        assert out[["status", "nfl_games"]].iloc[0].tolist() == [cm.DUE_SOON, 20]
+
+    def test_the_review_check_shows_the_larger_count_for_an_old_and_a_new_id(self):
+        import etl_checks
+        rows = [copy("s1", "Minor")]
+        found = etl_checks.minor_contract_findings(
+            pd.DataFrame(rows), TEAMS, PLAYERS, fantrax("s1", day=self.LAST),
+            nflverse(("g9", 0), ("g1", 30), day=self.LATER), opened_by(rows), self.LINKS, CROSSWALK)
+        assert "nflverse counts 30 games" in found[0][1]
+
+    def test_the_minor_counts_split_by_what_says_a_copy_is_due(self):
+        rows = [copy("s1", "Minor"), copy("s2", "Minor"), copy("s3", "Minor"), copy("s4", "1st")]
+        nf = nflverse(("g1", 21), ("g2", 20), ("g3", 25), ("g4", 5), day=self.LATER)
+        out = cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fantrax("s1", "s2", "s4", day=self.LAST),
+                             nf, opened_by(rows), DAY, RESIGN, FINAL, None, CROSSWALK)
+        assert cm.minor_counts(out) == {"past 20 games by nflverse": 1,
+                                        "past 20 games by Fantrax's list": 1,
+                                        "to Minor": 1, "due within 7 days": 1}
+
+    def test_the_minor_counts_of_an_empty_list_are_zero(self):
+        assert set(cm.minor_counts(cm.empty()).values()) == {0}
+
+    def test_the_review_check_reads_the_same_eligibility(self):
+        import etl_checks
+        rows = [copy("s1", "Minor")]
+        found = etl_checks.minor_contract_findings(
+            pd.DataFrame(rows), TEAMS, PLAYERS, fantrax("s1", day=self.LAST),
+            nflverse(("g1", 21), day=self.LATER), opened_by(rows), None, CROSSWALK)
+        assert [k for k, _ in found] == ["t1|s1|1st"]
+        assert "nflverse counts 21 games" in found[0][1]
 
 
 class TestToMinor:
@@ -381,7 +482,8 @@ class TestReviewCheck:
         dc = next(d for d in etl_checks.DOMAIN_CHECKS if d.name == "minor_contract")
         frames = {"fact_fantasy_teams": pd.DataFrame([copy("s1", "Minor")]), "dim_fantasy_teams": TEAMS,
                   "dim_nfl_players": PLAYERS, "fact_minor_eligibility": fantrax("s2"),
-                  "fact_roster_transactions": drops()}
+                  "fact_roster_transactions": drops(),
+                  "dim_fantrax_crosswalk": CROSSWALK}
 
         def load(name):
             if name not in frames:
@@ -449,7 +551,7 @@ class TestTheStep:
         mod, mp, etl = step
         frames = {"fact_fantasy_teams": pd.DataFrame([copy("s6", "1st")]), "dim_fantasy_teams": TEAMS,
                   "dim_nfl_players": PLAYERS, "fact_minor_eligibility": fantrax("s9"),
-                  "fact_roster_transactions": drops()}
+                  "fact_roster_transactions": drops(), "dim_fantrax_crosswalk": CROSSWALK}
         mp.setattr(etl, "read_table", lambda name: frames[name])
         mp.setattr(etl, "table_exists", lambda name: False)
         mp.setattr(etl, "league_date", lambda: DAY)

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w5cVscMBX2zuVPXruUbvObhW2/YtSTx5MHa9Cj/mFEk='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -48,7 +49,11 @@
   .helper-panel .title { color: var(--neutral); font-weight: 600; margin-bottom: 6px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-  th { color: var(--muted); font-weight: 500; }
+  th { color: var(--muted); font-weight: 500; cursor: pointer; }
+  [hidden] { display: none; }
+  .scroll-x { overflow-x: auto; }
+  .mt10 { margin-top: 10px; }
+  .muted { color: var(--muted); }
   .tag { padding: 2px 8px; border-radius: 10px; font-size: 11px; }
   .tag.surplus { background: rgba(62,207,142,0.15); color: var(--good); }
   .tag.need { background: rgba(255,92,122,0.15); color: var(--bad); }
@@ -72,8 +77,8 @@
   .bar-wrap { margin: 14px 0; }
   .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
   .bar-track { height: 14px; background: var(--panel2); border-radius: 7px; overflow: hidden; display: flex; }
-  .bar-give { background: var(--bad); height: 100%; }
-  .bar-receive { background: var(--good); height: 100%; }
+  .bar-give { background: var(--bad); height: 100%; width: 50%; }
+  .bar-receive { background: var(--good); height: 100%; width: 50%; }
   .diagnostic { font-size: 14px; margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--panel2); }
   button.primary {
     background: var(--accent); color: white; border: none; padding: 8px 18px;
@@ -106,18 +111,18 @@
   <div class="row">
     <div class="col">
       <label>My Team</label>
-      <select id="myTeam" onchange="onTeamChange('my')"></select>
+      <select id="myTeam"></select>
     </div>
     <div class="col">
       <label>El Otro Equipo (The Other Team)</label>
-      <select id="cpTeam" onchange="onTeamChange('counterparty')"></select>
+      <select id="cpTeam"></select>
     </div>
   </div>
 </div>
 
 <div class="tabnav">
-  <div class="tab-btn active" id="navBtn-overview" onclick="showTab('overview')">Positional Overview</div>
-  <div class="tab-btn" id="navBtn-analysis" onclick="showTab('analysis')">Trade Analysis</div>
+  <div class="tab-btn active" id="navBtn-overview" data-act="tab" data-name="overview">Positional Overview</div>
+  <div class="tab-btn" id="navBtn-analysis" data-act="tab" data-name="analysis">Trade Analysis</div>
 </div>
 
 <!-- TAB 1: league-wide overview -->
@@ -127,12 +132,12 @@
     <div class="chip-row" id="overviewFilterChips"></div>
     <label>Valuing on</label>
     <div class="chip-row" id="overviewStanceChips"></div>
-    <div id="overviewWrap" style="overflow-x:auto;"><table id="overviewTable"><thead></thead><tbody></tbody></table></div>
+    <div id="overviewWrap" class="scroll-x"><table id="overviewTable"><thead></thead><tbody></tbody></table></div>
   </div>
 </div>
 
 <!-- TAB 2: profiles + two-team overview + build-a-trade -->
-<div id="tab-analysis" class="tabpage" style="display:none;">
+<div id="tab-analysis" class="tabpage" hidden>
 
 <div class="row">
   <div class="col panel" id="profileCard-my">
@@ -168,13 +173,13 @@
       <div class="col">
         <label id="giveLabel">My team gives</label>
         <div class="asset-list"><table id="giveAssetsTable"><thead></thead><tbody id="giveAssets"></tbody></table></div>
-        <label id="giveBasketLabel" style="margin-top:10px;">Give basket</label>
+        <label id="giveBasketLabel" class="mt10">Give basket</label>
         <div class="basket" id="giveBasket"></div>
       </div>
       <div class="col">
         <label id="receiveLabel">My team receives (from counterparty)</label>
         <div class="asset-list"><table id="receiveAssetsTable"><thead></thead><tbody id="receiveAssets"></tbody></table></div>
-        <label id="receiveBasketLabel" style="margin-top:10px;">Receive basket</label>
+        <label id="receiveBasketLabel" class="mt10">Receive basket</label>
         <div class="basket" id="receiveBasket"></div>
       </div>
     </div>
@@ -182,8 +187,8 @@
     <div class="bar-wrap">
       <div class="bar-label"><span>Give: <span id="giveTotal">0</span></span><span>Receive: <span id="receiveTotal">0</span></span></div>
       <div class="bar-track">
-        <div class="bar-give" id="barGive" style="width:50%"></div>
-        <div class="bar-receive" id="barReceive" style="width:50%"></div>
+        <div class="bar-give" id="barGive"></div>
+        <div class="bar-receive" id="barReceive"></div>
       </div>
     </div>
     <div class="diagnostic" id="diagnostic">Add assets to both sides to see the trade diagnostic.</div>
@@ -228,9 +233,38 @@ function assetValue(a) {
   return (a.values && a.values[currentStanceKey()]) || 0;
 }
 
+// Values are written as text: h`...` writes each ${} through esc(), in element
+// content and in a quoted attribute alike. A fragment h already built, and an
+// array of them, go in as they are.
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
+class Markup { constructor(s) { this.s = s; } }
+const part = v => v instanceof Markup ? v.s : Array.isArray(v) ? v.map(part).join('') : esc(v);
+const h = (strings, ...vals) => new Markup(strings.reduce((out, s, i) => out + part(vals[i - 1]) + s));
+const put = (el, markup) => { el.innerHTML = markup.s; };
+
+// One delegated click listener serves every generated control. A control names
+// its action in data-act and carries its arguments as data-* attributes, read
+// back as plain strings.
+const ACTIONS = {
+  tab: d => showTab(d.name),
+  filter: d => setOverviewFilter(d.type, d.value),
+  ovstance: d => setOverviewStance(d.key),
+  ovsort: d => setOverviewSort(d.table, d.col),
+  possort: d => setPosSort(d.side, d.col),
+  stance: d => setStance(d.mode, d.stance),
+  assetsort: d => setAssetSort(d.basket, d.col),
+  toggle: d => toggleAsset(d.basket, d.id),
+  remove: d => removeAsset(d.basket, d.id),
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el.dataset);
+});
+
 function showTab(name) {
-  document.getElementById('tab-overview').style.display = name === 'overview' ? '' : 'none';
-  document.getElementById('tab-analysis').style.display = name === 'analysis' ? '' : 'none';
+  document.getElementById('tab-overview').hidden = name !== 'overview';
+  document.getElementById('tab-analysis').hidden = name !== 'analysis';
   document.getElementById('navBtn-overview').classList.toggle('active', name === 'overview');
   document.getElementById('navBtn-analysis').classList.toggle('active', name === 'analysis');
 }
@@ -270,7 +304,11 @@ async function api(path) {
   throw new Error(`no static payload for ${path}`);
 }
 
+const teamOptions = teams => h`<option value="">-- select --</option>${teams.map(t => h`<option value="${t.team_key}">${t.team_name}</option>`)}`;
+
 async function init() {
+  document.getElementById('myTeam').addEventListener('change', () => onTeamChange('my'));
+  document.getElementById('cpTeam').addEventListener('change', () => onTeamChange('counterparty'));
   const statusEl = document.getElementById('dataStatus');
   let meta;
   try {
@@ -285,8 +323,7 @@ async function init() {
   statusEl.style.color = '#8a90a2';
   state.teams = await api('/teams');
   const myTeamSel = document.getElementById('myTeam');
-  const opts = teams => teams.map(t => `<option value="${t.team_key}">${t.team_name}</option>`).join('');
-  myTeamSel.innerHTML = '<option value="">-- select --</option>' + opts(state.teams);
+  put(myTeamSel, teamOptions(state.teams));
   refreshCpOptions();
   loadOverview();
 }
@@ -301,14 +338,13 @@ function refreshCpOptions() {
   const candidates = myTeamObj
     ? state.teams.filter(t => t.conference === myTeamObj.conference && t.team_key !== myTeamObj.team_key)
     : state.teams;
-  const opts = candidates.map(t => `<option value="${t.team_key}">${t.team_name}</option>`).join('');
-  cpTeamSel.innerHTML = '<option value="">-- select --</option>' + opts;
+  put(cpTeamSel, teamOptions(candidates));
   if (candidates.some(t => t.team_key === prev)) {
     cpTeamSel.value = prev;
   } else if (prev) {
     state.cpTeam = null;
     state.cpProfile = null;
-    document.getElementById('cpProfileBody').innerHTML = '';
+    document.getElementById('cpProfileBody').textContent = '';
   }
 }
 
@@ -339,23 +375,23 @@ function onTeamChange(mode) {
 function renderOverviewFilterChips() {
   const f = state.overviewFilter;
   const divisions = [...new Set(state.teams.map(t => t.division))].sort();
-  const chips = [`<div class="chip ${f.type === 'all' ? 'selected' : ''}" onclick="setOverviewFilter('all')">All Teams</div>`];
+  const chips = [h`<div class="chip ${f.type === 'all' ? 'selected' : ''}" data-act="filter" data-type="all">All Teams</div>`];
   divisions.forEach(d => {
-    chips.push(`<div class="chip ${f.type === 'division' && f.value === d ? 'selected' : ''}" onclick="setOverviewFilter('division','${d}')">${d}</div>`);
+    chips.push(h`<div class="chip ${f.type === 'division' && f.value === d ? 'selected' : ''}" data-act="filter" data-type="division" data-value="${d}">${d}</div>`);
   });
   if (f.type === 'team' && f.value) {
     const t = state.teams.find(t => t.team_key === f.value);
-    if (t) chips.push(`<div class="chip selected">${t.team_name}</div>`);
+    if (t) chips.push(h`<div class="chip selected">${t.team_name}</div>`);
   }
   // Surplus/need is stance-dependent -- a contender's DL depth is not a
   // rebuilder's -- so the table says which board it is ranking on, and lets
   // you switch without leaving the tab.
   const stanceChips = STANCES.map(s => {
     const k = STANCE_KEY[s];
-    return `<div class="chip ${k === state.overviewStance ? 'selected' : ''}" onclick="setOverviewStance('${k}')">${s}</div>`;
-  }).join('');
-  document.getElementById('overviewFilterChips').innerHTML = chips.join('');
-  document.getElementById('overviewStanceChips').innerHTML = stanceChips;
+    return h`<div class="chip ${k === state.overviewStance ? 'selected' : ''}" data-act="ovstance" data-key="${k}">${s}</div>`;
+  });
+  put(document.getElementById('overviewFilterChips'), h`${chips}`);
+  put(document.getElementById('overviewStanceChips'), h`${stanceChips}`);
 }
 
 function setOverviewFilter(type, value) {
@@ -419,13 +455,13 @@ function renderOverviewTable(tableId, rows, teamKeys) {
 
   const thead = document.querySelector(`#${tableId} thead`);
   const cols = ['Team', CAP_COL, ...positions];
-  thead.innerHTML = `<tr>${cols.map(c => {
+  put(thead, h`<tr>${cols.map(c => {
     const arrow = overviewSort.col === c ? (overviewSort.dir === 1 ? ' ▲' : ' ▼') : '';
-    return `<th style="cursor:pointer;" onclick="setOverviewSort('${tableId}','${c}')">${c}${arrow}</th>`;
-  }).join('')}</tr>`;
+    return h`<th data-act="ovsort" data-table="${tableId}" data-col="${c}">${c}${arrow}</th>`;
+  })}</tr>`);
 
   const tbody = document.querySelector(`#${tableId} tbody`);
-  tbody.innerHTML = filteredKeys
+  put(tbody, h`${filteredKeys
     .slice()
     .sort((a, b) => {
       let cmp;
@@ -437,10 +473,10 @@ function renderOverviewTable(tableId, rows, teamKeys) {
     .map(tk => {
       const cells = positions.map(p => {
         const r = (byTeam[tk] || {})[p];
-        return r ? `<td><span class="tag ${r.label}">${r.rank}</span></td>` : '<td>-</td>';
-      }).join('');
-      return `<tr><td>${teamName(tk)}</td><td>${fmtCap(capFor(tk))}</td>${cells}</tr>`;
-    }).join('');
+        return r ? h`<td><span class="tag ${r.label}">${r.rank}</span></td>` : h`<td>-</td>`;
+      });
+      return h`<tr><td>${teamName(tk)}</td><td>${fmtCap(capFor(tk))}</td>${cells}</tr>`;
+    })}`);
 }
 
 // Restored from the pre-tab-restructure "Positional Strength" panel: two
@@ -458,7 +494,7 @@ const POS_COLS = [
   { key: 'Pos', get: r => r.position_group, sort: (a, b) => a.side_of_ball_sort_order - b.side_of_ball_sort_order || a.position_sort_order - b.position_sort_order },
   { key: 'Rank', get: r => `${r.rank} / ${r.n_teams}`, sort: (a, b) => a.rank - b.rank },
   { key: 'Count', get: r => r.position_count, sort: (a, b) => a.position_count - b.position_count },
-  { key: 'Signal', get: r => `<span class="tag ${r.label}">${r.label}</span>`, sort: (a, b) => a.label.localeCompare(b.label) },
+  { key: 'Signal', get: r => h`<span class="tag ${r.label}">${r.label}</span>`, sort: (a, b) => a.label.localeCompare(b.label) },
 ];
 
 let posSort = { my: { col: 'Pos', dir: 1 }, cp: { col: 'Pos', dir: 1 } };
@@ -475,16 +511,16 @@ function renderPositional(side, rows, teamName) {
   const s = posSort[side];
 
   const thead = document.querySelector(`#${tableId} thead`);
-  thead.innerHTML = `<tr>${POS_COLS.map(c => {
+  put(thead, h`<tr>${POS_COLS.map(c => {
     const arrow = s.col === c.key ? (s.dir === 1 ? ' ▲' : ' ▼') : '';
-    return `<th style="cursor:pointer;" onclick="setPosSort('${side}','${c.key}')">${c.key}${arrow}</th>`;
-  }).join('')}</tr>`;
+    return h`<th data-act="possort" data-side="${side}" data-col="${c.key}">${c.key}${arrow}</th>`;
+  })}</tr>`);
 
   const col = POS_COLS.find(c => c.key === s.col);
   const sorted = rows.slice().sort((a, b) => col.sort(a, b) * s.dir);
-  document.querySelector(`#${tableId} tbody`).innerHTML = sorted.map(r => `
-    <tr>${POS_COLS.map(c => `<td>${c.get(r)}</td>`).join('')}</tr>
-  `).join('');
+  put(document.querySelector(`#${tableId} tbody`), h`${sorted.map(r => h`
+    <tr>${POS_COLS.map(c => h`<td>${c.get(r)}</td>`)}</tr>
+  `)}`);
 }
 
 function renderTwoTeamOverview() {
@@ -497,7 +533,7 @@ function renderTwoTeamOverview() {
     renderPositional('cp', rowsFor(state.cpTeam), cpTeam.team_name);
   } else {
     document.getElementById('posLabel-cp').textContent = '';
-    document.querySelector('#posTable-cp tbody').innerHTML = '';
+    document.querySelector('#posTable-cp tbody').textContent = '';
   }
 }
 
@@ -507,10 +543,10 @@ function renderProfile(mode, profile) {
   const bodyId = mode === 'my' ? 'myProfileBody' : 'cpProfileBody';
   const body = document.getElementById(bodyId);
   const chips = STANCES.map(s =>
-    `<div class="chip ${s === profile.stance ? 'selected' : ''}" onclick="setStance('${mode}','${s}')">${s}</div>`
-  ).join('');
-  const badge = c => `<span class="tag ${c === 'high' ? 'surplus' : c === 'low' ? 'need' : 'neutral'}">${c}</span>`;
-  let html = `
+    h`<div class="chip ${s === profile.stance ? 'selected' : ''}" data-act="stance" data-mode="${mode}" data-stance="${s}">${s}</div>`
+  );
+  const badge = c => h`<span class="tag ${c === 'high' ? 'surplus' : c === 'low' ? 'need' : 'neutral'}">${c}</span>`;
+  const html = h`
     <label>Stance (click to change)</label>
     <div class="chip-row">${chips}</div>
     <div class="signal-line">Avg roster age: <b>${profile.avg_roster_age ? profile.avg_roster_age.toFixed(1) : 'n/a'}</b>: ${badge(profile.stance_confidence)}</div>
@@ -519,7 +555,7 @@ function renderProfile(mode, profile) {
     <div class="signal-line">Waiver activity: <b>${profile.waiver_activity}</b> — ${profile.waiver_count} waiver move(s) this season: ${badge(profile.waiver_activity_confidence)}</div>
     <div class="signal-line">Free-agency activity: <b>${profile.free_agent_activity}</b> — ${profile.free_agent_count} free-agent move(s) this season: ${badge(profile.free_agent_activity_confidence)}</div>
   `;
-  body.innerHTML = html;
+  put(body, html);
 }
 
 function setStance(mode, stance) {
@@ -582,22 +618,22 @@ function renderAssetTable(basketKey, assets) {
   const tableId = basketKey === 'give' ? 'giveAssetsTable' : 'receiveAssetsTable';
   const bodyId = basketKey === 'give' ? 'giveAssets' : 'receiveAssets';
   const basket = basketKey === 'give' ? state.give : state.receive;
-  const pickedIds = new Set(basket.map(a => a.asset_id));
+  const pickedKeys = new Set(basket.map(a => a.row_key));
   const s = assetSort[basketKey];
 
   const thead = document.querySelector(`#${tableId} thead`);
-  thead.innerHTML = `<tr>${ASSET_COLS.map(c => {
+  put(thead, h`<tr>${ASSET_COLS.map(c => {
     const arrow = s.col === c.key ? (s.dir === 1 ? ' ▲' : ' ▼') : '';
-    return `<th onclick="setAssetSort('${basketKey}','${c.key}')">${c.key}${arrow}</th>`;
-  }).join('')}</tr>`;
+    return h`<th data-act="assetsort" data-basket="${basketKey}" data-col="${c.key}">${c.key}${arrow}</th>`;
+  })}</tr>`);
 
   const col = ASSET_COLS.find(c => c.key === s.col);
   const sorted = assets.slice().sort((a, b) => col.sort(a, b) * s.dir);
-  document.getElementById(bodyId).innerHTML = sorted.map(a => `
-    <tr class="${pickedIds.has(a.asset_id) ? 'picked' : ''}" onclick="toggleAsset('${basketKey}', ${JSON.stringify(a).replace(/"/g, '&quot;')})">
-      ${ASSET_COLS.map(c => `<td>${c.get(a)}</td>`).join('')}
+  put(document.getElementById(bodyId), h`${sorted.map(a => h`
+    <tr class="${pickedKeys.has(a.row_key) ? 'picked' : ''}" data-act="toggle" data-basket="${basketKey}" data-id="${a.row_key}">
+      ${ASSET_COLS.map(c => h`<td>${c.get(a)}</td>`)}
     </tr>
-  `).join('');
+  `)}`);
 }
 
 function renderAssetLists() {
@@ -605,9 +641,12 @@ function renderAssetLists() {
   renderAssetTable('receive', [...state.cpAssets.players, ...state.cpAssets.picks]);
 }
 
-function toggleAsset(basketKey, asset) {
+function toggleAsset(basketKey, rowKey) {
   const list = basketKey === 'give' ? state.give : state.receive;
-  const idx = list.findIndex(a => a.asset_id === asset.asset_id);
+  const side = basketKey === 'give' ? state.myAssets : state.cpAssets;
+  const asset = [...side.players, ...side.picks].find(a => String(a.row_key) === rowKey);
+  if (!asset) return;
+  const idx = list.findIndex(a => a.row_key === asset.row_key);
   if (idx >= 0) list.splice(idx, 1); else list.push(asset);
   renderAssetLists();
   renderBaskets();
@@ -617,23 +656,23 @@ function toggleAsset(basketKey, asset) {
 
 function renderBaskets() {
   const render = (basketId, list) => {
-    document.getElementById(basketId).innerHTML = list.length
-      ? list.map(a => {
+    put(document.getElementById(basketId), list.length
+      ? h`${list.map(a => {
           const name = a.asset_type === 'player'
             ? `${a.name}${a.age != null ? ' (age ' + a.age.toFixed(1) + ')' : ''}`
             : `${a.draft_season} R${a.round}`;
-          return `<div class="basket-item"><span>${name} — ${fmtSalary(a.contract_value)} (${assetValue(a).toFixed(1)})</span>
-            <span class="x" onclick="removeAsset('${basketId === 'giveBasket' ? 'give' : 'receive'}','${a.asset_id}')">✕</span></div>`;
-        }).join('')
-      : '<span style="color:var(--muted)">empty</span>';
+          return h`<div class="basket-item"><span>${name} — ${fmtSalary(a.contract_value)} (${assetValue(a).toFixed(1)})</span>
+            <span class="x" data-act="remove" data-basket="${basketId === 'giveBasket' ? 'give' : 'receive'}" data-id="${a.row_key}">✕</span></div>`;
+        })}`
+      : h`<span class="muted">empty</span>`);
   };
   render('giveBasket', state.give);
   render('receiveBasket', state.receive);
 }
 
-function removeAsset(basketKey, assetId) {
+function removeAsset(basketKey, rowKey) {
   const list = basketKey === 'give' ? state.give : state.receive;
-  const idx = list.findIndex(a => a.asset_id === assetId);
+  const idx = list.findIndex(a => String(a.row_key) === rowKey);
   if (idx >= 0) list.splice(idx, 1);
   renderAssetLists();
   renderBaskets();
@@ -641,17 +680,25 @@ function removeAsset(basketKey, assetId) {
   evaluateTrade();
 }
 
-function capCardHtml(team, trueCap, resultCap) {
-  if (!team) return '';
+function capDeltaHtml(trueCap, resultCap) {
   const rawDelta = resultCap - trueCap;
   const delta = Math.abs(rawDelta) < 0.5 ? 0 : rawDelta;
   const deltaClass = delta > 0 ? 'up' : delta < 0 ? 'down' : '';
   const deltaText = delta === 0 ? '' : ` (${delta > 0 ? '+' : ''}${fmtSalary(delta)})`;
-  return `
+  return h`<span class="${deltaClass}">${deltaText}</span>`;
+}
+
+function capCardHtml(team, trueCap, resultCap, nextCap, nextResultCap) {
+  if (!team) return h``;
+  const hasNext = nextCap != null && nextResultCap != null;
+  const nextLines = hasNext ? h`
+    <div class="cap-line">Next Season Cap Room: <b>${fmtSalary(nextCap)}</b></div>
+    <div class="cap-line">Next Season Cap Room After Trade: <b>${fmtSalary(nextResultCap)}</b>${capDeltaHtml(nextCap, nextResultCap)}</div>` : h``;
+  return h`
     <div class="signal-line"><b>${team.team_name}</b></div>
     <div class="cap-line">Cap Room: <b>${fmtSalary(trueCap)}</b></div>
-    <div class="cap-line">Cap Room After Trade: <b>${fmtSalary(resultCap)}</b><span class="${deltaClass}">${deltaText}</span></div>
-    <div class="cap-line" style="color:var(--muted)">Assumes received players go on the active roster.</div>`;
+    <div class="cap-line">Cap Room After Trade: <b>${fmtSalary(resultCap)}</b>${capDeltaHtml(trueCap, resultCap)}</div>${nextLines}
+    <div class="cap-line muted">Assumes received players go on the active roster.</div>`;
 }
 
 // Cap Room = today's remaining_cap_current_yr, unaffected by the in-progress
@@ -668,6 +715,18 @@ function whatIfCapRooms(myRoom, cpRoom, give, receive) {
   };
 }
 
+// Next season's room moves by the next_season_salary of each asset, a figure
+// Python computes per player by the ETL's carries_next_season rule (0 for an
+// ended contract and for a pick). A team sheds what it gives and takes on what
+// it receives; no slot is exempt next season.
+function whatIfNextSeasonRooms(myRoom, cpRoom, give, receive) {
+  const sum = list => list.reduce((s, a) => s + (a.next_season_salary ?? 0), 0);
+  return {
+    my: myRoom + sum(give) - sum(receive),
+    cp: cpRoom + sum(receive) - sum(give),
+  };
+}
+
 function renderCapCards() {
   const myTeam = state.teams.find(t => t.team_key === state.myTeam);
   const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
@@ -675,13 +734,18 @@ function renderCapCards() {
     myTeam ? myTeam.remaining_cap_current_yr : 0,
     cpTeam ? cpTeam.remaining_cap_current_yr : 0,
     state.give, state.receive);
+  const nextRoom = t => (t && t.remaining_cap_next_yr != null ? t.remaining_cap_next_yr : null);
+  const nextAfter = whatIfNextSeasonRooms(
+    nextRoom(myTeam) ?? 0, nextRoom(cpTeam) ?? 0, state.give, state.receive);
 
-  document.getElementById('capCard-my').innerHTML = myTeam
-    ? capCardHtml(myTeam, myTeam.remaining_cap_current_yr, after.my)
-    : '';
-  document.getElementById('capCard-cp').innerHTML = cpTeam
-    ? capCardHtml(cpTeam, cpTeam.remaining_cap_current_yr, after.cp)
-    : '';
+  put(document.getElementById('capCard-my'), myTeam
+    ? capCardHtml(myTeam, myTeam.remaining_cap_current_yr, after.my,
+        nextRoom(myTeam), nextRoom(myTeam) === null ? null : nextAfter.my)
+    : h``);
+  put(document.getElementById('capCard-cp'), cpTeam
+    ? capCardHtml(cpTeam, cpTeam.remaining_cap_current_yr, after.cp,
+        nextRoom(cpTeam), nextRoom(cpTeam) === null ? null : nextAfter.cp)
+    : h``);
 }
 
 // Mirrors pareto.evaluate_trade() -- the summation half only. Every asset's
@@ -731,10 +795,10 @@ async function evaluateTrade() {
   document.getElementById('barGive').style.width = (result.give_total / total * 100) + '%';
   document.getElementById('barReceive').style.width = (result.receive_total / total * 100) + '%';
 
-  const favorsText = result.favors === 'even' ? 'This trade is even.'
-    : result.favors === 'receiving_side' ? `This trade favors <b>my team</b> by ${result.asymmetry_pct.toFixed(1)}%.`
-    : `This trade favors <b>El Otro Equipo</b> by ${result.asymmetry_pct.toFixed(1)}%.`;
-  document.getElementById('diagnostic').innerHTML = favorsText;
+  const favorsText = result.favors === 'even' ? h`This trade is even.`
+    : result.favors === 'receiving_side' ? h`This trade favors <b>my team</b> by ${result.asymmetry_pct.toFixed(1)}%.`
+    : h`This trade favors <b>El Otro Equipo</b> by ${result.asymmetry_pct.toFixed(1)}%.`;
+  put(document.getElementById('diagnostic'), favorsText);
 }
 
 async function loadAnalysis() {
@@ -753,6 +817,7 @@ async function loadAnalysis() {
   document.getElementById('giveBasketLabel').textContent = `${myTeam.team_name} trades away:`;
   document.getElementById('receiveBasketLabel').textContent = `${cpTeam.team_name} trades away:`;
 
+  [myAssets, cpAssets].forEach(side => [...side.players, ...side.picks].forEach((a, i) => { a.row_key = i; }));
   state.myAssets = myAssets;
   state.cpAssets = cpAssets;
   renderAssetLists();
