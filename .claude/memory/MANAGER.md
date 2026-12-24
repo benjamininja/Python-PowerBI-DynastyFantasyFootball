@@ -56,7 +56,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **Three leftover branches** (#237 issuecomment-8037133597): local `worktree-e558-season2` and `worktree-e900-season-tests`, and `state/dff-central-builder-manager` on GitHub. Nothing in them is lost. They wait for Ben's answer in the queue and for `session-dispatch`. Then: the sweep with `--apply`, the state branch by a delete of its own, the answer on #237, the entry out.
+1. **Three leftover branches** (#237 issuecomment-8037133597): local `worktree-e558-season2` and `worktree-e900-season-tests`, and `state/dff-central-builder-manager` on GitHub. Nothing in them is lost. Ben's word to delete all three, and to run the sweep at every later closeout, merged branches on GitHub included, is on #237 (issuecomment-8037268806). They wait only for `session-dispatch`. Then: the sweep with `--apply`, the state branch by a delete of its own, the result on #237.
 2. **#633 waits for the planner's ruling** (#633 issuecomment-8036817401). PR #887 has merged, so the reason on its `Held:` line is gone, but open PRs #905 and #827 change files its brief changes. The `held` label is the planner's or Ben's to remove. Once it is off and the shared files are settled, it is low and needs no go: post the lane line, then dispatch. #895 comes after it (backlog, so it needs Ben's word).
 3. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
 4. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #895 and #620 are backlog, #814 is held, #237 is standing cleanup, the rest are owner-led. `session-dispatch` is typed by Ben again after each clear.
@@ -70,7 +70,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** one queue entry, "Delete three leftover branches, and let the sweep also clean GitHub", `Session:` `d22286bb-3530-4921-a902-20444a1c7dd5` (Next 1); and `session-dispatch`, typed in this chat.
+- **On Ben:** `session-dispatch`, typed in this manager's chat (Next 1). The queue is empty.
 - **On the planner:** the ruling on #633 (Next 2), and the PR on this role's file (item 3 of the planner's own Next list: `RESUME.md`, #164 and #166 leave the start read list).
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
@@ -97,7 +97,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - **The owner-queue mod is 0.14.0** (benjamininja/skills-plugins-hooks-agents#429, merged as `6491d6b`, live since 2026-12-24). A new session claims its role by its start line, and the claim moves its queue entries to the new id. The first claim moves nothing, since older records hold no kind: each dynasty role session with an open entry sends its new id here once, and this manager re-keys its `Session:` lines.
 - **Merge without `--delete-branch`** until the tools rule text is settled: with it, `gh` 2.108 also removes the worktree that holds the PR's branch, past `closeout.py`'s checks (benjamininja/skills-plugins-hooks-agents#389 issuecomment-8035645691). This repository deletes the head branch on GitHub at a merge by itself.
 - **Long text stays out of shell commands.** The git guard reads a heredoc too: on 2026-12-24 it refused two calls as a push to `main` over their text. Write the text with the file editor, and send a commit and a push each in its own call.
-- **Before any `closeout.py --branches --apply`:** since benjamininja/skills-plugins-hooks-agents#424 (plugin 0.9.7; 0.9.8 is live) it also deletes merged PRs' branches on GitHub. The first apply run here needs Ben's word (Next 1); until then only the dry run.
+- **Before any `closeout.py --branches --apply`:** since benjamininja/skills-plugins-hooks-agents#424 (plugin 0.9.7; 0.9.8 is live) it also deletes merged PRs' branches on GitHub. Ben's word for it, at every closeout, is given (#237 issuecomment-8037268806).
 - The first merge of a migration with another migration PR open: look whether `stale-prs` could post its status, and post what was seen on #826 (PR #904 issuecomment-8033669974).
 - tools-builder-manager's notices before a pull that changes shared rules come to this manager alone; one that changes something under running builders goes to all three managers (#884, the planner's comment of 2026-12-24).
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong; #408, PR #892, merged with no finding, nothing wrong; #589 (PR #893), #637 (PR #891) and #568 (PR #894), merged with no blocking finding, nothing wrong.
@@ -111,6 +111,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Decided since the last merged state PR
 
+- 2026-12-24: the three leftover branches go, and the sweep runs at every closeout, merged branches on GitHub included (Ben, by button; #237 issuecomment-8037268806).
 - 2026-12-24: PR #922 merged at `82f171e` on Ben's word, as `4ac3439` (#568's allow rule; PR #922 issuecomment-8036174521, #568 issuecomment-8036463923). Its worktree, branches and queue entry are removed on the same word.
 - 2026-12-24: the leftover branch `worktree-b884-lane-rules` is gone and its queue entry removed (#884 issuecomment-8035876097).
 - 2026-12-24: PR #914 merged at `bc101b2` on Ben's word, as `10919c6` (#912 closed; PR #914 issuecomment-8035225129). Its worktree and branches are removed on the same word.
