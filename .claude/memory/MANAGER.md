@@ -52,13 +52,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:30Z, session `d22286bb-3530-4921-a902-20444a1c7dd5`, at the first 215,000 tokens (the save before its one compact). It has not compacted since its start. `session-dispatch` is typed in it. Current block: 69 lines, about 9700 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 15:35Z, session `d22286bb-3530-4921-a902-20444a1c7dd5`, prepared for a clear: the work in hand is done and `session-dispatch` changed (tools PR #435, Reads). It has not compacted since its start. Current block: 69 lines, about 10000 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **#633 waits for the planner's ruling** (#633 issuecomment-8036817401). PR #887 has merged, so the reason on its `Held:` line is gone, but open PRs #905 and #827 change files its brief changes. The `held` label is the planner's or Ben's to remove. Once it is off and the shared files are settled, it is low and needs no go: post the lane line, then dispatch. #895 comes after it (backlog, so it needs Ben's word).
+1. **#633 waits for the planner's ruling.** The question on today's facts: #633 issuecomment-8037556041. PR #905 has merged; PRs #901 and #865 still change `CLAUDE.md`, and PR #827 the sources files. On Ben's word the question was sent to dff-planner on 2026-12-24 at about 15:17Z (queued, not confirmed read; no ruling at 15:22Z). Read the ticket's labels and last comments first. Once the `held` label is off, it is low and needs no go: post the lane line, then dispatch. If `docs/data_model.yml` stays in part 1, ask dff-etl-manager for the turn before. #895 comes after it (backlog, so it needs Ben's word).
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
-3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #895 and #620 are backlog, #814 is held, #237 is standing cleanup, the rest are owner-led. `session-dispatch` is typed by Ben again after each clear; it is typed in this session.
+3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #895 and #620 are backlog, #814 is held, #237 is standing cleanup, the rest are owner-led. `session-dispatch` is typed by Ben again after each clear.
 4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
 5. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the first line under Reads. It may change once the tools planner settles the wording; told to the planner, 2026-12-24.
 6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
@@ -77,12 +77,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - No builder of this manager runs.
-- Open PRs, none of them this manager's: #901 and #905 (app lane); #928 (#879, etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- Open PRs, none of them this manager's: #901 and #930 (app lane); #928 (#879, etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none.
 
 ### The ground, read 2026-12-24
 
-- `main` is at `1e5733f` (PR #923) and green in `tests`. The main checkout is level with it and holds no uncommitted edit. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `8cfd1a9` (PR #929); its `tests` run was still going at this save. The main checkout is level with it and holds no uncommitted edit. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green from 2026-12-21 to 2026-12-23, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
@@ -103,7 +103,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
 - count of worktrees, 2026-12-24: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: all 0.
-- The session-dispatch plugin's 0.9.6 is live since 2026-12-23; 0.9.2 came before it (benjamininja/skills-plugins-hooks-agents#412); since 0.9.0 (benjamininja/skills-plugins-hooks-agents#406) it warns a role session at 215,000 and 250,000 tokens; builders started after its pull load it, the six running ones do not (told by tools-builder-manager, not checked).
+- **Every builder start needs 7,168 MB of available memory,** at any count of builders, since benjamininja/skills-plugins-hooks-agents#435 (`71d6bae`); this project's `dispatch.json` sets no `memoryFloors`, so it holds here. At this save the live tools checkout was still at `6491d6b`, about to be pulled, and 12,231 MB was available. The context alarm speaks at 215,000 and 250,000 tokens.
 - A script that imports a notebook module runs from the worktree it tests: the bootstrap puts the current folder's `notebooks/` first, so from the main checkout it loads the wrong modules.
 - Before a local full test run: ask tools-builder-manager for the machine line.
 - While a reviewer runs, the manager stays in its folder: moving into a worktree refuses the reviewers' shell (PR #889 issuecomment-7996059441).
