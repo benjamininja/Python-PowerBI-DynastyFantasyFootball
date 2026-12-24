@@ -68,16 +68,22 @@ def roster_with_cap_hit() -> pd.DataFrame:
     return read_parquet("fact_fantasy_teams").copy()
 
 
+# The league's clock: a league day is a day in this zone. The ETL's own value is
+# etl_cap.LEAGUE_TZ (the backend may not import it; a test holds the two equal).
+LEAGUE_TZ = "America/New_York"
+
+
 def dead_money_as_of() -> str | None:
     """The day the Dead Money behind every cap room figure is from: the newest
     `ledger_captured_at` of fact_fantasy_teams (the capture of the transaction
-    ledger that the charges are worked out from), as an ISO day in UTC. Read from
+    ledger that the charges are worked out from), as an ISO day on the league's
+    Eastern clock, so an evening capture is not shown as the next day. Read from
     the table on each call, never typed. None when no row holds one: a blank date
     is unknown, never a guess."""
     captured = pd.to_datetime(read_parquet("fact_fantasy_teams")["ledger_captured_at"],
                               utc=True, errors="coerce")
     newest = captured.max()
-    return None if pd.isna(newest) else newest.date().isoformat()
+    return None if pd.isna(newest) else newest.tz_convert(LEAGUE_TZ).date().isoformat()
 
 
 MINOR_CONTRACT = "Minor"

@@ -2,8 +2,10 @@
 the exporter carries it in meta.json, and the trade page shows it beside cap room.
 
 Made-up ledger dates in the backend tests. The last two run the real export on the published
-snapshot and hold the exported field equal to the newest ledger_captured_at of the table."""
+snapshot and hold the exported field equal to the newest ledger_captured_at of the table, as a
+day on the league's Eastern clock, or null where the published column holds no date."""
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -50,22 +52,41 @@ def _serve(monkeypatch, roster):
 
 def test_the_date_is_the_newest_ledger_capture_as_an_iso_day(monkeypatch):
     _serve(monkeypatch, _roster(pd.Timestamp("2026-11-22T15:30:00", tz="UTC"),
-                                pd.Timestamp("2026-12-03T01:00:00", tz="UTC"),
+                                pd.Timestamp("2026-12-03T15:00:00", tz="UTC"),
                                 pd.Timestamp("2026-11-02T23:59:59", tz="UTC")))
     assert da.dead_money_as_of() == "2026-12-03"
 
 
-def test_the_day_is_the_utc_day_whatever_the_zone_it_was_written_in(monkeypatch):
+def test_the_day_is_the_leagues_eastern_day_so_an_evening_capture_stays_that_day(monkeypatch):
+    _serve(monkeypatch, _roster(pd.Timestamp("2026-11-23T04:30:00", tz="UTC")))
+    assert da.dead_money_as_of() == "2026-11-22", "23:30 Eastern on 22 Nov"
+    _serve(monkeypatch, _roster(pd.Timestamp("2026-11-23T05:00:00", tz="UTC")))
+    assert da.dead_money_as_of() == "2026-11-23", "00:00 Eastern on 23 Nov"
+
+
+def test_the_eastern_day_follows_daylight_saving_time(monkeypatch):
+    _serve(monkeypatch, _roster(pd.Timestamp("2026-07-01T03:30:00", tz="UTC")))
+    assert da.dead_money_as_of() == "2026-06-30", "23:30 EDT on 30 Jun"
+    _serve(monkeypatch, _roster(pd.Timestamp("2026-07-01T04:00:00", tz="UTC")))
+    assert da.dead_money_as_of() == "2026-07-01", "00:00 EDT on 1 Jul"
+
+
+def test_the_day_does_not_depend_on_the_zone_the_instant_was_written_in(monkeypatch):
     late = pd.Timestamp("2026-11-22T23:30:00-05:00")
     _serve(monkeypatch, pd.DataFrame({"ledger_captured_at": [late]}))
-    assert da.dead_money_as_of() == "2026-11-23"
+    assert da.dead_money_as_of() == "2026-11-22"
+
+
+def test_the_backends_league_clock_is_the_etls():
+    text = (REPO / "notebooks" / "etl_cap.py").read_text(encoding="utf-8")
+    assert re.search(r'^LEAGUE_TZ = "([^"]+)"', text, flags=re.M).group(1) == da.LEAGUE_TZ
 
 
 def test_a_load_by_hand_moves_the_date_by_itself(monkeypatch):
     _serve(monkeypatch, _roster(pd.Timestamp("2026-11-22T15:30:00", tz="UTC")))
     assert teams.dead_money_as_of() == "2026-11-22"
     _serve(monkeypatch, _roster(pd.Timestamp("2026-11-22T15:30:00", tz="UTC"),
-                                pd.Timestamp("2026-12-24T04:00:00", tz="UTC")))
+                                pd.Timestamp("2026-12-24T15:00:00", tz="UTC")))
     assert teams.dead_money_as_of() == "2026-12-24"
 
 
@@ -125,12 +146,16 @@ def exported(tmp_path_factory):
     return json.loads((out / "data" / "meta.json").read_text(encoding="utf-8"))
 
 
-def test_meta_json_holds_the_newest_ledger_capture_of_the_table_as_a_day(exported):
-    captured = pd.to_datetime(da.read_parquet("fact_fantasy_teams")["ledger_captured_at"], utc=True)
-    assert exported["dead_money_as_of"] == captured.max().date().isoformat()
+def test_meta_json_holds_the_newest_ledger_capture_of_the_table_as_an_eastern_day(exported):
+    captured = pd.to_datetime(da.read_parquet("fact_fantasy_teams")["ledger_captured_at"], utc=True, errors="coerce")
+    newest = captured.max()
+    expected = None if pd.isna(newest) else str(newest.tz_convert("America/New_York").date())
+    assert exported["dead_money_as_of"] == expected
 
 
-def test_the_field_is_a_plain_day_the_page_can_read(exported):
+def test_the_field_is_null_or_a_plain_day_the_page_can_read(exported):
     value = exported["dead_money_as_of"]
+    if value is None:
+        return
     assert isinstance(value, str) and len(value) == 10
     assert pd.Timestamp(value).date().isoformat() == value
