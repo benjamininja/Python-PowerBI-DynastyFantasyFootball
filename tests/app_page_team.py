@@ -95,7 +95,8 @@ class FakeBackend:
         if url.path == "/auth/v1/logout":
             return route.fulfill(status=204, headers=cors)
         if url.path == "/auth/v1/token" and self.fail_session:
-            return route.fulfill(status=500, headers=cors, json={"message": "the fake fails the refresh"})
+            return route.fulfill(status=400, headers=cors, json={
+                "error": "invalid_grant", "error_description": "the fake refuses the refresh token"})
         table = url.path.rsplit("/", 1)[-1]
         profile = headers.get("accept-profile") or headers.get("content-profile")
         auth = headers.get("authorization", "")
