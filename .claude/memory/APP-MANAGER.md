@@ -6,18 +6,18 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, 13:31 UTC, by session `753f862a-0ea0-4cb3-b9b3-f8a2a2ffbb17`, prepared for a clear, which dff-planner makes; no compact since the last clear. Current block: 60 lines, 7010 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, 13:31 UTC, by session `753f862a-0ea0-4cb3-b9b3-f8a2a2ffbb17`, prepared for a clear, which dff-planner makes; no compact since the last clear. Current block: 60 lines, 6666 bytes. Read list not measured in full.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben types it in the new session before any dispatch, merge, resume or closeout. **All four builders below were started by earlier sessions**, so each closeout needs his direct word (`GOAL-RUN.md`, Closing out another session's builder). Given: `a788-review`, after PR #901 merges. To ask by button, best together with the merge word of #908: `a908-trade-page`, `a867-team`, `b682-choices`.
 2. **#908**, PR #911 at `061390e` (builder `a908-trade-page`): first of the lane's work, it merges before PR #887 and best today, on Ben's word. In order:
-   - read its commits, tests, code comments and PR text for neutral wording before anything else. All public text keeps to the ticket's own words, the manager's too: a finding goes to the planner by message, never on GitHub;
+   - read its commits, tests and PR text against the ticket's own words, as the planner asked by message on 2026-12-24 (ask the planner for that message again);
    - Green at the head. `storage-pg` was still running at the last read; the rest that ran passes. The builder has not reported yet;
-   - the code review: 640 lines, so two cold passes at high; tell both that nothing is posted, and post the result in neutral words;
+   - the code review: 640 lines, so two cold passes at high;
    - the export and the `security-review` skill on the page; every view works as before;
    - Ben's merge word, by button; the `tests` run on `main` green first;
-   - when it is live on the site, one line to the planner, who closes its record.
+   - when it is live on the site, one line to the planner.
 3. **#867**, PR #905 at `8c05cf6` (builder `a867-team`, working): the fixes of F1 to F4 by the ruling (PR #905 issuecomment-8033471594; F3: this season and the next only, #907 is backlog). CI had just started at this head. When the builder reports: Green, one code review of `c12b648..<head>`, the export, the security review of the page. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in. Earlier reviews at `c12b648`: issuecomment-8006317299 and issuecomment-8033895554, nothing blocking.
 4. **#682**, PR #887 at `d6af3e6`: Green on 2026-12-24, with the export, the code review of the fixes and the security review, nothing blocking (PR #887 issuecomment-8034489182). It waits for #908, then 2027-01-08 (ADR-0026) and Ben's word for the head. Before the merge: a one-line docstring fix (F1 there) if the branch gets another commit; at a new head the export and both reviews are read again. After it: one line to dff-builder-manager (#633 waits on it, then #895).
    **#788**, PR #901 at `eec3371`: every check that ran passes, the code review is closed (issuecomment-8005606926) and the security review found nothing (issuecomment-8033896415). Left: the export at the head that merges. It merges after PR #887 and together with #789 (etl lane), on Ben's word.
@@ -27,7 +27,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** `session-dispatch`, typed in this manager's chat. Coming later: the merge word for PR #911 and the closeout words (Next 1). No question is open and no queue entry is raised.
-- **On the planner:** the split of #663; and the first comment of the builder on #908, which the planner takes up with Ben. This manager leaves that comment alone.
+- **On the planner:** the split of #663.
 
 ### In flight
 
@@ -47,7 +47,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Reads and checks due
 
-- Before each dispatch: the script's memory line (12.7 GB available on 2026-12-24 with three builders live), then the ticket's text and comments again. A brief never asks a builder to post a list of weak places.
+- Before each dispatch: the script's memory line (12.7 GB available on 2026-12-24 with three builders live), then the ticket's text and comments again.
 - The export at re-proof: the PC's `.venv` holds no `fastapi`. The `docs-build` job runs the same export at the PR's head; a local run needs a stand-in module for `fastapi` (`APIRouter`, `Query`, `HTTPException`) and an output folder outside the repository.
 - The `security-review` skill reads the checkout it runs in, so from `main` it shows an empty diff: give its reviewer the PR's two commits by name.
 - A builder's push: only a bare `git push` from its worktree or `git push -u origin <branch>` is allowed by its settings.
