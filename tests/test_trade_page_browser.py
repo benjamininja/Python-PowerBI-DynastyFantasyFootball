@@ -1,0 +1,338 @@
+"""The browser run of the trade page, index.html (#908).
+
+The page is served from its own folder over http, with a fake `data/` folder of made-up
+teams and players whose names hold `<`, `&` and both quotes. Each such value must show
+exactly as written, the page's content security policy must be present, and every view
+must work: the overview with its filters and sort, both drop-downs, both baskets and the
+trade result. Marked `browser`: it skips where Chromium is not installed. CI runs it in
+the app-browser job, where REQUIRE_BROWSER=1 makes that skip a failure and
+BROWSER_TRACE_DIR keeps a trace per case.
+"""
+import json
+import os
+import re
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+import pytest
+
+pytestmark = pytest.mark.browser
+sync_api = pytest.importorskip("playwright.sync_api")
+
+FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
+
+TEAM_ONE = 'Team <i>One</i> & "One" \'a\''
+TEAM_TWO = "Plain Two"
+TEAM_THREE = "Third"
+KEY_ONE = 'A&"<1'
+KEY_TWO = "A02"
+KEY_THREE = "B01"
+DIVISION_ONE = "<i>North</i> & \"q\" 'a'"
+DIVISION_TWO = "South"
+PLAYER = 'Pat <b>O\'Neil</b> & "Jr" &quot;'
+PLAYER_ID = "P\"1'&<"
+POSITION = "D<L>&\"'"
+RISK = '<b>med</b> & "x"'
+LABEL = 'need" data-x="1'
+
+STANCES = {"contending": 50.0, "balanced": 40.0, "future": 30.0}
+PICK_STANCES = {"contending": 20.0, "balanced": 25.0, "future": 30.0}
+
+
+def _team(key, name, conference, division, current, nxt):
+    return {"team_key": key, "team_name": name, "conference": conference, "division": division,
+            "remaining_cap_current_yr": current, "remaining_cap_next_yr": nxt}
+
+
+def _row(team_key, group, rank, label, side, order):
+    return {"team_key": team_key, "position_group": group, "rank": rank, "n_teams": 3, "label": label,
+            "position_count": 4, "side_of_ball_sort_order": side, "position_sort_order": order}
+
+
+def _profile(mode):
+    return {"team_key": "x", "mode": mode, "stance": "Balanced", "stance_confidence": "high",
+            "avg_roster_age": 25.5, "risk_threshold": RISK, "risk_confidence": "low", "cap_room_pct": 0.25,
+            "trade_activity": "high", "trade_activity_confidence": "medium", "trade_count": 2,
+            "waiver_activity": "low", "waiver_activity_confidence": "high", "waiver_count": 3,
+            "free_agent_activity": "medium", "free_agent_activity_confidence": "low", "free_agent_count": 1}
+
+
+def _player(asset_id, name):
+    return {"asset_type": "player", "asset_id": asset_id, "name": name, "position": "QB",
+            "side_of_ball_sort_order": 1, "position_sort_order": 1, "contract_value": 10.0, "cap_hit": 10.0,
+            "cap_exempt": False, "next_season_salary": 10.0, "age": 25.0, "values": STANCES}
+
+
+def _pick():
+    return {"asset_type": "pick", "asset_id": "2027-R1-A02", "draft_season": 2027, "round": 1,
+            "is_slotted": False, "side_of_ball_sort_order": 9, "position_sort_order": 9, "cap_hit": 0.0,
+            "next_season_salary": 0.0, "cap_exempt": True, "values": PICK_STANCES}
+
+
+def _league():
+    rows = [
+        _row(KEY_ONE, "QB", 1, "surplus", 1, 1), _row(KEY_TWO, "QB", 2, "neutral", 1, 1),
+        _row(KEY_THREE, "QB", 3, "need", 1, 1),
+        _row(KEY_ONE, POSITION, 3, LABEL, 2, 1), _row(KEY_TWO, POSITION, 1, "surplus", 2, 1),
+        _row(KEY_THREE, POSITION, 2, "neutral", 2, 1),
+    ]
+    return {"contending": rows, "balanced": rows, "future": rows}
+
+
+DATA = {
+    "meta.json": {"generated_at": "2026-12-24T00:00:00+00:00"},
+    "teams.json": [
+        _team(KEY_ONE, TEAM_ONE, "East", DIVISION_ONE, 100.0, 200.0),
+        _team(KEY_TWO, TEAM_TWO, "East", DIVISION_ONE, 90.0, 190.0),
+        _team(KEY_THREE, TEAM_THREE, "West", DIVISION_TWO, 80.0, 180.0),
+    ],
+    "positional-league.json": _league(),
+    "profiles.json": {k: {"my": _profile("my"), "counterparty": _profile("counterparty")}
+                      for k in (KEY_ONE, KEY_TWO, KEY_THREE)},
+    f"assets/{KEY_ONE}.json": {"players": [_player(PLAYER_ID, PLAYER)], "picks": []},
+    f"assets/{KEY_TWO}.json": {"players": [], "picks": [_pick()]},
+    f"assets/{KEY_THREE}.json": {"players": [], "picks": []},
+}
+
+
+class _Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".html": "text/html"}
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        path = unquote(urlparse(self.path).path)
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+        elif path.startswith("/data/"):
+            payload = DATA.get(path.removeprefix("/data/"))
+            if payload is None:
+                self.send_error(404)
+                return
+            body = json.dumps(payload).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        else:
+            super().do_GET()
+
+
+@pytest.fixture(scope="module")
+def site():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Handler, directory=str(FRONTEND)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}/index.html"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_api.sync_playwright() as p:
+        try:
+            chromium = p.chromium.launch()
+        except sync_api.Error as exc:
+            reason = f"Chromium is not installed: {str(exc).splitlines()[0]}"
+            if os.environ.get("REQUIRE_BROWSER"):
+                pytest.fail(f"REQUIRE_BROWSER is set but {reason}", pytrace=False)
+            pytest.skip(reason)
+        yield chromium
+        chromium.close()
+
+
+WATCH = """
+window.__violations = [];
+document.addEventListener('securitypolicyviolation', e => window.__violations.push(e.violatedDirective));
+"""
+
+
+@pytest.fixture()
+def tab(browser, site, request):
+    """A fresh page on the trade page, with what the browser said and requested."""
+    context = browser.new_context()
+    trace_dir = os.environ.get("BROWSER_TRACE_DIR")
+    if trace_dir:
+        context.tracing.start(screenshots=True, snapshots=True)
+    page = context.new_page()
+    page.add_init_script(script=WATCH)
+    said, requested = [], []
+    page.on("console", lambda m: said.append((m.type, m.text)))
+    page.on("pageerror", lambda e: said.append(("pageerror", str(e))))
+    page.on("request", lambda r: requested.append(r.url))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    yield page, said, requested
+    if trace_dir:
+        Path(trace_dir).mkdir(parents=True, exist_ok=True)
+        context.tracing.stop(path=Path(trace_dir) / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', request.node.name)}.zip")
+    context.close()
+
+
+def _texts(page, selector):
+    return page.locator(selector).all_text_contents()
+
+
+def _clean(page, said, requested, site):
+    assert page.locator("i, img, [data-x]").count() == 0
+    assert page.evaluate("window.__violations") == []
+    assert [m for m in said if m[0] in ("error", "pageerror")] == []
+    origin = "{0.scheme}://{0.netloc}/".format(urlparse(site))
+    assert all(url.startswith(origin) for url in requested), requested
+
+
+def test_the_page_has_its_content_security_policy_and_it_is_enforced(tab):
+    page, _, _ = tab
+    assert page.locator('meta[http-equiv="Content-Security-Policy"]').count() == 1
+    page.evaluate("""() => {
+        const s = document.createElement('script');
+        s.textContent = 'window.__ran = 1';
+        document.head.append(s);
+    }""")
+    page.wait_for_function("window.__violations.length > 0")
+    assert any(v.startswith("script-src") for v in page.evaluate("window.__violations"))
+    assert page.evaluate("window.__ran") is None
+
+
+def test_the_overview_shows_every_name_as_written(tab, site):
+    page, said, requested = tab
+    assert _texts(page, "#myTeam option") == ["-- select --", TEAM_ONE, TEAM_TWO, TEAM_THREE]
+    assert page.locator("#myTeam option").nth(1).get_attribute("value") == KEY_ONE
+    assert _texts(page, "#overviewFilterChips .chip") == ["All Teams", DIVISION_ONE, DIVISION_TWO]
+    assert _texts(page, "#overviewStanceChips .chip") == ["Contending", "Balanced", "Future-Focused"]
+    heads = _texts(page, "#overviewTable thead th")
+    assert heads[:2] == ["Team ▲", "Cap $ Remaining"] and sorted(heads[2:]) == sorted([POSITION, "QB"])
+    first_column = _texts(page, "#overviewTable tbody tr td:first-child")
+    assert sorted(first_column) == sorted([TEAM_ONE, TEAM_TWO, TEAM_THREE])
+    assert "$100" in _texts(page, "#overviewTable tbody tr")[first_column.index(TEAM_ONE)]
+    assert sorted(_texts(page, "#overviewTable tbody .tag")) == ["1", "1", "2", "2", "3", "3"]
+    assert page.locator('#overviewTable .tag[class="tag need"]').count() == 1
+    _clean(page, said, requested, site)
+
+
+def test_the_overview_filters_by_division_and_sorts_by_each_column(tab, site):
+    page, said, requested = tab
+    page.locator("#overviewFilterChips .chip", has_text="South").click()
+    assert _texts(page, "#overviewTable tbody tr td:first-child") == [TEAM_THREE]
+    assert "selected" in page.locator("#overviewFilterChips .chip").nth(2).get_attribute("class")
+    page.locator("#overviewFilterChips .chip").nth(1).click()
+    assert sorted(_texts(page, "#overviewTable tbody tr td:first-child")) == sorted([TEAM_ONE, TEAM_TWO])
+    page.locator("#overviewFilterChips .chip").nth(0).click()
+    before = _texts(page, "#overviewTable tbody tr td:first-child")
+    assert len(before) == 3
+    page.locator("#overviewTable thead th").nth(0).click()
+    assert _texts(page, "#overviewTable tbody tr td:first-child") == before[::-1]
+    assert _texts(page, "#overviewTable thead th")[0] == "Team ▼"
+    page.locator("#overviewTable thead th", has_text="QB").click()
+    assert _texts(page, "#overviewTable tbody tr td:first-child") == [TEAM_ONE, TEAM_TWO, TEAM_THREE]
+    page.locator("#overviewTable thead th", has_text="QB").click()
+    assert _texts(page, "#overviewTable tbody tr td:first-child") == [TEAM_THREE, TEAM_TWO, TEAM_ONE]
+    page.locator("#overviewTable thead th", has_text="Cap $ Remaining").click()
+    assert _texts(page, "#overviewTable tbody tr td:first-child") == [TEAM_THREE, TEAM_TWO, TEAM_ONE]
+    page.locator("#overviewTable thead th").last.click()
+    assert _texts(page, "#overviewTable thead th")[-1] == POSITION + " ▲"
+    assert _texts(page, "#overviewTable tbody tr td:first-child") == [TEAM_TWO, TEAM_THREE, TEAM_ONE]
+    page.locator("#overviewStanceChips .chip", has_text="Contending").click()
+    assert "selected" in page.locator("#overviewStanceChips .chip").nth(0).get_attribute("class")
+    _clean(page, said, requested, site)
+
+
+def test_the_two_drop_downs_follow_the_conference_and_show_names_as_written(tab, site):
+    page, said, requested = tab
+    page.select_option("#myTeam", value=KEY_ONE)
+    assert _texts(page, "#cpTeam option") == ["-- select --", TEAM_TWO]
+    assert _texts(page, "#overviewFilterChips .chip")[:1] == ["All Teams"]
+    assert sorted(_texts(page, "#overviewTable tbody tr td:first-child")) == sorted([TEAM_ONE, TEAM_TWO])
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#giveAssets tr", state="attached")
+    assert _texts(page, "#posLabel-my") == [TEAM_ONE]
+    assert _texts(page, "#posLabel-cp") == [TEAM_TWO]
+    assert _texts(page, "#giveLabel") == [f"{TEAM_ONE} gives"]
+    assert _texts(page, "#receiveLabel") == [f"{TEAM_ONE} receives (from {TEAM_TWO})"]
+    assert _texts(page, "#giveBasketLabel") == [f"{TEAM_ONE} trades away:"]
+    assert _texts(page, "#receiveBasketLabel") == [f"{TEAM_TWO} trades away:"]
+    assert _texts(page, "#capCard-my .signal-line") == [TEAM_ONE]
+    assert _texts(page, "#capCard-cp .signal-line") == [TEAM_TWO]
+    assert page.locator("#posTable-my tbody tr").count() == 2
+    assert POSITION in _texts(page, "#posTable-my tbody tr td:first-child")
+    assert LABEL in _texts(page, "#posTable-my tbody .tag")
+    page.select_option("#myTeam", value=KEY_THREE)
+    assert _texts(page, "#cpTeam option") == ["-- select --"]
+    _clean(page, said, requested, site)
+
+
+def test_the_profile_cards_show_their_values_as_written_and_the_stance_chips_work(tab, site):
+    page, said, requested = tab
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#giveAssets tr", state="attached")
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.locator("#navBtn-analysis").click()
+    body = page.locator("#myProfileBody")
+    assert RISK in body.text_content()
+    assert body.locator("b").count() == 5
+    assert _texts(page, "#myProfileBody .chip") == ["Contending", "Balanced", "Future-Focused"]
+    assert "selected" in body.locator(".chip").nth(1).get_attribute("class")
+    body.locator(".chip", has_text="Contending").click()
+    assert "selected" in body.locator(".chip").nth(0).get_attribute("class")
+    assert _texts(page, "#giveAssets tr td:last-child") == ["50.0"]
+    assert "selected" in page.locator("#overviewStanceChips .chip").nth(0).get_attribute("class")
+    page.locator("#cpProfileBody .chip", has_text="Future-Focused").click()
+    assert _texts(page, "#giveAssets tr td:last-child") == ["50.0"]
+    _clean(page, said, requested, site)
+
+
+def test_both_baskets_and_the_trade_result_work_with_special_characters_in_a_player_name(tab, site):
+    page, said, requested = tab
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#giveAssets tr", state="attached")
+    page.wait_for_selector("#receiveAssets tr", state="attached")
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.locator("#navBtn-analysis").click()
+    assert page.locator("#tab-analysis").is_visible() and page.locator("#tab-overview").is_hidden()
+    assert _texts(page, "#giveAssets tr td") == [PLAYER, "QB", "25.0", "$10", "40.0"]
+    assert _texts(page, "#receiveAssets tr td") == ["2027 R1 (future)", "Pick", "-", "-", "25.0"]
+    assert _texts(page, "#giveAssetsTable thead th") == ["Name", "Pos", "Age", "Salary", "Value ▼"]
+
+    page.locator("#giveAssets tr").first.click()
+    assert _texts(page, "#giveBasket .basket-item span:first-child") == [f"{PLAYER} (age 25.0) — $10 (40.0)"]
+    assert "picked" in page.locator("#giveAssets tr").first.get_attribute("class")
+    assert _texts(page, "#diagnostic") == ["This trade favors El Otro Equipo by 100.0%."]
+    page.locator("#receiveAssets tr").first.click()
+    assert _texts(page, "#receiveBasket .basket-item span:first-child") == ["2027 R1 — - (25.0)"]
+    assert _texts(page, "#giveTotal") == ["40.0"] and _texts(page, "#receiveTotal") == ["25.0"]
+    assert _texts(page, "#diagnostic") == ["This trade favors El Otro Equipo by 37.5%."]
+    assert page.locator("#diagnostic b").count() == 1
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $110 (+$10)"
+    assert _texts(page, "#capCard-cp .cap-line")[1] == "Cap Room After Trade: $80 (-$10)"
+
+    page.locator("#giveAssetsTable thead th", has_text="Name").click()
+    assert _texts(page, "#giveAssetsTable thead th")[0] == "Name ▲"
+    page.locator("#giveAssets tr").first.click()
+    assert _texts(page, "#giveBasket") == ["empty"]
+    assert "picked" not in (page.locator("#giveAssets tr").first.get_attribute("class") or "")
+    assert _texts(page, "#diagnostic") == ["This trade favors my team by 100.0%."]
+    page.locator("#giveAssets tr").first.click()
+    page.locator("#giveBasket .x").click()
+    assert _texts(page, "#giveBasket") == ["empty"]
+    page.locator("#receiveBasket .x").click()
+    assert _texts(page, "#receiveBasket") == ["empty"]
+    assert _texts(page, "#diagnostic") == ["Add assets to both sides to see the trade diagnostic."]
+    _clean(page, said, requested, site)
+
+
+def test_a_failed_load_says_so_in_text(browser, site):
+    context = browser.new_context()
+    page = context.new_page()
+    page.route("**/data/meta.json", lambda route: route.fulfill(status=500, body="no"))
+    page.goto(site)
+    page.wait_for_function("document.getElementById('dataStatus').textContent !== ''")
+    assert page.locator("#dataStatus").text_content() == "● could not load data files"
+    context.close()
