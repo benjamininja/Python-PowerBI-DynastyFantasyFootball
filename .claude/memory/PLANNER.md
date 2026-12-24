@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 19:28Z, session cd1c159d-e3e4-46df-b252-ad5c72a96015. Not compacted; prepared for a clear at about 265,000 tokens. Block: 119 lines, 18,004 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `7986a71`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 19:30Z, session cd1c159d-e3e4-46df-b252-ad5c72a96015. Not compacted; prepared for a clear at about 280,000 tokens. Block: 119 lines, 17,830 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `7986a71`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 ### Next (in order)
 
@@ -27,7 +27,7 @@ When Ben types the start line, that is his go for this list.
 
 **First of all: GM Desk as the front page** (item 4d; Ben by button, "Front page now", #869 issuecomment-8042829588, which names what the ticket settles). dff-app-manager reports that he wants it today; its builder starts once PR #943 (#925) is merged. File it with its tier, then "Salaries" (4d) and #942 (4e). Then #868's questions (0b), then item 3. The link (#936) is live; dff-app-manager tells him when all five updates are in (#869 issuecomment-8042908990). What each other piece waits for: #913 issuecomment-8041021408 and issuecomment-8042820447.
 
-**A read, only when dff-etl-manager asks:** PR #938 after its answer round, whether the breach is closed (its issuecomment-8043276371). PR #928 is read: no breach, and N1's form is given with a limit for the builder (its issuecomment-8043795867); again only if the builder stops at that limit.
+**Second: one read dff-etl-manager asked for** (19:25Z): is the breach of PR #938 closed at `87f4678`? Its issuecomment-8043929858, against issuecomment-8043276371; answer on the PR. PR #928 is read (its issuecomment-8043795867); again only if the builder stops at the limit named there.
 
 0. **First: the planning Ben asked for** (2026-12-24, 13:20Z). The look-back and its checklist: #913. With Ben, one at a time:
    a. **The owners' figures: daily again** since PR #929 (`8cfd1a9`). Still to read: that rosters and cap are of the day after the run of 17:48Z (#926).
@@ -70,7 +70,7 @@ Read 2026-12-24, 19:17Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
-| etl | #879 (PR #928: N1 is left to fix), #558 brief 2 (PR #938: answer round) | #857 (Ben's go), #909 | One builder at a time on `run_pipeline.py`: #879, then #789 (Ben's go; issuecomment-8035215140), then #558 brief 5; #683. #909, then #484; #558 brief 3 (after #879); Next 5 to 7; #790 (after #789); #590 (Ben's answers); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: by label, and #592 |
+| etl | #879 (PR #928: N1 is being fixed), #558 brief 2 (PR #938: re-check) | #857 (Ben's go), #909 | One builder at a time on `run_pipeline.py`: #879, then #789 (Ben's go; issuecomment-8035215140), then #558 brief 5; #683. #909, then #484; #558 brief 3 (after #879); Next 5 to 7; #790 (after #789); #590 (Ben's answers); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: by label, and #592 |
 | app | #925 (PR #943). Built, and no date holds it: PR #901 with #789 | none until filed: the front page, "Salaries", #942 (Next 4); then #924 (medium, Ben's go: issuecomment-8043234242) | #868 (0b); #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: by label, #676 and PR #563 |
 | docs | none | #633 part 2 (Next 10) | #864 (Ben takes it up); #151 (map) |
 | general | none | none | Next 3; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
@@ -79,7 +79,7 @@ Read 2026-12-24, 19:17Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete dotclaude's branches `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-app-manager is prepared at `8e31c8a` and has work: reset it first, unless its chat shows a start line after that head. The other two were at work at 19:17Z. dff-builder-manager waits for #942; its findings 3 and 4 are open (#884 issuecomment-7998652745). dff-etl-manager never read the stop text: send it again (#884 issuecomment-8039429074).
+**On others.** At 19:28Z this session reset dff-etl-manager; Ben restarted dff-app-manager himself. dff-builder-manager waits for #942; its findings 3 and 4 are open (#884 issuecomment-7998652745).
 
 ### Peers
 
