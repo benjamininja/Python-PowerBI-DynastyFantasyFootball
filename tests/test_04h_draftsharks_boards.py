@@ -412,6 +412,27 @@ class TestSlugOwner:
         aligned, rep = self.claim(nb, frames, stored_row("g1"), {"1": "g1", "2": "g1"})
         assert list(rep["no_owner"]) == ["same-name"] and len(aligned["dynasty SF"]) == 0
 
+    def test_no_stored_row_and_two_candidates_on_one_id_leave_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, NO_STORED, {"1": "g1", "2": "g1"})
+        assert rep["owners"] == {} and rep["no_owner"] == {"same-name": "two candidates resolve to one id"}
+        assert len(aligned["dynasty SF"]) == 0 and len(aligned["redraft TEPP"]) == 0
+        assert [d[3] for d in rep["dropped"]] == [False, False]
+
+    def test_a_stored_row_with_no_id_and_two_candidates_on_one_id_leave_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, stored_row(None, "WR"), {"1": "g1", "2": "g1"})
+        assert rep["owners"] == {} and rep["no_owner"] == {"same-name": "two candidates resolve to one id"}
+        assert len(aligned["dynasty SF"]) == 0 and len(aligned["redraft TEPP"]) == 0
+
+    def test_candidates_with_no_id_are_not_a_shared_id(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        _, rep = self.claim(nb, frames, NO_STORED, {})
+        assert rep["owners"] == {"same-name": "1"}
+
     def test_ids_are_compared_after_current_gsis(self, nb):
         frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
                   "redraft TEPP": same_name(nb, (2, "Same Name", "WR"))}
