@@ -6,15 +6,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:15 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, started fresh by dff-planner's start line; no compact since. No background command runs. Current block: 59 lines, about 7200 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, about 15:35 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, at its first 215K; no compact since its start. No background command runs. Current block: 59 lines, about 7100 bytes. Read list not measured in full.
 
 ### Next (in order)
 
-1. **`session-dispatch`**: not typed yet in this session. Ben types it before any dispatch, merge, resume or closeout. `a788-review` and `a867-team` count as an earlier session's, so each closeout needs his direct word (`GOAL-RUN.md`, Closing out another session's builder); `a788-review` has it, for after PR #901 merges.
+1. **`session-dispatch`**: typed by Ben in this session on 2026-12-24. After a clear he types it again. `a788-review` and `a867-team` count as an earlier session's, so each closeout needs his direct word (`GOAL-RUN.md`, Closing out another session's builder); `a788-review` has it, for after PR #901 merges.
 2. **`main` at `1e5733f` is green** (`tests`, `pii-scan` and the Pages deploy, read 15:06 UTC). Read the newest commit's run again just before each merge.
-3. **#867**, PR #905 at `cb215c84`: the builder is done (#867 issuecomment-8037183977). Read by this session: the six required checks, `docs-build` and `app-browser` pass, no conflict, also with `1e5733f`. The merge commit only joins both sides' lines, and the team page's own files equal the reviewed head `8c05cf6` (PR #905 issuecomment-8034882421), so no new code review. No other open PR changes `docs/data_model.yml`. **Next action, after item 1:** post the re-proof on the PR, then ask Ben by button for the merge at this head together with the closeout of `a867-team`.
+3. **#867**, PR #905 at `cb215c84`: the builder is done (#867 issuecomment-8037183977). Read by this session: the six required checks, `docs-build` and `app-browser` pass, no conflict, also with `1e5733f`. The merge commit only joins both sides' lines, and the team page's own files equal the reviewed head `8c05cf6` (PR #905 issuecomment-8034882421), so no new code review. No other open PR changes `docs/data_model.yml`. The re-proof is posted (PR #905 issuecomment-8037464827). **Next action:** Ben's word by button for the merge at this head together with the closeout of `a867-team`; then the merge, a look at `main`'s runs, and the closeout.
 4. **#788**, PR #901 at `eec3371`: code review closed (issuecomment-8005606926), security review found nothing (issuecomment-8033896415). It conflicts with `main`. It takes `main` in after PR #905 merges, so once; its builder's session has ended. Then the export and Green at the new head. It merges together with #789, on Ben's word. #789 is built after #879 (Ben's go, 2026-12-24, the last comment on #789), so taking `main` in can wait until #789 is near.
-5. **#921** (low): ready, PR #920 is merged. It may go under the no-go trial. It must be on `main` before the 2027 rookie draft's grid lands. The planner's ruling and its two files stand in the ticket's body.
+5. **#921** (low): builder `a921-drafted-season` works it, sent under the no-go trial (#921 issuecomment-8037474229). Its PR changes `mouserat_trade-bud/`, so the merge keeps Ben's word. On `main` before the 2027 rookie draft's grid lands.
 6. **#927** (medium, needs Ben's go): cap room shows the date its Dead Money is from. Ready, PRs #920 and #923 are merged. First step is a find-out posted on the ticket. The team page's half is a second PR, after PR #905.
 7. **#925** (`Tier: unset`, filed by this session): the receive basket keeps a dropped team's player after a conference change; the test for PR #923's F1 goes with it. Named to the planner in this session's first report.
 8. **#682** stays open for Ben's smoke test of the choices page, once the 2027 deadlines are in `ops.choice_deadline`. Saving a choice is not yet tried live.
@@ -23,11 +23,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the `session-dispatch` command in this chat. Right after it, by button: the merge word of PR #905 with its closeout, and the go for #927. Coming later: the merge word of PR #901.
+- **On Ben:** by button in this chat: the merge word of PR #905 with its closeout, and the go for #927. Coming later: the merge words of #921's PR and PR #901.
 - **On the planner:** its ruling on #868; the split of #663; a tier for #925; whether the trade page gets a link to `app.html` (asked, not ruled yet).
 
 ### In flight
 
+- `a921-drafted-season` (#921, low), session `3bd98424-f46c-4489-ae28-c2bacb47eab6`, branch `worktree-a921-drafted-season`, working.
 - `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, done, clean and pushed at `cb215c84`.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, session ended. State-back on #788.
 - Open PRs and their gates: #905 `cb215c84`, Green, Ben's word; #901 `eec3371`, after #905 with #789.
@@ -52,7 +53,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - `check_pii.py` finds email shapes only and refuses a file outside the repository.
 - While a reviewer subagent runs, this session does not switch worktrees: it breaks the reviewer's shell.
 - `closeout.py --branches --apply` also deletes merged PRs' branches on GitHub (tools PR #424): its first apply run needs Ben's word.
-- No-go dispatches in this lane: #917 (2026-12-24), merged, none marked wrong. By 2027-01-18 the trial ends; the planner counts it on #746.
+- No-go dispatches in this lane: #917 (2026-12-24), merged, and #921 (2026-12-24), running; none marked wrong. By 2027-01-18 the trial ends; the planner counts it on #746.
 
 ### Decided since the last merged state PR
 
