@@ -6,15 +6,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:25 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, past its first 215K; no compact since its start. No background command runs. Current block: 58 lines, about 6900 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, 15:28 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, past 250K; no compact since its start. One subagent runs: the code review of PR #930 at `d9b90d0` (one pass, low). No background command runs. Current block: about 62 lines, about 7300 bytes. Read list not measured in full.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: typed by Ben in this session on 2026-12-24. After a clear he types it again. `a788-review` counts as an earlier session's; its closeout has his word, for after PR #901 merges.
-2. **`main` at `c6efa74` is green** (every job of the `tests` run, `pii-scan`, the Pages deploy). Read the newest commit again just before each merge.
+2. **`main` moved to `8cfd1a9`** (PR #929, etl lane); its `tests` run was going at the save. `c6efa74` before it is green. Nothing merges before the newest commit's run has ended green.
 3. **#867** is done: PR #905 merged as `c6efa74`, `a867-team` closed out (PR #905 issuecomment-8037567790).
 4. **#788**, PR #901 at `eec3371`: code review closed (issuecomment-8005606926), security review found nothing (issuecomment-8033896415). It conflicts with `main`. It takes `main` in after PR #905 merges, so once; its builder's session has ended. Then the export and Green at the new head. It merges together with #789, on Ben's word. #789 is built after #879 (Ben's go, 2026-12-24, the last comment on #789), so taking `main` in can wait until #789 is near.
-5. **#921** (low): builder `a921-drafted-season` works it, sent under the no-go trial (#921 issuecomment-8037474229). Its PR changes `mouserat_trade-bud/`, so the merge keeps Ben's word. On `main` before the 2027 rookie draft's grid lands.
+5. **#921** (low), PR #930 at `d9b90d0`: the builder reports it green, and it is re-proved now. Read by this session: the required checks pass (`validate` skips, no migration path), `docs-build` and `app-browser` pass, no conflict, two files, both named by the ticket. **Left:** the review's findings, the period table's types and dates against the new rule, then the review comment and the re-proof on the PR, and Ben's word by button for the merge with the closeout of `a921-drafted-season` (`mouserat_trade-bud/` keeps his word). For the planner: F3 of PR #920 is not built. The PR says the ruling leaves it out; the ruling does not name it, this manager's brief left it out.
 6. **#927** (medium): builder `a927-dead-money-date` works the trade page's part, on Ben's go (#927 issuecomment-8037568944). It may change `backend/data_access.py` as #921 does: the second PR to merge takes `main` in. The team page's part is a second PR, a new dispatch on the same ticket.
 7. **#925** (`Tier: unset`, filed by this session): the receive basket keeps a dropped team's player after a conference change; the test for PR #923's F1 goes with it. Named to the planner in this session's first report.
 8. **#682** stays open for Ben's smoke test of the choices page, once the 2027 deadlines are in `ops.choice_deadline`. Saving a choice is not yet tried live.
@@ -23,15 +23,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** nothing open. Coming later: the merge words of #921's PR, #927's PR and PR #901.
+- **On Ben:** nothing open. Coming next: the merge word of PR #930. Later: those of #927's PR and PR #901.
 - **On the planner:** its ruling on #868; the split of #663; a tier for #925; whether the trade page gets a link to `app.html` (asked, not ruled yet).
 
 ### In flight
 
-- `a921-drafted-season` (#921, low), session `3bd98424-f46c-4489-ae28-c2bacb47eab6`, branch `worktree-a921-drafted-season`, working.
+- `a921-drafted-season` (#921, low), session `3bd98424-f46c-4489-ae28-c2bacb47eab6`, branch `worktree-a921-drafted-season`, done, clean and pushed at `d9b90d0`.
 - `a927-dead-money-date` (#927, medium), session `50c32c2e-72f9-4a29-907c-1b3df65abcf9`, branch `worktree-a927-dead-money-date`, working.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, session ended. State-back on #788.
-- Open PRs and their gates: #901 `eec3371`, with #789. None yet from the two running builders.
+- Open PRs and their gates: #930 `d9b90d0`, the review, the re-proof and Ben's word; #901 `eec3371`, with #789. None yet from `a927-dead-money-date`.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
 
 ### Peers
