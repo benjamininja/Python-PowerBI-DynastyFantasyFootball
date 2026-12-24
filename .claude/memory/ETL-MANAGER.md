@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, 16:13 UTC, session `1f3b8693-d432-4c9c-b005-d8ebba89eb20`, the lane's sixth. **Prepared for its reset by dff-planner; no new work is taken.** It did no lane work: its start-up reads alone reached 215K (Reference, Start-up). Next, Waiting and In flight stand as the fifth session saved them at 16:06 UTC. **Ben's `session-dispatch` word does not stand now.** Ben typed it in this chat on 2026-12-24 at 15:19 UTC; at 16:08 UTC the start line was typed here by hand after a clear, and the word carries over only a reset by dff-planner (`session-rules`, `references/reset.md`). The sixth session asked Ben for the command at its end. If this chat's record holds it after 16:08 UTC, the word stands from then and carries over a reset by dff-planner. If not, ask once and only read until it has run. Before acting, read that file and the whole of `session-dispatch`'s `SKILL.md` as a file; both skills changed on 2026-12-24 (tools PR #435 and PR #437: no compact is planned, and a builder start needs 7,168 MB free). No compact since its start. No background command runs. Current block: 57 lines, 8,733 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, 16:16 UTC, session `1f3b8693-d432-4c9c-b005-d8ebba89eb20`, the lane's sixth. **Prepared for its reset by dff-planner; no new work is taken.** It did no lane work: its start-up reads alone reached 215K (Reference, Start-up). Next, Waiting and In flight stand as the fifth session saved them at 16:06 UTC. **Ben's `session-dispatch` word stands:** Ben typed it in this chat, in this session, on 2026-12-24 at 16:14 UTC. It carries over a reset by dff-planner (`session-rules`, `references/reset.md`) and no other: after a start line typed here by hand, ask for it once. Before acting, read that file and the whole of `session-dispatch`'s `SKILL.md` as a file; both skills changed on 2026-12-24 (tools PR #435 and PR #437: no compact is planned, and a builder start needs 7,168 MB free). No compact since its start. No background command runs. Current block: 57 lines, 8,460 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
@@ -21,7 +21,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** the `session-dispatch` command, once, in this chat (Saved). Coming: the merge word for PR #928, and #590's open questions.
+- **On Ben:** nothing now. Coming: the merge word for PR #928, and #590's open questions.
 - **On a fresh builder for #879:** the tests and the one answer to F1, F2 and F3 of PR #928.
 - **On a free slot:** #558 brief 2, then #857.
 - **On the planner:** the reset of this session, and its read of PR #928 (issuecomment-8038436873), which it answers at its next start.
