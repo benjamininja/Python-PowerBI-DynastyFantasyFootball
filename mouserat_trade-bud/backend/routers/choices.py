@@ -2,8 +2,9 @@
 #682): per team, its Year-2 copies (contract `2nd`, choice kind `resign`) and its
 FA copies (contract `FA`, choice kind `fa_keep`) from the published
 fact_fantasy_teams, each with its locked price from fact_salary_price_list.
-A name comes from dim_nfl_players, else from dim_fantrax_crosswalk by scorer id
-(the fallback notebooks/etl_contract_moves.roster_copies uses).
+A name comes from dim_nfl_players, else from dim_fantrax_crosswalk by scorer id;
+a position comes from dim_nfl_players only, so a copy named from the crosswalk
+has none.
 
 Computed here and only exported (ADR-0012). The choices themselves are never
 read here: they come live from the Data API, under row-level security."""
