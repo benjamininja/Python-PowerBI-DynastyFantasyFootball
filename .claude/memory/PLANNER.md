@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:20Z, session c14c27e5-90a7-458d-bb91-c453f1a992a7. Compacted since its last clear: no. Block: 125 lines, 17,772 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `4ac3439`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 15:20Z, session c14c27e5-90a7-458d-bb91-c453f1a992a7. Compacted since its last clear: no. Block: 125 lines, 17,898 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `4ac3439`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -78,7 +78,7 @@ Read 2026-12-24, 14:45Z. Memory: one floor of 7 GB for every start (Ben, tools #
 
 **On Ben.** PR #919 (his three deny lines) waits for his merge word in dff-etl-manager's chat. `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401, #142 and #351. No background task runs. dff-builder-manager was asked at 14:31Z to prepare for a clear (239,000 tokens). Ben compacted dff-app-manager himself.
+**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401 and #142. No background task runs. dff-builder-manager was asked at 14:31Z to prepare for a clear (239,000 tokens). Ben compacted dff-app-manager himself.
 
 ### Peers
 
@@ -97,7 +97,7 @@ Find each by name; send to the `local_...` id.
 
 | When | What |
 |---|---|
-| After each clear, until tools #351 | Ben types `/owner role planner` in this chat, before the start line. |
+| At the next clear | tools #351 is live (tools PR #429, mod 0.14.0), but only in a new session. Until a start shows that the start line claimed the role, Ben types `/owner role planner` first. Send dff-builder-manager this chat's id once. |
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
 | When the manager or the Tools manager asks | The PR of #790; tools #187's workflow PR. |
 | January 2027, after the regular season | Does DraftSharks still serve the rest-of-season and redraft boards? If one is gone, #413's step fails whole and the brief gets a phase per board (#413 issuecomment-8004970911). |
