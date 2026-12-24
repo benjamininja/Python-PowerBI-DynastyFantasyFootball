@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, 15:50 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth. Ben invoked `session-dispatch` in it. No compact since its start: at 274K none had come, so Ben was handed the `/compact` line, and no new work is taken until it has run. After it, the next boundary is a clear, due anyway since `session-dispatch` and `dispatch.ps1` changed with tools PR #435 (a builder start needs 7,168 MB free). Current block: 56 lines, 7,601 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, 16:00 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth. Ben invoked `session-dispatch` in it. No compact since its start: at 274K none had come, so Ben was handed the `/compact` line, and no new work is taken until it has run. After it, the next boundary is a clear, due anyway since `session-dispatch` and `dispatch.ps1` changed with tools PR #435 (a builder start needs 7,168 MB free). Current block: 56 lines, 7,602 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
-1. **#879: PR #928**, head `56189e8`, every check green, the branch check passed. In order: (a) take the code review's findings (Waiting), post them on the PR with a ruling each; (b) send `e879-hand-load` ONE message: the blocking findings, and Ben's ruling that the typed time is read as Central, with null for a name that has no time (issuecomment-8038479575); it was told nothing of this yet; (c) at its new head: a fresh reviewer re-checks the blocking findings, CI is read again; (d) the planner's read is on the PR, or is asked again (issuecomment-8038436873); (e) Ben's merge word by button, with the close-out of its builder. No `--write` of the hand load before the merge, and none after it without Ben: whether the load leaves shadow is parked.
+1. **#879: PR #928**, reviewed at `56189e8`: three blocking findings, F1 to F3, all upheld, and seven advisories (PR #928 issuecomment-8038731468). `e879-hand-load` has them in one message, with Ben's Central ruling (issuecomment-8038479575; its point 2 is replaced by F10). In order: (a) wait for its one answer and new head; (b) a fresh reviewer re-checks F1 to F3 only; (c) the ruling table, CI read again; (d) the planner's read is on the PR, or is asked again (issuecomment-8038436873); (e) Ben's merge word by button, saying how F10 was solved and that F1 makes Ben save a fresh roster reply on the PC before each load, with the close-out of its builder; (f) one ticket, `Tier: unset`, for what is left of F4 (should a load survive a hold: a product choice for dff-planner) and F5. No `--write` of the hand load before the merge, and none after it without Ben: whether the load leaves shadow is parked.
 2. **#926, after the merge:** PR #929 merged as `8cfd1a9`. Read the first daily run after it (the cron is 11:17 UTC, but the last two started near 17:55 UTC, so it may be today's) and post on #926 how many roster spots changed, as a count, and whether `fact_fantasy_teams` and `fact_team_cap` were published with that day's `roster_captured_at`. Expected and ruled right: 28 values of Fantrax's own Salary Remaining go blank (#926 issuecomment-8037793896).
 3. **#413, Close Day 2026-12-25:** post on #413 whether the ranks published, with the counts per board, format and position group of that first live run (asked by dff-planner too).
 4. **#590:** `e590-terms` has posted its findings (#590 issuecomment-8038420201) and ended: RotoBaller likely rejected, FantasyCalc and mystery_iono unresolved, six open questions. Not yet done: read the comment against the brief; close the builder out (this session dispatched it); then its park, for dff-planner and Ben: FantasyCalc's terms sit on the host without www, outside the brief's two hosts, so either that host is added or Ben reads the pages in his browser. Any removal of rows is Ben's.
@@ -22,14 +22,14 @@ GitHub and does not replace it. Only the newest state is kept here.
 ### Waiting
 
 - **On Ben:** the `/compact` line. Coming: the merge word for PR #928, and #590's open questions.
-- **On a background task of this session:** the code review of PR #928 at `56189e8` (one pass, `pr-code-reviewer`), started about 15:46 UTC, not back at this save. A clear loses it: start it again with the packet of PR #929's review, adapted.
+- **On a builder:** `e879-hand-load`'s answer to F1, F2 and F3 of PR #928. No background task runs.
 - **On a free slot:** #558 brief 2, then #857.
 - **On the planner:** its read of PR #928 (issuecomment-8038436873). It is prepared for a clear and answers at its next start.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #790 (after #789), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
 
-- `e879-hand-load`, session `4f792aa6-9099-410f-b406-f91843f0f3f0`, #879, PR #928 at `56189e8`, waits for the review. Dispatched by the lane's fourth session, so its closeout needs Ben's direct word in this one.
+- `e879-hand-load`, session `4f792aa6-9099-410f-b406-f91843f0f3f0`, #879, PR #928, in its one answer round. Dispatched by the lane's fourth session, so its closeout needs Ben's direct word in this one.
 - `e590-terms`, session `07a878cc-ceaa-4d25-ae8d-ab71713637c1`, #590, profile research, dispatched by this session on 2026-12-24 at `8cfd1a9`: ended, to be closed out.
 - `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`: done, worktree and branch gone; `claude rm` was not run, since the script printed no `removed`.
 
