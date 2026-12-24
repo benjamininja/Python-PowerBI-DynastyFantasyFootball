@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 16:58Z, session 17401871-d234-4397-b87f-ad3295692baa. Not compacted; prepared for a clear at about 250,000 tokens, after one item (#925 and #932). Block: 124 lines, 17,956 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `c7a8909`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 17:02Z, session 17401871-d234-4397-b87f-ad3295692baa. Not compacted; prepared for a clear at about 265,000 tokens, after one item. Block: 123 lines, 17,979 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `c7a8909`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, with the queue's command line (tools #142 is closed). A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,13 +21,13 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First turn:** as `session-rules` says. If the chat does not show that `/owner role planner` ran, end the turn with one line to Ben. Then work **one Next item per turn**, so that what Ben has queued can run in between.
 
-**The reset of the managers** is in `session-rules`, "The reset", and its `references/reset.md`, read before a reset (live since tools PR #437). Read each manager's size at your own turns (the last `usage` in its transcript); past 215,000 tokens, ask it to prepare. Right before a clear read its chat once more: Ben sometimes resets one himself, and then it is left alone. **Every hand-over ends with the lines Ben types,** a manager's too (his words: tools #404 issuecomment-8039155310). In the morning: the queue, the open PRs, `main`'s last run, one short list to Ben.
+**The reset of the managers** is in `session-rules`, "The reset", and its `references/reset.md`, read before a reset (live since tools PR #437). Read each manager's size at your own turns (the last `usage` in its transcript); past 215,000 tokens, ask it to prepare. Right before a clear read its chat once more: Ben sometimes resets one himself, and then it is left alone. **Every hand-over ends with the lines Ben types,** a manager's too (his words: tools #404 issuecomment-8039155310). **First of all, if Ben's message asks for it: reset the two managers under Waiting.** In the morning: the queue, the open PRs, `main`'s last run, one short list to Ben.
 
 **Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). A start holds about 110,000 tokens before its state is read (tools #405 issuecomment-8039155954), so **one ticket fits between two clears;** a manager's request is answered in place of the item, not beside it. At the start read no manager's state, and of the issue list only what moved since Saved: `gh issue list --state open --search "updated:>=<Saved, in UTC>"`. A long read goes to a subagent that returns about 2,000 characters (tools #404, rules 5, 7 and 8). A tier's reads too: two small tiers read in the chat took 100,000 tokens on 2026-12-24.
 
 When Ben types the start line, that is his go for this list.
 
-**Small and first: file one ticket, a link from the trade page to `app.html`** (Ben's button in dff-app-manager's chat, #869 issuecomment-8039790234; check the quote there). Advice: low, `lane:app`, milestone Owners' app, after #925 (same file), merged on Ben's word. `app.html`'s heading still reads `mouserat app`, not GM Desk (#791, Q6).
+**Small and first: file one ticket, a link from the trade page to `app.html`** (Ben's button, #869 issuecomment-8039790234; the quote is checked). Advice: low, `lane:app`, milestone Owners' app, after #925 (same file), merged on Ben's word. `app.html`'s heading still reads `mouserat app`, not GM Desk (#791, Q6).
 
 0. **First: the planning Ben asked for** (2026-12-24, 13:20Z). Both parts of the look-back at 2026-12-23, with a checklist: #913. With Ben, one at a time:
    a. **The owners' figures: daily again** since PR #929 (`8cfd1a9`; its F1 and F3 are ruled, #926 issuecomment-8037793896). Check after the run of 2026-12-25 that rosters and cap are of the day (#926) and that the dynasty ranks published (#413); dff-etl-manager posts both. #927, the date of the Dead Money: on the trade page since PR #931. The two downloads: Next 8.
@@ -77,7 +77,7 @@ Read 2026-12-24, 16:55Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete dotclaude's branches `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401. No background task runs and no button is open. Ben restarted all three managers himself between 16:24Z and 16:26Z, so no reset was due. dff-builder-manager is past 215,000 tokens: it finishes PR #933, then prepares. All three have the stop text (#884 issuecomment-8039429074).
+**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). No background task runs and no button is open. dff-etl-manager (`b2a7994`) and dff-app-manager (`f1de3e6`) are prepared, have work and wait for their reset; both gave Ben their lines. dff-builder-manager is past 215,000 tokens: it finishes PR #933, then prepares. All three have the stop text (#884 issuecomment-8039429074).
 
 ### Peers
 
@@ -87,7 +87,7 @@ Find each by name; send to the `local_...` id.
 - dff-etl-manager: local_8fe6efef-9e47-4026-9cf5-86c94975fbf0.
 - dff-app-manager: local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc.
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 836de11e-d050-473b-98da-2c2a97d8f2e9).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 2890dbfb-3145-451a-aff2-a8c95f8ddd2f).
 - tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id b0feea44-6a3a-4055-bb5d-e15bdb9ae48d).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
@@ -131,7 +131,6 @@ The planner's:
 - 2026-12-24: #633 ruled twice (issuecomment-8037796254, issuecomment-8039051542); F1 and F3 of PR #929 need no ticket. #921 to low; #924 to medium, held for Ben's answers; #927 filed. #906 to low, held until #392 has split `01a` (issuecomment-8033351496). PR #902: a slug's owner is matched on the stored `gsis_id` (issuecomment-8034326496). #909 to low, after PR #902 and before #484. The Tools manager's pull notices go to dff-builder-manager alone (#884 issuecomment-8034008525).
 - The trade card shows next season's room (#279 issuecomment-7996500741).
 - On #558, a season hold does not fail the run, and a hand load refuses to write during it (issuecomment-7997687634).
-- The order of the work (#884 issuecomment-7998651855).
 - #867: an assumed contract is marked as assumed (issuecomment-8003680609).
 - #413's three readings stand (issuecomment-8004970911).
 
