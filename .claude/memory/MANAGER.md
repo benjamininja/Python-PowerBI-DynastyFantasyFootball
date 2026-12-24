@@ -52,46 +52,49 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 19:50Z, session `c1710278-016a-4d56-a7fe-0b48444de307` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), prepared for its clear: past the 215K line after its start-up reads, one branch sweep and one save (item 9). It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 19:31Z. Current block: 77 lines, about 12,200 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 20:10Z, session `6e2287e0-9d21-41dd-9530-fe0da4005f2f` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), prepared for its clear: past the 215K line after its start-up reads, one question to Ben and one draft PR (item 1). It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24, between 19:43Z and 19:48Z. Current block: 81 lines, about 13,500 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **#633 part 3, the end of `RESUME.md`: the inventory is done** (#633 issuecomment-8043960992). It lists eight facts to move with a home for each, where every old standing rule stands now, and each line that names the file. **Next action,** once the planner's own PR has taken `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745): the plan to Ben by button, then one PR of this manager that moves the facts, removes the file and corrects those lines. Ben's word merges it.
-   - The planner's PR was not open at 19:41Z. In its state file it is item 3 of Next, and it takes Ben's yes to its plan first.
+1. **PR #948, the trim of `GOAL-RUN.md`: a draft that waits for its document review** (Refs #633; head `d979ff8`, branch `docs/goal-run-trim`; issuecomment-8045006440). Ben's decision, by button: "Trim it now" (issuecomment-8044778013). The PR body's table says where each removed line stands now. **Next action, in this order:** read CI at its head and mark it ready; start one document review (`session-rules`, `references/code-review.md`); send dff-planner the findings to rule, the wording of F1 included; then Ben's merge word by button, at its head. After the merge its worktree `goal-run-trim` and its branch go on the same word.
+   - The merge question tells Ben two things: the file is still 4,057 bytes over its budget of 20,000, and a further cut would take rule text that is in force; and the saving is about 2,000 tokens a start, not the 3,000 the first button said.
+   - It carries F1 of PR #914 (issuecomment-8035129486), the clause for `scripts/reproof.py` in the closed list.
+2. **#633 part 3, the end of `RESUME.md`: the inventory is done** (#633 issuecomment-8043960992). It lists eight facts to move with a home for each, where every old standing rule stands now, and each line that names the file. **Next action,** once the planner's own PR has taken `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745): the plan to Ben by button, then one PR of this manager that moves the facts, removes the file and corrects those lines. Ben's word merges it.
+   - The planner's PR is item 3 of Next in its state file, and it takes Ben's yes to its plan first. It was not open at 20:09Z.
+   - `GOAL-RUN.md`'s lines move with PR #948: search it for `RESUME.md` again.
    - Part 2 is the planner's own PR. It takes F12, F15, F16 and F17 of the review with it (#633 issuecomment-8040336136), dff-etl-manager gives the turn for `docs/data_model.yml`, and the merge needs Ben's word.
    - #895 comes after part 2, since both edit `CLAUDE.md` (backlog, so it needs Ben's word).
-2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
-3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24 at 19:33Z: #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, has no open box left (issuecomment-8043005083). #935 and #942 still have no tier and no lane label. The planner's state file advises low and `lane:app` for both, so neither is this manager's.
+3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24 at 19:48Z: #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, has no open box left (issuecomment-8043005083). #942, #944 and #945 are `lane:app`; #935 and #946 have no lane label yet.
 4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855.
 5. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the merge line under Reads. The wording it waited for is settled (benjamininja/skills-plugins-hooks-agents#445), so the line can change now: the planner's PR, told again 2026-12-24.
 6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 7. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
 8. **State PRs:** PR #896 merged. GitHub deletes this branch at each such merge, so take `main` in and push it again right after. The next one is at a later check-in with Ben.
-9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. A start alone brings this manager near the 215K line, so it closes about one item a session until the list is shorter (#633 issuecomment-8039200677, issuecomment-8040382382 and issuecomment-8043446673). The planner's PR on the role file and item 1 are what shortens it.
+9. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, and `GOAL-RUN.md` 31,537 until PR #948 merges, then 24,057, against 20,000. Read only the head of `RESUME.md` at a start. A start alone brings this manager near the 215K line, so it closes about one item a session until the list is shorter (five measurements, the last at issuecomment-8045006440). The planner's PR on the role file and item 2 are what shortens it.
 
 ### Waiting
 
-- **On Ben:** the clear. The queue holds no entry, read at 19:41Z.
-- **On the planner:** its PR on this role's file, which frees item 1; #633 part 2; a ruling on lines 1395, 1465 and 379 of the inventory (item 1): two open faults with no ticket in the etl lane, and a small fix to `check_pii.py`; the `CLAUDE.md` line (item 5); and Next 2.
+- **On Ben:** the clear. The queue holds no entry, read at 19:48Z.
+- **On the planner:** its PR on this role's file, which frees item 2; #633 part 2; a ruling on lines 1395, 1465 and 379 of the inventory (item 2): two open faults with no ticket in the etl lane, and a small fix to `check_pii.py`; the `CLAUDE.md` line (item 5). The findings on PR #948 come to it once the review has run (item 1).
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
 - Builders: none.
-- Open PRs, none of them this manager's: #901 and #943 (app lane); #928 and #938 (etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- Open PRs: #948 (this manager's, a draft, item 1). None of the others is this manager's: #901 and #943 (app lane); #928 and #938 (etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none.
 
 ### The ground, read 2026-12-24
 
-- `main` is at `7986a71` (PR #937), its `tests` run is green, and the main checkout is level with it (19:38Z). The day's data refresh is `4fa81c9`. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `7986a71` (PR #937), its `tests` run is green, and the main checkout is level with it (read again 20:09Z). The day's data refresh is `4fa81c9`. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green from 2026-12-21 to 2026-12-24; the three Chains of the last run were not read one by one. The workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
 
 ### Peers
 
-dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager (`local_16fb63ef-dbeb-445a-8e53-894900befbd4`, queue id `96bb403d-1c08-4c15-9f98-8df61f56c79e`), tools-owner-queue-manager, tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager (`local_16fb63ef-dbeb-445a-8e53-894900befbd4`, queue id `ba9ff40c-b011-4a0a-a3c0-e97d11d50e7b` since its clear of 2026-12-24; read it again in the Saved line of its state file, #884 issuecomment-8044481099), tools-owner-queue-manager, tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
@@ -116,6 +119,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Decided since the last merged state PR
 
+- 2026-12-24: `GOAL-RUN.md` is trimmed now, in a PR of its own, not with part 3 of #633 (Ben, by button; #633 issuecomment-8044778013).
 - 2026-12-24: PR #933 merged at `b474ef4` on Ben's word, as `35b2f63` (#633 part 1; PR #933 issuecomment-8042456830), with the four ignore lines he was shown. The worktree and branch of its builder are removed on the same word.
 - 2026-12-24: the reference notes stay in `docs/reference/`, with a narrower ignore rule (Ben, by button; #633 issuecomment-8038653667).
 - 2026-12-24: the three leftover branches of #237 are deleted, and the sweep runs at every closeout, merged branches on GitHub included (Ben, by button; #237 issuecomment-8037268806, result issuecomment-8037350692).
