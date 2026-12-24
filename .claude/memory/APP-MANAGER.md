@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:20 UTC, by session `ded66ab8-4501-44bd-a3d3-3e63fae583f4`, **prepared for a clear, which dff-planner makes**; no compact since the last clear. No background command runs. Current block: 67 lines, about 8544 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, about 15:20 UTC, by session `ded66ab8-4501-44bd-a3d3-3e63fae583f4`, **prepared for a clear, which dff-planner makes**; no compact since the last clear. No background command runs. Current block: 67 lines, about 8660 bytes. Read list not measured in full.
 
 ### Next (in order)
 
@@ -20,7 +20,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 6. **#868, research only:** Ben's go by button (recorded on #868), and the planner confirmed it on 2026-12-24: find-out only, it rules before any code. Dispatched on Ben's word (#868 issuecomment-8036119852), builder `a868-lists`. The brief asks for one comment on #868: what is out of date against `main` and PR #905's branch, what the lists hold, where the page reads them, who sees what, a build plan, open questions.
    **#915**, PR #920 at `f4e519c` (builder `a915-startup-slots`, idle): reviewed, nothing blocking, four advisory (PR #920 issuecomment-8036387399). Left: the planner's read (asked: F1, a draft whose last slot is skipped), the Green line, Ben's merge word. At closeout the worktree holds one untracked probe, `tests/test_probe_915.py`: read by the manager, it only prints counts; the script refuses until it is gone.
    **#924** (`Tier: unset`): Ben's request of 2026-12-24, the Team Overview: roster age on contract, cap room and one activity level. The planner scopes it, with four questions for Ben.
-   **#917**: dispatched under the no-go trial (#917 issuecomment-8035980611), builder `a917-old-list`. Its merge keeps Ben's word.
+   **#917**: dispatched under the no-go trial (#917 issuecomment-8035980611), builder `a917-old-list`. PR #923 is open at `83b9ad33`, seen in the PR list, not reported or read yet. Left: its report, one review pass at low, the re-proof, Ben's word.
    Every merge here runs **without `--delete-branch`** (it removes the worktree past closeout's checks, tools #389 issuecomment-8035645691).
 7. **Later, in the planner's order** (#884 issuecomment-7998651855): the build of #868 before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). Power BI tickets are on Ben's hold (PR #563's comments, 2026-11-14).
 
