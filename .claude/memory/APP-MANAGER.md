@@ -6,24 +6,26 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 13:50 UTC, by session `b4922caa-6a9c-4005-91ae-bfa60f536a5c`, saved at the 215K mark; no compact since the last clear. Read list not measured in full.
+**Saved:** 2026-12-24, about 13:50 UTC, by session `b4922caa-6a9c-4005-91ae-bfa60f536a5c`, saved at the 215K mark; no compact since the last clear. Current block: 59 lines, about 7541 bytes. Read list not measured in full.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben types it in the new session before any dispatch, merge, resume or closeout. **All four builders below were started by earlier sessions**, so each closeout needs his direct word (`GOAL-RUN.md`, Closing out another session's builder). Given: `a788-review`, after PR #901 merges. To ask by button, best together with the merge word of #908: `a908-trade-page`, `a867-team`, `b682-choices`.
 2. **#908**, PR #911 at `061390e` (builder `a908-trade-page`, idle): first of the lane's work, it merges before PR #887, on Ben's word. **Every public text on #908 and PR #911 stays neutral; a finding goes to dff-planner by message, not on GitHub. The plan comment on #908 is left alone** (the planner settles it with Ben). Read on 2026-12-24: every check that ran passes, no conflict, the commit and PR text are neutral.
-   - Security review: nothing at high or medium. Code review pass two: one blocking finding (a roster row with no `gsis_id` can't be put in a basket; checked by the manager: 5 such rows on 5 teams) and one advisory (`raw()` is unused). Pass one was still running.
-   - Next: merge both passes into one list and rule it; the finding to the planner; Ben's word to resume the builder for the fix; a fresh reviewer re-checks; Green at the new head; Ben's merge word by button; when live, one line to the planner.
-3. **#867**, PR #905 at `8c05cf6` (builder `a867-team`, reported, stopped): F1 to F4 fixed in `70299ca` (PR #905 issuecomment-8034697589); every check that ran passes, no conflict. Security review of `c12b648..8c05cf6`: nothing. The code review of that range was still running. Next: post both on the PR. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). It does not hold PR #887's head `d6af3e6` yet; the second of it and PR #901 to merge takes `main` in. Earlier reviews at `c12b648`: issuecomment-8006317299 and issuecomment-8033895554, nothing blocking.
+   - Security review: nothing at high or medium. Code review, two cold passes, one list: F1 blocking and upheld (`index.html` 634 and 648: a roster row with no `gsis_id` can't be put in a basket; 5 such rows on 5 teams); F2 advisory (`raw()` is unused, its comment is wrong). Sent to dff-planner by message with one question: may the builder's answer and the review record stand on PR #911 in neutral words? No answer yet.
+   - **Ben, by button, 2026-12-24: resume `a908-trade-page` for the fix. Not sent yet: it waits for `session-dispatch`.** The ask: a row key that is never null (the asset's index in the loaded list) for add and remove, a test on an asset whose id is null, F2 in the same commit.
+   - Then: a fresh reviewer re-checks F1, the security read of the new range, Green at the new head, Ben's merge word by button; when live, one line to the planner.
+3. **#867**, PR #905 at `8c05cf6` (builder `a867-team`, stopped): reviews done, nothing blocking, CI passes (PR #905 issuecomment-8034882421). It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). It does not hold PR #887's newest head `d6af3e6`, so a new head comes and Green is read again there. The second of it and PR #901 to merge takes `main` in.
 4. **#682**, PR #887 at `d6af3e6`: Green on 2026-12-24, with the export, the code review of the fixes and the security review, nothing blocking (PR #887 issuecomment-8034489182). It waits for #908, then 2027-01-08 (ADR-0026) and Ben's word for the head. Before the merge: a one-line docstring fix (F1 there) if the branch gets another commit; at a new head the export and both reviews are read again. After it: one line to dff-builder-manager (#633 waits on it, then #895).
    **#788**, PR #901 at `eec3371`: every check that ran passes, the code review is closed (issuecomment-8005606926) and the security review found nothing (issuecomment-8033896415). Left: the export at the head that merges. It merges after PR #887 and together with #789 (etl lane), on Ben's word.
 5. **#663**: held, not dispatched (#663 issuecomment-8004971749). The planner splits it into a database half (etl lane) and a page half (this lane), and asks Ben's go again for the new briefs.
-6. **Later, in the planner's order** (#884 issuecomment-7998651855): #868 after #867 and before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February).
+6. **#868, research only:** Ben's go by button, 2026-12-24 (recorded on #868). No code, no build. First dff-planner re-reads the ticket and confirms its order (asked by message); then `session-dispatch`, the memory line and the lane line on the ticket.
+7. **Later, in the planner's order** (#884 issuecomment-7998651855): the build of #868 before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). Power BI tickets are on Ben's hold (PR #563's comments, 2026-11-14).
 
 ### Waiting
 
 - **On Ben:** `session-dispatch`, typed in this manager's chat. Coming later: the merge word for PR #911 and the closeout words (Next 1). No question is open and no queue entry is raised.
-- **On the planner:** the split of #663.
+- **On the planner:** the split of #663; the answer on neutral words for PR #911; the re-read of #868.
 
 ### In flight
 
@@ -49,6 +51,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - A builder's push: only a bare `git push` from its worktree or `git push -u origin <branch>` is allowed by its settings.
 - `check_pii.py` refuses a file outside the repository: check a comment's text before it is posted, not after.
 - While a reviewer subagent runs, this session does not switch worktrees: it breaks the reviewer's shell (seen on PR #887).
+- `closeout.py --branches --apply` now also deletes merged PRs' branches on GitHub (tools PR #424): its first apply run here needs Ben's word; only the dry run until then.
 - Before each merge: the `tests` run on `main`'s newest commit has finished green.
 - By 2027-01-18: the no-go trial ends; the planner counts it on #746.
 
