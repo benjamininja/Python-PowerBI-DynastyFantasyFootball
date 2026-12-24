@@ -6,30 +6,31 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:50 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth; no compact since its start. Ben invoked `session-dispatch` in it. Saved past 215K, so the app's compact is the next step; the boundary after it is a clear, and one is due anyway: `session-dispatch` and `dispatch.ps1` changed with tools PR #435 (a builder start needs 7,168 MB free). Current block: 54 lines, 6,661 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, 15:50 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth. Ben invoked `session-dispatch` in it. No compact since its start: at 274K none had come, so Ben was handed the `/compact` line, and no new work is taken until it has run. After it, the next boundary is a clear, due anyway since `session-dispatch` and `dispatch.ps1` changed with tools PR #435 (a builder start needs 7,168 MB free). Current block: 56 lines, 7,601 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
-1. **#879: PR #928**, head `56189e8` (`main` with #926 taken in, the comment in `scripts/run_pipeline.py` back), every check green, the branch check passed. Running: the code review (one pass, `pr-code-reviewer` with the cap-ledger-auditor's file as a further ruleset) and the planner's read of one point, the download stamp read as Eastern time. Then: post and rule the findings, one answer round if any is blocking, the re-proof, Ben's merge word by button. No `--write` of the hand load before it merges, and none after it without Ben: whether the load leaves shadow is parked.
+1. **#879: PR #928**, head `56189e8`, every check green, the branch check passed. In order: (a) take the code review's findings (Waiting), post them on the PR with a ruling each; (b) send `e879-hand-load` ONE message: the blocking findings, and Ben's ruling that the typed time is read as Central, with null for a name that has no time (issuecomment-8038479575); it was told nothing of this yet; (c) at its new head: a fresh reviewer re-checks the blocking findings, CI is read again; (d) the planner's read is on the PR, or is asked again (issuecomment-8038436873); (e) Ben's merge word by button, with the close-out of its builder. No `--write` of the hand load before the merge, and none after it without Ben: whether the load leaves shadow is parked.
 2. **#926, after the merge:** PR #929 merged as `8cfd1a9`. Read the first daily run after it (the cron is 11:17 UTC, but the last two started near 17:55 UTC, so it may be today's) and post on #926 how many roster spots changed, as a count, and whether `fact_fantasy_teams` and `fact_team_cap` were published with that day's `roster_captured_at`. Expected and ruled right: 28 values of Fantrax's own Salary Remaining go blank (#926 issuecomment-8037793896).
 3. **#413, Close Day 2026-12-25:** post on #413 whether the ranks published, with the counts per board, format and position group of that first live run (asked by dff-planner too).
-4. **#590:** `e590-terms` is running (research, no PR). At its end: read its one comment on #590 against the brief, close it out, and take its open questions to Ben with dff-planner. Any removal of rows is Ben's.
-5. **The next free slot: #558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; changes `02d`); dispatch text on the ticket (issuecomment-8035739452); merges from 2027-01-08. **Brief 3** (low) after #879. A dispatch needs Ben's go in the session that starts it.
+4. **#590:** `e590-terms` has posted its findings (#590 issuecomment-8038420201) and ended: RotoBaller likely rejected, FantasyCalc and mystery_iono unresolved, six open questions. Not yet done: read the comment against the brief; close the builder out (this session dispatched it); then its park, for dff-planner and Ben: FantasyCalc's terms sit on the host without www, outside the brief's two hosts, so either that host is added or Ben reads the pages in his browser. Any removal of rows is Ben's.
+5. **The free slot, once `e590-terms` is closed out: #558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; changes `02d`); dispatch text on the ticket (issuecomment-8035739452); merges from 2027-01-08. **Brief 3** (low) after #879. A dispatch needs Ben's go in the session that starts it.
 6. **#857** (medium; Ben's go: issuecomment-8036681896) after #558 brief 2. It removes a workflow file, so the planner reads the PR and Ben's word merges it.
 7. **`scripts/run_pipeline.py`, one builder at a time, after #879:** #909 (low, before #484; it may go under the low-tier trial), then #789 (medium; Ben's go: #789 issuecomment-8035215140; PR #901 of the app lane merges only together with it), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
 8. **#559, then #553:** the planner brings them to Ben. **Not before the planner has read them again:** #111, #428, #551, #552, #719, #720.
 
 ### Waiting
 
-- **On Ben:** nothing now. Coming: the merge word for PR #928, with the close-out of its builder.
-- **On a free slot:** #558 brief 2, then #857. Both slots are taken.
-- **On the planner:** its read of PR #928 on the time zone of the download stamp (asked 2026-12-24).
+- **On Ben:** the `/compact` line. Coming: the merge word for PR #928, and #590's open questions.
+- **On a background task of this session:** the code review of PR #928 at `56189e8` (one pass, `pr-code-reviewer`), started about 15:46 UTC, not back at this save. A clear loses it: start it again with the packet of PR #929's review, adapted.
+- **On a free slot:** #558 brief 2, then #857.
+- **On the planner:** its read of PR #928 (issuecomment-8038436873). It is prepared for a clear and answers at its next start.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #790 (after #789), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
 
 - `e879-hand-load`, session `4f792aa6-9099-410f-b406-f91843f0f3f0`, #879, PR #928 at `56189e8`, waits for the review. Dispatched by the lane's fourth session, so its closeout needs Ben's direct word in this one.
-- `e590-terms`, session `07a878cc-ceaa-4d25-ae8d-ab71713637c1`, #590, profile research, dispatched by this session on 2026-12-24 at `8cfd1a9`.
+- `e590-terms`, session `07a878cc-ceaa-4d25-ae8d-ab71713637c1`, #590, profile research, dispatched by this session on 2026-12-24 at `8cfd1a9`: ended, to be closed out.
 - `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`: done, worktree and branch gone; `claude rm` was not run, since the script printed no `removed`.
 
 ### Peers
@@ -58,6 +59,7 @@ dff-planner, dff-builder-manager, dff-app-manager, tools-builder-manager, tools-
 - 2026-12-24: Ben's words, by button: the manager runs #926's refused proof script once (PR #929 issuecomment-8037503987); merge PR #929 at `2231858` and close out its builder (issuecomment-8037625366; merged as `8cfd1a9`, closed out).
 - 2026-12-24: Ben's go, by button in this session, to start #590 (#590 issuecomment-8038288807).
 - 2026-12-24: dff-planner's ruling on F1 and F3 of PR #929: no new ticket (#926 issuecomment-8037793896).
+- 2026-12-24: Ben's ruling, by button: the hand load reads the time in a download's name as Central (PR #928 issuecomment-8038479575).
 
 ## Reference
 
