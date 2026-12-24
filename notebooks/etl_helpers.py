@@ -1561,21 +1561,26 @@ class Checked(NamedTuple):
 
 def write_table_checked(name: str, df: pd.DataFrame, *,
                         reads: Mapping[str, Sequence[str] | None],
-                        check: Callable[[dict[str, pd.DataFrame | None]], list[str]]) -> Checked:
-    """Upsert `df` into `name` on its registry grain only if `check` finds no
-    problem (#451).
+                        check: Callable[[dict[str, pd.DataFrame | None]], list[str]],
+                        mode: str = "upsert") -> Checked:
+    """Write `df` into `name` only if `check` finds no problem (#451).
 
-    `reads` maps each table the check needs to a column projection (None = all
-    columns). `check` gets `{table: frame}`, cast to the registry as
-    `read_table` casts, with None for a table that holds no rows, and returns
-    the problems as a list of strings; it must not write.
+    `mode` is "upsert" (insert-or-replace on the registry grain, the default)
+    or "replace" (the whole table := df, #879). `reads` maps each table the
+    check needs to a column projection (None = all columns). `check` gets
+    `{table: frame}`, cast to the registry as `read_table` casts, with None for
+    a table that holds no rows, and returns the problems as a list of strings;
+    it must not write.
 
-    Under Postgres the lock on `name`, the reads, the check and the upsert are
+    Under Postgres the lock on `name`, the reads, the check and the write are
     ONE transaction: a second writer waits (LockWaitTimeout past the database's
-    lock_timeout) and then checks against the first writer's committed row.
-    Under parquet, or in capture mode, the reads, the check and the write run
-    in turn with no lock.
+    lock_timeout) and then checks against the first writer's committed rows. A
+    problem rolls back and the table is as it was. Under parquet, or in capture
+    mode, the reads, the check and the write run in turn with no lock; a
+    problem writes nothing.
     """
+    if mode not in ("upsert", "replace"):
+        raise StorageError(f"a checked write takes upsert or replace, not {mode!r}")
     entry = _table_entry(name)
     pg = None if _capture_dir is not None else _backend()
     if pg is None:
@@ -1586,7 +1591,7 @@ def write_table_checked(name: str, df: pd.DataFrame, *,
         problems = list(check(stored))
         if problems:
             return Checked(problems, None)
-        return Checked([], write_table(name, df, mode="upsert"))
+        return Checked([], write_table(name, df, mode=mode))
     df = _check_batch(df, entry)
     entries = {table: (_table_entry(table), None if columns is None else list(columns))
                for table, columns in reads.items()}
@@ -1596,7 +1601,7 @@ def write_table_checked(name: str, df: pd.DataFrame, *,
                       for table, frame in raw.items()})
 
     try:
-        problems, total = pg.write_checked(entry, df, table_grain(entry), entries, cast_then_check)
+        problems, total = pg.write_checked(entry, df, table_grain(entry), entries, cast_then_check, mode)
     except pg.LockTimeout as exc:
         raise LockWaitTimeout(f"{name}: {exc}") from exc
     except pg.WriteRefused as exc:

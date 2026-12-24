@@ -335,21 +335,26 @@ def write(entry: dict, df: pd.DataFrame, mode: str, keys, partition) -> int:
     return int(count)
 
 
-def write_checked(entry: dict, df: pd.DataFrame, keys, reads: dict, check) -> tuple[list[str], int | None]:
-    """Upsert `df` on `keys` only if `check` finds no problem, all in ONE
-    transaction. The target is locked in SHARE ROW EXCLUSIVE MODE first, so a
-    second writer waits (LockTimeout past LOCK_TIMEOUT_MS) and then reads what
-    the first one committed. `reads` is `{name: (registry entry, columns)}`;
+def write_checked(entry: dict, df: pd.DataFrame, keys, reads: dict, check,
+                  mode: str = "upsert") -> tuple[list[str], int | None]:
+    """Write `df` only if `check` finds no problem, all in ONE transaction:
+    `mode` "upsert" (on `keys`) or "replace" (the whole table := df). The target
+    is locked in SHARE ROW EXCLUSIVE MODE first, so a second writer waits
+    (LockTimeout past LOCK_TIMEOUT_MS) and then reads what the first one
+    committed. `reads` is `{name: (registry entry, columns)}`;
     `check` gets `{name: raw frame or None}` read on this connection after the
     lock and returns the problems. Returns (problems, None) with nothing
     written, or ([], the table's row count after)."""
     _, sql = _psycopg()
+    if mode not in ("upsert", "replace"):
+        raise WriteRefused(f"{entry['name']}: a checked write takes upsert or replace, not {mode!r}")
     spec = _spec(entry)
     columns = _check_columns(entry, spec)
     missing = [k for k in keys if k not in columns]
     if missing:
         raise WriteRefused(f"{entry['name']}: keys not in the table: {missing}")
-    df = df.drop_duplicates(subset=keys, keep="last")
+    if mode == "upsert":
+        df = df.drop_duplicates(subset=keys, keep="last")
     where = f"{spec['schema']}.{spec['name']}"
     with _db_errors(where), _connect() as conn:
         with conn.transaction():
@@ -364,7 +369,11 @@ def write_checked(entry: dict, df: pd.DataFrame, keys, reads: dict, check) -> tu
             if problems:
                 return problems, None
             with conn.cursor() as cur:
-                if len(df):
+                if mode == "replace":
+                    batch = stage(cur, spec, columns, df)
+                    cur.execute(sql.SQL("DELETE FROM {}").format(_table(spec)))
+                    insert_staged(cur, spec, columns, batch)
+                elif len(df):
                     _keys_delete(cur, spec, columns, df, keys)
                 count = cur.execute(sql.SQL("SELECT count(*) FROM {}").format(_table(spec))).fetchone()[0]
     return [], int(count)
