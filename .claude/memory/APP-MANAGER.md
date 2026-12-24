@@ -6,16 +6,16 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:35 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, at its first 215K; no compact since its start. No background command runs. Current block: 59 lines, about 7100 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, about 15:25 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, past its first 215K; no compact since its start. One background command runs: it waits for the `tests` run on `main` at `c6efa74`. Current block: 58 lines, about 6900 bytes. Read list not measured in full.
 
 ### Next (in order)
 
-1. **`session-dispatch`**: typed by Ben in this session on 2026-12-24. After a clear he types it again. `a788-review` and `a867-team` count as an earlier session's, so each closeout needs his direct word (`GOAL-RUN.md`, Closing out another session's builder); `a788-review` has it, for after PR #901 merges.
-2. **`main` at `1e5733f` is green** (`tests`, `pii-scan` and the Pages deploy, read 15:06 UTC). Read the newest commit's run again just before each merge.
-3. **#867**, PR #905 at `cb215c84`: the builder is done (#867 issuecomment-8037183977). Read by this session: the six required checks, `docs-build` and `app-browser` pass, no conflict, also with `1e5733f`. The merge commit only joins both sides' lines, and the team page's own files equal the reviewed head `8c05cf6` (PR #905 issuecomment-8034882421), so no new code review. No other open PR changes `docs/data_model.yml`. The re-proof is posted (PR #905 issuecomment-8037464827). **Next action:** Ben's word by button for the merge at this head together with the closeout of `a867-team`; then the merge, a look at `main`'s runs, and the closeout.
+1. **`session-dispatch`**: typed by Ben in this session on 2026-12-24. After a clear he types it again. `a788-review` counts as an earlier session's; its closeout has his word, for after PR #901 merges.
+2. **Read `main`'s `tests` run on `c6efa74`** (PR #905's merge). It was running at the save; the Pages deploy and `pii-scan` are green. A red run goes before any other merge.
+3. **#867** is done: PR #905 merged as `c6efa74`, `a867-team` closed out (PR #905 issuecomment-8037567790).
 4. **#788**, PR #901 at `eec3371`: code review closed (issuecomment-8005606926), security review found nothing (issuecomment-8033896415). It conflicts with `main`. It takes `main` in after PR #905 merges, so once; its builder's session has ended. Then the export and Green at the new head. It merges together with #789, on Ben's word. #789 is built after #879 (Ben's go, 2026-12-24, the last comment on #789), so taking `main` in can wait until #789 is near.
 5. **#921** (low): builder `a921-drafted-season` works it, sent under the no-go trial (#921 issuecomment-8037474229). Its PR changes `mouserat_trade-bud/`, so the merge keeps Ben's word. On `main` before the 2027 rookie draft's grid lands.
-6. **#927** (medium, needs Ben's go): cap room shows the date its Dead Money is from. Ready, PRs #920 and #923 are merged. First step is a find-out posted on the ticket. The team page's half is a second PR, after PR #905.
+6. **#927** (medium): builder `a927-dead-money-date` works the trade page's part, on Ben's go (#927 issuecomment-8037568944). It may change `backend/data_access.py` as #921 does: the second PR to merge takes `main` in. The team page's part is a second PR, a new dispatch on the same ticket.
 7. **#925** (`Tier: unset`, filed by this session): the receive basket keeps a dropped team's player after a conference change; the test for PR #923's F1 goes with it. Named to the planner in this session's first report.
 8. **#682** stays open for Ben's smoke test of the choices page, once the 2027 deadlines are in `ops.choice_deadline`. Saving a choice is not yet tried live.
 9. **Held or waiting on the planner:** #868 (no build before its ruling is on the ticket; research in #868 issuecomment-8036522528, line references not checked by this session), #924 (held, four questions for Ben, asked by the planner), #663 (the planner splits it, #663 issuecomment-8004971749).
@@ -23,15 +23,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** by button in this chat: the merge word of PR #905 with its closeout, and the go for #927. Coming later: the merge words of #921's PR and PR #901.
+- **On Ben:** nothing open. Coming later: the merge words of #921's PR, #927's PR and PR #901.
 - **On the planner:** its ruling on #868; the split of #663; a tier for #925; whether the trade page gets a link to `app.html` (asked, not ruled yet).
 
 ### In flight
 
 - `a921-drafted-season` (#921, low), session `3bd98424-f46c-4489-ae28-c2bacb47eab6`, branch `worktree-a921-drafted-season`, working.
-- `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, done, clean and pushed at `cb215c84`.
+- `a927-dead-money-date` (#927, medium), session `50c32c2e-72f9-4a29-907c-1b3df65abcf9`, branch `worktree-a927-dead-money-date`, working.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, session ended. State-back on #788.
-- Open PRs and their gates: #905 `cb215c84`, Green, Ben's word; #901 `eec3371`, after #905 with #789.
+- Open PRs and their gates: #901 `eec3371`, with #789. None yet from the two running builders.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
 
 ### Peers
@@ -61,6 +61,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - Ben, 2026-12-24, by button in the planner's chat: the January 8 date is lifted for the GM Desk pages (#682 issuecomment-8034899717). Order: PR #887, PR #905, then PR #901 with #789.
 - Ben: `a788-review` is closed out after its PR merges (PR #901 issuecomment-8005553481).
 - F1 and F2 of PR #901 upheld as blocking at `2f33850` (PR #901 issuecomment-8005401687).
+- Ben, 2026-12-24, by button in this chat: PR #905 merges with `a867-team` closed out (done); #927 starts now.
 - This manager: F2 of PR #923 is older than the PR and outside its ticket, so it went to #925 (PR #923 issuecomment-8036809074).
 - The planner's map of files against the lanes, a proposal and not a rule yet: #884 issuecomment-8005124283.
 - This file is not on `main`: its first state PR opens at a check-in with Ben.
