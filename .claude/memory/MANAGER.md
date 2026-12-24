@@ -52,15 +52,16 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:52Z, session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e`, at its first 215K since its clear, with a builder running. It has not compacted yet: it goes on, the app compacts it once, and its next boundary after that is a clear. Ben typed `session-dispatch` in it at about 15:46Z, and that holds through the compact. Current block: 75 lines, about 10,600 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 16:02Z, session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e`, at 250K since its clear, with one builder parked. It has not compacted yet: it goes on, the app compacts it once, and its next boundary after that is a clear. Ben typed `session-dispatch` in it at about 15:46Z, and that holds through the compact. Current block: 77 lines, about 11,600 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **#633 part 1 is at builder `b633-trade-note`** (session `10d8addd-521a-4fc9-92d1-528005fc68b6`, tier low, dispatched 2026-12-24 at about 15:48Z; the lane line: #633 issuecomment-8038415707). When it reports its PR green:
-   - read the checks and the merge state once at the head;
+1. **#633 part 1 is parked at builder `b633-trade-note`** (session `10d8addd-521a-4fc9-92d1-528005fc68b6`, tier low, dispatched 2026-12-24; the lane line: #633 issuecomment-8038415707). Git ignores `docs/reference/`. Ben answered "docs/reference/, narrower rule"; his answer in full and three points for the planner: #633 issuecomment-8038653667. dff-planner is prepared for a clear and takes no new work, so its next start reads the three points on the ticket, restates part 1 and sends one line here. If no line comes, read the ticket's body and last comments.
+   - When that line comes: read the ticket again, then relay Ben's answer word for word, with the link, to the builder by SendMessage. Its note and comment edits are done, not committed.
+   - When the builder reports its PR green, read the checks and the merge state once at the head;
    - start the code reviewer before the re-proof is posted: the PR changes comments in `mouserat_trade-bud/backend/` and `notebooks/`;
    - check the new note's size (15,000 bytes or less) and that the search for the two old links finds nothing;
-   - ask Ben for the merge word by button, since `docs/` and `mouserat_trade-bud/` are not on the closed list.
+   - ask Ben for the merge word by button, since `docs/`, `mouserat_trade-bud/` and `.gitignore` are not on the closed list. Show him the exact ignore lines: the proposed form (`docs/reference/*` with `!docs/reference/*.md`) is stricter than the option he read.
 
    Part 2 is the planner's PR, after part 1. Part 3 is item 10. #895 comes after part 2, since both edit `CLAUDE.md` (backlog, so it needs Ben's word).
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
@@ -75,14 +76,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing now, and the queue is empty. Coming later: the merge word for the PR of #633 part 1.
-- **On the planner:** the PR on this role's file (item 3 of the planner's own Next list: `RESUME.md`, #164 and #166 leave the start read list), and Next 2.
-- **On a builder:** `b633-trade-note`'s report on #633 part 1. An idle notice is subscribed; one fallback look after 60 quiet minutes.
+- **On Ben:** the clear of dff-planner's chat, which holds #633 part 1 (the planner has told him). The queue is empty. Coming later: the merge word for the PR of #633 part 1.
+- **On the planner:** the restated part 1 of #633 (Next 1); the PR on this role's file (item 3 of the planner's own Next list: `RESUME.md`, #164 and #166 leave the start read list); and Next 2.
+- **On a builder:** nothing until the planner's line. `b633-trade-note` is idle and waits for this manager's message.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
-- Builder `b633-trade-note` (short id `10d8addd`), #633 part 1, branch `worktree-b633-trade-note`, base `8cfd1a9`, no PR yet.
+- Builder `b633-trade-note` (short id `10d8addd`), #633 part 1, branch `worktree-b633-trade-note`, base `8cfd1a9`, parked, its work not committed, no PR yet.
 - Open PRs, none of them this manager's: #901, #930 and #931 (app lane); #928 (#879, etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none.
 
@@ -116,6 +117,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Decided since the last merged state PR
 
+- 2026-12-24: the reference notes stay in `docs/reference/`, with a narrower ignore rule (Ben, by button; #633 issuecomment-8038653667).
 - 2026-12-24: the three leftover branches of #237 are deleted, and the sweep runs at every closeout, merged branches on GitHub included (Ben, by button; #237 issuecomment-8037268806, result issuecomment-8037350692).
 - 2026-12-24: PR #922 merged at `82f171e` on Ben's word, as `4ac3439` (#568's allow rule; PR #922 issuecomment-8036174521, #568 issuecomment-8036463923). Its worktree, branches and queue entry are removed on the same word.
 - 2026-12-24: the leftover branch `worktree-b884-lane-rules` is gone and its queue entry removed (#884 issuecomment-8035876097).
