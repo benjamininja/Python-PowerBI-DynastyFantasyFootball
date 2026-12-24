@@ -252,7 +252,16 @@ def player_values(stance: str) -> pd.DataFrame:
     return out
 
 
-def _skipped_slots(grid: pd.DataFrame) -> pd.Series:
+def _started_seasons(periods: pd.DataFrame | None) -> set:
+    """Seasons whose period 1 has started (start_at in dim_scoring_period)."""
+    if periods is None or periods.empty:
+        return set()
+    first = periods[periods["period"] == 1]
+    start = pd.to_datetime(first["start_at"], utc=True)
+    return set(first.loc[start <= pd.Timestamp.now(tz="UTC"), "season_id"])
+
+
+def _skipped_slots(grid: pd.DataFrame, periods: pd.DataFrame | None = None) -> pd.Series:
     """True for each unmade slot of a draft that is over.
 
     fact_draft_pick holds every slot of a draft, made or not, one grid per
@@ -260,14 +269,26 @@ def _skipped_slots(grid: pd.DataFrame) -> pd.Series:
     column says a draft is over, so it is read off the grid: the draft is over
     for a division once its last slot is made. Every unmade slot before that
     was skipped for good and is no longer a pick. While the last slot is
-    unmade the draft is open and nothing is dropped. A draft whose last slot
-    is itself skipped never reads as over, which fails toward listing a pick.
+    unmade the draft is open and nothing is dropped.
+
+    A second sign: once period 1 of the draft's season has started
+    (`periods`, dim_scoring_period) the draft is over whatever its last slot
+    says, so a draft whose last slot was itself skipped is no longer open.
+    With no such period the first rule stands alone.
     """
     key = [grid["draft_season"], grid["division_id"]]
     last_slot = grid.groupby(key)["overall_slot"].transform("max")
     last_made = (grid["overall_slot"] == last_slot) & grid["is_made"]
     over = last_made.groupby(key).transform("any")
+    over = over | grid["draft_season"].isin(_started_seasons(periods))
     return over & ~grid["is_made"]
+
+
+def _read_periods() -> pd.DataFrame | None:
+    try:
+        return read_parquet("dim_scoring_period")
+    except (FileNotFoundError, KeyError):
+        return None
 
 
 def draft_pick_inventory() -> pd.DataFrame:
@@ -284,10 +305,13 @@ def draft_pick_inventory() -> pd.DataFrame:
     listing, the pick values, the trade check and the export.
     """
     real = read_parquet("fact_draft_pick").copy()
-    real = real[~_skipped_slots(real)].reset_index(drop=True)
+    drafted = pd.MultiIndex.from_frame(real[["draft_season", "division_id"]].drop_duplicates())
+    real = real[~_skipped_slots(real, _read_periods())].reset_index(drop=True)
     real["is_slotted"] = True
 
     future = read_parquet("fact_draft_pick_future").copy()
+    seen = pd.MultiIndex.from_frame(future[["draft_season", "division_id"]])
+    future = future[~seen.isin(drafted)]
 
     return pd.concat([real, future], ignore_index=True)
 
