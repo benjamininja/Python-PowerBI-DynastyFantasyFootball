@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, 16:00 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth. Ben invoked `session-dispatch` in it. No compact since its start: at 274K none had come, so Ben was handed the `/compact` line, and no new work is taken until it has run. After it, the next boundary is a clear, due anyway since `session-dispatch` and `dispatch.ps1` changed with tools PR #435 (a builder start needs 7,168 MB free). Current block: 56 lines, 7,602 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, 16:05 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth. **Prepared for its reset by dff-planner; no new work is taken.** Ben typed `session-dispatch` in this chat on 2026-12-24, so the word carries over that reset under the conditions of `session-rules`, `references/reset.md`. In the first turn after it: read that file, and the whole of `session-dispatch`'s `SKILL.md` as a file, before acting; both skills changed today (tools PR #435 and PR #437: no compact is planned, and a builder start needs 7,168 MB free). No compact since its start; it saved at 215K and was past 300K at this save. No background command runs. Current block: 56 lines, 7,936 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
@@ -21,10 +21,10 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** the `/compact` line. Coming: the merge word for PR #928, and #590's open questions.
+- **On Ben:** nothing now. Coming: the merge word for PR #928, and #590's open questions.
 - **On a builder:** `e879-hand-load`'s answer to F1, F2 and F3 of PR #928. No background task runs.
 - **On a free slot:** #558 brief 2, then #857.
-- **On the planner:** its read of PR #928 (issuecomment-8038436873). It is prepared for a clear and answers at its next start.
+- **On the planner:** the reset of this session, and its read of PR #928 (issuecomment-8038436873), which it answers at its next start.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #790 (after #789), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
@@ -35,7 +35,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Peers
 
-dff-planner, dff-builder-manager, dff-app-manager, tools-builder-manager, tools-owner-queue-manager. This lane gives the turn for migrations; none is out.
+dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`; it started this session), dff-builder-manager, dff-app-manager, tools-builder-manager, tools-owner-queue-manager. This lane gives the turn for migrations; none is out.
 
 ### Reads and checks due
 
