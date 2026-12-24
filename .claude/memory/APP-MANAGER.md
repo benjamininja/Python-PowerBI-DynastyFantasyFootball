@@ -6,14 +6,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:10 UTC, by session `ded66ab8-4501-44bd-a3d3-3e63fae583f4`, started by dff-planner after the clear; no compact since. No compact yet: this is the first save at 215K, so the app's compact comes next, then a clear at the next 215K. `session-dispatch` is invoked in this session (a clear asks for it again). Current block: 66 lines, about 8508 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, about 15:20 UTC, by session `ded66ab8-4501-44bd-a3d3-3e63fae583f4`, **prepared for a clear, which dff-planner makes**; no compact since the last clear. No background command runs. Current block: 67 lines, about 8544 bytes. Read list not measured in full.
 
 ### Next (in order)
 
-1. **Closeouts:** `a788-review`, `a867-team` and `b682-choices` were started by earlier sessions, so each needs his direct word (`GOAL-RUN.md`, Closing out another session's builder); `a788-review` has it, for after PR #901 merges.
+1. **`session-dispatch`**: Ben types it again after the clear, before any dispatch, merge, resume or closeout. After it, the builders below count as an earlier session's.
+   **Closeouts:** `a788-review`, `a867-team` and `b682-choices` were started by earlier sessions, so each needs his direct word (`GOAL-RUN.md`, Closing out another session's builder); `a788-review` has it, for after PR #901 merges.
 2. **#908** is done: PR #911 merged as `ff16e9e` (issuecomment-8035908349) and live, builder closed out, `main` green there, dff-planner told.
 3. **#867**, PR #905 at `8c05cf6` (builder `a867-team`, stopped): reviews done, nothing blocking, CI passes (PR #905 issuecomment-8034882421). It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). It does not hold PR #887's newest head `d6af3e6`, so a new head comes and Green is read again there. The second of it and PR #901 to merge takes `main` in.
-4. **First after the compact: #682**, PR #887 at `38ea8d4`, **Green posted** (PR #887 issuecomment-8036390225), the one Ben is waiting to see. Left: `main`'s `tests` run on its newest commit finished green (`e5970ca` was running), then Ben's merge word by button, with the closeout of `b682-choices`. After it: one line to dff-builder-manager (#633 waits on it, then #895).
+4. **First after the clear: #682**, PR #887 at `38ea8d4`, **Green posted** (PR #887 issuecomment-8036390225), the one Ben is waiting to see. Left: `main`'s `tests` run on its newest commit finished green (`e5970ca` was running), then Ben's merge word by button, with the closeout of `b682-choices`. After it: one line to dff-builder-manager (#633 waits on it, then #895).
    **#788**, PR #901 at `eec3371`: every check that ran passes, the code review is closed (issuecomment-8005606926) and the security review found nothing (issuecomment-8033896415). Left: the export at the head that merges. It merges after PR #887 and together with #789 (etl lane; the planner asks dff-etl-manager to take it next), on Ben's word.
 5. **#663**: held, not dispatched (#663 issuecomment-8004971749). The planner splits it into a database half (etl lane) and a page half (this lane), and asks Ben's go again for the new briefs.
 6. **#868, research only:** Ben's go by button (recorded on #868), and the planner confirmed it on 2026-12-24: find-out only, it rules before any code. Dispatched on Ben's word (#868 issuecomment-8036119852), builder `a868-lists`. The brief asks for one comment on #868: what is out of date against `main` and PR #905's branch, what the lists hold, where the page reads them, who sees what, a build plan, open questions.
