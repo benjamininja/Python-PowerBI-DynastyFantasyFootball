@@ -307,34 +307,139 @@ class TestEmptyColumn:
         assert len(self.run(nb, "dynasty TEPP", None)) == 30
 
 
-class TestSlugClash:
-    def frame(self, nb, key, position):
-        html_ = (ROW.format(key=key).replace('data-fantasy-position="WR"', f'data-fantasy-position="{position}"')
-                 .replace(f"Fake Player {key}", "Same Name"))
-        kept, _ = nb["board_frame"](nb["parse_rows"](html_), DIM_POSITION)
-        return kept
+def same_name(nb, *items):
+    html_ = "".join(ROW.format(key=key).replace('data-fantasy-position="WR"', f'data-fantasy-position="{pos}"')
+                    .replace(f"Fake Player {key}", name) for key, name, pos in items)
+    kept, _ = nb["board_frame"](nb["parse_rows"](html_), DIM_POSITION)
+    return kept
 
-    def test_a_row_of_another_player_under_the_slug_is_dropped_and_counted(self, nb):
-        frames = {"dynasty SF": self.frame(nb, 1, "RB"), "redraft TEPP": self.frame(nb, 2, "DB")}
-        identities, aligned, clashes = nb["claim_identities"](frames, DIM_POSITION)
-        assert list(identities["source_player_id"]) == ["same-name"]
-        assert list(identities["position_raw"]) == ["RB"]
-        assert len(aligned["dynasty SF"]) == 1 and len(aligned["redraft TEPP"]) == 0
-        assert clashes == [("redraft TEPP", "same-name", "DB")]
-        out = nb["board_long"](aligned["redraft TEPP"], board(nb, "redraft TEPP"))
-        assert len(out) == 0
 
-    def test_the_identity_is_the_first_boards_player(self, nb):
-        frames = {"dynasty SF": self.frame(nb, 1, "DB"), "redraft TEPP": self.frame(nb, 2, "RB")}
-        identities, _, clashes = nb["claim_identities"](frames, DIM_POSITION)
-        assert list(identities["position_raw"]) == ["DB"]
-        assert [c[0] for c in clashes] == ["redraft TEPP"]
+def resolver(ids):
+    def resolve(asked):
+        return pd.DataFrame({"source_player_id": asked["source_player_id"],
+                             "gsis_id": [ids.get(s.split("|")[1]) for s in asked["source_player_id"]]})
+    return resolve
 
-    def test_the_same_player_on_two_boards_keeps_both_rows(self, nb):
-        frames = {"dynasty SF": self.frame(nb, 1, "RB"), "redraft TEPP": self.frame(nb, 2, "RB")}
-        identities, aligned, clashes = nb["claim_identities"](frames, DIM_POSITION)
-        assert clashes == [] and len(identities) == 1
+
+def never_resolve(asked):
+    raise AssertionError("a slug with one key must not be resolved")
+
+
+def stored_row(gsis, position="WR", slug="same-name"):
+    return pd.DataFrame({"source_player_id": [slug], "source_position": [position], "gsis_id": [gsis]})
+
+
+NO_STORED = pd.DataFrame(columns=["source_player_id", "source_position", "gsis_id"])
+SAME = lambda s: s
+
+
+class TestSlugOwner:
+    def claim(self, nb, frames, stored, ids=None, overrides=None, current=SAME, resolve=None):
+        return nb["claim_slugs"](frames, stored, overrides or {}, DIM_POSITION,
+                                 resolve or resolver(ids or {}), current)
+
+    def test_a_two_players_in_one_group_the_stored_id_owner_keeps_his_rows(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "WR"))}
+        aligned, rep = self.claim(nb, frames, stored_row("g2"), {"1": "g1", "2": "g2"})
+        assert rep["owners"] == {"same-name": "2"}
+        assert len(aligned["dynasty SF"]) == 0 and len(aligned["redraft TEPP"]) == 1
+        assert rep["dropped"] == [("dynasty SF", "same-name", "WR", True)]
+        assert list(nb["build_identities"](aligned)["position_raw"]) == ["WR"]
+
+    def test_the_owner_does_not_switch_with_the_first_board(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "WR"))}
+        for stored_id, owner in (("g1", "1"), ("g2", "2")):
+            _, rep = self.claim(nb, frames, stored_row(stored_id), {"1": "g1", "2": "g2"})
+            assert rep["owners"] == {"same-name": owner}
+
+    def test_b_one_player_in_two_positions_keeps_all_his_rows(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "DL")),
+                  "redraft TEPP": same_name(nb, (1, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, stored_row("g1", "DL"), resolve=never_resolve)
+        assert rep["multi"] == [] and rep["dropped"] == []
         assert len(aligned["dynasty SF"]) == 1 and len(aligned["redraft TEPP"]) == 1
+
+    def test_c_both_players_on_one_board_the_owner_survives_the_dedupe(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "WR"))}
+        aligned, rep = self.claim(nb, frames, stored_row("g2"), {"1": "g1", "2": "g2"})
+        assert list(aligned["dynasty SF"]["vendor_key"]) == ["2"]
+        assert rep["dropped"] == [("dynasty SF", "same-name", "WR", True)]
+
+    def test_a_traded_owner_is_found_by_his_id_not_his_team(self, nb):
+        row = same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "LB"))
+        row["nfl_team"] = ["NEW", "OLD"]
+        stored = stored_row("g1")
+        stored["source_team"] = "OLD"
+        _, rep = self.claim(nb, {"dynasty SF": row}, stored, {"1": "g1", "2": "g2"})
+        assert rep["owners"] == {"same-name": "1"}
+
+    def test_a_slug_with_no_stored_row_goes_to_the_first_boards_player(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, NO_STORED, {"1": "g1", "2": "g2"})
+        assert rep["owners"] == {"same-name": "1"}
+        assert len(aligned["redraft TEPP"]) == 0
+
+    def test_a_stored_row_with_no_id_goes_by_its_position_group(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "DB"))}
+        _, rep = self.claim(nb, frames, stored_row(None, "DB"), {"1": "g1", "2": "g2"})
+        assert rep["owners"] == {"same-name": "2"}
+
+    def test_a_stored_position_that_fits_two_candidates_leaves_the_slug_with_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "WR"))}
+        aligned, rep = self.claim(nb, frames, stored_row(None, "WR"), {})
+        assert rep["owners"] == {} and list(rep["no_owner"]) == ["same-name"]
+        assert len(aligned["dynasty SF"]) == 0
+        assert [d[3] for d in rep["dropped"]] == [False, False]
+
+    def test_an_override_beats_the_stored_id(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "WR"))}
+        _, rep = self.claim(nb, frames, stored_row("g1"), {"1": "g1", "2": "g2"},
+                            overrides={"same-name": "g2"})
+        assert rep["owners"] == {"same-name": "2"}
+
+    def test_a_known_id_no_candidate_holds_leaves_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, stored_row("g9"), {"1": "g1", "2": "g2"})
+        assert list(rep["no_owner"]) == ["same-name"] and len(aligned["dynasty SF"]) == 0
+
+    def test_two_candidates_with_one_id_leave_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "WR"))}
+        aligned, rep = self.claim(nb, frames, stored_row("g1"), {"1": "g1", "2": "g1"})
+        assert list(rep["no_owner"]) == ["same-name"] and len(aligned["dynasty SF"]) == 0
+
+    def test_ids_are_compared_after_current_gsis(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "WR"))}
+        _, rep = self.claim(nb, frames, stored_row("old"), {"1": "g1", "2": "g2"},
+                            current=lambda s: s.replace({"old": "g2"}))
+        assert rep["owners"] == {"same-name": "2"}
+
+    def test_a_slug_with_one_key_is_never_resolved_or_dropped(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Solo Player", "WR"), (3, "Other Player", "TE"))}
+        aligned, rep = self.claim(nb, frames, NO_STORED, resolve=never_resolve)
+        assert len(aligned["dynasty SF"]) == 2 and rep["dropped"] == []
+
+
+class TestChangedHands:
+    def xwalk(self, *pairs):
+        return pd.DataFrame(pairs, columns=["source_player_id", "gsis_id"])
+
+    def test_a_slug_whose_id_differs_from_the_stored_one_is_listed(self, nb):
+        stored = self.xwalk(("a", "g1"), ("b", "g2"), ("c", None), ("d", "g4"))
+        fresh = self.xwalk(("a", "g1"), ("b", "g9"), ("c", "g3"), ("e", "g5"))
+        assert nb["changed_hands"](fresh, stored, SAME) == [("b", "g2", "g9")]
+
+    def test_ids_are_compared_after_current_gsis(self, nb):
+        stored, fresh = self.xwalk(("a", "old")), self.xwalk(("a", "new"))
+        assert nb["changed_hands"](fresh, stored, lambda s: s.replace({"old": "new"})) == []
+
+    def test_no_stored_rows_lists_nothing(self, nb):
+        assert nb["changed_hands"](self.xwalk(("a", "g1")), NO_STORED, SAME) == []
 
 
 class RoutedSession:
