@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src 'self' https://vulbdywraotfodcmlawy.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>GM Desk: your contract choices</title>
+<style>
+  :root {
+    --bg: #14161c; --panel: #1c1f28; --border: #333846;
+    --text: #e6e8ee; --muted: #8a90a2; --accent: #5b8cff; --bad: #ff5c7a; --good: #4cc38a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 0; padding: 24px 16px; line-height: 1.4;
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  h3 { font-size: 14px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; }
+  a { color: var(--accent); }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+  .error { color: var(--bad); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li.candidate {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+    padding: 8px 0; border-top: 1px solid var(--border);
+  }
+  .who { flex: 1 1 200px; }
+  .price { min-width: 110px; text-align: right; }
+  button {
+    background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 14px; cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .status { min-width: 100%; font-size: 13px; }
+  .status.bad { color: var(--bad); }
+  .status.good { color: var(--good); }
+  .share { display: block; margin: 12px 0 0; }
+  .share .status { display: inline; min-width: 0; margin-left: 8px; }
+  footer.source-credit { font-size: 12px; color: var(--muted); margin-top: 24px; }
+  [hidden] { display: none !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha256-/anWf4DM5AdPeNY3O7E26Ew0yyNbipHF5ChAaNpt3EI=" crossorigin="anonymous" defer></script>
+<script src="choices.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>GM Desk: your contract choices</h1>
+  <p class="muted"><a href="app.html">Back to GM Desk</a></p>
+
+  <section class="panel" id="loading">
+    <p class="muted">Loading…</p>
+  </section>
+
+  <section class="panel" id="read-error" hidden>
+    <p class="error">Your choices could not be read. Try again later.</p>
+  </section>
+
+  <section class="panel" id="no-team" hidden>
+    <p>You own no team in GM Desk, so there are no choices for you to make.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section class="panel" id="windows">
+      <h2>Choice windows</h2>
+      <ul id="window-list"></ul>
+      <p class="muted">Your choices are private until you share them or a deadline passes. Outside an open window they cannot be changed.</p>
+    </section>
+    <div id="teams"></div>
+    <section id="others-section" hidden>
+      <h2>Other teams</h2>
+      <p class="muted">Choices a team has shared, and every team's choices once a deadline has passed. Read only.</p>
+      <div id="others"></div>
+    </section>
+  </div>
+
+  <footer class="source-credit">
+    Data: <a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0), Fantrax.
+    How we use these sites' data: <a href="https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/docs/DATA-USE.md" rel="noopener noreferrer">data-use page</a>.
+  </footer>
+</main>
+</body>
+</html>
