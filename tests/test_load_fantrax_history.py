@@ -494,6 +494,20 @@ class TestUnit:
         assert result["unit_refused"] is None
         assert set(table(data, "fact_fantasy_teams")["ledger_captured_at"]) == first
 
+    def test_an_old_capture_file_in_the_raw_folder_does_not_take_the_ledger_time_back(self, data):
+        download(data / "raw", "20261121_0800")
+        run(data, "--write")
+        first = {pd.Timestamp("2026-11-21 14:00", tz="UTC")}
+        old = data / "raw" / "fantrax_txn_history_2026.json"
+        old.write_text("{}", encoding="utf-8")
+        long_ago = pd.Timestamp("2026-11-01", tz="UTC").timestamp()
+        os.utime(old, (long_ago, long_ago))
+        for csv_file in (data / "raw").glob("*.csv"):
+            csv_file.unlink()
+        download(data / "raw", "20261128")
+        assert run(data, "--write")["unit_refused"] is None
+        assert set(table(data, "fact_fantasy_teams")["ledger_captured_at"]) == first
+
     def test_the_loaded_rows_hold_up_under_the_gsis_rekey(self, data):
         crosswalk = pd.read_parquet(data / "data" / "dim_fantrax_crosswalk.parquet")
         crosswalk.loc[crosswalk["scorer_id"] == "s5", "gsis_id"] = "oldg"
@@ -553,6 +567,7 @@ class TestRosterReplyAge:
         assert store_bytes(data) == before
         result = run(data)
         assert "older than the roster in the store" in result["unit_refused"]
+        assert ".\\run.ps1 -Store notebooks\\04r_fantrax_roster_state.py" in result["unit_refused"]
         assert result["unit"] == {} and result["gates_failed"] == []
         assert store_bytes(data) == before
         out = capsys.readouterr().out
@@ -579,8 +594,9 @@ class FakeBackend:
     def __init__(self, problems=(), error=None):
         self.calls, self.problems, self.error = [], list(problems), error
 
-    def load_published(self, url, frames, replace=False):
+    def load_published(self, url, frames, replace=False, built_roster_at=None):
         self.calls.append((url, dict(frames), replace))
+        self.built = built_roster_at
         if self.error:
             raise self.error
         return types.SimpleNamespace(problems=self.problems)
@@ -621,6 +637,38 @@ class TestWriteUnit:
         pd.testing.assert_frame_equal(frames["fact_dead_money"], table(data, "fact_dead_money", shadow=True),
                                       check_dtype=False)
         assert store_bytes(data) == before                        # the checkout's files are not the store
+
+    def test_the_roster_time_the_unit_was_built_from_goes_to_the_transaction(self, shadow, monkeypatch):
+        data, folder = shadow
+        fake = self.backend(monkeypatch)
+        lf.write_unit(folder)
+        assert fake.built is None                                  # built from the ledger replay: no read time
+        at = pd.Timestamp("2026-12-10 12:00", tz="UTC")
+        path = folder / "fact_fantasy_teams.parquet"
+        frame = pd.read_parquet(path)
+        frame["roster_captured_at"] = pd.Series(at, index=frame.index, dtype="datetime64[us, UTC]")
+        frame.to_parquet(path, index=False)
+        lf.write_unit(folder)
+        assert fake.built == at
+
+    def test_a_refusal_for_a_newer_stored_roster_writes_nothing(self, shadow, monkeypatch):
+        data, folder = shadow
+        self.backend(monkeypatch, problems=["fact_fantasy_teams: the stored roster is newer"])
+        with pytest.raises(SystemExit, match=r"refused the unit.*nothing written"):
+            lf.write_unit(folder)
+
+    def test_a_filled_in_review_file_open_elsewhere_does_not_hide_a_finished_load(self, data, monkeypatch,
+                                                                                   capsys):
+        download(data / "raw", "20261128_0752")
+
+        def locked(shadow_dir):
+            raise PermissionError("open in another program")
+        monkeypatch.setattr(lf, "copy_review_files", locked)
+        run(data, "--write")
+        out = capsys.readouterr().out
+        assert "[warn] the tables are written, but the pick-review files could not be copied" in out
+        assert "PermissionError" in out
+        assert "fact_team_cap.parquet" in {p.name for p in (data / "data").glob("*.parquet")}
 
     @pytest.mark.parametrize("kw, match", [
         ({"problems": ["fk of a row"]}, r"refused the unit \(1 problem\(s\); scrubbed\); nothing written"),

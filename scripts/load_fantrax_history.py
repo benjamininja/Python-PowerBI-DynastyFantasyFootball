@@ -584,8 +584,11 @@ def check_roster_reply(raw_dir) -> None:
     if reply_at is None or reply_at < stored_at:
         held = "none" if reply_at is None else f"read {reply_at.isoformat()}"
         raise UnitRefused(f"02e: the saved getTeamRosters reply in the raw folder is {held}, older than "
-                          f"the roster in the store (read {stored_at.isoformat()}); run 04r (a public "
-                          f"call, no sign-in) and load again")
+                          f"the roster in the store (read {stored_at.isoformat()}); run 04r with "
+                          f".\\run.ps1 -Store notebooks\\04r_fantrax_roster_state.py (a public call, no "
+                          f"sign-in; without -Store it rewrites the checkout's data/ files), into the "
+                          f"raw folder this load reads (04r saves to data/raw, so leave --raw-dir off), "
+                          f"and load again")
 
 
 def build_unit(raw_dir, ledger_at) -> dict:
@@ -644,7 +647,10 @@ def write_unit(shadow_dir) -> int:
     On Postgres, the one transaction of `load_published` (the one the publish
     step reloads a held Chain with): the foreign keys are deferred, the tables
     replace what they hold, and a refusal, a lost connection or an interrupt
-    commits nothing. On the checkout's parquet files (the seam has no write of
+    commits nothing; the same transaction locks the roster table and refuses
+    when the stored roster was read after the one the unit was built from
+    (a Daily Run that committed a newer one since the check of `build_unit`).
+    On the checkout's parquet files (the seam has no write of
     several tables at once, `write_tables_once` being a first fill): each table
     is written in the order of UNIT_TABLES, and where one write fails, even by
     an interrupt, the earlier ones are put back."""
@@ -655,8 +661,11 @@ def write_unit(shadow_dir) -> int:
         if not url:
             raise SystemExit(f"[error] --write: {backend.URL_ENV} is not set; nothing written to the store")
         frames = {name: etl.read_captured(name, shadow_dir) for name in names}
+        built = (frames["fact_fantasy_teams"]["roster_captured_at"].max()
+                 if "fact_fantasy_teams" in frames else pd.NaT)
         try:
-            loaded = backend.load_published(url, frames, replace=True)
+            loaded = backend.load_published(url, frames, replace=True,
+                                            built_roster_at=None if pd.isna(built) else built)
         except Exception as exc:
             raise SystemExit(f"[error] --write: the database load failed ({backend.describe(exc)}); "
                              f"nothing written to the store") from None
@@ -835,7 +844,12 @@ def main(argv=None) -> dict:
                              f"shadow result ({', '.join(f'{c} {t}' for c, t, _ in failed)}); "
                              f"nothing written to the store")
         written = write_unit(args.shadow_dir)
-        copy_review_files(args.shadow_dir)
+        try:
+            copy_review_files(args.shadow_dir)
+        except OSError as exc:
+            print(f"[warn] the tables are written, but the pick-review files could not be copied "
+                  f"({type(exc).__name__}; is one open in another program?) -- copy them from the "
+                  f"shadow folder by hand")
         if etl._backend() is None:
             print(f"[warn] written to the checkout's data/ files: {written} table(s), the Gates passed "
                   f"in the shadow. ETL_STORAGE is not postgres, so this is NOT the store the Daily Run "

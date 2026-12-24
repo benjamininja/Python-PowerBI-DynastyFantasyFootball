@@ -550,8 +550,11 @@ def differences(got, published: pd.DataFrame, entry: dict) -> list[str]:
     return lines
 
 
+ROSTER_TABLE = "fact_fantasy_teams"
+
+
 def load_published(url: str, frames: dict, *, replace: bool = False, verify: bool = False,
-                   empty_only: bool = False) -> Loaded:
+                   empty_only: bool = False, built_roster_at=None) -> Loaded:
     """Load every table of `frames` in one transaction, as the login in `url`.
     The foreign keys are deferred, so the load order does not matter. With
     `verify`, every table is read back inside the transaction and compared
@@ -560,7 +563,10 @@ def load_published(url: str, frames: dict, *, replace: bool = False, verify: boo
     database before the commit. `replace` empties each table first and is off
     unless a caller asks for it, since it deletes; without it a table that
     holds rows is a primary-key error. `empty_only` locks the tables and
-    refuses, in the same transaction, if any holds a row. A frame is a published
+    refuses, in the same transaction, if any holds a row. `built_roster_at`
+    (the read time of the roster the frames were built from) locks the roster
+    table first and refuses, before any delete, if the stored roster was read
+    later (a hand load against a Daily Run, #879). A frame is a published
     table: a column its table's `drops:` entry names is left out (#686), and
     every other column goes to `_check_batch` as it is."""
     import etl_helpers as etl
@@ -581,6 +587,17 @@ def load_published(url: str, frames: dict, *, replace: bool = False, verify: boo
                                 for name in nonempty(conn, sorted(frames)))
                 refused = bool(problems)
                 if refused:
+                    raise psycopg.Rollback(tx)
+            if built_roster_at is not None:
+                roster = sql.Identifier(SCHEMA, ROSTER_TABLE)
+                with _waiting_on(f"{SCHEMA}.{ROSTER_TABLE}"):
+                    conn.execute(sql.SQL("LOCK TABLE {} IN SHARE ROW EXCLUSIVE MODE").format(roster))
+                    held = conn.execute(sql.SQL("SELECT max(roster_captured_at) FROM {}")
+                                        .format(roster)).fetchone()[0]
+                if held is not None and pd.Timestamp(held) > pd.Timestamp(built_roster_at):
+                    problems.append(f"{ROSTER_TABLE}: the stored roster (read {pd.Timestamp(held).isoformat()}) "
+                                    f"is newer than the one this load was built from (read "
+                                    f"{pd.Timestamp(built_roster_at).isoformat()})")
                     raise psycopg.Rollback(tx)
             for name, frame in frames.items():
                 entry = etl._table_entry(name)

@@ -208,6 +208,18 @@ class TestLedgerCapturedAt:
                  (LEDGER_AT.timestamp() + 3600, LEDGER_AT.timestamp() + 3600))
         assert fe.ledger_captured_at(raw) == LEDGER_AT + pd.Timedelta(hours=1)
 
+    def test_an_older_capture_in_the_raw_folder_does_not_take_the_stored_value_back(self, env):
+        data, raw = env
+        run(raw)
+        old = (LEDGER_AT - pd.Timedelta(days=30)).timestamp()
+        os.utime(raw / "fantrax_txn_history_2026.json", (old, old))
+        stored = published(data).reset_index().assign(ledger_captured_at=self.STORED)
+        stored["ledger_captured_at"] = stored["ledger_captured_at"].astype("datetime64[us, UTC]")
+        stored.to_parquet(data / "fact_fantasy_teams.parquet", index=False)
+        assert fe.ledger_captured_at(raw) == self.STORED
+        run(raw)
+        assert (published(data)["ledger_captured_at"] == self.STORED).all()
+
     def test_with_no_capture_a_run_keeps_the_stored_value(self, env):
         data, raw = env
         run(raw)

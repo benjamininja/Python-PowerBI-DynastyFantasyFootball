@@ -61,16 +61,20 @@ def in_season(periods: pd.DataFrame, now) -> bool:
 
 def ledger_captured_at(raw_dir) -> pd.Timestamp:
     """When the newest transaction capture was written (04t stamps no time of
-    its own). With none in the raw folder (the runner signs in to nothing) the
-    newest value stored in fact_fantasy_teams stands, so the ledger's age is
-    never lost; NaT when nothing was ever stored (#926)."""
+    its own), or the newest value stored in fact_fantasy_teams where that is
+    later: the ledger's age never goes back, so an old capture file left in
+    the raw folder cannot undo a hand load's stamp (#879). With no capture in
+    the raw folder (the runner signs in to nothing) the stored value stands;
+    NaT when nothing was ever stored (#926)."""
+    stored = pd.NaT
+    if etl.table_exists("fact_fantasy_teams"):
+        held = etl.read_table("fact_fantasy_teams")["ledger_captured_at"].max()
+        stored = pd.NaT if pd.isna(held) else pd.Timestamp(held).tz_convert("UTC")
     files = list(Path(raw_dir).glob(TXN_FILES))
     if not files:
-        if not etl.table_exists("fact_fantasy_teams"):
-            return pd.NaT
-        stored = etl.read_table("fact_fantasy_teams")["ledger_captured_at"].max()
-        return pd.NaT if pd.isna(stored) else pd.Timestamp(stored).tz_convert("UTC")
-    return pd.Timestamp(max(f.stat().st_mtime for f in files), unit="s", tz="UTC")
+        return stored
+    captured = pd.Timestamp(max(f.stat().st_mtime for f in files), unit="s", tz="UTC")
+    return captured if pd.isna(stored) else max(captured, stored)
 
 
 def identity(scorer_ids: pd.Series, assets: pd.DataFrame,
@@ -162,9 +166,9 @@ def cap_summary(fact: pd.DataFrame, dead: pd.DataFrame | None,
 def main(argv=None, ledger_at=None) -> int:
     """`ledger_at` is when the ledger was captured, for a caller that knows
     (the hand load, #879: the time typed in the download's name). None takes
-    `ledger_captured_at(raw_dir)`: the newest 04t file in the raw folder, or
-    with none the newest value stored in fact_fantasy_teams (#926), as the
-    scheduled run does."""
+    `ledger_captured_at(raw_dir)`: the later of the newest 04t file in the raw
+    folder and the newest value stored in fact_fantasy_teams (#926, #879); the
+    scheduled run, with no 04t file, keeps the stored one."""
     ap = argparse.ArgumentParser(description="Build fact_fantasy_teams.")
     ap.add_argument("--raw-dir", type=Path, default=None,
                     help="where 04r's and 04t's raw files are (default: 04a's raw dir)")
