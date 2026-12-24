@@ -52,12 +52,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, 13:34 UTC, session `bd5c2001-e21b-4dbe-b13a-8d93efeb62be`, prepared for a clear at the planner's request. It has not compacted since its last clear. Current block: 62 lines, 9321 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, 13:36 UTC, session `bd5c2001-e21b-4dbe-b13a-8d93efeb62be`, prepared for a clear at the planner's request. It has not compacted since its last clear. Current block: 62 lines, 9231 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **First after the clear:** re-key this manager's two queue entries (#884 and #568, under Waiting) from `bd5c2001-e21b-4dbe-b13a-8d93efeb62be` to the new session's id. The dff-planner clears this chat and sends the start line (Ben's words of 2026-12-24, benjamininja/skills-plugins-hooks-agents#427 issuecomment-8033305564). Then read `main`'s `tests` run at `5f09885` (PR #910): it had not finished at this save, and red there stops every merge but the fix.
-2. **One `GOAL-RUN.md` PR, waiting on the planner's ticket** (the planner's Next 4c). It carries: a change to `scripts/reproof.py` keeps Ben's word; the wording point of PR #903's review (which file is named where); and the planner's wording for F1 and F2 of PR #910 (issuecomment-8034303637). The migration text of PR #904 is no longer part of it: PR #910 merged it. One document review, then Ben's word. It is this manager's next merge.
+1. **#912 (low, `lane:general`): this manager's next `GOAL-RUN.md` PR.** The ticket holds the planner's exact texts for F1 and F2 of PR #910, the `scripts/reproof.py` clause and one line from PR #903. Read it, make the one PR, trim what it adds (the file is over its budget), one document review, then Ben's word by button. Item 2 comes before it in time: it takes a minute.
+2. **First after the clear:** re-key this manager's two queue entries (#884 and #568, under Waiting) from `bd5c2001-e21b-4dbe-b13a-8d93efeb62be` to the new session's id. The dff-planner clears this chat and sends the start line (Ben's words of 2026-12-24, benjamininja/skills-plugins-hooks-agents#427 issuecomment-8033305564). Then read `main`'s `tests` run at `5f09885` (PR #910): it had not finished at this save, and red there stops every merge but the fix.
 3. **Ben typed `session-dispatch`** in this session on 2026-12-24; that does not carry over: a session after a clear needs it again before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
 4. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
 5. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
@@ -71,7 +71,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben:** the Action "Delete one leftover local branch of the lane rules' pull request" (#884), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be; on his tick, remove the entry. The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be. Raised by dff-etl-manager, not this session: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` 68d95621-2566-4bb5-a9dc-b5d757d99ee5 (re-keyed 2026-12-24). Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
-- **On the planner:** the ticket of item 2, and the PR on this role's file (its Next 3: `RESUME.md`, #164 and #166 leave the start read list). No question to Ben is open.
+- **On the planner:** the PR on this role's file (its Next 3: `RESUME.md`, #164 and #166 leave the start read list). No question to Ben is open.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
@@ -79,7 +79,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - No builder of this manager runs. `b682-choices` (#682) is dff-app-manager's, resumed there on Ben's word, 2026-12-24.
 - Open PRs: #887, #901, #905 and #911 (dff-app-manager's); #902 (dff-etl-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
-- Background tasks: one, which only waits for the `tests` run of item 1; the clear may end it.
+- Background tasks: one, which only waits for the `tests` run of item 2; the clear may end it.
 
 ### The ground, read 2026-12-24
 
