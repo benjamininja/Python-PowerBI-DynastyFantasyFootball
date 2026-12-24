@@ -430,7 +430,7 @@ def test_a_dropped_other_team_takes_its_player_out_of_the_receive_basket(tab, si
     page.wait_for_selector("#receiveAssets tr")
     page.locator("#receiveAssets tr").first.click()
     assert _texts(page, "#receiveBasket .basket-item span:first-child") == ["Other Man (age 25.0) — $10 (40.0)"]
-    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $110 (+$10)"
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $90 (-$10)"
 
     page.select_option("#myTeam", value=new_my_team)
     assert page.locator("#cpTeam").input_value() == ""
