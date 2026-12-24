@@ -4,7 +4,9 @@ and the next, and every dead money charge with its reason.
 The ETL computes every figure once and publishes it (ADR-0016's #97 amendment):
 fact_team_cap holds the two seasons per team, fact_dead_money one row per drop and
 season charged. This router reads and joins them and does no cap math; the page
-prints what it is given. Computed here and only exported (ADR-0012)."""
+prints what it is given. The file also carries `dead_money_as_of` (#927): the day the Dead
+Money is from, as da.dead_money_as_of() works it out, for the line the page shows beside it.
+Computed here and only exported (ADR-0012)."""
 
 from __future__ import annotations
 
@@ -105,4 +107,4 @@ def cap() -> dict:
             "seasons": _seasons(mine),
             "drops": _drops(_charged(dead, team_key, mine), players, by_scorer),
         })
-    return {"teams": out}
+    return {"teams": out, "dead_money_as_of": da.dead_money_as_of()}
