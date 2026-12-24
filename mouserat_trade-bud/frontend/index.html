@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IW32L1gzpkCafVZTNoKoR2tpUMhghXtKLwKoiy8URJE='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IW32L1gzpkCafVZTNoKoR2tpUMhghXtKLwKoiy8URJE='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -21,7 +21,9 @@
     margin: 0; padding: 24px; line-height: 1.4;
   }
   h1 { font-size: 20px; margin: 0 0 4px; }
-  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .gm-desk { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .gm-desk a { color: var(--accent); }
   .panel {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 18px; margin-bottom: 16px;
@@ -101,6 +103,7 @@
 
 <h1>mouserat presents trade-bud</h1>
 <div class="subtitle">Dynasty trade diagnostic.</div>
+<div class="gm-desk"><a href="app.html">GM Desk: your contract choices and your team's cap</a> (sign in with Discord)</div>
 
 <div class="config">
   <span id="dataStatus"></span>

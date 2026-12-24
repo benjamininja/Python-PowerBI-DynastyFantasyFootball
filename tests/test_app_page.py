@@ -177,6 +177,17 @@ def test_the_choices_page_is_named_gm_desk_and_credits_its_sources():
     assert "/docs/DATA-USE.md" in footer
 
 
+def test_the_trade_page_links_to_gm_desk_and_app_html_is_named_gm_desk():
+    assert (
+        '<div class="gm-desk"><a href="app.html">GM Desk: your contract choices and '
+        "your team's cap</a> (sign in with Discord)</div>"
+    ) in INDEX
+    assert INDEX.index("Dynasty trade diagnostic.") < INDEX.index('<div class="gm-desk">')
+    assert re.search(r"<title>GM Desk</title>", HTML)
+    assert re.search(r"<h1>GM Desk</h1>", HTML)
+    assert "mouserat app" not in HTML
+
+
 def test_the_export_writes_the_candidate_file_from_the_router():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
     assert 'choices_router.candidates()' in export and '"choices.json"' in export
