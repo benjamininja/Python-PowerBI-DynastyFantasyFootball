@@ -59,11 +59,30 @@ class TestContractSources:
                           eligibility({"2027-09-17": ["p2"]}, season=2027)])
         got = sources(state(("A01", "p1", 1, "1st"), ("A01", "p2", 1, "1st")), elig=elig)
         assert got.of(SEASON).elig == [(pd.Timestamp("2026-09-17"), {"p1"})]
-        assert got.of(NEXT_SEASON).elig == []
         both = sources(pd.concat([state(("A01", "p1", 1, "1st")),
                                   state(("A01", "p2", 1, "1st"), season=NEXT_SEASON)]),
                        elig=elig)
         assert both.of(NEXT_SEASON).elig == [(pd.Timestamp("2027-09-17"), {"p2"})]
+
+    def test_a_season_with_no_list_reads_the_last_list_of_the_season_before(self):
+        elig = eligibility({"2026-09-17": ["p1"], "2026-12-20": ["p2"]}, season=2026)
+        got = sources(state(("A01", "p1", 1, "1st")), elig=elig)
+        assert got.exact(NEXT_SEASON).elig == []
+        assert got.of(NEXT_SEASON).elig == [(pd.Timestamp("2026-12-20"), {"p2"})]
+        assert got.exact(NEXT_SEASON).fantrax_through is None
+        assert got.of(pd.NA).elig == [] and got.of("2029-2030").elig == []
+        assert got.of(SEASON).elig == [(pd.Timestamp("2026-09-17"), {"p1"}),
+                                       (pd.Timestamp("2026-12-20"), {"p2"})]
+
+    def test_a_season_with_lists_and_no_rows_reads_them_and_is_not_held(self):
+        elig = pd.concat([eligibility({"2026-12-20": ["p1"]}, season=2026),
+                          eligibility({"2027-09-17": ["p2"]}, season=2027)])
+        got = sources(state(("A01", "p1", 1, "1st")), elig=elig)
+        assert got.held == [SEASON]
+        assert not got.holds(NEXT_SEASON) and got.listed_only == {NEXT_SEASON}
+        assert got.of(NEXT_SEASON).elig == [(pd.Timestamp("2027-09-17"), {"p2"})]
+        assert got.of(NEXT_SEASON).snaps == {} and got.of(NEXT_SEASON).preseason == {}
+        assert got.newest_list is got.by_season[NEXT_SEASON]
 
     def test_the_season_year_is_the_first_year_of_the_season_id(self):
         assert rt.season_year(SEASON) == YEAR and rt.season_year(NEXT_SEASON) == YEAR + 1
@@ -125,7 +144,7 @@ class TestEachLegReadsItsOwnSeason:
         assert (got["contract_id"], got["contract_value"], got["contract_source"]) == (
             "2nd", 7_500_000, rt.FROM_PRESEASON)
 
-    def test_eligibility_of_2026_does_not_stamp_minor_on_a_2027_28_leg(self):
+    def test_once_a_2027_list_exists_no_2026_list_is_read_for_a_2027_28_leg(self):
         rosters = pd.concat([state(("A02", "p1", 1, "1st")),
                              state(("A02", "p1", 1, "1st", SALARY, "2027-03-20"),
                                    season=NEXT_SEASON)])
@@ -133,12 +152,16 @@ class TestEachLegReadsItsOwnSeason:
                      when=pd.Timestamp("2027-04-01 10:00"), period=2)]
         old_list = eligibility({"2026-09-17": ["p2"]}, season=2026)
         new_list = eligibility({"2027-04-15": ["p2"]}, season=2027)
-        # A 2026 list names p2; the 2027-28 leg does not read it.
+        other_list = eligibility({"2027-04-15": ["p1"]}, season=2027)
+        # No 2027 list yet: the last 2026 list, which names p2, stands in.
         got = rows_of(trade, sources(rosters, elig=old_list)).iloc[0]
-        assert got["season_id"] == NEXT_SEASON and pd.isna(got["contract_id"])
-        # A 2027 list that names p2 does.
+        assert got["season_id"] == NEXT_SEASON and got["contract_id"] == rt.MINOR_CONTRACT_ID
+        # A 2027 list that names p2 decides the same.
         got = rows_of(trade, sources(rosters, elig=pd.concat([old_list, new_list]))).iloc[0]
         assert got["contract_id"] == rt.MINOR_CONTRACT_ID
+        # A 2027 list that does not name p2 decides, and the 2026 list is not read.
+        got = rows_of(trade, sources(rosters, elig=pd.concat([old_list, other_list]))).iloc[0]
+        assert pd.isna(got["contract_id"])
         # And a 2026 leg still reads the 2026 list.
         early = [leg(rt.TRADE_IN, "p2", "B01", team_from="A01",
                      when=pd.Timestamp("2026-09-10 10:00"), period=1)]
@@ -161,6 +184,76 @@ class TestEachLegReadsItsOwnSeason:
         assert (rows.loc["drop", "season_id"], rows.loc["drop", "period"]) == (NEXT_SEASON, 3)
         assert (rows.loc["drop", "contract_id"], rows.loc["drop", "contract_source"]) == (
             "2nd", rt.FROM_STATE)
+
+
+class TestAnInheritedMinorAfterMarchFirst:
+    """ADR-0024 decision 6, note of 2026-12-24: a copy dropped after Mar 1, 2027
+    keeps `Minor` while the last list of the season before names it (F2), and a
+    list of its own season, rows or none, decides once it exists (F1)."""
+    STARTUP = base(("A01", 1, rt.MINOR_CONTRACT_ID, 0.0))     # p1 drafted by A01 as a Minor
+    APRIL_10 = pd.Timestamp("2027-04-10 10:00")
+    LAST_2026_LIST = "2026-12-20"
+
+    def drop(self, src, when=None):
+        return rows_of([leg(rt.DROP_EVENT, "p1", "A01", when=when or self.APRIL_10, period=3)],
+                       src, self.STARTUP).iloc[0]
+
+    def lists(self, *, in_2026, in_2027=None):
+        frames = [eligibility({"2026-09-17": ["p1"], self.LAST_2026_LIST: in_2026}, season=2026)]
+        if in_2027 is not None:
+            frames.append(eligibility({"2027-06-01": in_2027}, season=2027))
+        return pd.concat(frames)
+
+    def test_on_the_last_2026_list_the_minor_stays_minor_and_a_drop_is_free(self):
+        got = self.drop(sources(elig=self.lists(in_2026=["p1"])))
+        assert got["season_id"] == NEXT_SEASON and pd.isna(got["period"])
+        assert got["contract_id"] == rt.MINOR_CONTRACT_ID
+        assert got["contract_source"] == rt.FROM_DEFAULT
+
+    def test_off_the_last_2026_list_the_player_has_graduated_and_a_drop_is_charged(self):
+        # On the earlier list, off the last: the last one decides.
+        got = self.drop(sources(elig=self.lists(in_2026=["p2"])))
+        assert got["season_id"] == NEXT_SEASON
+        assert got["contract_id"] == rt.DRAFT_CONTRACT_ID
+        assert got["contract_source"] == rt.FROM_DEFAULT
+
+    def test_a_2027_list_decides_with_no_2027_28_roster_state_or_preseason_row(self):
+        rosters = state(("A01", "p1", 1, "1st"))
+        src = sources(rosters, elig=self.lists(in_2026=["p1"], in_2027=["p2"]))
+        assert not src.holds(NEXT_SEASON) and NEXT_SEASON not in src.held
+        # The 2026 list names p1, the 2027 list does not: it has graduated.
+        got = self.drop(src, when=pd.Timestamp("2027-07-01 10:00"))
+        assert got["season_id"] == NEXT_SEASON and pd.isna(got["period"])
+        assert got["contract_id"] == rt.DRAFT_CONTRACT_ID
+        # And the other way round: off the 2026 list, on the 2027 one.
+        src = sources(rosters, elig=self.lists(in_2026=["p2"], in_2027=["p1"]))
+        got = self.drop(src, when=pd.Timestamp("2027-05-20 10:00"))
+        assert got["contract_id"] == rt.MINOR_CONTRACT_ID
+
+    def test_a_2026_27_drop_reads_its_own_list_whatever_2027_holds(self):
+        src = sources(elig=self.lists(in_2026=["p2"], in_2027=["p1"]))
+        got = self.drop(src, when=pd.Timestamp("2026-12-01 10:00"))
+        assert got["season_id"] == SEASON and got["contract_id"] == rt.MINOR_CONTRACT_ID
+
+
+class TestTheSourcingReportNamesItsSeason:
+    FLAGS = {"observed": 0, "preseason": 0, "after_newest": 2, "left_list": 1, "stale_capture": 1}
+    LIST = [(pd.Timestamp("2027-09-17"), {"p1"})]
+
+    def test_the_report_names_the_season_of_its_list(self):
+        lines = rt.sourcing_report(self.LIST, [self.FLAGS], None, NEXT_SEASON)
+        assert all(NEXT_SEASON in line for line in lines) and len(lines) == 2
+        assert "every season" in lines[0]
+
+    def test_the_report_without_a_season_reads_as_before(self):
+        lines = rt.sourcing_report(self.LIST, [self.FLAGS])
+        assert not any("season" in line for line in lines)
+
+    def test_the_newest_list_is_the_one_of_the_newest_season_with_a_list(self):
+        elig = pd.concat([eligibility({"2026-12-20": ["p1"]}, season=2026),
+                          eligibility({"2027-09-17": ["p1"]}, season=2027)])
+        got = sources(state(("A01", "p1", 1, "1st")), elig=elig)
+        assert got.newest_list.season == NEXT_SEASON
 
 
 class TestCheckPeriods:

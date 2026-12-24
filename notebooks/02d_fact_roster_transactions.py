@@ -548,11 +548,15 @@ def finish_trade_log(parsed: pd.DataFrame, pick_ref: pd.Series, reasons: pd.Seri
 #
 # A move reads the Roster State, the preseason capture and the eligibility
 # lists of its OWN season (ContractSources.of), the season dim_season gives its
-# date (the fantasy year turns on Mar 1). A move of a season that holds none of
-# them reads none and takes the default; so does a claim of 2027-28 with only
-# 2026-27's rosters on file. A move of a season with rosters and no readable
-# period stops the run (legs_without_period): it cannot be placed in a stint,
-# and its neighbours would read another stint's row.
+# date (the fantasy year turns on Mar 1). A move of a season with no rosters
+# reads none and takes the default, so does a claim of 2027-28 with only
+# 2026-27's rosters on file. Its eligibility lists are read whenever its season
+# has any, rosters or not; a season with lists only is not in season. While the
+# season has no list, the last list of the season before decides (ADR-0024
+# decision 6): a `Minor` on it stays `Minor`, one off it has graduated. A move
+# of a season with rosters and no readable period stops the run
+# (legs_without_period): it cannot be placed in a stint, and its neighbours
+# would read another stint's row.
 #
 # A trade or a drop of a copy the ledger never saw join has no terms to
 # inherit. It takes its salary, as well as its contract, off the Roster State
@@ -672,31 +676,56 @@ def contract_source(state, preseason, eligibility, contracts,
 
 class ContractSources(NamedTuple):
     """Every season's ContractSource, keyed by `season_id` (#558). A leg reads
-    the sources of its own season, `of()`: a season this holds nothing for reads
-    no Roster State, preseason row or eligibility capture."""
+    the sources of its own season, `of()`.
+
+    A season is HELD when it has Roster State or preseason rows (or is the
+    startup season): only a held season is in season, has legs that need a
+    period, and reads rows. A season with eligibility lists only is in
+    `by_season` and in `listed_only`: its lists are read, nothing else."""
     by_season: dict   # season_id -> ContractSource
     years: dict       # contract_id -> dim_contract.contract_year (one for all seasons)
+    listed_only: frozenset = frozenset()  # by_season's seasons that hold lists and no rows
 
     @property
     def held(self) -> list:
-        """The season_ids this holds, oldest first."""
-        return sorted(self.by_season)
+        """The season_ids that hold rows (or the startup season), oldest first."""
+        return sorted(sid for sid in self.by_season if sid not in self.listed_only)
 
     def holds(self, season_id) -> bool:
-        return bool(pd.notna(season_id) and season_id in self.by_season)
+        return bool(pd.notna(season_id) and season_id in self.by_season
+                    and season_id not in self.listed_only)
 
-    def of(self, season_id) -> ContractSource:
-        """The ContractSource of `season_id`, or an empty one when it holds none."""
-        if self.holds(season_id):
+    def exact(self, season_id) -> ContractSource:
+        """The season's own ContractSource, or an empty one: no list of the
+        season before stands in for it."""
+        if pd.notna(season_id) and season_id in self.by_season:
             return self.by_season[season_id]
         return ContractSource(snaps={}, elig=[], years=self.years, preseason={}, season=season_id)
+
+    def of(self, season_id) -> ContractSource:
+        """The ContractSource a leg of `season_id` reads. Its eligibility is
+        the season's own lists. While none exists, the last list of the season
+        before decides (ADR-0024 decision 6, note of 2026-12-24): a `Minor` on
+        it stays `Minor`, one off it graduated. Once the season has a list, no
+        list of the season before is read."""
+        own = self.exact(season_id)
+        if own.elig or pd.isna(season_id):
+            return own
+        try:
+            year = season_year(season_id)
+        except (TypeError, ValueError):
+            return own
+        before = self.by_season.get(f"{year - 1}-{year}")
+        if before is None or not before.elig:
+            return own
+        return own._replace(elig=before.elig[-1:], fantrax_through=before.fantrax_through)
 
     @property
     def newest_list(self) -> ContractSource:
         """The newest season's ContractSource that holds an eligibility capture
         (else the newest season's): the one the sourcing report reads."""
-        listed = [sid for sid in self.held if self.by_season[sid].elig]
-        return self.by_season[(listed or self.held)[-1]]
+        listed = [sid for sid in sorted(self.by_season) if self.by_season[sid].elig]
+        return self.by_season[(listed or sorted(self.by_season))[-1]]
 
 
 def as_sources(src) -> ContractSources:
@@ -715,19 +744,36 @@ def season_year(season_id) -> int:
 def contract_sources(state, preseason, eligibility, contracts, *,
                      nflverse=None, crosswalk=None, links=None) -> ContractSources:
     """One ContractSource per season: the startup season, and every season that
-    fact_roster_state or fact_preseason_salary holds a row of. Each is the
-    contract_source() of that season, its eligibility captures those of its own
-    NFL year."""
+    fact_roster_state or fact_preseason_salary holds a row of (the HELD seasons),
+    and every season with an eligibility list and no such row (`listed_only`:
+    its lists are read, it is not in season). Each is the contract_source() of
+    that season, its eligibility captures those of its own NFL year."""
     season_ids = {STARTUP_SEASON_ID}
     for frame in (state, preseason):
         if frame is not None and not frame.empty:
             season_ids |= set(frame["season_id"].dropna())
-    by_season = {sid: contract_source(state, preseason, eligibility, contracts,
-                                      season_id=sid, season=season_year(sid),
-                                      nflverse=nflverse, crosswalk=crosswalk, links=links)
-                 for sid in sorted(season_ids)}
+    list_years = set()
+    for frame in (eligibility, nflverse):
+        if frame is not None and not frame.empty and "season" in frame.columns:
+            list_years |= {int(y) for y in frame["season"].dropna().unique()}
+
+    def build(sid):
+        return contract_source(state, preseason, eligibility, contracts,
+                               season_id=sid, season=season_year(sid),
+                               nflverse=nflverse, crosswalk=crosswalk, links=links)
+
+    by_season = {sid: build(sid) for sid in sorted(season_ids)}
+    listed_only = set()
+    for year in sorted(list_years):
+        sid = f"{year}-{year + 1}"
+        if sid not in by_season:
+            source = build(sid)
+            if source.elig:
+                by_season[sid] = source
+                listed_only.add(sid)
     return ContractSources(by_season, dict(zip(contracts["contract_id"],
-                                               contracts["contract_year"])))
+                                               contracts["contract_year"])),
+                           frozenset(listed_only))
 
 
 def first_in_stint(snaps: dict, team_key, scorer_id, period, event_dt, until=None):
@@ -841,12 +887,14 @@ def tally_sourcing(sourced: list) -> dict:
     return {flag: sum(getattr(s, flag) for s in sourced) for flag in Sourced._fields[1:]}
 
 
-def sourcing_report(elig: list, tallies: list, fantrax_through=None) -> list:
+def sourcing_report(elig: list, tallies: list, fantrax_through=None, season=None) -> list:
     """The lines main() prints on how firm the eligibility reads behind the
     defaults are, summed over the draft and transaction tallies. The counters
     count moves that read an eligibility list, not moves that came out `Minor`:
     a pure free-agent claim reads one too and takes `FA`. `fantrax_through` is
-    Fantrax's newest capture day: a newest capture after it is nflverse's."""
+    Fantrax's newest capture day: a newest capture after it is nflverse's.
+    `season` names the season the newest list is of: the counts are those of
+    every season's moves, the newest capture is that season's."""
     if not elig:
         return []
     n = {flag: sum(t[flag] for t in tallies) for flag in Sourced._fields[1:]}
@@ -854,15 +902,17 @@ def sourcing_report(elig: list, tallies: list, fantrax_through=None) -> list:
     from_nflverse = fantrax_through is not None and elig[-1][0] > fantrax_through
     whose = (f", nflverse's, after Fantrax's last list of {fantrax_through.date()}" if from_nflverse
              else "")
+    scope = (f"; counts over the moves of every season, the newest capture is of {season}"
+             if season is not None else "")
     lines = [f"[info] minors eligibility read off the capture before the move "
-             f"(these moves read a list; not all came out Minor): "
+             f"(these moves read a list; not all came out Minor{scope}): "
              f"{n['after_newest']} move(s) made after the newest capture ({newest}{whose}); "
              f"{n['left_list']} by a player off the next capture's list (graduated in between)"]
     if n["stale_capture"]:
         lines.append(f"[warn] {n['stale_capture']} move(s) defaulted more than "
                      f"{STALE_ELIGIBILITY_DAYS} days after the newest eligibility capture "
-                     f"({newest}) -- their contract rests on an old list "
-                     f"(run {'02j' if from_nflverse else '04v'})")
+                     f"({newest}{'' if season is None else f', {season}'}) -- their contract rests "
+                     f"on an old list (run {'02j' if from_nflverse else '04v'})")
     return lines
 
 
@@ -1809,9 +1859,9 @@ def main():
                                           CFG.draft_year)
     state, preseason = (etl.read_table(name) if etl.table_exists(name) else None
                         for name in ("fact_roster_state", "fact_preseason_salary"))
-    startup_src = src.of(STARTUP_SEASON_ID)
+    startup_src = src.exact(STARTUP_SEASON_ID)
     for season_id in src.held:
-        own = src.of(season_id)
+        own = src.exact(season_id)
         read_periods = sorted({s.period for seen in own.snaps.values() for s in seen})
         print(f"[info] contract source: Roster State of {len(read_periods)} Scoring Period(s) "
               f"{read_periods} ({season_id}), {len(own.elig)} eligibility snapshot(s)")
@@ -1821,9 +1871,19 @@ def main():
             print(f"[warn] no fact_roster_state for {season_id} (run 04r) -- every move "
                   "takes its default contract and salary")
         if not own.elig:
-            print(f"[warn] no minors eligibility for {season_id} (fact_minor_eligibility, 04v; "
-                  f"fact_nfl_minor_eligibility, 02j) -- no move can default to "
-                  f"'{MINOR_CONTRACT_ID}'")
+            stands_in = src.of(season_id).elig
+            if stands_in:
+                print(f"[warn] no minors eligibility for {season_id} yet (fact_minor_eligibility, "
+                      f"04v; fact_nfl_minor_eligibility, 02j) -- its moves read the last list of "
+                      f"the season before ({stands_in[-1][0].date()}) until one exists")
+            else:
+                print(f"[warn] no minors eligibility for {season_id} (fact_minor_eligibility, "
+                      f"04v; fact_nfl_minor_eligibility, 02j) -- no move can default to "
+                      f"'{MINOR_CONTRACT_ID}'")
+    for season_id in sorted(src.listed_only):
+        print(f"[info] {season_id} holds {len(src.exact(season_id).elig)} eligibility "
+              f"snapshot(s) and no Roster State or preseason row yet: its moves read the "
+              f"lists, and it is not in season")
 
     # Every made pick must resolve to a team (captured divisions only) and a player.
     made = picks[picks["scorerId"].notna()].copy()
@@ -1926,7 +1986,7 @@ def main():
 
     # ---- Minors eligibility: how firm the defaults are -----------------------
     listed = src.newest_list
-    for line in sourcing_report(listed.elig, tallies, listed.fantrax_through):
+    for line in sourcing_report(listed.elig, tallies, listed.fantrax_through, listed.season):
         print(line)
 
     # ---- Summary -------------------------------------------------------------
