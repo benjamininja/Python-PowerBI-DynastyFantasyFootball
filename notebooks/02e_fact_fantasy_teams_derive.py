@@ -161,9 +161,10 @@ def cap_summary(fact: pd.DataFrame, dead: pd.DataFrame | None,
 # %%
 def main(argv=None, ledger_at=None) -> int:
     """`ledger_at` is when the ledger was captured, for a caller that knows
-    (the hand load, #879: the download's own stamp, or NaT for none). None
-    reads it from the newest 04t file in the raw folder, as the scheduled run
-    does."""
+    (the hand load, #879: the time typed in the download's name). None takes
+    `ledger_captured_at(raw_dir)`: the newest 04t file in the raw folder, or
+    with none the newest value stored in fact_fantasy_teams (#926), as the
+    scheduled run does."""
     ap = argparse.ArgumentParser(description="Build fact_fantasy_teams.")
     ap.add_argument("--raw-dir", type=Path, default=None,
                     help="where 04r's and 04t's raw files are (default: 04a's raw dir)")
