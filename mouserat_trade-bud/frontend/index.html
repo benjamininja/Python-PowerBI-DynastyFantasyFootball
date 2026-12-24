@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7a5vLjFCb9wFaQyWRkDoTa/8C8gZH4CfSuHDQWIGUdE='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IW32L1gzpkCafVZTNoKoR2tpUMhghXtKLwKoiy8URJE='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -133,6 +133,7 @@
     <label>Valuing on</label>
     <div class="chip-row" id="overviewStanceChips"></div>
     <div id="overviewWrap" class="scroll-x"><table id="overviewTable"><thead></thead><tbody></tbody></table></div>
+    <div class="muted" id="deadMoneyAsOf"></div>
   </div>
 </div>
 
@@ -205,6 +206,7 @@
 <script>
 let state = {
   teams: [],
+  deadMoneyAsOf: null,   // ISO day from meta.json: the day the Dead Money inside cap room is from
   myTeam: null, cpTeam: null,
   myProfile: null, cpProfile: null,
   myAssets: {players: [], picks: []},
@@ -304,6 +306,17 @@ async function api(path) {
   throw new Error(`no static payload for ${path}`);
 }
 
+// The line shown beside every cap room figure. The day is written as the file
+// holds it, never passed through a Date, so no time zone can move it. Anything
+// that is not a real calendar day reads unknown, never a guess.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function deadMoneyLine() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(state.deadMoneyAsOf ?? ''));
+  const month = m ? MONTHS[Number(m[2]) - 1] : null;
+  const day = m ? Number(m[3]) : 0;
+  return 'Dead Money as of ' + (month && day >= 1 && day <= 31 ? `${day} ${month} ${m[1]}` : 'unknown');
+}
+
 const teamOptions = teams => h`<option value="">-- select --</option>${teams.map(t => h`<option value="${t.team_key}">${t.team_name}</option>`)}`;
 
 async function init() {
@@ -321,6 +334,8 @@ async function init() {
   const when = new Date(meta.generated_at);
   statusEl.textContent = '● Data as of ' + (isNaN(when) ? meta.generated_at : when.toLocaleString());
   statusEl.style.color = '#8a90a2';
+  state.deadMoneyAsOf = meta.dead_money_as_of ?? null;
+  document.getElementById('deadMoneyAsOf').textContent = deadMoneyLine();
   state.teams = await api('/teams');
   const myTeamSel = document.getElementById('myTeam');
   put(myTeamSel, teamOptions(state.teams));
@@ -559,6 +574,7 @@ function renderProfile(mode, profile) {
     <div class="chip-row">${chips}</div>
     <div class="signal-line">Avg roster age: <b>${profile.avg_roster_age ? profile.avg_roster_age.toFixed(1) : 'n/a'}</b>: ${badge(profile.stance_confidence)}</div>
     <div class="signal-line">Risk threshold: <b>${profile.risk_threshold}</b> — cap room ${profile.cap_room_pct != null ? (profile.cap_room_pct * 100).toFixed(1) + '%' : 'n/a'}: ${badge(profile.risk_confidence)}</div>
+    <div class="signal-line muted">${deadMoneyLine()}</div>
     <div class="signal-line">Trade activity: <b>${profile.trade_activity}</b> — ${profile.trade_count} trade(s) this season: ${badge(profile.trade_activity_confidence)}</div>
     <div class="signal-line">Waiver activity: <b>${profile.waiver_activity}</b> — ${profile.waiver_count} waiver move(s) this season: ${badge(profile.waiver_activity_confidence)}</div>
     <div class="signal-line">Free-agency activity: <b>${profile.free_agent_activity}</b> — ${profile.free_agent_count} free-agent move(s) this season: ${badge(profile.free_agent_activity_confidence)}</div>
@@ -706,7 +722,8 @@ function capCardHtml(team, trueCap, resultCap, nextCap, nextResultCap) {
     <div class="signal-line"><b>${team.team_name}</b></div>
     <div class="cap-line">Cap Room: <b>${fmtSalary(trueCap)}</b></div>
     <div class="cap-line">Cap Room After Trade: <b>${fmtSalary(resultCap)}</b>${capDeltaHtml(trueCap, resultCap)}</div>${nextLines}
-    <div class="cap-line muted">Assumes received players go on the active roster.</div>`;
+    <div class="cap-line muted">Assumes received players go on the active roster.</div>
+    <div class="cap-line muted">${deadMoneyLine()}</div>`;
 }
 
 // Cap Room = today's remaining_cap_current_yr, unaffected by the in-progress

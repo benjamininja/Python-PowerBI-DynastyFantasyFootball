@@ -180,8 +180,15 @@ def export(out_dir: Path) -> None:
     n_drops = sum(len(t["drops"]) for t in team_cap["teams"])
     print(f"[ok] team_cap.json              {n_drops} drops across {len(team_cap['teams'])} teams")
 
+    # The day the Dead Money inside every cap room figure is from (#927): read from
+    # fact_fantasy_teams on each export, so a hand load moves it by itself. None when
+    # no row holds one; the page then says unknown.
+    dead_money_as_of = teams_router.dead_money_as_of()
+    print(f"[ok] dead money as of           {dead_money_as_of}")
+
     total += _write_json(data_dir / "meta.json", {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "dead_money_as_of": dead_money_as_of,
         "commit": _commit_sha(),
         "teams": len(teams),
         "positional_rows": n_rows,
