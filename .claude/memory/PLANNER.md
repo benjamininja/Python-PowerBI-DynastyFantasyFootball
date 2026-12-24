@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-23, about 20:08Z, end of day, ready for a clear, session d52f6442-8f6e-46b8-a2d0-71a118147ce2, started after a clear. Compacted since: no; the next boundary is a clear. Block: 126 lines, 17,916 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `23194e8`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge). The branch still carries the old role file names; read the role file from `main`.
+**Saved:** 2026-12-24, about 12:56Z, session b6e66b80-596f-40e4-9fc9-3e6230d665fb, started after a clear. Compacted since: no; this is the save before the app's one compact, and the boundary after that is a clear. Block: 123 lines, 18,017 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `23194e8`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, never while a subagent runs, since the switch breaks its shell; leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,14 +21,9 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First turn:** as `session-rules` says. If the chat does not show that `/owner role planner` ran, end the turn with one line to Ben. Then work **one Next item per turn**, so that what Ben has queued can run in between.
 
-**The morning of 2026-12-24** (draft routine: tools #427). The day ended prepared: dff-etl-manager at `f3662b3`, dff-app-manager at `f71b255`, dff-builder-manager at `5de750c`; their four builders idle and pushed. In order:
+**The morning reset** (Ben, 2026-12-24: tools #427 issuecomment-8033305564). Ben resets the planners and nobody else. After his start line, and without asking him, clear each manager with the app's `clear_session` tool and send its start line (`.claude/agents/dff-builder-manager.md`) straight after, one at a time: dff-etl-manager, dff-app-manager, dff-builder-manager. Each must be idle with its state pushed. Then the queue, the open PRs and `main`'s last run, and one short list to Ben. He still types `session-dispatch` in each manager's chat until tools #404's rule 4 is live. In the afternoon every manager prepares for the clear, then this planner.
 
-- The queue, the open PRs and `main`'s last run. Then one short list to Ben: what waits on him, and which managers have work.
-- Wake a manager Ben has not reached by sending its start line (`.claude/agents/dff-builder-manager.md`), only when its chat is cleared: dff-etl-manager first (the re-checks of PR #902 and PR #904), then dff-app-manager (the security reviews of PR #901 and PR #905). dff-builder-manager stays closed until a merge needs its pull or Ben ticks an entry. Ben types `session-dispatch` in each, and gives his word again for each builder's closeout.
-- Item 12, the read of PR #904 first.
-- Dynasty's figures on tools #427: Ben's word about 20:02Z, managers asked 20:03Z, their last state pushed 20:05Z, nobody asked twice. Add how long the wake took and what was lost.
-
-**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). A new session starts at about 90,000 tokens. Six in a row passed the limit; the sixth (d52f6442) took one item, then held late messages, and ended the day at about 314,000 with no compact. So: **one ticket between two clears,** its check goes to a subagent before any read of your own, and a manager's request is answered in place of the item, not beside it. A long read (a PR, a diff, an ADR, a long ticket) goes to a subagent that returns about 2,000 characters (tools #404, rules 5, 7 and 8). Ben's trial to 2027-01-04 is in `session-rules` since tools PR #421 (`742f659`).
+**Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). A new session starts at about 90,000 tokens. Seven in a row passed the limit; the seventh (b6e66b80) stood at 183,000 before its first item, since it read the whole issue list, three managers' states and tools #427 itself. So: **one ticket between two clears,** its check goes to a subagent before any read of your own, and a manager's request is answered in place of the item, not beside it. At the start read no manager's state, and of the issue list only what moved since the last save. A long read (a PR, a diff, an ADR, a long ticket) goes to a subagent that returns about 2,000 characters (tools #404, rules 5, 7 and 8).
 
 **Ben has declined no task,** so every item below stands. When he types the start line, that is his go for this list.
 
@@ -48,10 +43,9 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 10. **The order of the PRs that edit `CLAUDE.md`:** #682 (PR #887), then #633, then #895.
 11. **PR #865** (draft, branch `docs/contributors`, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for Ben's merge word at its head. No comment on it at 2026-12-23. After the merge: #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line. The repository listed two collaborators on 2026-12-23; whose the second login is was not read (#673 issuecomment-7439408210).
 12. **Held from 2026-12-23,** before every other item:
-    a. **The session's piece of work, in place of item 2:** dff-etl-manager asks for the read of PR #904 (#826; it changes `migrate.yml`) at `73b9af9`, where F1 is reported fixed (its issuecomment-8006152527); plan at #826 issuecomment-8005711781, whose line on same-timestamp files falls with F1. A subagent reads, then "no breach" or "plan breach" goes on the PR; Ben's merge word waits on it. Its question: do the tests on a throwaway git repository meet the done condition (a test or a recorded trial), or is the two-PR trial needed, whose merges would apply two no-op migrations to the live database?
+    a. PR #904 (#826; it changes `migrate.yml`) at `73b9af9`: a subagent of b6e66b80 has read it since 12:40Z, and the manager's re-check accepts F1. Its verdict is not on the PR yet: post "no breach" or "plan breach", with the answer to the manager's question: do the tests on a throwaway git repository meet the done condition, or is the two-PR trial needed (two no-op migrations on the live database)? Ben's merge word waits on it. After a compact with no verdict, start a new subagent.
     b. One line to tools-builder-manager: who gets its pull notices (advice: dff-builder-manager alone; #884 issuecomment-8005748122).
-    c. #906 (dff-etl-manager): a tier, and a route for its edit, which a builder's tools refuse.
-    d. PR #905 (dff-app-manager, not urgent; its issuecomment-8006317299): F3 is Ben's, by button: does the dead money list keep past seasons after the rollover? And does a867-team fix F1, F2 and F4 now?
+    c. PR #902 (#413): option 1 for F1 is ruled (issuecomment-8033502028). If DraftSharks' `data-key` differs between boards, dff-etl-manager comes back with the counts and the planner rules again.
 13. **#93:** the dead-man's switch waits until February (issuecomment-7994210618).
 14. **The coupling of `02j` (nflverse) to `04p` (fantrax_core)** is undecided (#848 issuecomment-7913128590). Raise it by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core.
 
@@ -80,7 +74,7 @@ Read 2026-12-23, 19:34Z. The order inside each lane, and why, is at #884 issueco
 
 ### Waiting
 
-**On Ben.** In the queue: dff-builder-manager's entry (the allow rule of #568) and dff-etl-manager's (three deny lines in the research settings file, which hold #590). By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
+**On Ben.** In the queue: dff-builder-manager's two entries (the allow rule of #568; a leftover local branch, #884) and dff-etl-manager's (three deny lines in the research settings file, which hold #590). Each morning: `session-dispatch` in each manager's chat. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
 **On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). dff-app-manager: who makes PR #887's advised fixes F1 and F5. Tools #401, #142 and #351. No background task runs.
 
@@ -103,7 +97,7 @@ Find each by name; send to the `local_...` id.
 |---|---|
 | After each clear, until tools #351 | Ben types `/owner role planner` in this chat, before the start line. |
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
-| When the manager or the Tools manager asks | The PRs of #790 and #826; tools #351's build, tools #187's workflow PR. |
+| When the manager or the Tools manager asks | The PR of #790; tools #351's build, tools #187's workflow PR. |
 | January 2027, after the regular season | Does DraftSharks still serve the rest-of-season and redraft boards? If one is gone, #413's step fails whole and the brief gets a phase per board (#413 issuecomment-8004970911). |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | From 2027-01-08 | PR #887, then PR #901 (#788) with #789, and #867. |
@@ -115,10 +109,12 @@ Find each by name; send to the `local_...` id.
 
 ### Decided since the last merged state PR
 
-PR #852 merged 2026-12-23 as `e81a5a0`; the list was emptied then. All of 2026-12-23.
+PR #852 merged 2026-12-23 as `e81a5a0`; the list was emptied then. All of 2026-12-23, unless dated.
 
 Ben's:
 
+- 2026-12-24, the morning reset: Ben resets the planners, and each session resets those under it (tools #427 issuecomment-8033305564).
+- 2026-12-24: GM Desk's dead money list shows this season and the next only; past seasons are #907, backlog (PR #905 issuecomment-8033471594).
 - The dead-man's switch waits until February (#93 issuecomment-7994210618).
 - Four lanes, and an ETL, an app and a docs manager beside the builder manager (#884 issuecomment-7994882600); the first two run (issuecomment-8002824457).
 - One go for #879, #413, #867 and #788 (#884 issuecomment-7997219948); one for #558 briefs 2 to 5 (issuecomment-7997771251). The team page has no deferrals (#867), and no tier was bought (#864).
@@ -127,6 +123,7 @@ Ben's:
 
 The planner's:
 
+- 2026-12-24: #906 to low, held until #392 has split `01a` (issuecomment-8033351496). F1, F2 and F4 of PR #905 are fixed in F3's head (issuecomment-8033471594). F1 of PR #902: DraftSharks' own row key, after a check (issuecomment-8033502028).
 - Ten finished tickets closed (#884 issuecomment-7995112003), then #359 and #545.
 - #589 to low (issuecomment-7995587990); #637 without `CLAUDE.md`; #408 on its own (issuecomment-7995588068).
 - On #876 and #524 (PR #888 issuecomment-7995861427, PR #889 issuecomment-7995862624); on PR #888 (issuecomment-8001200064).
