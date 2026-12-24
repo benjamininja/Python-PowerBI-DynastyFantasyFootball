@@ -52,7 +52,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 18:50Z, session `1a2a764b-3051-4acf-827f-d2b4c8543e7f` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), not prepared: it waits for work. It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 18:38Z. Current block: 77 lines, about 11,460 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 19:06Z, session `1a2a764b-3051-4acf-827f-d2b4c8543e7f` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), prepared for its clear: past the 215K line, and a shared hook changed (benjamininja/skills-plugins-hooks-agents#446). It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 18:38Z. Current block: 77 lines, about 12,000 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
@@ -61,7 +61,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
    - part 3 is item 9;
    - #895 comes after part 2, since both edit `CLAUDE.md` (backlog, so it needs Ben's word).
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
-3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24 at 18:41Z: #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, has no open box left (issuecomment-8043005083). #935 (no test holds the clamp on pick prices) has no tier and no lane label; both are the planner's to set.
+3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24 at 19:01Z: #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, has no open box left (issuecomment-8043005083). Two tickets have no tier and no lane label, both the planner's to set: #935 (no test holds the clamp on pick prices) and #942 (a reason the reference note lacks, and an empty pick table; after PR #937 merges).
 4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855.
 5. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the merge line under Reads. It may change once the tools planner settles the wording; told to the planner, 2026-12-24.
 6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
@@ -71,8 +71,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing. The queue holds no entry, read at 18:41Z.
-- **On the planner:** #633 part 2; the tier and the lane label of #935; the PR on this role's file, which shortens the start read list (item 9); and Next 2.
+- **On Ben:** the clear, unless the planner resets this manager first on his word for 2026-12-24 (#884 issuecomment-8042498649). The queue holds no entry, read at 19:01Z.
+- **On the planner:** this manager's reset, worth it once there is work; #633 part 2; the tier and the lane label of #935 and #942; the PR on this role's file, which shortens the start read list (item 9); and Next 2.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
@@ -108,7 +108,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
 - count of worktrees, 2026-12-24 at 18:30Z: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: all 0.
-- **Every builder start needs 7,168 MB of available memory,** at any count of builders (benjamininja/skills-plugins-hooks-agents#435); this project's `dispatch.json` sets no `memoryFloors`, so it holds here. The context alarm speaks at 215,000 and 250,000 tokens.
+- **Every builder start needs 7,168 MB of available memory,** at any count of builders (benjamininja/skills-plugins-hooks-agents#435); this project's `dispatch.json` sets no `memoryFloors`, so it holds here. The context alarm speaks at 215,000 tokens and, once the tools checkouts hold benjamininja/skills-plugins-hooks-agents#446, again at the end of a turn after every 20,000 more, for builders too.
 - A script that imports a notebook module runs from the worktree it tests: the bootstrap puts the current folder's `notebooks/` first, so from the main checkout it loads the wrong modules.
 - Before a local full test run: ask tools-builder-manager for the machine line.
 - While a reviewer runs, the manager stays in its folder: moving into a worktree refuses the reviewers' shell (PR #889 issuecomment-7996059441).
