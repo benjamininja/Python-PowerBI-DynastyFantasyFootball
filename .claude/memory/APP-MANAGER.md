@@ -6,12 +6,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:25 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, past its first 215K; no compact since its start. One background command runs: it waits for the `tests` run on `main` at `c6efa74`. Current block: 58 lines, about 6900 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, about 15:25 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, past its first 215K; no compact since its start. No background command runs. Current block: 58 lines, about 6900 bytes. Read list not measured in full.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: typed by Ben in this session on 2026-12-24. After a clear he types it again. `a788-review` counts as an earlier session's; its closeout has his word, for after PR #901 merges.
-2. **Read `main`'s `tests` run on `c6efa74`** (PR #905's merge). It was running at the save; the Pages deploy and `pii-scan` are green. A red run goes before any other merge.
+2. **`main` at `c6efa74` is green** (every job of the `tests` run, `pii-scan`, the Pages deploy). Read the newest commit again just before each merge.
 3. **#867** is done: PR #905 merged as `c6efa74`, `a867-team` closed out (PR #905 issuecomment-8037567790).
 4. **#788**, PR #901 at `eec3371`: code review closed (issuecomment-8005606926), security review found nothing (issuecomment-8033896415). It conflicts with `main`. It takes `main` in after PR #905 merges, so once; its builder's session has ended. Then the export and Green at the new head. It merges together with #789, on Ben's word. #789 is built after #879 (Ben's go, 2026-12-24, the last comment on #789), so taking `main` in can wait until #789 is near.
 5. **#921** (low): builder `a921-drafted-season` works it, sent under the no-go trial (#921 issuecomment-8037474229). Its PR changes `mouserat_trade-bud/`, so the merge keeps Ben's word. On `main` before the 2027 rookie draft's grid lands.
