@@ -48,8 +48,8 @@ TEAM_CAP = {"teams": [
      ]},
     {"team_key": "T2", "team_name": "Test Team Two", "roster_captured_at": None,
      "seasons": [
-         _season(THIS, True, reinvestment_cap=2500000.0, cap_room=37500000.0),
-         _season(NEXT, False),
+         _season(THIS, True, reinvestment_cap=2500000.0, cap_room=-5000000.0),
+         _season(NEXT, False, cap_room=-1250000.0),
      ],
      "drops": []},
     {"team_key": "T3", "team_name": "Test Team Three", "roster_captured_at": "2026-11-22T15:30:00+00:00",
@@ -64,8 +64,8 @@ def _b64(data):
     return base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode()
 
 
-def session(person):
-    exp = int(time.time()) + 3600
+def session(person, expired=False):
+    exp = int(time.time()) + (-3600 if expired else 3600)
     claims = {"sub": UIDS[person], "role": "authenticated", "aud": "authenticated", "exp": exp}
     token = f"{_b64({'alg': 'HS256', 'typ': 'JWT'})}.{_b64(claims)}.fake-{person}"
     user = {"id": UIDS[person], "aud": "authenticated", "role": "authenticated",
@@ -76,10 +76,11 @@ def session(person):
 
 
 class FakeBackend:
-    def __init__(self, person, fail_teams=False):
+    def __init__(self, person, fail_teams=False, fail_session=False):
         self.person = person
         self.mine = sorted(PEOPLE[person])
         self.fail_teams = fail_teams
+        self.fail_session = fail_session
         self.calls = []
         self.writes = []
 
@@ -93,6 +94,8 @@ class FakeBackend:
         self.calls.append((request.method, url.path))
         if url.path == "/auth/v1/logout":
             return route.fulfill(status=204, headers=cors)
+        if url.path == "/auth/v1/token" and self.fail_session:
+            return route.fulfill(status=500, headers=cors, json={"message": "the fake fails the refresh"})
         table = url.path.rsplit("/", 1)[-1]
         profile = headers.get("accept-profile") or headers.get("content-profile")
         auth = headers.get("authorization", "")

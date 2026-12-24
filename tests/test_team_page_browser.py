@@ -72,12 +72,12 @@ def tab(browser, site, request):
     requested = []
     context.on("request", lambda r: requested.append(r.url))
 
-    def open_page(person, fail_teams=False, file_status=200):
-        backend = FakeBackend(person, fail_teams)
+    def open_page(person, fail_teams=False, file_status=200, fail_session=False):
+        backend = FakeBackend(person, fail_teams, fail_session)
         context.route(f"{BACKEND}/**", backend.handle)
         context.route(FILE, lambda route: route.fulfill(status=file_status, json=TEAM_CAP))
         page = context.new_page()
-        stored = json.dumps(json.dumps(session(person)))
+        stored = json.dumps(json.dumps(session(person, expired=fail_session)))
         page.add_init_script(script=(
             "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
             " sessionStorage.setItem('seeded', '1');"
@@ -170,6 +170,8 @@ def test_an_owner_with_two_teams_sees_both_and_a_team_with_no_charge_says_so(tab
 
     assert cell(page, "T2", "reinvestment_cap", THIS) == "$2,500,000"
     assert cell(page, "T2", "reinvestment_cap", NEXT) == "$0"
+    assert cell(page, "T2", "cap_room", THIS) == "-$5,000,000"
+    assert cell(page, "T2", "cap_room", NEXT) == "-$1,250,000"
     assert "not recorded" in page.locator('[data-team="T2"] .day').text_content()
     assert "Nov 22, 2026" not in page.locator('[data-team="T2"] .day').text_content()
     assert backend.writes == []
@@ -203,6 +205,20 @@ def test_a_figures_file_that_fails_shows_as_failed_never_as_zero(tab):
     assert page.locator("#content").is_hidden() and page.locator("#no-team").is_hidden()
     assert page.locator("table").count() == 0
     assert "$" not in page.locator("body").inner_text()
+
+
+def test_a_session_that_cannot_be_read_shows_the_error_text_never_loading_or_sign_in(tab, site):
+    _, open_page, requested = tab
+    page, backend = open_page("owner", fail_session=True)
+    assert page.locator("#read-error").is_visible()
+    assert page.locator("#loading").is_hidden() and page.locator("#content").is_hidden()
+    assert page.locator("#no-team").is_hidden()
+    assert page.url == site + "team.html"
+    assert page.locator("table").count() == 0
+    assert "$" not in page.locator("body").inner_text()
+    assert ("POST", "/auth/v1/token") in backend.calls
+    assert not any("/rest/v1/" in url for url in requested)
+    assert not any(url.endswith("/data/team_cap.json") for url in requested)
 
 
 def test_a_person_with_no_session_is_sent_to_sign_in(tab, site):

@@ -78,6 +78,15 @@ def _drops(dead: pd.DataFrame, players: pd.DataFrame, by_scorer: pd.Series) -> l
     return sorted(out, key=lambda d: (d["drop_date"] or "", d["scorer_id"]))
 
 
+def _charged(dead: pd.DataFrame, team_key: str, cap: pd.DataFrame) -> pd.DataFrame:
+    """The team's charges of the seasons fact_team_cap holds for it, and no other:
+    the list and the columns above it are the same two seasons, whatever the date
+    (#907 is the backlog item for past seasons). A drop with no charge left has no
+    row here, so it is not listed."""
+    seasons = set(cap["season_id"])
+    return dead[(dead["team_key"] == team_key) & dead["season_id"].isin(seasons)]
+
+
 @router.get("/cap")
 def cap() -> dict:
     teams = da.read_parquet("dim_fantasy_teams")[["team_key", "team_name"]]
@@ -94,6 +103,6 @@ def cap() -> dict:
             "team_name": _text(team_name),
             "roster_captured_at": _instant(current["roster_captured_at"].iloc[0]) if len(current) else None,
             "seasons": _seasons(mine),
-            "drops": _drops(dead[dead["team_key"] == team_key], players, by_scorer),
+            "drops": _drops(_charged(dead, team_key, mine), players, by_scorer),
         })
     return {"teams": out}

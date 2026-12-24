@@ -108,7 +108,7 @@ def test_the_page_adds_up_no_figure():
     for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.max", "Math.min", "Math.abs",
                    "Math.floor", "Math.ceil", "Math.trunc", "parseFloat(", "Number("):
         assert needle not in JS, needle
-    assert set(re.findall(r"Math\.\w+", JS)) == {"Math.round"}
+    assert set(re.findall(r"Math\.\w+", JS)) <= {"Math.round"}
     assert not re.search(r"[\w)\]] [-*/%] [\w(]", JS), "no arithmetic between two values"
     assert not re.search(r"[\w)\]] \+ [\w(\d]", JS), "no addition of two values"
     assert re.findall(r"\+\+|--", JS) == []
@@ -117,6 +117,21 @@ def test_the_page_adds_up_no_figure():
 def test_a_figure_that_is_missing_reads_as_missing_never_as_zero():
     assert re.search(r'const NOT_AVAILABLE = "Not available";', JS)
     assert "|| 0" not in JS and "?? 0" not in JS
+
+
+def test_an_amount_is_printed_by_the_currency_format_so_a_negative_reads_minus_dollar():
+    assert 'new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })' in JS
+    assert "DOLLARS.format(value)" in JS
+    assert "`$${" not in JS, "no hand-built dollar string, which prints a negative as $-5"
+
+
+def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error_text():
+    load = JS[JS.index("async function load()"): JS.index('window.addEventListener("pageshow"')]
+    assert load.index("try {") < load.index("client.auth.getSession()") < load.index("} catch")
+    assert "const { data, error } = await client.auth.getSession();" in load
+    assert re.search(r'if \(error\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert load.index("if (error)") < load.index("window.location.replace(SHELL_URL)")
+    assert 'catch (failure) {\n    show("read-error");' in load
 
 
 def test_the_export_writes_the_figures_file_from_the_router():

@@ -7,6 +7,7 @@ const SHELL_URL = "app.html";
 const TEAM_CAP_URL = "data/team_cap.json";
 const NOT_AVAILABLE = "Not available";
 const NOT_APPLICABLE = "—";
+const DOLLARS = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const CAP_ROWS = [
   { key: "original_cap", label: "Cap" },
   { key: "reinvestment_cap", label: "Reinvestment charge", hideWhenZero: true },
@@ -69,7 +70,7 @@ function money(value) {
   if (value === null || value === undefined) {
     return NOT_AVAILABLE;
   }
-  return `$${Math.round(value).toLocaleString("en-US")}`;
+  return DOLLARS.format(value);
 }
 
 function rate(value) {
@@ -179,13 +180,17 @@ function render(file, mine) {
 
 async function load() {
   show("loading");
-  const { data } = await client.auth.getSession();
-  const session = data && data.session;
-  if (!session) {
-    window.location.replace(SHELL_URL);
-    return;
-  }
   try {
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+      show("read-error");
+      return;
+    }
+    const session = data && data.session;
+    if (!session) {
+      window.location.replace(SHELL_URL);
+      return;
+    }
     const teams = await client.from("my_teams").select("team_key");
     if (teams.error) {
       show("read-error");
