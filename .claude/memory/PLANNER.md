@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 14:25Z, session b6e66b80-596f-40e4-9fc9-3e6230d665fb. Compacted since its last clear: once, at about 13:14Z, so the next boundary is a clear. Block: 125 lines, 17,509 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `10919c6`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 14:40Z, session c14c27e5-90a7-458d-bb91-c453f1a992a7. Compacted since its last clear: no. Block: 125 lines, 17,852 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `e5970ca`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -28,7 +28,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 When Ben types the start line, that is his go for this list.
 
 0. **First: the planning Ben asked for** (2026-12-24, 13:20Z). Both parts of the look-back at 2026-12-23, with a checklist: #913. With Ben, one at a time:
-   a. **The owners' figures are old:** rosters and cap of 2026-11-22, dynasty ranks of 2026-07-31. Ask where his two Fantrax downloads are (Next 8), and show the way to fresh figures: PR #902, #879, the load.
+   a. **The owners' figures are old:** counts and causes at #879 issuecomment-8036339908. `04r` fetches the current roster daily and it is lost; `02e` and `02h`, which would show it, are retired with the ledger, and #760 left open whether they may run on frozen inputs. **Next action:** Ben's decision by button: those two back on the daily public roster, or wait for the hand load (Next 8, #879, `--write`). First a subagent's check of what fails if they run while the ledger stands still; if its report is lost, ask again. The dynasty ranks: PR #902 is merged, Close Day is 2026-12-25; check that they publish.
    b. #918: one view of what is in work, held and why, and whether the ETL works.
    c. #663's split (Next 2), the app lane's next real work; then work for the docs and general lanes, which have none.
    d. Every other date and hold on the board: what breaks if it goes now? With no answer, it goes.
@@ -42,11 +42,11 @@ When Ben types the start line, that is his go for this list.
 5. **#551 and #93 brief 5: a ledger that needs no hand load.** #551 (high) builds the moves from public snapshots. Ben's go of 2026-11-14 is for one scoping session, after the Change Poll (#93 brief 5). The Change Poll is not built, and #551's premise, the `04t` pull with a sign-in, ended with #760. Read both again and bring Ben the choice: hand loads, or this.
 6. **#559 and #553 to Ben for a go.** Neither has a `venv:` line, and their `Profile:` stands in the last line. Check both against `main`, put the header lines in form, then ask. They follow #558's briefs and must be live by 2027-03-01. A rollover also needs a hand load after March 1 (#557 issuecomment-7997688675).
 7. **Read these again and give each a place or a hold:** #111, #428, #552, #719, #720. Then #749's and #521 to #523's lines on the freeze: ADR-0024 and #429 Q8 bar a switch, not a build.
-8. **#429, the hand load.** Ben renames the two transaction downloads to the loader's pattern and puts them in the raw folder; then the shadow load runs (#761). The main checkout has no `data/raw/` folder (seen 2026-12-23): ask Ben by button where the two downloads are (0a). The shadow load writes nothing to the store, so it waits on nothing. **No `--write` before #879** (issuecomment-7993304306); the first real write is Ben's decision. The Fantrax support ticket had no reply at the last check.
+8. **#429, the hand load.** The two downloads of 2026-12-21 are found on Ben's PC: search the folder that holds the repositories for `Fantrax-Transaction-History-*.crdownload`. They need the loader's names (`Fantrax-Transaction-History-<view>-20261221_0707.csv`) and a raw folder in the main checkout, which has none. Then the shadow load runs (#761); it writes nothing to the store, so it waits on nothing. **No `--write` before #879** (issuecomment-7993304306); the first real write is Ben's decision. The Fantrax support ticket had no reply at the last check.
 9. **PR #889** merged as `385f7ca`: read ADR-0019's last paragraph on `main`, which this planner did not read at the final head.
 10. **The order of the PRs that edit `CLAUDE.md`:** #682 (PR #887), then #633, then #895.
 11. **PR #865** (draft, branch `docs/contributors`, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for Ben's merge word at its head. No comment on it at 2026-12-23. After the merge: #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line.
-12. **PR #902 (#413):** F1's last choice is ruled (issuecomment-8034326496): the stored `gsis_id` names a slug's owner. If the one real pair gives no single match, dff-etl-manager comes back. #909 follows it, then #484.
+12. **#413 is done** (PR #902, `e5970ca`). #909 is next, then #484.
 13. **#93:** the dead-man's switch waits until February (issuecomment-7994210618).
 14. **The coupling of `02j` (nflverse) to `04p` (fantrax_core)** is undecided (#848 issuecomment-7913128590). Raise it by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core.
 
@@ -68,16 +68,16 @@ Read 2026-12-24, 14:12Z. New builders are held on memory: about 11 GB free, and 
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
-| etl | #413 (PR #902, last re-check), #900 (PR #916, to merge) | #558 brief 2 | One builder at a time on `run_pipeline.py`: #879 (after #413), then #789 (Ben's go; issuecomment-8035215140), then #558 brief 5; #683. #909 (after PR #902), then #484; #590 (the settings lines in the queue); #558 brief 3 (after #879); #857 (Ben's go); Next 5 to 7; #790 (after #789); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
-| app | #908 (PR #911, waits for Ben's merge word), #867 (PR #905). Built, and no date holds them: PR #887 after PR #911, then PR #905; PR #901 with #789 | #915; #868 as a find-out only, the planner rules on its plan before any code; #917 (after PR #911) | #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
+| etl | PR #919 (Ben's deny lines, #590) | #558 brief 2, #879, #909 | One builder at a time on `run_pipeline.py`: #879, then #789 (Ben's go; issuecomment-8035215140), then #558 brief 5; #683. #909, then #484; #590 (the settings lines in the queue); #558 brief 3 (after #879); #857 (Ben's go); Next 5 to 7; #790 (after #789); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
+| app | #915 (PR #920), #917 (PR #923), #868 (a find-out only: the planner rules on its plan before any code). Built, and no date holds them: PR #887, then PR #905; PR #901 with #789 | none | #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
 | docs | none | none | #633 (after PR #887); #864 (Ben takes it up); #151 (map) |
 | general | none | none | Next 3; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
 
 ### Waiting
 
-**On Ben.** In the queue: dff-builder-manager's two entries (the allow rule of #568; a leftover local branch, #884) and dff-etl-manager's (three deny lines in the research settings file, which hold #590). `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
+**On Ben.** The queue's three entries are ticked; PR #919 and PR #922 (his two settings edits) wait for his merge word in the managers' chats. `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401, #142 and #351. No background task runs.
+**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401, #142 and #351. No background task runs. dff-builder-manager and dff-app-manager were asked at 14:31Z to prepare for a clear (239,000 and 238,000 tokens): at each "prepared", check its pushed state, clear it, send its start line, and Ben types `session-dispatch` there.
 
 ### Peers
 
@@ -100,7 +100,7 @@ Find each by name; send to the `local_...` id.
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
 | When the manager or the Tools manager asks | The PR of #790; tools #187's workflow PR. |
 | January 2027, after the regular season | Does DraftSharks still serve the rest-of-season and redraft boards? If one is gone, #413's step fails whole and the brief gets a phase per board (#413 issuecomment-8004970911). |
-| When #908 is live | dff-app-manager says so; the planner closes it out with Ben. |
+| Now | #908 is on `main` (PR #911): close it out with Ben once dff-app-manager says the page works. |
 | By 2027-01-18 | The second go-word trial's count on #746, and Ben's button. |
 | By 2027-01-31 | #558 brief 5 is on `main`: Fantrax can renew the league on any day in February. |
 | February 2027 | #875, the bot's host, by button; #396. |
