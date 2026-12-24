@@ -26,7 +26,8 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   owners' pages in the same folder read and write the `app` schema; see the
   [subfolder README](../../mouserat_trade-bud/README.md).
 - The backend imports nothing from `discord_bot/` and computes no cap total: it
-  reads `dim_fantasy_teams`, `fact_team_cap` and `fact_fantasy_teams`. It does work
+  reads `dim_fantasy_teams`, `fact_team_cap`, `fact_fantasy_teams` and, for GM
+  Desk's team page, `fact_dead_money`. It does work
   out each player's next-season salary from `dim_contract`, with a copy of the ETL's
   `carries_next_season` rule (`data_access.py`; a test holds the two equal).
 - **Production is static JSON, no server, no secret**
@@ -179,8 +180,9 @@ waiver and free-agent counts stand still too, until Ben loads history by hand wi
   copy already holds. A claim takes its contract from Roster State first, then
   from the preseason capture (read only for a stint no Roster State row shows, and
   never for a minors-eligible player), and only then from the default: the contract
-  last held in this conference this season, `Minor` for a minors-eligible player,
-  else the minimum `FA`.
+  last held in this conference this season, else the minimum `FA`, for a
+  minors-eligible player too. A carried `Minor` stays `Minor` while the player is
+  still minors-eligible and becomes `1st` once not.
 
 ## Open items
 
