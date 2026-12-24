@@ -6,12 +6,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, 13:09 UTC, by session `753f862a-0ea0-4cb3-b9b3-f8a2a2ffbb17`; no compact since its clear. `session-dispatch` typed. Current block: 54 lines, 6588 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, 13:13 UTC, by session `753f862a-0ea0-4cb3-b9b3-f8a2a2ffbb17`; no compact since its clear. `session-dispatch` typed. Current block: 56 lines, 6977 bytes. Read list not measured in full.
 
 ### Next (in order)
 
 1. **`session-dispatch`** was typed on 2026-12-24 and holds for this session only: a new session needs it typed again. **All three builders were started by earlier sessions.** Ben's word covers the fixes of `a867-team` and `b682-choices`, and the closeout of `a788-review` after its PR merges; the closeout of the other two needs his word, by button (`GOAL-RUN.md`, Closing out another session's builder).
-   **#908** (medium, light environment, not heavy) comes first of the lane's work: it merges before PR #887, best on the day its PR opens, on Ben's word. The dispatch as `a908-trade-page` passed its dry run on 2026-12-24 (13.1 GB available, floor 8.7 GB); it waits for Ben's go, asked by button in this chat. The brief is the ticket's text plus: no file that PR #887, #901 or #905 changes; commits, PR and comments keep to the ticket's own words; a security finding goes to this manager by message only. When the fix is live on the site, send the planner one line.
+   **#908** (medium, light environment, not heavy) comes first of the lane's work: it merges before PR #887, best on the day its PR opens, on Ben's word. Builder `a908-trade-page` started on 2026-12-24 on Ben's go (#908 issuecomment-8034045030) and messages when its PR is green. Then the review, the export, the security review and Ben's merge word. The brief is the ticket's text plus: no file that PR #887, #901 or #905 changes; commits, PR and comments keep to the ticket's own words; a security finding goes to this manager by message only. When the fix is live on the site, send the planner one line.
 2. **#867**, PR #905 at `c12b648` (builder `a867-team`): CI, the export and the code review pass, with no blocking finding and four advisory (PR #905 issuecomment-8006317299). The security review of the page at this head ran on 2026-12-24: no high or medium finding (PR #905 issuecomment-8033895554). **Not Green yet. Next:** F1 to F4 are all fixed in one new head, with the tests the ruling names (PR #905 issuecomment-8033471594; F3: this season and the next only, #907 is backlog). `a867-team` was resumed for them on 2026-12-24 and messages when its new head passes. At the new head Green, the review and the security review are read again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
 3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). The security review of the page at this head ran on 2026-12-24: no high or medium finding (PR #901 issuecomment-8033896415). **Not Green yet:** the export at this head is left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
@@ -24,15 +24,17 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** his go for #908, asked by button in this chat on 2026-12-24. No queue entry is raised.
+- **On Ben:** nothing now. No queue entry is raised.
 - **On the planner:** the split of #663.
 
 ### In flight
 
+- `a908-trade-page` (#908, medium), session `1e043300-3c78-47c4-934e-d30b27893122`, branch `worktree-a908-trade-page`, from `main` at `43fe73b`, running. Dispatched by this session.
 - `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, resumed 2026-12-24 from `c12b648`, running. State-back on #867.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, idle. State-back on #788.
 - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, branch `worktree-b682-choices`, resumed 2026-12-24 from `2f7faa9`, running.
 - PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-24). Gate: 2027-01-08 and Ben's word.
+- PR #905: the fix commit `70299ca` was local on 2026-12-24 after a refused push; the builder was told the allowed form (a bare push from its worktree). PR #887: its new head is `4299b7a`, not reported green yet.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
 
 ### Peers
