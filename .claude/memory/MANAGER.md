@@ -52,11 +52,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, 13:23 UTC, session `bd5c2001-e21b-4dbe-b13a-8d93efeb62be`, started from a clear at the morning reset. It has not compacted since. Current block: 61 lines, 8885 bytes. Read list: not re-measured (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, 13:25 UTC, session `bd5c2001-e21b-4dbe-b13a-8d93efeb62be`, started from a clear at the morning reset. It has not compacted since. Current block: 61 lines, 9023 bytes. Read list: not re-measured (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **PR #910 (#826), this manager's own `GOAL-RUN.md` PR,** head `8381a6e`: CI is green and the document review found nothing blocking (PR #910 issuecomment-8034303637). It waits for Ben's merge word by button, and for `main`'s `tests` run to be green. After the merge: remove the worktree `g826-goal-run` and its branch, and pull. Its advisories F1 and F2 wait for the planner's wording and go into the PR of item 2.
+1. **PR #910 (#826), this manager's own `GOAL-RUN.md` PR,** head `8381a6e`: CI is green and the document review found nothing blocking (PR #910 issuecomment-8034303637). Ben gave the merge word and the clean-up by button on 2026-12-24 (PR #910 issuecomment-8034395331). It waits only for `main`'s `tests` run at `43fe73b` to be green; a background task waits for that run. Then merge pinned to the head, and remove the worktree `g826-goal-run` and its branch, and pull. Its advisories F1 and F2 wait for the planner's wording and go into the PR of item 2.
 2. **The clause for `GOAL-RUN.md`** (a change to `scripts/reproof.py` keeps Ben's word): the planner files its ticket on 2026-12-24. Then this manager's own PR puts it in, with one document review and Ben's word.
 3. **Ben typed `session-dispatch`** in this session on 2026-12-24; a session after a clear needs it again before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
 4. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
