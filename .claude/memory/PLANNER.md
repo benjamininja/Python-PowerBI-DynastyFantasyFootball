@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 13:07Z, session b6e66b80-596f-40e4-9fc9-3e6230d665fb, started after a clear. Compacted since: no. The app made no compact by 296,000 tokens, so Ben types it; the boundary after that is a clear. Block: 123 lines, 17,924 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `23194e8`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, never while a subagent runs, since the switch breaks its shell; leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge).
+**Saved:** 2026-12-24, about 13:11Z, session b6e66b80-596f-40e4-9fc9-3e6230d665fb, started after a clear. Compacted since: no. The app made no compact by 296,000 tokens, so Ben types it; the boundary after that is a clear. Block: 122 lines, 17,883 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `23194e8`; its `tests` run: passed. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, never while a subagent runs, since the switch breaks its shell; leave it with keep; no open state PR. GitHub deletes the branch when its PR merges, so push it again after each merge).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -43,8 +43,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 10. **The order of the PRs that edit `CLAUDE.md`:** #682 (PR #887), then #633, then #895.
 11. **PR #865** (draft, branch `docs/contributors`, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for Ben's merge word at its head. No comment on it at 2026-12-23. After the merge: #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line. The repository listed two collaborators on 2026-12-23; whose the second login is was not read (#673 issuecomment-7439408210).
 12. **Held from 2026-12-23,** before every other item:
-    a. One line to tools-builder-manager: who gets its pull notices (advice: dff-builder-manager alone; #884 issuecomment-8005748122).
-    b. PR #902 (#413): option 1 for F1 is ruled (issuecomment-8033502028). If DraftSharks' `data-key` differs between boards, dff-etl-manager comes back with the counts and the planner rules again.
+    PR #902 (#413): option 1 for F1 is ruled (issuecomment-8033502028). If DraftSharks' `data-key` differs between boards, dff-etl-manager comes back with the counts and the planner rules again.
 13. **#93:** the dead-man's switch waits until February (issuecomment-7994210618).
 14. **The coupling of `02j` (nflverse) to `04p` (fantrax_core)** is undecided (#848 issuecomment-7913128590). Raise it by button if fantrax_core holds nflverse again; advice: move `02j` into fantrax_core.
 
@@ -85,7 +84,7 @@ Find each by name; send to the `local_...` id.
 - dff-etl-manager: local_8fe6efef-9e47-4026-9cf5-86c94975fbf0.
 - dff-app-manager: local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc.
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 380800ca-7edc-4378-9813-f9897c0c8f9a).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 3a641822-5a2b-4a33-bfbb-b2eec6f2a89d).
 - tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id fd7f844c-7667-4519-a07a-131386d782cf).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
@@ -123,7 +122,7 @@ Ben's:
 
 The planner's:
 
-- 2026-12-24: #906 to low, held until #392 has split `01a` (issuecomment-8033351496). F1, F2 and F4 of PR #905 are fixed in F3's head (issuecomment-8033471594). F1 of PR #902: DraftSharks' own row key, after a check (issuecomment-8033502028). PR #904: no breach, no trial (issuecomment-8033669974).
+- 2026-12-24: #906 to low, held until #392 has split `01a` (issuecomment-8033351496). F1, F2 and F4 of PR #905 are fixed in F3's head (issuecomment-8033471594). F1 of PR #902: DraftSharks' own row key, after a check (issuecomment-8033502028). PR #904: no breach, no trial (issuecomment-8033669974). The Tools manager's pull notices go to dff-builder-manager alone (#884 issuecomment-8034008525).
 - Ten finished tickets closed (#884 issuecomment-7995112003), then #359 and #545.
 - #589 to low (issuecomment-7995587990); #637 without `CLAUDE.md`; #408 on its own (issuecomment-7995588068).
 - On #876 and #524 (PR #888 issuecomment-7995861427, PR #889 issuecomment-7995862624); on PR #888 (issuecomment-8001200064).
