@@ -379,6 +379,45 @@ def test_players_with_no_id_can_be_added_to_a_trade_and_removed(tab, site, monke
     _clean(page, said, requested, site)
 
 
+def test_the_old_teams_rows_go_at_once_and_a_late_list_does_not_come_back(tab, site, monkeypatch):
+    page, said, requested = tab
+    key_four = "A03"
+    monkeypatch.setitem(DATA, "teams.json", [*DATA["teams.json"], _team(key_four, "Fourth", "East", DIVISION_TWO, 70.0, 170.0)])
+    monkeypatch.setitem(DATA, f"assets/{key_four}.json", {"players": [_player("P4", "Fourth Man")], "picks": []})
+    monkeypatch.setitem(DATA, "profiles.json", {**DATA["profiles.json"], key_four: {"my": _profile("my"), "counterparty": _profile("counterparty")}})
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.locator("#navBtn-analysis").click()
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#giveAssets tr")
+    page.wait_for_selector("#receiveAssets tr")
+
+    held = []
+    page.route(f"**/data/assets/{key_four}.json", lambda route: held.append(route))
+    page.select_option("#cpTeam", value=key_four)
+    assert page.locator("#receiveAssets tr").count() == 0
+    assert _texts(page, "#giveAssets tr td:first-child") == [PLAYER]
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#receiveAssets tr")
+    assert _texts(page, "#receiveAssets tr td:first-child") == ["2027 R1 (future)"]
+
+    page.select_option("#myTeam", value=key_four)
+    assert page.locator("#giveAssets tr").count() == 0
+    assert page.locator("#cpTeam").input_value() == KEY_TWO
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.wait_for_selector("#giveAssets tr")
+    assert _texts(page, "#giveAssets tr td:first-child") == [PLAYER]
+
+    for route in held:
+        route.continue_()
+    page.evaluate(f"fetchJson('assets/{key_four}.json').then(() => new Promise(r => setTimeout(r, 50)))")
+    assert _texts(page, "#giveAssets tr td:first-child") == [PLAYER]
+    assert _texts(page, "#receiveAssets tr td:first-child") == ["2027 R1 (future)"]
+    assert _texts(page, "#giveLabel") == [f"{TEAM_ONE} gives"]
+    assert [m for m in said if m[0] in ("error", "pageerror")] == []
+
+
 def test_a_failed_load_says_so_in_text(browser, site):
     context = browser.new_context()
     page = context.new_page()
