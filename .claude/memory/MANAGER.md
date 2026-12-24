@@ -70,7 +70,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** the Action "Delete one leftover local branch of the lane rules' pull request" (#884), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be; on his tick, remove the entry. The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be. Raised by dff-etl-manager, not this session: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` 68d95621-2566-4bb5-a9dc-b5d757d99ee5 (re-keyed 2026-12-24). Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
+- **On Ben:** the Action "Delete one leftover local branch of the lane rules' pull request" (#884), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be; on his tick, remove the entry. The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be. Raised by dff-etl-manager, not this session: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` ed30823e-ec25-40bc-9725-8c96a83eef28 (re-keyed 2026-12-24). Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
 - **On the planner:** the PR on this role's file (its Next 3: `RESUME.md`, #164 and #166 leave the start read list). No question to Ben is open.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
