@@ -302,11 +302,13 @@ def _skipped_slots(grid: pd.DataFrame, periods: pd.DataFrame | None = None) -> p
     return over & ~grid["is_made"]
 
 
-def _read_periods() -> pd.DataFrame | None:
-    try:
-        return read_parquet("dim_scoring_period")
-    except (FileNotFoundError, KeyError):
-        return None
+def _read_periods() -> pd.DataFrame:
+    return read_parquet("dim_scoring_period")
+
+
+def _holder_division(picks: pd.DataFrame, teams: pd.DataFrame) -> pd.Series:
+    """The division's name of the team that holds each pick (current_owner)."""
+    return picks["current_owner"].map(dict(zip(teams["team_key"], teams["division"])))
 
 
 def draft_pick_inventory() -> pd.DataFrame:
@@ -321,15 +323,29 @@ def draft_pick_inventory() -> pd.DataFrame:
     An unmade slot of a finished draft is not a pick (see _skipped_slots), so
     it is dropped here, once, and every reader of the inventory agrees: the
     listing, the pick values, the trade check and the export.
+
+    A future pick leaves the list when fact_draft_pick holds a grid of the
+    same draft_season and the same division, the division being the name read
+    through dim_fantasy_teams from the team that holds the pick (never
+    original_owner, which 02d works out from round 1, and never division_id,
+    which a renewed league may change). A blank division matches nothing.
+    Once period 1 of a season has started none of its future picks is listed.
     """
+    periods = _read_periods()
+    teams = read_parquet("dim_fantasy_teams")
+
     real = read_parquet("fact_draft_pick").copy()
-    drafted = pd.MultiIndex.from_frame(real[["draft_season", "division_id"]].drop_duplicates())
-    real = real[~_skipped_slots(real, _read_periods())].reset_index(drop=True)
+    drafted = set(zip(real["draft_season"], _holder_division(real, teams)))
+    real = real[~_skipped_slots(real, periods)].reset_index(drop=True)
     real["is_slotted"] = True
 
     future = read_parquet("fact_draft_pick_future").copy()
-    seen = pd.MultiIndex.from_frame(future[["draft_season", "division_id"]])
-    future = future[~seen.isin(drafted)]
+    division = _holder_division(future, teams)
+    matched = [
+        pd.notna(d) and (s, d) in drafted for s, d in zip(future["draft_season"], division)
+    ]
+    future = future[~pd.Series(matched, index=future.index)]
+    future = future[~future["draft_season"].isin(_started_seasons(periods))]
 
     return pd.concat([real, future], ignore_index=True)
 

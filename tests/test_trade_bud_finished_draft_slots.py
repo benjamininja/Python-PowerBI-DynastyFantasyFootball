@@ -101,8 +101,22 @@ def _future(season: str, division: str, owner: str = "T1", n: int = 2) -> pd.Dat
     return pd.DataFrame(rows)
 
 
+_NO_PERIODS = pd.DataFrame({
+    "season_id": pd.Series([], dtype=str),
+    "period": pd.Series([], dtype=int),
+    "start_at": pd.to_datetime([], utc=True),
+})
+_TEAMS = pd.DataFrame({"team_key": ["T1", "T2"], "division": ["East", "West"]})
+
+
 def _use(monkeypatch, real: pd.DataFrame, future: pd.DataFrame, **extra) -> None:
-    tables = {"fact_draft_pick": real, "fact_draft_pick_future": future, **extra}
+    tables = {
+        "fact_draft_pick": real,
+        "fact_draft_pick_future": future,
+        "dim_scoring_period": _NO_PERIODS,
+        "dim_fantasy_teams": _TEAMS,
+        **extra,
+    }
     monkeypatch.setattr(da, "read_parquet", lambda name: tables[name])
 
 
@@ -241,6 +255,111 @@ def test_one_divisions_grid_leaves_the_other_divisions_future_picks(monkeypatch)
     assert len(unslotted) == 2
 
 
+def _future_refs(inv: pd.DataFrame, season: str, owner: str) -> set:
+    rows = inv[(~inv["is_slotted"]) & (inv["draft_season"] == season) & (inv["current_owner"] == owner)]
+    return set(rows["pick_ref"])
+
+
+def test_a_grid_under_a_new_division_id_takes_that_divisions_future_picks_off(monkeypatch):
+    grid = _grid("2027-2028", "G9", [True, False], owner="T1")
+    future = pd.concat(
+        [_future("2027-2028", "D1", owner="T1"), _future("2027-2028", "D2", owner="T2")],
+        ignore_index=True,
+    )
+    _use(monkeypatch, grid, future)
+
+    inv = da.draft_pick_inventory()
+    assert not _future_refs(inv, "2027-2028", "T1")
+    assert _future_refs(inv, "2027-2028", "T2") == {"2027|T2|1", "2027|T2|2"}
+
+
+def test_a_traded_round_1_pick_in_the_grid_does_not_keep_the_future_picks(monkeypatch):
+    grid = _grid("2027-2028", "G9", [True, False], owner="T1")
+    grid.loc[0, "original_owner"] = "T2"
+    future = pd.concat(
+        [_future("2027-2028", "D1", owner="T1"), _future("2027-2028", "D2", owner="T2")],
+        ignore_index=True,
+    )
+    future.loc[0, "original_owner"] = "T2"
+    _use(monkeypatch, grid, future)
+
+    inv = da.draft_pick_inventory()
+    assert not _future_refs(inv, "2027-2028", "T1")
+    assert len(_future_refs(inv, "2027-2028", "T2")) == 2
+
+
+def test_a_blank_division_never_matches_a_blank_one(monkeypatch):
+    teams = pd.DataFrame({"team_key": ["T1", "T3"], "division": ["East", None]})
+    grid = pd.concat(
+        [_grid("2027-2028", "G9", [True, False], owner="T3")], ignore_index=True
+    )
+    future = pd.concat(
+        [_future("2027-2028", "D1", owner="T3"), _future("2027-2028", "D1", owner="T9")],
+        ignore_index=True,
+    )
+    _use(monkeypatch, grid, future, dim_fantasy_teams=teams)
+
+    inv = da.draft_pick_inventory()
+    assert len(_future_refs(inv, "2027-2028", "T3")) == 2
+    assert len(_future_refs(inv, "2027-2028", "T9")) == 2
+
+
+def test_with_no_grid_future_picks_stay_until_period_1_starts(monkeypatch):
+    future = pd.concat(
+        [_future("2027-2028", "D1", owner="T1"), _future("2028-2029", "D1", owner="T1")],
+        ignore_index=True,
+    )
+    grid = _grid("2026-2027", "D1", [True, True])
+
+    _use(monkeypatch, grid, future, dim_scoring_period=_periods("2027-2028", "2099-01-01"))
+    inv = da.draft_pick_inventory()
+    assert len(_future_refs(inv, "2027-2028", "T1")) == 2
+    assert len(_future_refs(inv, "2028-2029", "T1")) == 2
+
+    _use(monkeypatch, grid, future, dim_scoring_period=_periods("2027-2028", "2020-01-01"))
+    inv = da.draft_pick_inventory()
+    assert not _future_refs(inv, "2027-2028", "T1")
+    assert len(_future_refs(inv, "2028-2029", "T1")) == 2
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError, KeyError])
+def test_a_period_table_that_cannot_be_read_raises(monkeypatch, error):
+    tables = {"fact_draft_pick": _grid("2026-2027", "D1", [True, True]),
+              "fact_draft_pick_future": _future("2027-2028", "D1"),
+              "dim_fantasy_teams": _TEAMS}
+
+    def read(name):
+        if name not in tables:
+            raise error(name)
+        return tables[name]
+
+    monkeypatch.setattr(da, "read_parquet", read)
+    with pytest.raises(error):
+        da.draft_pick_inventory()
+
+
+def test_dropping_slots_and_future_picks_leaves_each_divisions_team_count(monkeypatch):
+    real = pd.concat(
+        [
+            _grid("2027-2028", "D1", [True, False], owner="T1"),
+            _grid("2027-2028", "D1", [True, True], owner="T2"),
+        ],
+        ignore_index=True,
+    )
+    future = pd.concat(
+        [_future("2027-2028", "D1", owner="T1"), _future("2027-2028", "D1", owner="T2")],
+        ignore_index=True,
+    )
+    _use(monkeypatch, real, future, dim_scoring_period=_periods("2027-2028", "2020-01-01"))
+
+    raw = pd.concat([real, future], ignore_index=True)
+    before = raw.groupby("division_id")["current_owner"].nunique()
+    inv = da.draft_pick_inventory()
+    after = inv.groupby("division_id")["current_owner"].nunique()
+    assert len(inv) < len(raw)
+    assert after.to_dict() == before.to_dict()
+
+
 def test_published_tables_list_each_season_and_division_once(monkeypatch, capsys):
     """On the published tables, for every season: no listed pick is an unmade
     slot of a draft that is over, and no season and division is listed from
@@ -252,7 +371,11 @@ def test_published_tables_list_each_season_and_division_once(monkeypatch, capsys
     inv = da.draft_pick_inventory()
     listed = pd.concat([assets._tradeable_picks(inv, t) for t in teams])
 
-    skipped = set(real.loc[da._skipped_slots(real, periods), "pick_ref"])
+    first = periods[periods["period"] == 1]
+    began = pd.to_datetime(first["start_at"], utc=True) <= pd.Timestamp.now(tz="UTC")
+    started = set(first.loc[began, "season_id"])
+    skipped = set(real.loc[real["draft_season"].isin(started) & ~real["is_made"], "pick_ref"])
+    assert not set(future["draft_season"]) & started & set(listed["draft_season"])
     with capsys.disabled():
         print("\nlisted picks per season:", listed.groupby("draft_season").size().to_dict())
         print("skipped slots per season:", real[real["pick_ref"].isin(skipped)].groupby("draft_season").size().to_dict())
