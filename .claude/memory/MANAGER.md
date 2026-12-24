@@ -52,15 +52,16 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 19:27Z, session `cb3593f8-cc4e-4bf3-8b45-190e7f76fef7` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), prepared for its clear: past the 215K line, and the shared rules, a hook and the owner-queue mod changed (benjamininja/skills-plugins-hooks-agents#445, benjamininja/skills-plugins-hooks-agents#446, benjamininja/skills-plugins-hooks-agents#440). It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 19:09Z. Current block: 76 lines, about 12,400 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 19:45Z, session `c1710278-016a-4d56-a7fe-0b48444de307` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), at work, not prepared for a clear. It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 19:31Z. Current block: 77 lines, about 12,200 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
 1. **#633 part 3, the end of `RESUME.md`: the inventory is done** (#633 issuecomment-8043960992). It lists eight facts to move with a home for each, where every old standing rule stands now, and each line that names the file. **Next action,** once the planner's own PR has taken `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745): the plan to Ben by button, then one PR of this manager that moves the facts, removes the file and corrects those lines. Ben's word merges it.
+   - The planner's PR was not open at 19:38Z. In its state file it is item 3 of Next, and it takes Ben's yes to its plan first.
    - Part 2 is the planner's own PR. It takes F12, F15, F16 and F17 of the review with it (#633 issuecomment-8040336136), dff-etl-manager gives the turn for `docs/data_model.yml`, and the merge needs Ben's word.
    - #895 comes after part 2, since both edit `CLAUDE.md` (backlog, so it needs Ben's word).
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
-3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24 at 19:11Z: #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, has no open box left (issuecomment-8043005083). Two tickets have no tier and no lane label, both the planner's to set: #935 (no test holds the clamp on pick prices) and #942 (a reason the reference note lacks, and an empty pick table; after PR #937 merges).
+3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24 at 19:33Z: #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, has no open box left (issuecomment-8043005083). #935 and #942 still have no tier and no lane label. The planner's state file advises low and `lane:app` for both, so neither is this manager's.
 4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855.
 5. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the merge line under Reads. The wording it waited for is settled (benjamininja/skills-plugins-hooks-agents#445), so the line can change now: the planner's PR, told again 2026-12-24.
 6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
@@ -70,20 +71,20 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** the clear. The queue holds no entry, read at 19:09Z.
-- **On the planner:** its PR on this role's file, which frees item 1; #633 part 2; the tier and the lane label of #935 and #942; a ruling on lines 1395, 1465 and 379 of the inventory (item 1): two open faults with no ticket in the etl lane, and a small fix to `check_pii.py`; the `CLAUDE.md` line (item 5); and Next 2.
+- **On Ben:** nothing. The queue holds no entry, read at 19:32Z.
+- **On the planner:** its PR on this role's file, which frees item 1; #633 part 2; a ruling on lines 1395, 1465 and 379 of the inventory (item 1): two open faults with no ticket in the etl lane, and a small fix to `check_pii.py`; the `CLAUDE.md` line (item 5); and Next 2.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
 - Builders: none.
-- Open PRs, none of them this manager's: #901 and #937 (app lane); #928 and #938 (etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- Open PRs, none of them this manager's: #901 and #943 (app lane); #928 and #938 (etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none.
 
 ### The ground, read 2026-12-24
 
-- `main` is at `bfe8f05` (PR #940), its `tests` run is green, and the main checkout is pulled to it (19:15Z). The day's data refresh is `4fa81c9`. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `7986a71` (PR #937), its `tests` run is green, and the main checkout is level with it (19:38Z). The day's data refresh is `4fa81c9`. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green from 2026-12-21 to 2026-12-24; the three Chains of the last run were not read one by one. The workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
@@ -100,7 +101,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - **The owner-queue mod is 0.14.0** (benjamininja/skills-plugins-hooks-agents#429): a new session claims its role by its start line, and the claim moves its queue entries to the new id. The first claim moves nothing: each dynasty role session with an open entry sends its new id here once, and this manager re-keys its `Session:` lines.
 - **Merge without `--delete-branch`** (benjamininja/skills-plugins-hooks-agents#445): with it, `gh` 2.108 also removes the worktree that holds the PR's branch, past `closeout.py`'s checks. This repository deletes the head branch on GitHub at a merge by itself. Since the same PR, `closeout.py` refuses every `state/` branch and worktree, and Ben's merge word for a role's own PR covers removing that PR's worktree.
 - **Long text stays out of shell commands.** The git guard reads a heredoc too: on 2026-12-24 it refused two calls as a push to `main` over their text. Write the text with the file editor, and send a commit and a push each in its own call.
-- **The branch sweep** (`closeout.py --branches`, a dry run, then `--apply`) runs at every closeout with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Second run done 2026-12-24.
+- **The branch sweep** (`closeout.py --branches`, a dry run, then `--apply`) runs at every closeout with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Third run done 2026-12-24 (#237 issuecomment-8044309742).
 - The first merge of a migration with another migration PR open: look whether `stale-prs` could post its status, and post what was seen on #826 (PR #904 issuecomment-8033669974).
 - tools-builder-manager's notices before a pull that changes shared rules come to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525).
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, #604 (PR #881), #408 (PR #892), #589 (PR #893), #637 (PR #891) and #568 (PR #894), merged with no blocking finding, nothing wrong; #878 (PR #883), merged with two advisories, nothing wrong; #633 part 1 (PR #933), merged with no blocking finding and none of the four marks of a dispatch that went wrong, but sent back twice for its text, once over a sentence that was wrong in the manager's own brief.
