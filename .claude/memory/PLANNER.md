@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:20Z, session c14c27e5-90a7-458d-bb91-c453f1a992a7. Compacted since its last clear: no. Block: 125 lines, 17,833 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `4ac3439`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 15:00Z, session c14c27e5-90a7-458d-bb91-c453f1a992a7. Compacted since its last clear: no. Block: 125 lines, 17,908 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `b9c3356`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -45,7 +45,7 @@ When Ben types the start line, that is his go for this list.
 7. **Read these again and give each a place or a hold:** #111, #428, #552, #719, #720. Then #749's and #521 to #523's lines on the freeze: ADR-0024 and #429 Q8 bar a switch, not a build.
 8. **#429, the hand load.** The two downloads of 2026-12-21 are found on Ben's PC: search the folder that holds the repositories for `Fantrax-Transaction-History-*.crdownload`. They need the loader's names (`Fantrax-Transaction-History-<view>-20261221_0707.csv`) and a raw folder in the main checkout, which has none. Then the shadow load runs (#761); it writes nothing to the store, so it waits on nothing. **No `--write` before #879** (issuecomment-7993304306); the first real write is Ben's decision. The Fantrax support ticket had no reply at the last check.
 9. **PR #889** merged as `385f7ca`: read ADR-0019's last paragraph on `main`, which this planner did not read at the final head.
-10. **The order of the PRs that edit `CLAUDE.md`:** #682 (PR #887), then #633, then #895.
+10. **#633 waits for the planner's ruling** (issuecomment-8036817401): PR #887 is merged, so its hold has no reason left; open PRs #905 and #827 share files with its brief. It also takes `RESUME.md` off a start read list of 202,000 bytes. #895 follows it.
 11. **PR #865** (draft, branch `docs/contributors`, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for Ben's merge word at its head. No comment on it at 2026-12-23. After the merge: #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line.
 12. **#413 is done** (PR #902, `e5970ca`). #909 is next, then #484.
 13. **#93:** the dead-man's switch waits until February (issuecomment-7994210618).
@@ -70,7 +70,7 @@ Read 2026-12-24, 14:45Z. Memory: one floor of 7 GB for every start (Ben, tools #
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
 | etl | #879 | #926 (before #879's PR where it can), #590 (PR #919 merged), #558 brief 2, #909 | One builder at a time on `run_pipeline.py`: #879, then #789 (Ben's go; issuecomment-8035215140), then #558 brief 5; #683. #909, then #484; #558 brief 3 (after #879); #857 (Ben's go); Next 5 to 7; #790 (after #789); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
-| app | #915 (PR #920, no breach), #917 (PR #923), #868 (a find-out only: the planner rules on its plan before any code). Built, and no date holds them: PR #887, then PR #905; PR #901 with #789 | #921 (after PR #920), #927 (after PR #920 and PR #923) | #924 (Ben's four answers); #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
+| app | #917 (PR #923), #868 (a find-out only: the planner rules on its plan before any code). Built, and no date holds them: PR #905; PR #901 with #789 | #921, #927 (Ben's go; after PR #923) | #924 (Ben's four answers); #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
 | docs | none | none | #633 (after PR #887); #864 (Ben takes it up); #151 (map) |
 | general | none | none | Next 3; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
 
@@ -78,7 +78,7 @@ Read 2026-12-24, 14:45Z. Memory: one floor of 7 GB for every start (Ben, tools #
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete: worktree `p884-lanes` (merged, the planner's), branch `state/dff-central-planner`, and dotclaude's `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401 and #142. No background task runs. dff-builder-manager was asked at 14:31Z to prepare for a clear (239,000 tokens); its state moved to `2ae5bb1`, its "prepared" had not come at 15:25Z. Ben compacted dff-app-manager himself.
+**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401 and #142. No background task runs. dff-builder-manager was cleared by the planner at 14:58Z and sent its start line; Ben types `session-dispatch` there. Ben compacted dff-app-manager himself.
 
 ### Peers
 
