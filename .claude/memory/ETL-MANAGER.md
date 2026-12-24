@@ -6,14 +6,14 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:20 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth; no compact since its start. `session-dispatch` is NOT invoked in it yet: no dispatch, merge or closeout until Ben types it. Current block: 54 lines, 6,688 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, about 15:20 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth; no compact since its start. Ben invoked `session-dispatch` in it. First save at 215K made; after the app's compact, the next boundary is a clear. Current block: 54 lines, 6,847 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
-1. **#926: merge PR #929** at `2231858`, then close out `e926-daily-rosters`: Ben's word for both, by button (PR #929, comment of 2026-12-24 with the merge word). Every check green, the proof holds (issuecomment-8037503987), no blocking finding (issuecomment-8037570464). Before the merge: `session-dispatch` typed by Ben, `main`'s `tests` run green on its newest commit, head and merge state read again. After it: one line to `e879-hand-load`; read `main`'s run; read the first daily run and post on #926 how many roster spots changed, as a count.
+1. **#926: merge PR #929** at `2231858`, then close out `e926-daily-rosters`: Ben's word for both, by button (PR #929, comment of 2026-12-24 with the merge word). Every check green, the proof holds (issuecomment-8037503987), no blocking finding (issuecomment-8037570464). `session-dispatch` is armed. Before the merge: `main`'s `tests` run green on its newest commit (a background wait on it runs at `c6efa74`), head and merge state read again. After it: one line to `e879-hand-load`; read `main`'s run; read the first daily run and post on #926 how many roster spots changed, as a count.
 2. **#879: PR #928**, head `67b7fd3`, every check green. Its builder waits for the line that #926 has merged; then it takes `main` in, puts its comment in `scripts/run_pipeline.py` back and runs the branch check in the form its settings allow. At that new head: the code review (one pass, as for PR #929) and the re-proof. The PR body answers on `rekey_gsis_tables` and names the assumed time zone (Eastern). The merge needs Ben's word. No `--write` of the hand load before it merges.
 3. **#413, Close Day 2026-12-25:** post on #413 whether the ranks published, with the counts per board, format and position group of that first live run (asked by dff-planner too).
-4. **The next free slot: #590** (medium; Ben's go: issuecomment-8004638313; settings merged with PR #919). Dry run: `-Name e590-terms -Tier medium -Profile research -NoSetup`, brief on the ticket (issuecomment-8005312226). Two builders at once at most in the lane; both slots are taken.
+4. **The next free slot: #590** (medium; Ben's go: issuecomment-8004638313; settings merged with PR #919). The dry run of 2026-12-24 passed (12,399 MB free). It was: `-Name e590-terms -Tier medium -Profile research -NoSetup`, brief on the ticket (issuecomment-8005312226). Two builders at once at most in the lane; both slots are taken.
 5. **#558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; changes `02d`) after #590; dispatch text on the ticket (issuecomment-8035739452); merges from 2027-01-08. **Brief 3** (low) after #879.
 6. **#857** (medium; Ben's go: issuecomment-8036681896) after #590 and #558 brief 2. It removes a workflow file, so the planner reads the PR and Ben's word merges it.
 7. **`scripts/run_pipeline.py`, one builder at a time, after #879:** #909 (low, before #484; it may go under the low-tier trial), then #789 (medium; Ben's go: #789 issuecomment-8035215140; PR #901 of the app lane merges only together with it), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
@@ -21,7 +21,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** typing `session-dispatch` in this session. Nothing else.
+- **On Ben:** a go in this session for dispatching #590, asked once PR #929 has merged and its builder is closed out.
 - **On a free slot:** #590, then #558 brief 2, then #857.
 - **On the planner:** whether F1 (Fantrax's own Salary Remaining goes blank) and F3 (a player new to Fantrax publishes without ids) of PR #929's review need a ticket; they hold no merge.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #790 (after #789), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
