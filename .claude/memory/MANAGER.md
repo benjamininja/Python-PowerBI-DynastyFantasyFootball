@@ -52,7 +52,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 16:03Z, session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e`, prepared for its reset at about 280K, past the 215K line: the tools rules changed while it ran (the first line under Reads). It has not compacted since its clear. Ben typed `session-dispatch` in it at about 15:46Z. Current block: 79 lines, about 12200 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 16:08Z, session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e`, prepared for its reset at about 280K, past the 215K line: the tools rules changed while it ran (the first line under Reads). It has not compacted since its clear. Ben typed `session-dispatch` in it at about 15:46Z. Current block: 80 lines, about 12700 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
@@ -101,6 +101,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Reads and checks due
 
+- **Every hand-over of this manager ends with the lines Ben types:** `/clear`, the start line and the `session-dispatch` command, each in its own code block, also when dff-planner makes the reset (Ben, in this chat, 2026-12-24). His `preferences.md` asks for it, and step 5 of the prep in `session-rules` leaves it out for a manager since tools PR #437. Reported to dff-planner the same day, which records it for the tools planner.
 - **The tools rules changed on 2026-12-24** (benjamininja/skills-plugins-hooks-agents#437, live as `e9cc889`): no compact is planned. At 215K a manager does the whole prep, sends dff-planner one line with the pushed head and waits for its reset; in the first turn after one it reads `references/reset.md`. The line with both heads from tools-builder-manager had not come at this save.
 - **The owner-queue mod is 0.14.0** (benjamininja/skills-plugins-hooks-agents#429, merged as `6491d6b`, live since 2026-12-24). A new session claims its role by its start line, and the claim moves its queue entries to the new id. The first claim moves nothing, since older records hold no kind: each dynasty role session with an open entry sends its new id here once, and this manager re-keys its `Session:` lines.
 - **Merge without `--delete-branch`** until the tools rule text is settled: with it, `gh` 2.108 also removes the worktree that holds the PR's branch, past `closeout.py`'s checks (benjamininja/skills-plugins-hooks-agents#389 issuecomment-8035645691). This repository deletes the head branch on GitHub at a merge by itself.
