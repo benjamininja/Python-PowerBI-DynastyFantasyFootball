@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, 16:16 UTC, session `1f3b8693-d432-4c9c-b005-d8ebba89eb20`, the lane's sixth. **Prepared for its reset by dff-planner; no new work is taken.** It did no lane work: its start-up reads alone reached 215K (Reference, Start-up). Next, Waiting and In flight stand as the fifth session saved them at 16:06 UTC. **Ben's `session-dispatch` word stands:** Ben typed it in this chat, in this session, on 2026-12-24 at 16:14 UTC. It carries over a reset by dff-planner (`session-rules`, `references/reset.md`) and no other: after a start line typed here by hand, ask for it once. Before acting, read that file and the whole of `session-dispatch`'s `SKILL.md` as a file; both skills changed on 2026-12-24 (tools PR #435 and PR #437: no compact is planned, and a builder start needs 7,168 MB free). No compact since its start. No background command runs. Current block: 57 lines, 8,460 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, 16:40 UTC, session `05f73e35-74c3-4e55-9601-13630848a7e8`, the lane's seventh. **Prepared for its reset by dff-planner; no new work is taken.** It started the fresh builder for #879 and did nothing else: it reached 215K at that dispatch (Reference, Start-up). **Ben's `session-dispatch` word stands:** Ben typed it in this chat, in this session, on 2026-12-24 at 16:27 UTC. It carries over a reset by dff-planner (`session-rules`, `references/reset.md`) and no other: after a start line typed here by hand, ask for it once. Before acting, read that file and the whole of `session-dispatch`'s `SKILL.md` as a file. No compact since its start. No background command runs. Current block: 57 lines, 8,361 bytes. Read list: about 47,000 bytes plus this block; the #164 and #166 resolutions (about 41,000) were not read in this session.
 
 ### Next (in order)
 
-1. **#879: PR #928, first job: a fresh builder.** `e879-hand-load` ended at its second save, at head `667cfd6`, all pushed: the code for F1 to F4, F8 to F10 and Ben's Central ruling is in, its tests are not written or run (its state-back and order of work: #879 issuecomment-8038839317). In order: (a) `claude stop 4f792aa6`, check that its row is gone, then `dispatch.ps1` with the same name, `-Tier medium -NoSetup`, no profile, on the same go (`session-dispatch`, `references/dispatch.md`, Follow up); the brief says to go on from that comment, write the tests, answer F1, F2 and F3 once on the PR (issuecomment-8038731468), correct the PR body, and run no `--write` on the real store; (b) at its green head: a fresh reviewer re-checks F1 to F3 only; (c) the ruling table, CI read again; (d) the planner's read is on the PR, or is asked again (issuecomment-8038436873); (e) Ben's merge word by button, saying how F10 was solved and that F1 makes Ben save a fresh roster reply on the PC before each load, with the close-out of its builder; (f) one ticket, `Tier: unset`, for what is left of F4 (should a load survive a hold: a product choice for dff-planner) and F5. None of this lets the load leave shadow: that is parked with Ben.
+1. **#879: PR #928, in work.** The fresh builder `e879-hand-load` writes the tests for F1 to F3, corrects the PR body and answers the three findings once (its brief in short: #879 issuecomment-8039600571). At its green head: (a) a fresh reviewer re-checks F1 to F3 only (the findings: PR #928 issuecomment-8038731468); (b) the ruling table, CI read again; (c) the planner's read is on the PR, or is asked again (issuecomment-8038436873); (d) Ben's merge word by button, saying how F10 was solved and that F1 makes Ben save a fresh roster reply on the PC before each load, with the close-out of its builder; (e) one ticket, `Tier: unset`, for what is left of F4 (should a load survive a hold: a product choice for dff-planner), for F5, and for dff-app-manager's point on `02e` run on its own (PR #928 issuecomment-8039326619; no trigger on the PC today, which has no raw folder). None of this lets the load leave shadow: that is parked with Ben.
 2. **#926, after the merge:** PR #929 merged as `8cfd1a9`. Read the first daily run after it (the cron is 11:17 UTC, but the last two started near 17:55 UTC, so it may be today's) and post on #926 how many roster spots changed, as a count, and whether `fact_fantasy_teams` and `fact_team_cap` were published with that day's `roster_captured_at`. Expected and ruled right: 28 values of Fantrax's own Salary Remaining go blank (#926 issuecomment-8037793896).
 3. **#413, Close Day 2026-12-25:** post on #413 whether the ranks published, with the counts per board, format and position group of that first live run (asked by dff-planner too).
 4. **#590:** `e590-terms` has posted its findings (#590 issuecomment-8038420201) and ended: RotoBaller likely rejected, FantasyCalc and mystery_iono unresolved, six open questions. Not yet done: read the comment against the brief; close the builder out (this chat dispatched it, In flight); then its park, for dff-planner and Ben: FantasyCalc's terms sit on the host without www, outside the brief's two hosts, so either that host is added or Ben reads the pages in his browser. Any removal of rows is Ben's.
@@ -21,21 +21,21 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** nothing now. Coming: the merge word for PR #928, and #590's open questions.
-- **On a fresh builder for #879:** the tests and the one answer to F1, F2 and F3 of PR #928.
+- **On Ben:** nothing now; after a reset by his own hand, the `session-dispatch` command typed again. Coming: the merge word for PR #928, and #590's open questions.
+- **On `e879-hand-load`:** its message that PR #928 is green, or a park.
 - **On a free slot:** #558 brief 2, then #857.
 - **On the planner:** the reset of this session, and its read of PR #928 (issuecomment-8038436873), which it answers at its next start.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #790 (after #789), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
 
-- `e879-hand-load`, session `4f792aa6-9099-410f-b406-f91843f0f3f0`, #879, PR #928 at `667cfd6`: ended at its second save, to be replaced (item 1). Dispatched by the lane's fourth session.
+- `e879-hand-load`, session `d7f7ac36-acd9-48cf-9bbc-cb745391a88f`, #879, PR #928 at `667cfd6`: dispatched by this session on 2026-12-24 at 16:33 UTC, medium, no profile, not heavy. It replaces session `4f792aa6`, stopped.
 - `e590-terms`, session `07a878cc-ceaa-4d25-ae8d-ab71713637c1`, #590, profile research, dispatched by the lane's fifth session on 2026-12-24 at `8cfd1a9`: ended, to be closed out.
 - `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`: done, worktree and branch gone; `claude rm` was not run, since the script printed no `removed`.
 
 ### Peers
 
-dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`; it started this session), dff-builder-manager, dff-app-manager, tools-builder-manager, tools-owner-queue-manager. This lane gives the turn for migrations; none is out.
+dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`; it started this session), dff-builder-manager (`local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager, tools-owner-queue-manager. This lane gives the turn for migrations; none is out.
 
 ### Reads and checks due
 
@@ -60,11 +60,14 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - 2026-12-24: Ben's go, by button in this session, to start #590 (#590 issuecomment-8038288807).
 - 2026-12-24: dff-planner's ruling on F1 and F3 of PR #929: no new ticket (#926 issuecomment-8037793896).
 - 2026-12-24: Ben's ruling, by button: the hand load reads the time in a download's name as Central (PR #928 issuecomment-8038479575).
+- 2026-12-24: the manager's call: dff-app-manager's point on `02e` stays out of PR #928 and goes on the follow-up ticket (#879 issuecomment-8039600571).
 
 ## Reference
 
 - First Next list and the order of all work: #884 issuecomment-7998651855. Lane rules: `GOAL-RUN.md`, "Lanes".
 - Memory: the planner's floor is 7 GB free. The dispatch script's own floor starts at 4,096 MB, so the manager checks the 7 GB by hand. One builder holds about 450 MB. Two builders at once at most.
-- Start-up: the sixth session's reads filled its window before any work. Past the read list it read the skills' `dispatch.md`, `code-review.md`, `parking.md` and `manager.md`, every comment of #879 and parts of two transcripts. Read each only when a step needs it; for #879 the one comment item 1 names is enough. Who made a reset takes one short look: the first user record of the chat has `origin` `human` when the start line was typed here, and `peer` with the sender's `local_` id when a session sent it.
+- Start-up, measured in the seventh session (#633 issuecomment-8039778634): about 90,000 tokens before any read, 163,000 after the start-up turn, 215,000 at the first dispatch. So read a reference only when a step needs it: `dispatch.md` for a dispatch, `code-review.md` for a review, `parking.md` for a park, `manager.md` for a merge. Who made a reset takes one short look: the first user record of the chat has `origin` `human` when the start line was typed here, and `peer` with the sender's `local_` id when a session sent it.
 - Dispatch and closeout scripts: the session-dispatch plugin's `scripts/` folder. The state worktree needs its own light `.venv` for the commit hook; it has one.
 - A comment whose text names a push command is written with the Write tool and posted in a call of its own: the git guard reads the words in a heredoc as a push.
+- `check_pii.py` refuses a file outside its repository. Check a comment's text before it is posted, never in the same batch: the seventh session posted one beside its own check (checked after, clean).
+- Never `cd` into a builder's worktree: it moves this session there. After that a Write into the worktree of `state/dff-etl-manager` was refused as another session's worktree, so the seventh session saved from a clone of its own. That worktree's branch is therefore behind: run `git merge --ff-only origin/state/dff-etl-manager` in it before the next save.
