@@ -52,11 +52,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, session `c39b5b52-1128-4c12-9bd2-1f574a5f2284`, started from the dff-planner's start line after a clear. It passed 215,000 tokens and saved here; the app's compact may follow, and the boundary after that one is a clear. Current block: 66 lines, 9806 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, session `c39b5b52-1128-4c12-9bd2-1f574a5f2284`, started from the dff-planner's start line after a clear. It passed 215,000 tokens and saved here; the app's compact may follow, and the boundary after that one is a clear. Current block: 66 lines, 9994 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **#568's allow rule, first.** Ben added the line and ticked the entry on 2026-12-24. It is committed unchanged as `82f171e` on the local branch `worktree-b568-allow-rule` (worktree `b568-allow-rule`), not pushed: the git guard refused the batch that held the push. Next: on Ben's go, push it alone to `chore/568-allow-empty-snapshot`, open the PR, one document review, then his merge word by button. After the merge: restore `.claude/builders.settings.json` in the main checkout, pull, remove the worktree and branches, and remove the queue entry.
+1. **PR #922 (#568's allow rule, Ben's own line), first.** Ben's word, by button, 2026-12-24: "Merge when green", for head `82f171e` (PR #922 issuecomment-8036174521). The review found nothing (issuecomment-8036152844). It waits for `storage-pg` on the PR and for `tests` on `main` at `e5970ca` or newer. Then: merge pinned to the head without `--delete-branch`; restore `.claude/builders.settings.json` in the main checkout; pull, which also needs `.claude/research.settings.json` settled only if PR #919 (etl lane, #590) has merged; remove the worktree `b568-allow-rule`, its local branch and `chore/568-allow-empty-snapshot`; remove the queue entry; post the outcome on #568.
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
 3. **Ben typed `session-dispatch`** in this session on 2026-12-24. It does not carry over a clear. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
 4. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
@@ -70,7 +70,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** the go to push #568's branch, then its merge word (item 1). The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` c39b5b52-1128-4c12-9bd2-1f574a5f2284, is ticked and stays until its PR is open. Raised by dff-etl-manager: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` ed30823e-ec25-40bc-9725-8c96a83eef28, ticked too; its PR is that manager's. Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
+- **On Ben:** nothing to answer for PR #922: his word is given (item 1). The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` c39b5b52-1128-4c12-9bd2-1f574a5f2284, is ticked and leaves at the merge. Raised by dff-etl-manager: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` ed30823e-ec25-40bc-9725-8c96a83eef28, ticked too; its PR #919 is that manager's. Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
 - **On the planner:** the PR on this role's file (its Next 3: `RESUME.md`, #164 and #166 leave the start read list). No question to Ben is open.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
@@ -78,8 +78,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - No builder of this manager runs. `b682-choices` (#682) is dff-app-manager's, resumed there on Ben's word, 2026-12-24.
-- Open PRs: #887, #901, #905 and #911 (dff-app-manager's); #902 (dff-etl-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
-- Background tasks: none.
+- Open PRs: #922 (item 1); #919 (etl lane, #590); #920 and #923 (app lane); #887, #901, #905 (dff-app-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- Background tasks: one, which waits for PR #922's checks and `main`'s `tests` run at `e5970ca`.
 
 ### The ground, read 2026-12-24
 
