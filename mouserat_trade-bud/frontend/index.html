@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w5cVscMBX2zuVPXruUbvObhW2/YtSTx5MHa9Cj/mFEk='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7a5vLjFCb9wFaQyWRkDoTa/8C8gZH4CfSuHDQWIGUdE='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -345,7 +345,13 @@ function refreshCpOptions() {
     state.cpTeam = null;
     state.cpProfile = null;
     document.getElementById('cpProfileBody').textContent = '';
+    clearAssets('cp');
   }
+}
+
+function clearAssets(side) {
+  state[side === 'my' ? 'myAssets' : 'cpAssets'] = {players: [], picks: []};
+  renderAssetLists();
 }
 
 function onTeamChange(mode) {
@@ -353,10 +359,12 @@ function onTeamChange(mode) {
   if (mode === 'my') {
     state.myTeam = teamKey || null;
     state.give = [];
+    clearAssets('my');
     refreshCpOptions();
   } else {
     state.cpTeam = teamKey || null;
     state.receive = [];
+    clearAssets('cp');
   }
   const division = teamKey ? (state.teams.find(t => t.team_key === teamKey) || {}).division : null;
   setOverviewFilter(division ? 'division' : 'all', division || null);
@@ -802,13 +810,16 @@ async function evaluateTrade() {
 }
 
 async function loadAnalysis() {
+  const myKey = state.myTeam;
+  const cpKey = state.cpTeam;
   const myTeam = state.teams.find(t => t.team_key === state.myTeam);
   const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
 
   const [myAssets, cpAssets] = await Promise.all([
-    api(`/teams/${state.myTeam}/assets`),
-    api(`/teams/${state.cpTeam}/assets`),
+    api(`/teams/${myKey}/assets`),
+    api(`/teams/${cpKey}/assets`),
   ]);
+  if (state.myTeam !== myKey || state.cpTeam !== cpKey) return;
 
   renderTwoTeamOverview();
 
