@@ -83,7 +83,7 @@ def _league():
 
 
 DATA = {
-    "meta.json": {"generated_at": "2026-12-24T00:00:00+00:00"},
+    "meta.json": {"generated_at": "2026-12-24T00:00:00+00:00", "dead_money_as_of": "2026-11-22"},
     "teams.json": [
         _team(KEY_ONE, TEAM_ONE, "East", DIVISION_ONE, 100.0, 200.0),
         _team(KEY_TWO, TEAM_TWO, "East", DIVISION_ONE, 90.0, 190.0),
@@ -416,6 +416,46 @@ def test_the_old_teams_rows_go_at_once_and_a_late_list_does_not_come_back(tab, s
     assert _texts(page, "#receiveAssets tr td:first-child") == ["2027 R1 (future)"]
     assert _texts(page, "#giveLabel") == [f"{TEAM_ONE} gives"]
     assert [m for m in said if m[0] in ("error", "pageerror")] == []
+
+
+DEAD_MONEY_LINE = "Dead Money as of 22 Nov 2026"
+
+
+def test_the_day_of_the_dead_money_shows_beside_every_cap_room(tab, site):
+    page, said, requested = tab
+    assert _texts(page, "#deadMoneyAsOf") == [DEAD_MONEY_LINE]
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.wait_for_selector("#cpProfileBody .chip", state="attached")
+    page.locator("#navBtn-analysis").click()
+    for side in ("my", "cp"):
+        assert _texts(page, f"#capCard-{side} .cap-line")[-1] == DEAD_MONEY_LINE
+        assert _texts(page, f"#{side}ProfileBody .signal-line.muted") == [DEAD_MONEY_LINE]
+    _clean(page, said, requested, site)
+
+
+_MISSING = object()
+
+
+@pytest.mark.parametrize("value", [None, "", "yesterday", "2026-13-01", "2026-11-00", "2026-11-22T00:00:00", _MISSING])
+def test_a_blank_or_unreadable_day_shows_as_unknown_never_a_guess(browser, site, monkeypatch, value):
+    meta = {"generated_at": "2026-12-24T00:00:00+00:00"}
+    if value is not _MISSING:
+        meta["dead_money_as_of"] = value
+    monkeypatch.setitem(DATA, "meta.json", meta)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.locator("#navBtn-analysis").click()
+    assert _texts(page, "#deadMoneyAsOf") == ["Dead Money as of unknown"]
+    assert _texts(page, "#capCard-my .cap-line")[-1] == "Dead Money as of unknown"
+    assert _texts(page, "#myProfileBody .signal-line.muted") == ["Dead Money as of unknown"]
+    context.close()
 
 
 def test_a_failed_load_says_so_in_text(browser, site):
