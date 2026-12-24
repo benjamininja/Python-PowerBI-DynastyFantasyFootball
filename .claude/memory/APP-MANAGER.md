@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-23, about 20:06 UTC, end of day, by session `0ca37535-c1a6-4bd7-8b95-29016b09ab57`; no compact since its clear. The next boundary is a clear. Current block: 52 lines, 5490 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, 12:49 UTC, by session `753f862a-0ea0-4cb3-b9b3-f8a2a2ffbb17`; no compact since its clear. `session-dispatch` not typed yet. Current block: 53 lines, 5901 bytes. Read list not measured in full.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben types it in the new session before any dispatch, merge, resume or closeout. **Both builders below were started by earlier sessions,** so a message to one or its closeout needs his direct word there, per builder (`GOAL-RUN.md`, Closing out another session's builder): ask once, by button.
-2. **#867**, PR #905 at `c12b648` (builder `a867-team`, done and idle): CI, the export and the code review pass, with no blocking finding and four advisory (PR #905 issuecomment-8006317299). **Not Green yet. Next:** the `security-review` skill on the page; the planner's ruling on F3 (charges of past seasons after the rollover), and with it whether `a867-team` also fixes F1, F2 and F4. A fix makes a new head, where Green is read again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
-3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). **Not Green yet:** the export at this head and the `security-review` skill on the page are left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
+2. **#867**, PR #905 at `c12b648` (builder `a867-team`, done and idle): CI, the export and the code review pass, with no blocking finding and four advisory (PR #905 issuecomment-8006317299). The security review of the page at this head ran on 2026-12-24: no high or medium finding; its line on the PR is still to be posted, after `session-dispatch`. **Not Green yet. Next:** the planner's ruling on F3 (charges of past seasons after the rollover), and with it whether `a867-team` also fixes F1, F2 and F4. A fix makes a new head, where Green is read again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
+3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). The security review of the page at this head ran on 2026-12-24: no high or medium finding; its line on the PR is still to be posted, after `session-dispatch`. **Not Green yet:** the export at this head is left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
    - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. Not decided yet who fixes them. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
@@ -24,14 +24,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** nothing now. Coming later: his word to message or close out `b682-choices`. No queue entry is raised.
-- **On the planner:** the ruling on PR #905, on 2026-12-24: F3 is Ben's choice and the planner brings it to him; with it, whether F1, F2 and F4 are fixed. Also the split of #663. The routing rules between the lanes are settled: `GOAL-RUN.md`, by PR #903.
+- **On the planner:** the ruling on PR #905, on 2026-12-24: F3 is Ben's choice and the planner brings it to him; with it, whether F1, F2 and F4 are fixed. Also the split of #663. One more item was sent to it by message on 2026-12-24, for its private record.
 
 ### In flight
 
 - `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, clean and pushed at `c12b648`, idle. State-back on #867.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, idle. State-back on #788.
-- `b682-choices` (#682, medium) was not in the list of running sessions on 2026-12-23.
-- PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-23). Gate: 2027-01-08 and Ben's word.
+- `b682-choices` (#682, medium) is not in the list of running sessions (2026-12-24); its branch is clean and pushed at `2f7faa9`.
+- PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-24). Gate: 2027-01-08 and Ben's word.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
 
 ### Peers
@@ -45,6 +45,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 - Before each dispatch: free memory on the PC, floor 7 GB after the start; the script's own floor grows with the project's live builders. Read 2026-12-23 at 19:24Z, after `a867-team` started: 11.3 GB. Then the ticket's text and comments again.
 - The export at re-proof: the PC's `.venv` holds no `fastapi`. The `docs-build` job runs the same export at the PR's head; a local run needs a stand-in module or a clean environment.
+- The `security-review` skill reads the checkout it runs in, so from `main` it shows an empty diff: give its reviewer the PR's two commits by name.
 - While a reviewer subagent runs, this session does not switch worktrees: it breaks the reviewer's shell (seen on PR #887).
 - Before each merge: the `tests` run on `main`'s newest commit has finished green.
 - By 2027-01-18: the no-go trial ends; the planner counts it on #746.
