@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 19:00Z, session d285b8b8-92cc-4acc-8717-f669d4d755d0. Not compacted; prepared for a clear at about 256,000 tokens, late, for Ben's answers to #924. Block: 121 lines, 18,002 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `45ed2da`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 19:00Z, session d285b8b8-92cc-4acc-8717-f669d4d755d0. Not compacted; prepared for a clear at about 256,000 tokens, late, for Ben's answers to #924. Block: 122 lines, 18,337 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `45ed2da`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, with the queue's command line. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -47,6 +47,7 @@ When Ben types the start line, that is his go for this list.
    a. **Reinvestment:** bylaws 11.2 adds a bought tier to the cap, the code subtracts it. Evidence and places: #864 issuecomment-7997771324. No team bought one, so no figure is wrong. Advice: medium, `lane:etl`, milestone Fixes and gaps, a dated note in ADR-0016, `cap-ledger-auditor`.
    b. **The age of each published table:** medium, `lane:etl`, a Review check with a limit in days per table in `docs/data_model.yml`, named in the weekly digest.
    c. **#935**, filed by dff-builder-manager: advice low, `lane:app`, milestone Fixes and gaps; it lacks its header lines, files and proof.
+   d. **Two app tickets, first of this item,** both decided by Ben in dff-app-manager's chat (its report; read each comment first): GM Desk is the front page now, after #936 and #925, and only #869's folder move waits for March 1 (#869 issuecomment-8042829588); the team page says Salaries, not Figures (#927 issuecomment-8042832310).
 5. **#551 and #93 brief 5: a ledger that needs no hand load.** #551 (high) builds the moves from public snapshots. Ben's go of 2026-11-14 is for one scoping session, after the Change Poll (#93 brief 5). The Change Poll is not built, and #551's premise, the `04t` pull with a sign-in, ended with #760. Read both again and bring Ben the choice: hand loads, or this.
 6. **#559 and #553 to Ben for a go.** Neither has a `venv:` line, and their `Profile:` stands in the last line. Check both against `main`, put the header lines in form, then ask. They follow #558's briefs and must be live by 2027-03-01. A rollover also needs a hand load after March 1 (#557 issuecomment-7997688675).
 7. **Read these again and give each a place or a hold:** #111, #428, #552, #719, #720. Then #749's and #521 to #523's lines on the freeze: ADR-0024 and #429 Q8 bar a switch, not a build.
