@@ -29,7 +29,7 @@ When Ben types the start line, that is his go for this list.
 
 **First of all: GM Desk's launch** (Ben, 2026-12-24: tell him when all the new features are published). What each piece waits for: #913 issuecomment-8041021408, corrected in issuecomment-8042820447. In order: (1) #936, the link from the trade page: PR #940 is open. Merged on Ben's word and seen on the live page? Then **tell Ben in chat, with the address.** Nothing else holds its two pages: **no re-sign deadline is needed,** since no `2nd` contract exists this season. (2) #868's questions (0b). (3) Item 3.
 
-**Second: one read for dff-etl-manager,** "no breach" or "plan breach", posted on the PR: PR #928 once F11 and F12 are fixed, on two choices #879 does not make (its issuecomment-8038436873 and issuecomment-8040060109); Ben's merge word waits for it. PR #938 is read (its issuecomment-8043276371); again only if asked after the fix.
+**Second: one read for dff-etl-manager,** "no breach" or "plan breach", posted on the PR: PR #928 now: F11 and F12 are closed, and N1 is new and asks the planner for its form (PR #928 issuecomment-8043054856). dff-etl-manager waits for it, prepared at `9c48c56`: reset it first. Then the read, on two choices #879 does not make (its issuecomment-8038436873 and issuecomment-8040060109); Ben's merge word waits for it. PR #938 is read (its issuecomment-8043276371); again only if asked after the fix.
 
 0. **First: the planning Ben asked for** (2026-12-24, 13:20Z). The look-back and its checklist: #913. With Ben, one at a time:
    a. **The owners' figures: daily again** since PR #929 (`8cfd1a9`). Check after the next daily run (about 18Z) that rosters and cap are of the day (#926) and that the dynasty ranks published (#413); dff-etl-manager posts both. #927's last half, PR #934, is merged (`45ed2da`).
@@ -92,7 +92,7 @@ Find each by name; send to the `local_...` id.
 - dff-etl-manager: local_8fe6efef-9e47-4026-9cf5-86c94975fbf0.
 - dff-app-manager: local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc.
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id e05f96ee-5625-4614-bb5e-0046699bb315).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id b9a77eb4-ecbe-41e7-9ea3-012fecf64347).
 - tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id b0feea44-6a3a-4055-bb5d-e15bdb9ae48d).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
