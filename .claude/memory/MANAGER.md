@@ -52,12 +52,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 19:45Z, session `c1710278-016a-4d56-a7fe-0b48444de307` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), at work, not prepared for a clear. It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 19:31Z. Current block: 77 lines, about 12,200 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 19:50Z, session `c1710278-016a-4d56-a7fe-0b48444de307` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), prepared for its clear: past the 215K line after its start-up reads, one branch sweep and one save (item 9). It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 19:31Z. Current block: 77 lines, about 12,200 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 9). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
 1. **#633 part 3, the end of `RESUME.md`: the inventory is done** (#633 issuecomment-8043960992). It lists eight facts to move with a home for each, where every old standing rule stands now, and each line that names the file. **Next action,** once the planner's own PR has taken `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745): the plan to Ben by button, then one PR of this manager that moves the facts, removes the file and corrects those lines. Ben's word merges it.
-   - The planner's PR was not open at 19:38Z. In its state file it is item 3 of Next, and it takes Ben's yes to its plan first.
+   - The planner's PR was not open at 19:41Z. In its state file it is item 3 of Next, and it takes Ben's yes to its plan first.
    - Part 2 is the planner's own PR. It takes F12, F15, F16 and F17 of the review with it (#633 issuecomment-8040336136), dff-etl-manager gives the turn for `docs/data_model.yml`, and the merge needs Ben's word.
    - #895 comes after part 2, since both edit `CLAUDE.md` (backlog, so it needs Ben's word).
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
@@ -71,7 +71,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing. The queue holds no entry, read at 19:32Z.
+- **On Ben:** the clear. The queue holds no entry, read at 19:41Z.
 - **On the planner:** its PR on this role's file, which frees item 1; #633 part 2; a ruling on lines 1395, 1465 and 379 of the inventory (item 1): two open faults with no ticket in the etl lane, and a small fix to `check_pii.py`; the `CLAUDE.md` line (item 5); and Next 2.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
