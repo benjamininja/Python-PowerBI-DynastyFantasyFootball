@@ -212,7 +212,7 @@ def test_a_save_on_a_choice_another_tab_already_wrote_is_retried_as_an_update(ta
     assert backend.writes[0][2]["choice"] == "decline" and backend.writes[1][2] == {
         "choice": "decline", "origin": "app", "changed_by": UIDS["owner"]}
     assert backend.writes[1][3] == {"season_id": SEASON, "team_key": "T1", "scorer_id": "s-101", "choice_kind": "resign"}
-    assert backend.choices == [choice_row("T1", "s-101", "resign", "decline")]
+    assert backend.choices == [{**choice_row("T1", "s-101", "resign", "decline"), "origin": "app", "changed_by": UIDS["owner"]}]
 
     page.locator(f"{OWN} .share input").check()
     expect(page.locator(f"{OWN} .share .status")).to_have_text("Shared.")
