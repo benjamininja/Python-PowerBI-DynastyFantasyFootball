@@ -328,6 +328,57 @@ def test_both_baskets_and_the_trade_result_work_with_special_characters_in_a_pla
     _clean(page, said, requested, site)
 
 
+def _no_id(name, salary, value):
+    return {**_player(None, name), "contract_value": salary, "cap_hit": salary, "next_season_salary": salary,
+            "values": {"contending": value, "balanced": value, "future": value}}
+
+
+def test_players_with_no_id_can_be_added_to_a_trade_and_removed(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, f"assets/{KEY_ONE}.json", {
+        "players": [_no_id("No Id One", 10.0, 40.0), _no_id("No Id Two", 20.0, 30.0)], "picks": []})
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [_no_id("No Id Three", 5.0, 15.0)], "picks": []})
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.locator("#navBtn-analysis").click()
+    page.wait_for_selector("#giveAssets tr >> nth=1")
+    page.wait_for_selector("#receiveAssets tr")
+    give_rows, give_picked = page.locator("#giveAssets tr"), page.locator("#giveAssets tr.picked")
+    assert _texts(page, "#giveAssets tr td:first-child") == ["No Id One", "No Id Two"]
+
+    give_rows.nth(0).click()
+    assert _texts(page, "#giveBasket .basket-item span:first-child") == ["No Id One (age 25.0) — $10 (40.0)"]
+    assert _texts(page, "#giveAssets tr.picked td:first-child") == ["No Id One"]
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $110 (+$10)"
+
+    give_rows.nth(1).click()
+    assert _texts(page, "#giveBasket .basket-item span:first-child") == [
+        "No Id One (age 25.0) — $10 (40.0)", "No Id Two (age 25.0) — $20 (30.0)"]
+    assert give_picked.count() == 2
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $130 (+$30)"
+
+    page.locator("#receiveAssets tr").first.click()
+    assert _texts(page, "#receiveBasket .basket-item span:first-child") == ["No Id Three (age 25.0) — $5 (15.0)"]
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $125 (+$25)"
+    assert _texts(page, "#capCard-cp .cap-line")[1] == "Cap Room After Trade: $65 (-$25)"
+
+    give_rows.nth(0).click()
+    assert _texts(page, "#giveBasket .basket-item span:first-child") == ["No Id Two (age 25.0) — $20 (30.0)"]
+    assert _texts(page, "#giveAssets tr.picked td:first-child") == ["No Id Two"]
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $115 (+$15)"
+
+    page.locator("#giveBasket .x").click()
+    assert _texts(page, "#giveBasket") == ["empty"]
+    assert give_picked.count() == 0
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $95 (-$5)"
+
+    page.locator("#receiveBasket .x").click()
+    assert _texts(page, "#receiveBasket") == ["empty"]
+    assert page.locator("#receiveAssets tr.picked").count() == 0
+    assert _texts(page, "#diagnostic") == ["Add assets to both sides to see the trade diagnostic."]
+    _clean(page, said, requested, site)
+
+
 def test_a_failed_load_says_so_in_text(browser, site):
     context = browser.new_context()
     page = context.new_page()

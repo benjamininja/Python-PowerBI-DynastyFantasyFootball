@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-m+wV1PmNj6cLwbKIhJeObx0g9IRnIuorVtF8qfqDtKk='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w5cVscMBX2zuVPXruUbvObhW2/YtSTx5MHa9Cj/mFEk='; style-src 'sha256-Hf2ca8TynPmCLJlVCn0ss9fxjNH4V1LaQ5ce1uh4Ya8='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -234,12 +234,11 @@ function assetValue(a) {
 }
 
 // Values are written as text: h`...` writes each ${} through esc(), in element
-// content and in a quoted attribute alike. A fragment h already built goes in
-// through raw(); an array of them is joined.
+// content and in a quoted attribute alike. A fragment h already built, and an
+// array of them, go in as they are.
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
 class Markup { constructor(s) { this.s = s; } }
-const raw = s => new Markup(s);
 const part = v => v instanceof Markup ? v.s : Array.isArray(v) ? v.map(part).join('') : esc(v);
 const h = (strings, ...vals) => new Markup(strings.reduce((out, s, i) => out + part(vals[i - 1]) + s));
 const put = (el, markup) => { el.innerHTML = markup.s; };
@@ -619,7 +618,7 @@ function renderAssetTable(basketKey, assets) {
   const tableId = basketKey === 'give' ? 'giveAssetsTable' : 'receiveAssetsTable';
   const bodyId = basketKey === 'give' ? 'giveAssets' : 'receiveAssets';
   const basket = basketKey === 'give' ? state.give : state.receive;
-  const pickedIds = new Set(basket.map(a => a.asset_id));
+  const pickedKeys = new Set(basket.map(a => a.row_key));
   const s = assetSort[basketKey];
 
   const thead = document.querySelector(`#${tableId} thead`);
@@ -631,7 +630,7 @@ function renderAssetTable(basketKey, assets) {
   const col = ASSET_COLS.find(c => c.key === s.col);
   const sorted = assets.slice().sort((a, b) => col.sort(a, b) * s.dir);
   put(document.getElementById(bodyId), h`${sorted.map(a => h`
-    <tr class="${pickedIds.has(a.asset_id) ? 'picked' : ''}" data-act="toggle" data-basket="${basketKey}" data-id="${a.asset_id}">
+    <tr class="${pickedKeys.has(a.row_key) ? 'picked' : ''}" data-act="toggle" data-basket="${basketKey}" data-id="${a.row_key}">
       ${ASSET_COLS.map(c => h`<td>${c.get(a)}</td>`)}
     </tr>
   `)}`);
@@ -642,12 +641,12 @@ function renderAssetLists() {
   renderAssetTable('receive', [...state.cpAssets.players, ...state.cpAssets.picks]);
 }
 
-function toggleAsset(basketKey, assetId) {
+function toggleAsset(basketKey, rowKey) {
   const list = basketKey === 'give' ? state.give : state.receive;
   const side = basketKey === 'give' ? state.myAssets : state.cpAssets;
-  const asset = [...side.players, ...side.picks].find(a => String(a.asset_id) === assetId);
+  const asset = [...side.players, ...side.picks].find(a => String(a.row_key) === rowKey);
   if (!asset) return;
-  const idx = list.findIndex(a => a.asset_id === asset.asset_id);
+  const idx = list.findIndex(a => a.row_key === asset.row_key);
   if (idx >= 0) list.splice(idx, 1); else list.push(asset);
   renderAssetLists();
   renderBaskets();
@@ -663,7 +662,7 @@ function renderBaskets() {
             ? `${a.name}${a.age != null ? ' (age ' + a.age.toFixed(1) + ')' : ''}`
             : `${a.draft_season} R${a.round}`;
           return h`<div class="basket-item"><span>${name} — ${fmtSalary(a.contract_value)} (${assetValue(a).toFixed(1)})</span>
-            <span class="x" data-act="remove" data-basket="${basketId === 'giveBasket' ? 'give' : 'receive'}" data-id="${a.asset_id}">✕</span></div>`;
+            <span class="x" data-act="remove" data-basket="${basketId === 'giveBasket' ? 'give' : 'receive'}" data-id="${a.row_key}">✕</span></div>`;
         })}`
       : h`<span class="muted">empty</span>`);
   };
@@ -671,9 +670,9 @@ function renderBaskets() {
   render('receiveBasket', state.receive);
 }
 
-function removeAsset(basketKey, assetId) {
+function removeAsset(basketKey, rowKey) {
   const list = basketKey === 'give' ? state.give : state.receive;
-  const idx = list.findIndex(a => String(a.asset_id) === assetId);
+  const idx = list.findIndex(a => String(a.row_key) === rowKey);
   if (idx >= 0) list.splice(idx, 1);
   renderAssetLists();
   renderBaskets();
@@ -818,6 +817,7 @@ async function loadAnalysis() {
   document.getElementById('giveBasketLabel').textContent = `${myTeam.team_name} trades away:`;
   document.getElementById('receiveBasketLabel').textContent = `${cpTeam.team_name} trades away:`;
 
+  [myAssets, cpAssets].forEach(side => [...side.players, ...side.picks].forEach((a, i) => { a.row_key = i; }));
   state.myAssets = myAssets;
   state.cpAssets = cpAssets;
   renderAssetLists();
