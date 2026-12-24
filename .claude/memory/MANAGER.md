@@ -52,45 +52,44 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 16:08Z, session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e`, prepared for its reset at about 280K, past the 215K line: the tools rules changed while it ran (the first line under Reads). It has not compacted since its clear. Ben typed `session-dispatch` in it at about 15:46Z. Current block: 80 lines, about 12700 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 16:22Z, session `8dd096e2-6bc8-4c94-8ed4-147c06fa90fb` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), prepared for its reset, past the 215K line. It was at about 221K after its start-up reads, one pull and one relay (item 10). It has not compacted since its clear. Ben typed `session-dispatch` in it on 2026-12-24 at about 16:12Z. Current block: 79 lines, about 12,900 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **#633 part 1 is parked at builder `b633-trade-note`** (session `10d8addd-521a-4fc9-92d1-528005fc68b6`, tier low, dispatched 2026-12-24; the lane line: #633 issuecomment-8038415707). Git ignores `docs/reference/`. Ben answered "docs/reference/, narrower rule"; his answer in full and three points for the planner: #633 issuecomment-8038653667. dff-planner is prepared for a clear and takes no new work, so its next start reads the three points on the ticket, restates part 1 and sends one line here. If no line comes, read the ticket's body and last comments.
-   - When that line comes: read the ticket again, then relay Ben's answer word for word, with the link, to the builder by SendMessage. Its note and comment edits are done, not committed.
-   - When the builder reports its PR green, read the checks and the merge state once at the head;
+1. **#633 part 1 is with builder `b633-trade-note`** (session `10d8addd-521a-4fc9-92d1-528005fc68b6`, tier low, dispatched 2026-12-24; the lane line: #633 issuecomment-8038415707). dff-planner restated the brief (#633 issuecomment-8039051542), and Ben's answer was relayed at about 16:16Z (#633 issuecomment-8039200677). **The builder opened PR #933 at `0a1bcb7`;** its checks were still running at 16:19Z, and nothing in it is read or reviewed yet. Its message that the PR is green may land in the chat before the clear, so read the PR itself first.
+   - When PR #933 is green, read the checks and the merge state once at the head;
    - start the code reviewer before the re-proof is posted: the PR changes comments in `mouserat_trade-bud/backend/` and `notebooks/`;
-   - check the new note's size (15,000 bytes or less) and that the search for the two old links finds nothing;
-   - ask Ben for the merge word by button, since `docs/`, `mouserat_trade-bud/` and `.gitignore` are not on the closed list. Show him the exact ignore lines: the proposed form (`docs/reference/*` with `!docs/reference/*.md`) is stricter than the option he read.
+   - check the note's size (15,000 bytes or less), the search for the two old links (finds nothing), the ticket's two `git check-ignore` commands, and that the sentence `The inventory is real` says what PR #930 changed;
+   - ask Ben for the merge word by button, since `docs/`, `mouserat_trade-bud/`, `.gitignore` and `CONTRIBUTING.md` are not on the closed list. Show him the four exact ignore lines: they are stricter than the option he read. Name the closeout of `b633-trade-note` in the same question, since an earlier session id of this manager dispatched it (`GOAL-RUN.md`, "Closing out another session's builder").
 
    Part 2 is the planner's PR, after part 1. Part 3 is item 10. #895 comes after part 2, since both edit `CLAUDE.md` (backlog, so it needs Ben's word).
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
-3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #895 and #620 are backlog, #814 is held, #237 is standing cleanup, the rest are owner-led. `session-dispatch` is typed by Ben again after each clear.
-4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
+3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #895 and #620 are backlog, #814 is held, #237 is standing cleanup, the rest are owner-led. #932 has no tier and no lane label yet; they are the planner's to set. `session-dispatch` is typed by Ben again after each clear.
+4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855.
 5. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the first line under Reads. It may change once the tools planner settles the wording; told to the planner, 2026-12-24.
 6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 7. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
 8. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
 9. **State PRs:** PR #896 merged. GitHub deletes this branch at each such merge, so take `main` in and push it again right after. The next one is at a later check-in with Ben.
-10. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633 part 3** removes it: first the planner's own PR takes `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745), then this manager moves what in it is still true and stands nowhere else, corrects `GOAL-RUN.md`'s lines on it and removes the file.
+10. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. A start alone now brings this manager to the 215K line, so it closes about one item a session until the list is shorter (#633 issuecomment-8039200677). **#633 part 3** removes it: first the planner's own PR takes `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745), then this manager moves what in it is still true and stands nowhere else, corrects `GOAL-RUN.md`'s lines on it and removes the file.
 
 ### Waiting
 
-- **On Ben:** the clear of dff-planner's chat, which holds #633 part 1 (the planner has told him). The queue is empty. Coming later: the merge word for the PR of #633 part 1.
-- **On the planner:** the restated part 1 of #633 (Next 1); the PR on this role's file (item 3 of the planner's own Next list: `RESUME.md`, #164 and #166 leave the start read list); and Next 2.
-- **On a builder:** nothing until the planner's line. `b633-trade-note` is idle and waits for this manager's message.
+- **On Ben:** nothing now; the queue is empty. Coming later: the merge word for the PR of #633 part 1.
+- **On the planner:** this manager's reset; the PR on this role's file (item 3 of the planner's own Next list: `RESUME.md`, #164 and #166 leave the start read list), asked for early (item 10); and Next 2.
+- **On a builder:** `b633-trade-note`, for PR #933 to be green (Next 1).
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
-- Builder `b633-trade-note` (short id `10d8addd`), #633 part 1, branch `worktree-b633-trade-note`, base `8cfd1a9`, parked, its work not committed, no PR yet.
-  Session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e` dispatched it. After a reset by dff-planner this manager still counts as that session (`session-rules`, "The reset"); after a clear by hand, `references/reset.md` says what holds. Its finished note sits in an ignored folder of its worktree, so the worktree stays until the note is committed.
-- Open PRs, none of them this manager's: #901, #930 and #931 (app lane); #928 (#879, etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- Builder `b633-trade-note` (short id `10d8addd`), #633 part 1, branch `worktree-b633-trade-note`, base `8cfd1a9`, PR #933 open at `0a1bcb7`, at the gate of its checks (16:19Z).
+  Session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e` of this same chat dispatched it. After a reset or a clear this manager still counts as that session (`references/reset.md`, "Builders"). Its worktree stays until its work is committed and merged.
+- Open PRs, none of them this manager's: #901 and #931 (app lane); #928 (#879, etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none.
 
 ### The ground, read 2026-12-24
 
-- `main` is at `8cfd1a9` (PR #929), and its `tests` run is green. The main checkout is level with it and holds no uncommitted edit. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `18aa4ae` (PR #930), and its `tests` run is green. The main checkout is level with it and holds no uncommitted edit. `storage-pg`'s slow runs are not looked into (#851 issuecomment-8003602524). The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green from 2026-12-21 to 2026-12-23, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
@@ -112,7 +111,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong; #408, PR #892, merged with no finding, nothing wrong; #589 (PR #893), #637 (PR #891) and #568 (PR #894), merged with no blocking finding, nothing wrong; #633 part 1, dispatched 2026-12-24, running.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
-- count of worktrees, 2026-12-24 at 15:49Z: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 5; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: all 0.
+- count of worktrees, 2026-12-24 at 16:17Z: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: all 0.
 - **Every builder start needs 7,168 MB of available memory,** at any count of builders, since benjamininja/skills-plugins-hooks-agents#435 (`71d6bae`, live in the tools checkout); this project's `dispatch.json` sets no `memoryFloors`, so it holds here. At the #633 dispatch 10,034 MB was available beside four live builders. The context alarm speaks at 215,000 and 250,000 tokens.
 - A script that imports a notebook module runs from the worktree it tests: the bootstrap puts the current folder's `notebooks/` first, so from the main checkout it loads the wrong modules.
 - Before a local full test run: ask tools-builder-manager for the machine line.
