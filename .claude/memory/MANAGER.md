@@ -52,38 +52,37 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, session `c39b5b52-1128-4c12-9bd2-1f574a5f2284`, prepared for a clear at the planner's request. It has not compacted since its last clear. Current block: 68 lines, about 9550 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, session `e24c7e7d-6e14-4ade-81b7-724beb3d0b79`, saved while it goes on. It has not compacted since its last clear, and Ben has invoked `session-dispatch` in it. Current block: 67 lines, about 9240 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **Nothing is in hand.** `main` at `4ac3439` (PR #922) is green in `tests` (run 51606058060). Read the newest commit's run before any merge.
+1. **#633 waits for the planner's ruling** (#633 issuecomment-8036817401). PR #887 has merged, so the reason on its `Held:` line is gone, but open PRs #905 and #827 change files its brief changes. The `held` label is the planner's or Ben's to remove. Once it is off and the shared files are settled, it is low and needs no go: post the lane line, then dispatch. #895 comes after it (backlog, so it needs Ben's word).
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
-3. **`session-dispatch`** is typed by Ben again after the clear, before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
-4. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
-5. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
-6. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the first line under Reads. It may change once the tools planner settles the wording; told to the planner, 2026-12-24.
-7. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
-8. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
-9. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
-10. **State PRs:** PR #896 merged. GitHub deletes this branch at each such merge, so take `main` in and push it again right after. The next one is at a later check-in with Ben.
-11. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is answered and held only until PR #887 merges. The planner's own PR takes `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745).
+3. **Nothing else** in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #895 and #620 are backlog, #814 is held, #237 is standing cleanup, the rest are owner-led. `session-dispatch` is typed by Ben again after each clear.
+4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
+5. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the first line under Reads. It may change once the tools planner settles the wording; told to the planner, 2026-12-24.
+6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
+7. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
+8. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
+9. **State PRs:** PR #896 merged. GitHub deletes this branch at each such merge, so take `main` in and push it again right after. The next one is at a later check-in with Ben.
+10. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is item 1. The planner's own PR takes `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745).
 
 ### Waiting
 
-- **On Ben:** nothing of this manager's, and it has no entry in the queue. One entry stands there, raised by dff-etl-manager: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` ed30823e-ec25-40bc-9725-8c96a83eef28, ticked; its PR #919 is that manager's. Ben's edit sits uncommitted in the main checkout until PR #919 merges: then restore that file before the pull.
-- **On the planner:** the PR on this role's file (its Next 3: `RESUME.md`, #164 and #166 leave the start read list). No question to Ben is open.
+- **On Ben:** nothing of this manager's. The queue is empty: the ticked Action on `.claude/research.settings.json` (#590) was removed on 2026-12-24, after PR #919 put the same lines on `main` as `fc67f79`.
+- **On the planner:** the ruling on #633 (Next 1), and the PR on this role's file (item 3 of the planner's own Next list: `RESUME.md`, #164 and #166 leave the start read list). No question to Ben is open.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
-- No builder of this manager runs. `b682-choices` (#682) is dff-app-manager's, resumed there on Ben's word, 2026-12-24.
-- Open PRs: #919 (etl lane, #590); #920 and #923 (app lane); #887, #901, #905 (dff-app-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- No builder of this manager runs.
+- Open PRs, none of them this manager's: #901, #905, #920 and #923 (app lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none.
 
 ### The ground, read 2026-12-24
 
-- `main` is at `4ac3439` (PR #922) and green in `tests` (`storage-pg`'s slow runs are not looked into, #851 issuecomment-8003602524). The main checkout is level with it and holds one uncommitted edit, Ben's in `.claude/research.settings.json`. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `000e27a` (PR #887) and green in `tests` (`storage-pg`'s slow runs are not looked into, #851 issuecomment-8003602524). The main checkout is level with it and holds no uncommitted edit. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green from 2026-12-21 to 2026-12-23, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
