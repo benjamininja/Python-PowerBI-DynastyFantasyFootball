@@ -68,6 +68,18 @@ def roster_with_cap_hit() -> pd.DataFrame:
     return read_parquet("fact_fantasy_teams").copy()
 
 
+def dead_money_as_of() -> str | None:
+    """The day the Dead Money behind every cap room figure is from: the newest
+    `ledger_captured_at` of fact_fantasy_teams (the capture of the transaction
+    ledger that the charges are worked out from), as an ISO day in UTC. Read from
+    the table on each call, never typed. None when no row holds one: a blank date
+    is unknown, never a guess."""
+    captured = pd.to_datetime(read_parquet("fact_fantasy_teams")["ledger_captured_at"],
+                              utc=True, errors="coerce")
+    newest = captured.max()
+    return None if pd.isna(newest) else newest.date().isoformat()
+
+
 MINOR_CONTRACT = "Minor"
 
 

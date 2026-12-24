@@ -1,0 +1,136 @@
+"""The day the Dead Money inside cap room is from (#927): the backend reads it from the table,
+the exporter carries it in meta.json, and the trade page shows it beside cap room.
+
+Made-up ledger dates in the backend tests. The last two run the real export on the published
+snapshot and hold the exported field equal to the newest ledger_captured_at of the table."""
+import json
+import sys
+import types
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+_APP = REPO / "mouserat_trade-bud"
+_BACKEND = _APP / "backend"
+sys.path.insert(0, str(_BACKEND))
+sys.path.insert(0, str(_APP))
+
+try:
+    import fastapi  # noqa: F401
+except ImportError:
+    class _Router:
+        def __init__(self, *a, **k):
+            pass
+
+        def get(self, *a, **k):
+            return lambda fn: fn
+
+    _stub = types.ModuleType("fastapi")
+    _stub.APIRouter = _Router
+    sys.modules["fastapi"] = _stub
+
+for _name, _value in (("HTTPException", Exception), ("Query", lambda *a, **k: None)):
+    if not hasattr(sys.modules["fastapi"], _name):
+        setattr(sys.modules["fastapi"], _name, _value)
+
+import data_access as da  # noqa: E402
+from routers import teams  # noqa: E402
+
+
+def _roster(*captured):
+    return pd.DataFrame({"team_key": [f"T{i}" for i in range(len(captured))],
+                         "ledger_captured_at": pd.Series(captured, dtype="datetime64[us, UTC]")})
+
+
+def _serve(monkeypatch, roster):
+    monkeypatch.setattr(da, "read_parquet", lambda name: {"fact_fantasy_teams": roster}[name])
+
+
+def test_the_date_is_the_newest_ledger_capture_as_an_iso_day(monkeypatch):
+    _serve(monkeypatch, _roster(pd.Timestamp("2026-11-22T15:30:00", tz="UTC"),
+                                pd.Timestamp("2026-12-03T01:00:00", tz="UTC"),
+                                pd.Timestamp("2026-11-02T23:59:59", tz="UTC")))
+    assert da.dead_money_as_of() == "2026-12-03"
+
+
+def test_the_day_is_the_utc_day_whatever_the_zone_it_was_written_in(monkeypatch):
+    late = pd.Timestamp("2026-11-22T23:30:00-05:00")
+    _serve(monkeypatch, pd.DataFrame({"ledger_captured_at": [late]}))
+    assert da.dead_money_as_of() == "2026-11-23"
+
+
+def test_a_load_by_hand_moves_the_date_by_itself(monkeypatch):
+    _serve(monkeypatch, _roster(pd.Timestamp("2026-11-22T15:30:00", tz="UTC")))
+    assert teams.dead_money_as_of() == "2026-11-22"
+    _serve(monkeypatch, _roster(pd.Timestamp("2026-11-22T15:30:00", tz="UTC"),
+                                pd.Timestamp("2026-12-24T04:00:00", tz="UTC")))
+    assert teams.dead_money_as_of() == "2026-12-24"
+
+
+def test_a_blank_date_is_none_never_a_guess(monkeypatch):
+    _serve(monkeypatch, _roster(pd.NaT, pd.NaT))
+    assert da.dead_money_as_of() is None
+    assert teams.dead_money_as_of() is None
+
+
+def test_a_blank_among_dates_is_skipped_and_an_empty_table_is_none(monkeypatch):
+    _serve(monkeypatch, _roster(pd.NaT, pd.Timestamp("2026-11-22T15:30:00", tz="UTC")))
+    assert da.dead_money_as_of() == "2026-11-22"
+    _serve(monkeypatch, _roster().iloc[0:0])
+    assert da.dead_money_as_of() is None
+
+
+def test_an_unreadable_value_is_blank_not_a_date(monkeypatch):
+    _serve(monkeypatch, pd.DataFrame({"ledger_captured_at": ["not a date", None]}))
+    assert da.dead_money_as_of() is None
+
+
+def test_the_read_does_not_change_the_table_it_was_given(monkeypatch):
+    roster = _roster(pd.Timestamp("2026-11-22T15:30:00", tz="UTC"))
+    before = roster.copy()
+    _serve(monkeypatch, roster)
+    da.dead_money_as_of()
+    pd.testing.assert_frame_equal(roster, before)
+
+
+def test_the_exporter_writes_the_routers_answer_into_meta_json():
+    src = (_APP / "export_static.py").read_text(encoding="utf-8")
+    assert "teams_router.dead_money_as_of()" in src
+    assert '"dead_money_as_of": dead_money_as_of' in src
+
+
+def test_the_date_is_not_typed_anywhere_in_the_backend_or_the_page():
+    for path in (_BACKEND / "data_access.py", _BACKEND / "routers" / "teams.py", _APP / "export_static.py",
+                 _APP / "frontend" / "index.html"):
+        text = path.read_text(encoding="utf-8")
+        assert "2026-11-22" not in text and "22 Nov" not in text, path.name
+
+
+@pytest.fixture(scope="module")
+def exported(tmp_path_factory):
+    """The real export on the published snapshot, with the per-team valuation files stubbed out:
+    only meta.json and the date's own path are under test, and the valuations take 40 seconds."""
+    import export_static
+
+    out = tmp_path_factory.mktemp("site")
+    with pytest.MonkeyPatch.context() as patch:
+        for name in ("read_parquet", "player_values", "draft_pick_inventory"):
+            patch.setattr(da, name, getattr(da, name))
+        patch.setattr(export_static.assets_router, "team_assets", lambda key: {"players": [], "picks": []})
+        patch.setattr(export_static.positional_router, "league_positional_strength", lambda stance: [])
+        patch.setattr(export_static.teams_router, "team_profile", lambda key, mode: {})
+        export_static.export(out)
+    return json.loads((out / "data" / "meta.json").read_text(encoding="utf-8"))
+
+
+def test_meta_json_holds_the_newest_ledger_capture_of_the_table_as_a_day(exported):
+    captured = pd.to_datetime(da.read_parquet("fact_fantasy_teams")["ledger_captured_at"], utc=True)
+    assert exported["dead_money_as_of"] == captured.max().date().isoformat()
+
+
+def test_the_field_is_a_plain_day_the_page_can_read(exported):
+    value = exported["dead_money_as_of"]
+    assert isinstance(value, str) and len(value) == 10
+    assert pd.Timestamp(value).date().isoformat() == value

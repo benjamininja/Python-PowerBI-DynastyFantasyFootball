@@ -16,6 +16,13 @@ def list_teams() -> list[dict]:
     return teams[cols].to_dict(orient="records")
 
 
+@router.get("/dead-money-as-of")
+def dead_money_as_of() -> str | None:
+    """The day the Dead Money inside cap room is from, for the line the trade page
+    shows beside it (#927)."""
+    return da.dead_money_as_of()
+
+
 def _require_team(team_key: str) -> None:
     teams = da.read_parquet("dim_fantasy_teams")
     if team_key not in set(teams["team_key"]):
