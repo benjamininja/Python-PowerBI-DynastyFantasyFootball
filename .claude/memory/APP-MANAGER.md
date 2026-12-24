@@ -6,15 +6,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, 12:52 UTC, by session `753f862a-0ea0-4cb3-b9b3-f8a2a2ffbb17`; no compact since its clear. `session-dispatch` not typed yet. Current block: 53 lines, 6139 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, 13:07 UTC, by session `753f862a-0ea0-4cb3-b9b3-f8a2a2ffbb17`; no compact since its clear. `session-dispatch` typed. Current block: 53 lines, 6069 bytes. Read list not measured in full.
 
 ### Next (in order)
 
-1. **`session-dispatch`**: Ben types it in the new session before any dispatch, merge, resume or closeout. **Both builders below were started by earlier sessions,** so a message to one or its closeout needs his direct word there, per builder (`GOAL-RUN.md`, Closing out another session's builder): ask once, by button.
-2. **#867**, PR #905 at `c12b648` (builder `a867-team`, done and idle): CI, the export and the code review pass, with no blocking finding and four advisory (PR #905 issuecomment-8006317299). The security review of the page at this head ran on 2026-12-24: no high or medium finding; its line on the PR is still to be posted, after `session-dispatch`. **Not Green yet. Next:** F1 to F4 are all fixed in one new head, with the tests the ruling names (PR #905 issuecomment-8033471594; F3: this season and the next only, #907 is backlog). Planned for `a867-team`, after `session-dispatch`; Ben's word for that builder is given (2026-12-24). At the new head Green, the review and the security review are read again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
-3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). The security review of the page at this head ran on 2026-12-24: no high or medium finding; its line on the PR is still to be posted, after `session-dispatch`. **Not Green yet:** the export at this head is left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
+1. **`session-dispatch`** was typed on 2026-12-24 and holds for this session only: a new session needs it typed again. **All three builders were started by earlier sessions.** Ben's word covers the fixes of `a867-team` and `b682-choices`, and the closeout of `a788-review` after its PR merges; the closeout of the other two needs his word, by button (`GOAL-RUN.md`, Closing out another session's builder).
+2. **#867**, PR #905 at `c12b648` (builder `a867-team`, done and idle): CI, the export and the code review pass, with no blocking finding and four advisory (PR #905 issuecomment-8006317299). The security review of the page at this head ran on 2026-12-24: no high or medium finding (PR #905 issuecomment-8033895554). **Not Green yet. Next:** F1 to F4 are all fixed in one new head, with the tests the ruling names (PR #905 issuecomment-8033471594; F3: this season and the next only, #907 is backlog). `a867-team` was resumed for them on 2026-12-24 and messages when its new head passes. At the new head Green, the review and the security review are read again. It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). The second of it and PR #901 to merge takes `main` in.
+3. **#788**, PR #901 at `eec3371`: every check that ran is SUCCESS and `CLEAN` (read 19:24Z); F1 and F2 closed after the re-check (PR #901 issuecomment-8005606926). The security review of the page at this head ran on 2026-12-24: no high or medium finding (PR #901 issuecomment-8033896415). **Not Green yet:** the export at this head is left; both are read again at the head that merges. Review tokens: 197,710, 151,343 and 83,884. It merges after PR #887 and together with #789 (etl lane), on Ben's word. `a788-review` ended its turn and is idle; it is closed out only after the merge.
 4. **PR #887** (#682): taken over from dff-builder-manager on 2026-12-23. What is left: PR #887 issuecomment-8002774072. In order:
-   - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. The `getSession()` fault in `choices.js` goes with them (PR #905 issuecomment-8033471594). Planned for `b682-choices`, after `session-dispatch`; Ben's word for that builder is given (2026-12-24). A fix makes a new head, where Green and the review are read again;
+   - advisories F1 and F5 (PR #887 issuecomment-7996060247), advised before owners use the page; they hold no merge. The `getSession()` fault in `choices.js` goes with them (PR #905 issuecomment-8033471594). `b682-choices` was resumed for the three on 2026-12-24 (PR #887 issuecomment-8033895364) and messages when its new head passes. A fix makes a new head, where Green and the review are read again;
    - at the head that merges: `export_static.py --out _site`, and the security review of the page;
    - the merge, from 2027-01-08 (ADR-0026), on Ben's word for that head;
    - then one line to dff-builder-manager: #633 waits on it, and #895 after that.
@@ -23,14 +23,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** `session-dispatch`, typed in this manager's chat. His word to resume `a867-team` (PR #905) and `b682-choices` (PR #887) for the fixes is given, by button in this chat on 2026-12-24: "Yes, resume both". It covers the fixes, not a closeout or a merge. No queue entry is raised.
+- **On Ben:** nothing now. No queue entry is raised.
 - **On the planner:** the split of #663. One more item was sent to it by message on 2026-12-24, for its private record.
 
 ### In flight
 
-- `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, clean and pushed at `c12b648`, idle. State-back on #867.
+- `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, resumed 2026-12-24 from `c12b648`, running. State-back on #867.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, idle. State-back on #788.
-- `b682-choices` (#682, medium) is not in the list of running sessions (2026-12-24); its branch is clean and pushed at `2f7faa9`.
+- `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, branch `worktree-b682-choices`, resumed 2026-12-24 from `2f7faa9`, running.
 - PR #887: head `2f7faa9`, every check that ran is SUCCESS, no conflict (read 2026-12-24). Gate: 2027-01-08 and Ben's word.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
 
