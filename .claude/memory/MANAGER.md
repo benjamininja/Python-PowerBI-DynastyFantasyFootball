@@ -52,7 +52,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, about 16:01Z, session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e`, at 250K since its clear, with one builder parked. It has not compacted yet: it goes on, the app compacts it once, and its next boundary after that is a clear. Ben typed `session-dispatch` in it at about 15:46Z, and that holds through the compact. Current block: 79 lines, 12365 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, about 16:03Z, session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e`, prepared for its reset at about 280K, past the 215K line: the tools rules changed while it ran (the first line under Reads). It has not compacted since its clear. Ben typed `session-dispatch` in it at about 15:46Z. Current block: 79 lines, about 12200 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
@@ -84,7 +84,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - Builder `b633-trade-note` (short id `10d8addd`), #633 part 1, branch `worktree-b633-trade-note`, base `8cfd1a9`, parked, its work not committed, no PR yet.
-  Session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e` dispatched it. A compact keeps that id. After a clear, a follow-up to it and its closeout need the direct word of Ben in the new session. Its finished note sits in an ignored folder of its worktree, so the worktree stays until the note is committed.
+  Session `037e5bfb-3e13-4bba-b3db-2a5a13d6015e` dispatched it. After a reset by dff-planner this manager still counts as that session (`session-rules`, "The reset"); after a clear by hand, `references/reset.md` says what holds. Its finished note sits in an ignored folder of its worktree, so the worktree stays until the note is committed.
 - Open PRs, none of them this manager's: #901, #930 and #931 (app lane); #928 (#879, etl lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none.
 
@@ -101,7 +101,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Reads and checks due
 
-- **Tools PR #437** (benjamininja/skills-plugins-hooks-agents#437) waits for the merge word of Ben. Its closeout pull changes `session-rules`, `session-dispatch`, role files and the context-alarm hook: clears only, no planned compact; a builder past 215K saves, tells its manager and ends, and a fresh one goes on from its branch. tools-builder-manager sends both heads after the pull. This manager is past 215K, so it then prepares for a clear at its next step.
+- **The tools rules changed on 2026-12-24** (benjamininja/skills-plugins-hooks-agents#437, live as `e9cc889`): no compact is planned. At 215K a manager does the whole prep, sends dff-planner one line with the pushed head and waits for its reset; in the first turn after one it reads `references/reset.md`. The line with both heads from tools-builder-manager had not come at this save.
 - **The owner-queue mod is 0.14.0** (benjamininja/skills-plugins-hooks-agents#429, merged as `6491d6b`, live since 2026-12-24). A new session claims its role by its start line, and the claim moves its queue entries to the new id. The first claim moves nothing, since older records hold no kind: each dynasty role session with an open entry sends its new id here once, and this manager re-keys its `Session:` lines.
 - **Merge without `--delete-branch`** until the tools rule text is settled: with it, `gh` 2.108 also removes the worktree that holds the PR's branch, past `closeout.py`'s checks (benjamininja/skills-plugins-hooks-agents#389 issuecomment-8035645691). This repository deletes the head branch on GitHub at a merge by itself.
 - **Long text stays out of shell commands.** The git guard reads a heredoc too: on 2026-12-24 it refused two calls as a push to `main` over their text. Write the text with the file editor, and send a commit and a push each in its own call.
