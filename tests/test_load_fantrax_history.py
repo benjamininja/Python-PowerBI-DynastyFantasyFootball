@@ -28,6 +28,7 @@ _spec = importlib.util.spec_from_file_location("load_team_names", REPO / "script
 ln = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ln)
 etl = lf.etl
+etl_checks = lf.etl_checks
 
 SEASON = "2026-2027"
 TEAMS = {"A01": ("f1", "Team Alpha"), "A02": ("f2", "Team Bravo"), "A03": ("f3", "Team Charlie")}
@@ -70,13 +71,41 @@ def download(raw: Path, stamp: str, claims=CLAIM_ROWS, trades=TRADE_ROWS):
               "TRADE", trades)
 
 
+# The league has 28 teams, 14 to a Conference, and the Gates on the tables that
+# follow the ledger say so: the three named teams above and 25 more.
+LEAGUE = {**TEAMS, **{f"A{i:02d}": (f"f{i}", f"Team {i:02d}") for i in range(4, 29)}}
+# One startup-drafted player for each team that has none above.
+EXTRA_PLAYERS = [(f"t{i:02d}", f"Filler {i:02d}", "NYG", "TE") for i in range(3, 29) if i not in (1, 2)]
+HOLDER = {"s1": "A01", "s2": "A02", **{f"t{i:02d}": f"A{i:02d}" for i in range(3, 29)}}
+
+
+def put(data: Path, name: str, rows: list):
+    """`rows` (dicts) as the registry's table `name`, in the temp store."""
+    entry = etl._table_entry(name)
+    frame = pd.DataFrame(rows, columns=[c["name"] for c in entry["columns"]])
+    if not rows:
+        frame = etl.empty_frame(entry)
+    for col in entry["columns"]:
+        if rows and "datetime64" in str(col["dtype"]):
+            frame[col["name"]] = pd.to_datetime(frame[col["name"]], utc="," in str(col["dtype"])
+                                                ).astype(str(col["dtype"]))
+    etl._coerce(frame, entry).to_parquet(data / f"{name}.parquet", index=False)
+
+
 def write_store(data: Path):
     for dim in ("dim_contract", "dim_season"):
         shutil.copy(REPO / "data" / f"{dim}.parquet", data / f"{dim}.parquet")
-    pd.DataFrame([(k, f, n, "A") for k, (f, n) in TEAMS.items()],
-                 columns=["team_key", "fantrax_team_id", "team_name", "conference"]
-                 ).to_parquet(data / "dim_fantasy_teams.parquet", index=False)
-    pd.DataFrame([(s, n, p, t, None, None) for s, n, t, p in PLAYERS],
+    put(data, "dim_fantasy_teams",
+        [{"team_key": k, "fantrax_team_id": f, "team_name": n, "conference": "A" if i <= 14 else "B",
+          "division": "D1", "original_cap": 200_000_000, "reinvestment_cap": 0}
+         for i, (k, (f, n)) in enumerate(LEAGUE.items(), 1)])
+    put(data, "dim_scoring_period", [])
+    put(data, "dim_nfl_players", [{"gsis_id": "g1", "display_name": "Made Up", "position": "WR",
+                                   "team_abbr": "KC", "entry_year": 2020, "last_season": 2026}])
+    put(data, "fact_minor_eligibility", [{"scorer_id": "s1", "player_name": "Alex Drafted",
+                                          "position_raw": "WR", "nfl_team": "KC", "season": 2026,
+                                          "week": "02", "capture_date": "2026-09-16"}])
+    pd.DataFrame([(s, n, p, t, None, None) for s, n, t, p in PLAYERS + EXTRA_PLAYERS],
                  columns=["scorer_id", "player_name", "position_raw", "nfl_team", "gsis_id",
                           "player_key"]).to_parquet(data / "dim_fantrax_crosswalk.parquet", index=False)
     pd.DataFrame([(f"{SEASON}|D1|S{i:03d}", SEASON, "D1", 1, i, i, k, k, True, "Startup")
@@ -87,17 +116,17 @@ def write_store(data: Path):
     pd.DataFrame([(f"2027|{k}|1", "2027-2028", 1, k, k) for k in TEAMS],
                  columns=["pick_ref", "draft_season", "round", "original_owner", "current_owner"]
                  ).to_parquet(data / "fact_draft_pick_future.parquet", index=False)
-    pd.DataFrame([(1, "player", "s1", None, None, None), (2, "player", "s2", None, None, None)],
+    pd.DataFrame([(i, "player", sid, None, None, None) for i, sid in enumerate(HOLDER, 1)],
                  columns=rt.ASSET_COLS).to_parquet(data / "dim_roster_asset.parquet", index=False)
     startup = pd.DataFrame([
-        {"transaction_id": f"{SEASON}|D1|S00{i}", "season_id": SEASON, "event_type": rt.EVENT_TYPE,
+        {"transaction_id": f"{SEASON}|D1|S{i:03d}", "season_id": SEASON, "event_type": rt.EVENT_TYPE,
          "team_key": team, "asset_id": i, "event_seq": i,
          "event_date": pd.Timestamp("2026-06-09"), "period": 1, "contract_id": "1st",
          "contract_year": 1.0, "contract_value": 3_000_000.0, "contract_source": "default",
          "status": "active", "scorer_id": sid, "gsis_id": None, "draft_round": 1.0,
          "pick_in_round": float(i), "pick_overall": float(i), "source": rt.SOURCE,
          "claim_method": None, "claim_bid": None}
-        for i, (sid, team) in enumerate((("s1", "A01"), ("s2", "A02")), 1)])
+        for i, (sid, team) in enumerate(HOLDER.items(), 1)])
     startup["period"] = startup["period"].astype("Int64")
     rt.claim_dtypes(startup)[rt.LEDGER_COLS].to_parquet(
         data / "fact_roster_transactions.parquet", index=False)
@@ -117,6 +146,7 @@ def data(tmp_path, monkeypatch):
     monkeypatch.setattr(lf, "REVIEW_PATH", review / lf.REVIEW_PATH.name)
     monkeypatch.setattr(lf, "TEAM_REVIEW_PATH", review / lf.TEAM_REVIEW_PATH.name)
     monkeypatch.setattr(lf, "SHADOW_DIR", review / "shadow")
+    monkeypatch.setattr(lf, "HEAD_ROWS", lambda name: None)
     return tmp_path
 
 
@@ -337,6 +367,138 @@ class TestLoad:
         monkeypatch.setattr(socket, "create_connection", refuse)
         download(data / "raw", "20261128_0752")
         run(data)
+
+
+def store_bytes(data):
+    return {p.name: p.read_bytes() for p in (data / "data").glob("*.parquet")}
+
+
+def gate_failures(data):
+    """The Gates of the seven tables, on the temp store as it stands."""
+    suite = etl_checks.run_suite(lf.UNIT_TABLES, data_dir=data / "data", head_rows=lambda name: None)
+    return [(r.check, r.table) for r in suite if r.tier == "gate" and not r.ok]
+
+
+class TestUnit:
+    """#879: the ledger and the tables that follow it are one unit."""
+
+    def test_a_new_drop_of_a_guaranteed_contract_has_its_dead_money_and_cap_row(self, data):
+        download(data / "raw", "20261128_0752")
+        result = run(data, "--write")
+        assert result["unit_refused"] is None and result["gates_failed"] == []
+        dead = table(data, "fact_dead_money")
+        assert set(dead["scorer_id"]) == {"s1"} and set(dead["team_key"]) == {"A01"}
+        assert dict(zip(dead["season_id"], dead["dead_money"])) == {SEASON: 1_500_000.0,
+                                                                    "2027-2028": 1_200_000.0}
+        cap = table(data, "fact_team_cap").set_index(["season_id", "team_key"])
+        assert cap.loc[(SEASON, "A01"), "dead_money"] == 1_500_000.0
+        assert cap.loc[("2027-2028", "A01"), "dead_money"] == 1_200_000.0
+        roster = table(data, "fact_fantasy_teams")
+        assert roster["team_key"].nunique() == 28 and "s1" not in set(roster["scorer_id"])
+        assert gate_failures(data) == []
+
+    def test_a_gate_that_fails_in_the_shadow_leaves_the_store_as_it_was(self, data, monkeypatch, capsys):
+        download(data / "raw", "20261128_0752")
+        before = store_bytes(data)
+        monkeypatch.setattr(lf.dead_money, "build_dead_money",
+                            lambda ledger, contracts, seasons: etl.empty_frame(
+                                etl._table_entry("fact_dead_money")))
+        with pytest.raises(SystemExit, match="nothing written to the store") as err:
+            run(data, "--write")
+        assert "schedule fact_dead_money" in str(err.value)
+        assert store_bytes(data) == before
+        out = capsys.readouterr().out
+        assert "[error] Gate schedule on fact_dead_money: 1 finding(s)" in out
+        for value in ("s1", "A01", "Team ", "Alex"):
+            assert value not in out
+
+    def test_a_missing_team_on_the_roster_holds_the_load_on_the_coverage_gate(self, data):
+        download(data / "raw", "20261128_0752")
+        ledger = table(data, "fact_roster_transactions")
+        ledger[ledger["team_key"] != "A28"].to_parquet(
+            data / "data" / "fact_roster_transactions.parquet", index=False)
+        before = store_bytes(data)
+        with pytest.raises(SystemExit, match="coverage fact_fantasy_teams"):
+            run(data, "--write")
+        assert store_bytes(data) == before
+
+    def test_a_shadow_run_builds_and_gates_the_unit_and_writes_nothing_to_the_store(self, data):
+        download(data / "raw", "20261128_0752")
+        before = store_bytes(data)
+        result = run(data)
+        assert store_bytes(data) == before
+        assert result["gates_failed"] == [] and result["unit_refused"] is None
+        assert result["unit"]["fact_fantasy_teams"] == 29       # 28 startup copies, a drop, two claims
+        for name in lf.UNIT_TABLES[3:]:
+            assert not (data / "data" / f"{name}.parquet").exists()
+            assert table(data, name, shadow=True) is not None
+
+    def test_a_write_that_fails_halfway_puts_the_store_back(self, data, monkeypatch):
+        download(data / "raw", "20261128_0752")
+        before = store_bytes(data)
+        stored = {n: table(data, n) for n in lf.UNIT_TABLES if f"{n}.parquet" in before}
+        real, refused = etl.write_table, []
+
+        def refuse_the_cap_table_once(name, df, **kw):
+            if name == "fact_team_cap" and etl._capture_dir is None and not refused:
+                refused.append(name)
+                raise etl.StorageError("refused")
+            return real(name, df, **kw)
+        monkeypatch.setattr(etl, "write_table", refuse_the_cap_table_once)
+        with pytest.raises(SystemExit, match="fact_team_cap was refused.*the store is as it was"):
+            run(data, "--write")
+        for name in lf.UNIT_TABLES:
+            path = data / "data" / f"{name}.parquet"
+            if name in stored:
+                pd.testing.assert_frame_equal(pd.read_parquet(path), stored[name])
+            else:
+                assert not path.exists() or len(pd.read_parquet(path)) == 0
+
+    def test_no_saved_roster_reply_in_season_writes_nothing(self, data, capsys):
+        now = pd.Timestamp.now(tz="UTC")
+        put(data / "data", "dim_scoring_period",
+            [{"season_id": SEASON, "period": 1, "start_date": (now - pd.Timedelta(days=3)).tz_localize(None),
+              "end_date": (now + pd.Timedelta(days=3)).tz_localize(None),
+              "start_at": now - pd.Timedelta(days=3), "end_at": now + pd.Timedelta(days=3),
+              "is_playoff": False}])
+        download(data / "raw", "20261128_0752")
+        before = store_bytes(data)
+        with pytest.raises(SystemExit, match="getTeamRosters.*nothing written"):
+            run(data, "--write")
+        assert store_bytes(data) == before
+        capsys.readouterr()
+        assert "getTeamRosters" in run(data)["unit_refused"]       # a shadow run says so and goes on
+
+    def test_the_ledger_is_stamped_with_the_older_download_in_eastern_time(self, data, tmp_path):
+        paths = {"CLAIM_DROP": tmp_path / "x-20261128_0752.csv", "TRADE": tmp_path / "y-20261121_0800.csv"}
+        assert lf.ledger_stamp(paths) == pd.Timestamp("2026-11-21 13:00", tz="UTC")
+        assert pd.isna(lf.ledger_stamp({**paths, "TRADE": tmp_path / "y-unstamped.csv"}))
+        download(data / "raw", "20261128_0752")
+        run(data, "--write")
+        stamped = table(data, "fact_fantasy_teams")["ledger_captured_at"]
+        assert set(stamped) == {pd.Timestamp("2026-11-28 12:52", tz="UTC")}
+
+    def test_the_loaded_rows_hold_up_under_the_gsis_rekey(self, data):
+        crosswalk = pd.read_parquet(data / "data" / "dim_fantrax_crosswalk.parquet")
+        crosswalk.loc[crosswalk["scorer_id"] == "s5", "gsis_id"] = "oldg"
+        entry = etl._table_entry("dim_fantrax_crosswalk")
+        crosswalk = crosswalk.reindex(columns=[c["name"] for c in entry["columns"]])
+        crosswalk["is_rookie"], crosswalk["match_score"] = False, 100
+        crosswalk["match_method"], crosswalk["resolved_date"] = "test", "2026-11-01"
+        etl._coerce(crosswalk, entry).to_parquet(data / "data" / "dim_fantrax_crosswalk.parquet",
+                                                  index=False)
+        put(data / "data", "dim_nfl_players",
+            [{"gsis_id": "newg", "display_name": "Pat Claimer", "position": "WR",
+              "team_abbr": "MIA", "entry_year": 2020, "last_season": 2026}])
+        put(data / "data", "dim_gsis_link", [{"old_gsis_id": "oldg", "new_gsis_id": "newg", "method": "test",
+                                     "decided_date": "2026-11-01"}])
+        download(data / "raw", "20261128_0752")
+        run(data, "--write")
+        moved = etl.rekey_gsis_tables()
+        assert moved["refused"] == {}
+        ledger = table(data, "fact_roster_transactions")
+        assert set(ledger.loc[ledger["scorer_id"] == "s5", "gsis_id"].dropna()) == {"newg"}
+        assert gate_failures(data) == []
 
 
 def alias(*rows):

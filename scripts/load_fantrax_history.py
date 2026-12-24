@@ -43,7 +43,8 @@ storage seam. It makes no network request.
 - 02e needs the newest saved getTeamRosters reply (04r saves it, with no
   sign-in) in the raw folder: in season the load stops without it, and out of
   season the roster is built from the ledger replay. Its `ledger_captured_at`
-  is the older download's stamp, read as the league's Eastern time.
+  is the older download's stamp, read as the league's Eastern time (an
+  assumption: the file name carries no zone) and stored in UTC.
 - Output is counts only: no name, scorer, team or pick (#761).
 
 Run from the repo root:
