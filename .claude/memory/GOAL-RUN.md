@@ -1,7 +1,6 @@
 # GOAL-RUN — finishing the wayfinder maps under `/goal`
 
-Approved by the owner 2026-10-11 (plan `proud-plotting-cocoa`; the four
-rulings were given 2026-10-05). This file holds this project's own rules
+Approved by the owner 2026-10-11. This file holds this project's own rules
 and the stage table a goal session works from. `RESUME.md` still holds the
 state-back; `NEEDS-OWNER.md` holds everything waiting on the owner.
 
@@ -68,10 +67,13 @@ line under that skill's "Never".
   job, which posts a failing status `validate` on the head of each open PR
   whose own migration now sorts at or before the newest (#826). Until that
   job has ended, no other migration PR is read as Green. Where it is red,
-  or warns that a head could not be fetched, the PR takes a merge of
-  `main` first. A failing `validate`, check or status, is not Green, and
+  or warns that a head could not be fetched, each other open migration PR
+  takes a merge of `main` first. That job alone red is not a red `main`:
+  it asks for no revert and holds no PR without a migration. A failing
+  `validate`, check or status, is not Green. Where it fails on the order,
   it clears only with a new head: the builder takes `main` in and
-  regenerates the file.
+  regenerates the file. A `validate` job that fails on anything else is a
+  red check like any other.
 
 A Green holds while the PR's head is unchanged and GitHub shows no conflict. A merge elsewhere does not make it stale, except that a merged migration can mark a PR that adds one of its own (above). A PR that conflicts takes a merge of `main`, and CI runs on the new head.
 
@@ -228,6 +230,8 @@ skipped, at its head.
 - a PR that changes `.github/`, `.claude/`, `CLAUDE.md`,
   `CONTRIBUTING.md` or a file under `docs/adr/`: a gate or a recorded
   decision;
+- a PR that changes `scripts/reproof.py`: the manager's own re-proof is a
+  gate;
 - a PR that changes `pbi/` or `mouserat_trade-bud/`: no required check
   proves a report or the published site;
 - a script a workflow or a hook names: it is a judge inside a check, or
@@ -240,10 +244,8 @@ there stops every merge but the fix or the revert.
 
 ## Dispatch without the owner's go (trial, to 2027-01-18)
 
-Owner's answer on #746, 2026-11-28 ("Start, same dates"), under
-`session-dispatch`'s one exception (tools PR #303). The first trial
-ended 2026-12-12: 4 dispatches, none went wrong. Owner's answer on
-#746, 2026-12-21 ("Run it again 4 weeks"): a second trial.
+Under `session-dispatch`'s one exception (tools PR #303). Owner's answer
+on #746, 2026-12-21 ("Run it again 4 weeks"): a second trial.
 
 - **Tiers named for the exception: low and haiku, from the merge day
   of this line to 2027-01-18.** Every other condition of
@@ -287,9 +289,9 @@ Up to four managers run side by side, on one role text
 - **Before a dispatch** the manager posts one line on the ticket that
   names its lane and the builder, after it has read the comments for an
   earlier one.
-- **A file of another lane:** a PR changes it only where the ticket names
-  it. Two open PRs never change the same file across lanes: the manager
-  who is second waits. Tests go with the code they test.
+- **A file of another lane:** a PR changes it only where the ticket or its
+  brief names it. Two open PRs never change the same file across lanes:
+  the manager who is second waits. Tests go with the code they test.
 - **A ticket that needs two lanes is split,** one ticket per lane, and
   the later one names the earlier as its blocker. A line or two in the
   other lane's file, named in the brief, needs no split.
@@ -342,7 +344,7 @@ unset` and is not dispatched alone until the planner has set it.
 
 ## State saves and who merges what
 
-**State saves (owner, 2026-11-29, #711; in place of the daily batch of 2026-10-31 and 2026-11-14).**
+**State saves (owner, 2026-11-29, #711).**
 Each role saves its state on a fixed branch of its own.
 `state/dff-planner` carries `PLANNER.md`.
 `state/dff-builder-manager` carries `MANAGER.md` and `RESUME.md`.
@@ -413,9 +415,7 @@ Notes per stage:
   without an agent writing to it. #111 ends with options for the owner,
   not a decision.
 - **D.** The crons merge switched off (workflow `if:` on a repo variable).
-  The stage ends with the crons ready for the owner to enable. The spike
-  is finished: its workflow is disabled by the owner, and its schedule
-  comes off by its own PR.
+  The stage ends with the crons ready for the owner to enable.
 
 ## Goal texts
 
