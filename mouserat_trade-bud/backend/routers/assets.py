@@ -42,6 +42,15 @@ def _position_sort_order() -> pd.DataFrame:
     return dp.drop_duplicates("position_group").set_index("position_group")
 
 
+def _tradeable_picks(inv: pd.DataFrame, team_key: str) -> pd.DataFrame:
+    """The picks `team_key` can still trade: every unslotted future pick and
+    every unmade slot of a draft that is open. The unused slots of a finished
+    draft are already gone from `inv` (data_access._skipped_slots)."""
+    return inv[
+        (inv["current_owner"] == team_key) & ((~inv["is_made"]) | (~inv["is_slotted"]))
+    ]
+
+
 @router.get("/{team_key}/assets")
 def team_assets(team_key: str) -> dict:
     roster = da.roster_with_cap_hit()
@@ -95,9 +104,7 @@ def team_assets(team_key: str) -> dict:
         )
 
     inv = da.draft_pick_inventory()
-    tradeable_picks = inv[
-        (inv["current_owner"] == team_key) & ((~inv["is_made"]) | (~inv["is_slotted"]))
-    ]
+    tradeable_picks = _tradeable_picks(inv, team_key)
     pick_sort = sort_order.reindex(["Pick"]).iloc[0]
     picks_out = []
     for _, r in tradeable_picks.iterrows():
