@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 17:35Z, session f646e881-7b5e-4423-baad-d7884809979a. Not compacted; prepared for a clear at about 240,000 tokens. Block: 117 lines, 18,007 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `c7a8909`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 18:25Z, session f646e881-7b5e-4423-baad-d7884809979a. Not compacted; prepared for a clear at about 265,000 tokens. Block: 117 lines, 17,942 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `35b2f63`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, with the queue's command line (tools #142 is closed). A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -21,7 +21,7 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 **First turn:** as `session-rules` says. If the chat does not show that `/owner role planner` ran, end the turn with one line to Ben. Then work **one Next item per turn**, so that what Ben has queued can run in between.
 
-**The reset of the managers** is in `session-rules`, "The reset", and its `references/reset.md`, read before a reset. Clear a manager's chat only when Ben's message here asks for it: this role's start line does not yet (item 3). Read each manager's size at your own turns (the last `usage` in its transcript); past 215,000 tokens, ask it to prepare. Right before a clear read its chat once more: Ben often resets one himself, and then it is left alone. **Every hand-over ends with the lines Ben types,** a manager's too (his words: tools #404 issuecomment-8039155310). In the morning: the queue, the open PRs, `main`'s last run, one short list to Ben.
+**The reset of the managers** is in `session-rules`, "The reset", and its `references/reset.md`, read before a reset. Clear a manager's chat only on Ben's ask: he gave it for all three for 2026-12-24 (#884 issuecomment-8042498649); after that day this role's start line must ask (item 3). Read each manager's size at your own turns (the last `usage` in its transcript); past 215,000 tokens, ask it to prepare. Right before a clear read its chat once more: Ben often resets one himself, and then it is left alone. **Every hand-over ends with the lines Ben types,** a manager's too. In the morning: the queue, the open PRs, `main`'s last run, one short list to Ben.
 
 **Keep the context low** (Ben, 2026-12-23: "Unacceptable"; tools #405 issuecomment-7999612026). A start holds about 110,000 tokens before its state is read (tools #405 issuecomment-8039155954), so **one ticket fits between two clears;** a manager's request is answered in place of the item, not beside it. At the start read no manager's state, and of the issue list only what moved since Saved: `gh issue list --state open --search "updated:>=<Saved, in UTC>"`. A long read goes to a subagent that returns about 2,000 characters (tools #404, rules 5, 7 and 8). A tier's reads too: two small tiers read in the chat took 100,000 tokens on 2026-12-24.
 
@@ -80,7 +80,7 @@ Read 2026-12-24, 17:30Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete dotclaude's branches `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-app-manager: one line when #936 is live. Told at 17:28Z: #936 before #925. Check that #936 has a builder and #925 has none. dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). No background task runs and no button is open. dff-etl-manager never read the stop text: send it again (#884 issuecomment-8039429074).
+**On others.** dff-app-manager: one line when #936 is live. Told at 18:25Z: #936 before #925. dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). No button is open. dff-etl-manager never read the stop text: send it again (#884 issuecomment-8039429074).
 
 ### Peers
 
