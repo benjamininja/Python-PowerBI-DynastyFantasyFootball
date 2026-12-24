@@ -180,39 +180,84 @@ def test_a_dead_slot_has_no_value_and_a_live_pick_keeps_its_value(monkeypatch):
     assert pareto.asset_value("pick", "2026-2027|D1|S001") == 7.0
 
 
-def test_published_tables_listed_picks_per_season(monkeypatch, capsys):
-    """Counts on the published tables: the old filter on the raw tables against
-    the listing now. Only the 2026-2027 startup draft changes, by its 5 unused
-    slots, and no division's team count (which sets a pick's tier) moves."""
-    real = da.read_parquet("fact_draft_pick").assign(is_slotted=True)
-    future = da.read_parquet("fact_draft_pick_future")
-    raw = pd.concat([real, future], ignore_index=True)
-    teams = sorted(raw["current_owner"].unique())
+def _periods(season: str, start: str) -> pd.DataFrame:
+    return pd.DataFrame({
+        "season_id": [season, season],
+        "period": [1, 2],
+        "start_at": pd.to_datetime([start, "2099-01-01"], utc=True),
+    })
 
-    def per_season(inv, listed):
-        return (
-            pd.concat([listed(inv, t) for t in teams])
-            .groupby("draft_season")["pick_ref"].size().to_dict()
-        )
 
-    before = per_season(raw, lambda inv, t: inv[
-        (inv["current_owner"] == t) & ((~inv["is_made"]) | (~inv["is_slotted"]))
-    ])
-    inv = da.draft_pick_inventory()
-    after = per_season(inv, assets._tradeable_picks)
+def test_a_draft_whose_last_slot_is_skipped_is_over_once_period_1_started(monkeypatch):
+    grid = _grid("2027-2028", "D1", [True, False, True, False])
+    periods = _periods("2027-2028", "2020-01-01")
+    _use(monkeypatch, grid, _future("2028-2029", "D1", n=1), dim_scoring_period=periods)
 
-    with capsys.disabled():
-        print("\nlisted picks per season, before:", before)
-        print("listed picks per season, after: ", after)
+    refs = set(da.draft_pick_inventory()["pick_ref"])
+    assert not {"2027-2028|D1|S002", "2027-2028|D1|S004"} & refs
+    assert {"2027-2028|D1|S001", "2027-2028|D1|S003"} <= refs
 
-    assert before["2026-2027"] == 5
-    assert after.get("2026-2027", 0) == 0
-    assert {k: v for k, v in after.items() if k != "2026-2027"} == {
-        k: v for k, v in before.items() if k != "2026-2027"
-    }
-    assert set(inv["pick_ref"]) == set(raw["pick_ref"]) - set(
-        raw[~raw["is_made"] & (raw["draft_season"] == "2026-2027")]["pick_ref"]
+
+def test_period_1_not_started_leaves_the_draft_open(monkeypatch):
+    grid = _grid("2027-2028", "D1", [True, False, True, False])
+    periods = _periods("2027-2028", "2099-01-01")
+    _use(monkeypatch, grid, _future("2028-2029", "D1", n=1), dim_scoring_period=periods)
+
+    assert {"2027-2028|D1|S002", "2027-2028|D1|S004"} <= set(da.draft_pick_inventory()["pick_ref"])
+
+
+def test_another_seasons_period_1_does_not_close_the_draft(monkeypatch):
+    grid = _grid("2027-2028", "D1", [True, False, True, False])
+    periods = _periods("2026-2027", "2020-01-01")
+    _use(monkeypatch, grid, _future("2028-2029", "D1", n=1), dim_scoring_period=periods)
+
+    assert {"2027-2028|D1|S002", "2027-2028|D1|S004"} <= set(da.draft_pick_inventory()["pick_ref"])
+
+
+def test_a_grid_replaces_the_future_picks_of_its_season_and_division(monkeypatch):
+    grid = _grid("2027-2028", "D1", [True, False])
+    future = pd.concat(
+        [_future("2027-2028", "D1", owner="T1"), _future("2028-2029", "D1", owner="T1")],
+        ignore_index=True,
     )
-    teams_before = raw.groupby("division_id")["current_owner"].nunique()
-    teams_after = inv.groupby("division_id")["current_owner"].nunique()
-    pd.testing.assert_series_equal(teams_before, teams_after)
+    _use(monkeypatch, grid, future)
+
+    inv = da.draft_pick_inventory()
+    assert not inv[(~inv["is_slotted"]) & (inv["draft_season"] == "2027-2028")].shape[0]
+    assert len(inv[~inv["is_slotted"]]) == 2
+
+
+def test_one_divisions_grid_leaves_the_other_divisions_future_picks(monkeypatch):
+    grid = _grid("2027-2028", "D1", [True, False], owner="T1")
+    future = pd.concat(
+        [_future("2027-2028", "D1", owner="T1"), _future("2027-2028", "D2", owner="T2")],
+        ignore_index=True,
+    )
+    _use(monkeypatch, grid, future)
+
+    inv = da.draft_pick_inventory()
+    unslotted = inv[~inv["is_slotted"]]
+    assert set(unslotted["division_id"]) == {"D2"}
+    assert len(unslotted) == 2
+
+
+def test_published_tables_list_each_season_and_division_once(monkeypatch, capsys):
+    """On the published tables, for every season: no listed pick is an unmade
+    slot of a draft that is over, and no season and division is listed from
+    both tables."""
+    real = da.read_parquet("fact_draft_pick")
+    future = da.read_parquet("fact_draft_pick_future")
+    periods = da._read_periods()
+    teams = sorted(set(real["current_owner"]) | set(future["current_owner"]))
+    inv = da.draft_pick_inventory()
+    listed = pd.concat([assets._tradeable_picks(inv, t) for t in teams])
+
+    skipped = set(real.loc[da._skipped_slots(real, periods), "pick_ref"])
+    with capsys.disabled():
+        print("\nlisted picks per season:", listed.groupby("draft_season").size().to_dict())
+        print("skipped slots per season:", real[real["pick_ref"].isin(skipped)].groupby("draft_season").size().to_dict())
+
+    assert not skipped & set(listed["pick_ref"])
+    slotted = set(map(tuple, inv[inv["is_slotted"]][["draft_season", "division_id"]].values))
+    unslotted = set(map(tuple, inv[~inv["is_slotted"]][["draft_season", "division_id"]].values))
+    assert not slotted & unslotted
