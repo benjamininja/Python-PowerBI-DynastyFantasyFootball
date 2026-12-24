@@ -104,7 +104,8 @@ import etl_contract_moves  # noqa: E402
 import etl_helpers  # noqa: E402
 import etl_run_log  # noqa: E402
 
-CLOSE_DAY_STEPS = frozenset({"03b_walterfootball", "03d_draftsharks_rookie"})
+CLOSE_DAY_STEPS = frozenset({"03b_walterfootball", "03d_draftsharks_rookie",
+                             "04c_dim_dynasty_metric", "04h_draftsharks_boards"})
 CADENCES = ("due", "all")
 
 # Review queues surfaced (never blocking): ops table -> the action that drains
@@ -358,12 +359,19 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "rookie", "group": "rookie"},
         {"name": "03d_draftsharks_rookie", "cmd": _nbconvert("03d_draftsharks_rankings.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "rookie", "group": "rookie"},
+        # Dynasty chain (#413): 04c's metric rows first (the dsros_ keys have a
+        # foreign key to it), then every DraftSharks board in one write. Both run
+        # each Close Day; one Chain verdict covers both. 04y stays under the profile.
+        # 04h also reads tables of 01e and 04p (the nflverse and fantrax_core
+        # Chains) as an earlier run left them, so only 04c is named in needs.
+        {"name": "04c_dim_dynasty_metric", "cmd": _nbconvert("04c_dim_dynasty_metric.ipynb"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
+        {"name": "04h_draftsharks_boards", "cmd": _nbconvert("04h_draftsharks_boards.ipynb"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
     ]
     if profile == "dynasty":
         # After the user refreshes the 04x manual Excel.
         steps += [
-            {"name": "04c_dim_dynasty_metric", "cmd": _nbconvert("04c_dim_dynasty_metric.ipynb"),
-             "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
             {"name": "04y_composite", "cmd": _nbconvert("04y_composite_dynasty_metrics.ipynb"),
              "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
         ]
@@ -2002,8 +2010,8 @@ def main() -> int:
                          "the week; all: every step runs whatever the day "
                          "(close_day steps still wait for a readable calendar)")
     ap.add_argument("--profile", choices=["dynasty"],
-                    help="extra chain: dynasty = 04b -> 04c -> 04y "
-                         "(run after refreshing the 04x manual Excel)")
+                    help="extra chain: dynasty = 04y, after 04c and 04h "
+                         "(which run on each Close Day without it)")
     ap.add_argument("--dry-run", action="store_true",
                     help="print the step plan, execute nothing, commit nothing")
     ap.add_argument("--no-commit", action="store_true",

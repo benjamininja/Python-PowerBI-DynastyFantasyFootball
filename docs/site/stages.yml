@@ -100,6 +100,21 @@ stages:
       - {name: 03b_walterfootball, summary: "Reads WalterFootball rookie rankings."}
       - {name: 03d_draftsharks_rookie, summary: "Reads DraftSharks rookie rankings."}
 
+  - id: dynasty
+    name: Dynasty rankings
+    description: >-
+      Pulls every DraftSharks ranking the league reads, dynasty in both
+      formats, redraft and rest of season, with the dynasty values and
+      projections behind them. Owners see it as the dynasty rank and value
+      next to each player, defensive players included. Average draft position
+      shows only while the site publishes one, so out of season the Composite
+      has none. If any board fails, none of them lands, and the last complete
+      week stays published. These steps run on each Close Day.
+    tables: [dim_dynasty_metric, fact_dynasty_ranking_metrics, dim_dynasty_crosswalk]
+    steps:
+      - {name: 04c_dim_dynasty_metric, summary: "Rebuilds the list of dynasty ranking measures and their order."}
+      - {name: 04h_draftsharks_boards, summary: "Reads every DraftSharks board: dynasty, redraft and rest of season."}
+
 publish:
   name: Publish
   description: >-
