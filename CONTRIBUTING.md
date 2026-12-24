@@ -218,7 +218,7 @@ The owner's commits use the owner's GitHub noreply author email, set as
 | `pbi/mouserat2/` (PBIP: TMDL model + PBIR report) | `**/.pbi/`, `*.abf`, auto date tables (Power BI local files) |
 | `scripts/`, `tests/`, `discord_bot/`, `mouserat_trade-bud/` | `mouserat_trade-bud/_site/` (rebuilt on every deploy) |
 | `docs/`, `.claude/memory/`, `.env.example` | `.env`, `*.env`, `.env.*`, `api_key.txt` (credentials) |
-| | `.venv/`, `docs/reference/`, `.claude/settings*.json` |
+| | `.venv/`, everything in `docs/reference/` but its `.md` notes, `.claude/settings*.json` |
 
 `pbi/Mouserat2.pbix` is the legacy report. It is tracked but no longer
 edited; the PBIP project is the source.
