@@ -52,16 +52,16 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, session `c39b5b52-1128-4c12-9bd2-1f574a5f2284`, started from the dff-planner's start line after a clear. It passed 215,000 tokens and saved here; the app's compact may follow, and the boundary after that one is a clear. Current block: 66 lines, 9994 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, session `c39b5b52-1128-4c12-9bd2-1f574a5f2284`, prepared for a clear at the planner's request. It has not compacted since its last clear. Current block: 68 lines, about 9550 bytes. Read list: about 202,000 bytes, of which `RESUME.md` is about 149,000 (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **PR #922 (#568's allow rule, Ben's own line), first.** Ben's word, by button, 2026-12-24: "Merge when green", for head `82f171e` (PR #922 issuecomment-8036174521). The review found nothing (issuecomment-8036152844). It waits for `storage-pg` on the PR and for `tests` on `main` at `e5970ca` or newer. Then: merge pinned to the head without `--delete-branch`; restore `.claude/builders.settings.json` in the main checkout; pull, which also needs `.claude/research.settings.json` settled only if PR #919 (etl lane, #590) has merged; remove the worktree `b568-allow-rule`, its local branch and `chore/568-allow-empty-snapshot`; remove the queue entry; post the outcome on #568.
+1. **Nothing is in hand.** `main` at `4ac3439` (PR #922) is green in `tests` (run 51606058060). Read the newest commit's run before any merge.
 2. **F1 of PR #914** (issuecomment-8035129486): a clause for `scripts/reproof.py` in the closed list. The planner's to propose, for the next `GOAL-RUN.md` PR.
-3. **Ben typed `session-dispatch`** in this session on 2026-12-24. It does not carry over a clear. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
+3. **`session-dispatch`** is typed by Ben again after the clear, before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
 4. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
 5. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
-6. **#568's allow rule** is item 1 now.
+6. **`CLAUDE.md` still names `--delete-branch`** in its Git rule, against the first line under Reads. It may change once the tools planner settles the wording; told to the planner, 2026-12-24.
 7. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
 8. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
 9. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
@@ -70,7 +70,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing to answer for PR #922: his word is given (item 1). The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` c39b5b52-1128-4c12-9bd2-1f574a5f2284, is ticked and leaves at the merge. Raised by dff-etl-manager: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` ed30823e-ec25-40bc-9725-8c96a83eef28, ticked too; its PR #919 is that manager's. Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
+- **On Ben:** nothing of this manager's, and it has no entry in the queue. One entry stands there, raised by dff-etl-manager: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` ed30823e-ec25-40bc-9725-8c96a83eef28, ticked; its PR #919 is that manager's. Ben's edit sits uncommitted in the main checkout until PR #919 merges: then restore that file before the pull.
 - **On the planner:** the PR on this role's file (its Next 3: `RESUME.md`, #164 and #166 leave the start read list). No question to Ben is open.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
@@ -78,12 +78,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - No builder of this manager runs. `b682-choices` (#682) is dff-app-manager's, resumed there on Ben's word, 2026-12-24.
-- Open PRs: #922 (item 1); #919 (etl lane, #590); #920 and #923 (app lane); #887, #901, #905 (dff-app-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
-- Background tasks: one, which waits for PR #922's checks and `main`'s `tests` run at `e5970ca`.
+- Open PRs: #919 (etl lane, #590); #920 and #923 (app lane); #887, #901, #905 (dff-app-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- Background tasks: none.
 
 ### The ground, read 2026-12-24
 
-- `main` is at `8de70c2` (PR #916, etl lane; its `tests` run not read here). At `10919c6` (PR #914) `tests` is green (`storage-pg`'s slow runs are not looked into, #851 issuecomment-8003602524). The main checkout is one commit behind and holds Ben's two settings edits, uncommitted. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `4ac3439` (PR #922) and green in `tests` (`storage-pg`'s slow runs are not looked into, #851 issuecomment-8003602524). The main checkout is level with it and holds one uncommitted edit, Ben's in `.claude/research.settings.json`. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green from 2026-12-21 to 2026-12-23, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
@@ -95,6 +95,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 ### Reads and checks due
 
 - **Merge without `--delete-branch`** until the tools rule text is settled: with it, `gh` 2.108 also removes the worktree that holds the PR's branch, past `closeout.py`'s checks (benjamininja/skills-plugins-hooks-agents#389 issuecomment-8035645691). This repository deletes the head branch on GitHub at a merge by itself.
+- **Long text stays out of shell commands.** The git guard reads a heredoc too: on 2026-12-24 it refused two calls as a push to `main` over their text. Write the text with the file editor, and send a commit and a push each in its own call.
 - **Before any `closeout.py --branches --apply`:** since benjamininja/skills-plugins-hooks-agents#424 (plugin 0.9.7) it also deletes merged PRs' branches on GitHub. The first apply run of that sweep here needs Ben's word; until then only the dry run (told by tools-builder-manager, 2026-12-24).
 - The first merge of a migration with another migration PR open: look whether `stale-prs` could post its status, and post what was seen on #826 (PR #904 issuecomment-8033669974).
 - tools-builder-manager's notices before a pull that changes shared rules come to this manager alone; one that changes something under running builders goes to all three managers (#884, the planner's comment of 2026-12-24).
@@ -109,10 +110,11 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Decided since the last merged state PR
 
+- 2026-12-24: PR #922 merged at `82f171e` on Ben's word, as `4ac3439` (#568's allow rule; PR #922 issuecomment-8036174521, #568 issuecomment-8036463923). Its worktree, branches and queue entry are removed on the same word.
 - 2026-12-24: the leftover branch `worktree-b884-lane-rules` is gone and its queue entry removed (#884 issuecomment-8035876097).
 - 2026-12-24: PR #914 merged at `bc101b2` on Ben's word, as `10919c6` (#912 closed; PR #914 issuecomment-8035225129). Its worktree and branches are removed on the same word.
 - 2026-12-24: PR #910 merged at `8381a6e` on Ben's word, as `5f09885` (#826 closed; PR #910 issuecomment-8034395331). Its worktree and branch are removed on the same word.
-- 2026-12-23: the lane rules, all five, by Ben's button in the planner's chat (#884 issuecomment-8005577923); PR #903 merged at `d6e64a4` on Ben's word, as `23194e8` (PR #903 issuecomment-8006592969). Its worktree is removed; its local branch `worktree-b884-lane-rules` is left for Ben in the queue, since the git guard refused the delete (the PR's branch had another name). The review's one advisory, F1, is the planner's to propose.
+- 2026-12-23: the lane rules, all five, by Ben's button in the planner's chat (#884 issuecomment-8005577923); PR #903 merged at `d6e64a4` on Ben's word, as `23194e8` (PR #903 issuecomment-8006592969). Its worktree is removed. The review's one advisory, F1, is the planner's to propose.
 - 2026-12-23: PR #888 merged at `59653ef` on Ben's word ("Yes, if no breach", PR #888 issuecomment-7998989934) after the planner's read, as `0accb10` (#876 closed), and `b876-notify` closed out on the same word.
 - 2026-12-23: PR #896 merged at `fc2700d` on Ben's word, as `c325b9d` (PR #896 issuecomment-7998990675).
 - 2026-12-23: the merged worktree of `docs/lanes-goal-run` removed on Ben's word (PR #890 issuecomment-7998991362).
