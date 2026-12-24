@@ -334,12 +334,18 @@ def build_steps(profile: str | None) -> list[dict]:
         # reads it, so it sits between the ledger and the roster.
         {"name": "02f_dead_money", "cmd": _script("02f_fact_dead_money.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02d_ledger"], "chain": "fantrax_core", "group": "regular_season"},
+        # The owners' rosters (no network, no sign-in): built from the reply
+        # 04r saved this run and the ledger as stored. It needs 04r, not 02d:
+        # the ledger steps (02d, 02f, 02k) stay retired, so the ledger stands
+        # still until a hand load (#926). The list order, not `needs`, puts it
+        # after 02d and 02f wherever they run.
         {"name": "02e_derive", "cmd": _script("02e_fact_fantasy_teams_derive.py"),
-         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02d_ledger"], "chain": "fantrax_core", "group": "regular_season"},
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04r_roster_state"], "chain": "fantrax_core", "group": "regular_season"},
         # The published cap table (no network): this season is the roster's,
-        # and each season's row carries only that season's Dead Money.
+        # and each season's row carries only that season's Dead Money, as
+        # stored (02f stays retired, #926).
         {"name": "02h_team_cap", "cmd": _script("02h_fact_team_cap.py"),
-         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02f_dead_money", "02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
         # The commissioners' contract lists (no network; #545): Minor to 1st,
         # Expiring and the re-sign Decision table off the current roster. It
         # reads, so it needs the step of each table it reads inside its own
