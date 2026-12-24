@@ -7,10 +7,12 @@ write is pointed at the temp dir.
 """
 import csv
 import importlib.util
+import json
 import os
 import shutil
 import socket
 import sys
+import types
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -408,7 +410,7 @@ class TestUnit:
         assert "schedule fact_dead_money" in str(err.value)
         assert store_bytes(data) == before
         out = capsys.readouterr().out
-        assert "[error] Gate schedule on fact_dead_money: 1 finding(s)" in out
+        assert "[error] Gate schedule on fact_dead_money: 1 message(s)" in out
         for value in ("s1", "A01", "Team ", "Alex"):
             assert value not in out
 
@@ -469,14 +471,28 @@ class TestUnit:
         capsys.readouterr()
         assert "getTeamRosters" in run(data)["unit_refused"]       # a shadow run says so and goes on
 
-    def test_the_ledger_is_stamped_with_the_older_download_in_eastern_time(self, data, tmp_path):
+    def test_the_ledger_is_stamped_with_the_older_download_in_central_time(self, data, tmp_path):
         paths = {"CLAIM_DROP": tmp_path / "x-20261128_0752.csv", "TRADE": tmp_path / "y-20261121_0800.csv"}
-        assert lf.ledger_stamp(paths) == pd.Timestamp("2026-11-21 13:00", tz="UTC")
-        assert pd.isna(lf.ledger_stamp({**paths, "TRADE": tmp_path / "y-unstamped.csv"}))
+        assert lf.ledger_stamp(paths) == pd.Timestamp("2026-11-21 14:00", tz="UTC")
+        assert lf.ledger_stamp({**paths, "TRADE": tmp_path / "y-unstamped.csv"}) is None
+        assert lf.ledger_stamp({**paths, "TRADE": tmp_path / "y-20261121.csv"}) is None
         download(data / "raw", "20261128_0752")
         run(data, "--write")
         stamped = table(data, "fact_fantasy_teams")["ledger_captured_at"]
-        assert set(stamped) == {pd.Timestamp("2026-11-28 12:52", tz="UTC")}
+        assert set(stamped) == {pd.Timestamp("2026-11-28 13:52", tz="UTC")}
+
+    @pytest.mark.parametrize("name", ["20261128", "unstamped"])
+    def test_a_download_with_no_time_in_its_name_leaves_the_stored_ledger_time(self, data, name):
+        download(data / "raw", "20261121_0800")
+        run(data, "--write")
+        first = {pd.Timestamp("2026-11-21 14:00", tz="UTC")}
+        assert set(table(data, "fact_fantasy_teams")["ledger_captured_at"]) == first
+        for old in (data / "raw").glob("*.csv"):
+            old.unlink()
+        download(data / "raw", name)
+        result = run(data, "--write")
+        assert result["unit_refused"] is None
+        assert set(table(data, "fact_fantasy_teams")["ledger_captured_at"]) == first
 
     def test_the_loaded_rows_hold_up_under_the_gsis_rekey(self, data):
         crosswalk = pd.read_parquet(data / "data" / "dim_fantrax_crosswalk.parquet")
@@ -499,6 +515,174 @@ class TestUnit:
         ledger = table(data, "fact_roster_transactions")
         assert set(ledger.loc[ledger["scorer_id"] == "s5", "gsis_id"].dropna()) == {"newg"}
         assert gate_failures(data) == []
+
+
+def store_roster_read_at(data, at):
+    path = data / "data" / "fact_fantasy_teams.parquet"
+    frame = pd.read_parquet(path)
+    frame["roster_captured_at"] = pd.Series(pd.Timestamp(at, tz="UTC"), index=frame.index,
+                                            dtype="datetime64[us, UTC]")
+    frame.to_parquet(path, index=False)
+
+
+def save_reply(raw, captured_at, period=5):
+    (raw / f"fantrax_public_rosters_2026_p{period:02d}.json").write_text(
+        json.dumps({"captured_at": captured_at}), encoding="utf-8")
+
+
+class TestRosterReplyAge:
+    """F1 of PR #928: the roster is built from the saved reply whatever its age,
+    so a reply older than the stored roster must stop the load."""
+
+    @pytest.fixture
+    def stored(self, data):
+        download(data / "raw", "20261121_0800")
+        run(data, "--write")
+        store_roster_read_at(data, "2026-12-10 12:00")
+        return data
+
+    @pytest.mark.parametrize("reply", ["2026-12-01T12:00:00+00:00", None], ids=["older", "none saved"])
+    def test_a_reply_older_than_the_stored_roster_or_none_writes_nothing(self, stored, reply, capsys):
+        data = stored
+        if reply:
+            save_reply(data / "raw", reply)
+        download(data / "raw", "20261128_0752", claims=CLAIM_ROWS + [LATE_CLAIM])
+        before = store_bytes(data)
+        with pytest.raises(SystemExit, match=r"older than the roster in the store.*run 04r.*nothing written"):
+            run(data, "--write")
+        assert store_bytes(data) == before
+        result = run(data)
+        assert "older than the roster in the store" in result["unit_refused"]
+        assert result["unit"] == {} and result["gates_failed"] == []
+        assert store_bytes(data) == before
+        out = capsys.readouterr().out
+        assert "[warn] the tables that follow the ledger were not built" in out
+        read = "never (none saved" if reply is None else "at 2026-12-01T12:00:00+00:00"
+        assert read in out and (result["roster_reply_at"] is None) == (reply is None)
+
+    def test_a_reply_as_new_as_the_stored_roster_passes_the_check(self, stored):
+        save_reply(stored / "raw", "2026-12-10T12:00:00+00:00")
+        lf.check_roster_reply(stored / "raw")
+        save_reply(stored / "raw", "2026-12-11T00:00:00+00:00", period=6)
+        lf.check_roster_reply(stored / "raw")
+
+    def test_a_store_that_never_held_a_roster_read_time_needs_no_reply(self, data):
+        download(data / "raw", "20261128_0752")
+        lf.check_roster_reply(data / "raw")
+        assert run(data, "--write")["unit_refused"] is None
+
+
+class FakeBackend:
+    """Stands in for etl_storage_pg: records the one load it is given."""
+    URL_ENV = "FAKE_DATABASE_URL"
+
+    def __init__(self, problems=(), error=None):
+        self.calls, self.problems, self.error = [], list(problems), error
+
+    def load_published(self, url, frames, replace=False):
+        self.calls.append((url, dict(frames), replace))
+        if self.error:
+            raise self.error
+        return types.SimpleNamespace(problems=self.problems)
+
+    @staticmethod
+    def describe(exc):
+        return type(exc).__name__
+
+    @staticmethod
+    def scrub(text):
+        return "scrubbed"
+
+
+class TestWriteUnit:
+    """F2 of PR #928: the unit is one transaction on Postgres, and an interrupt
+    puts the parquet store back."""
+
+    @pytest.fixture
+    def shadow(self, data):
+        download(data / "raw", "20261128_0752")
+        run(data)
+        return data, data / "review" / "shadow"
+
+    def backend(self, monkeypatch, **kw):
+        fake = FakeBackend(**kw)
+        monkeypatch.setattr(etl, "_backend", lambda: fake)
+        monkeypatch.setenv(fake.URL_ENV, "postgresql://made-up")
+        return fake
+
+    def test_postgres_gets_the_whole_unit_in_one_replacing_load(self, shadow, monkeypatch):
+        data, folder = shadow
+        before = store_bytes(data)
+        fake = self.backend(monkeypatch)
+        assert lf.write_unit(folder) == len(lf.UNIT_TABLES)
+        (url, frames, replace), = fake.calls
+        assert url == "postgresql://made-up" and replace is True
+        assert list(frames) == list(lf.UNIT_TABLES)
+        pd.testing.assert_frame_equal(frames["fact_dead_money"], table(data, "fact_dead_money", shadow=True),
+                                      check_dtype=False)
+        assert store_bytes(data) == before                        # the checkout's files are not the store
+
+    @pytest.mark.parametrize("kw, match", [
+        ({"problems": ["fk of a row"]}, r"refused the unit \(1 problem\(s\); scrubbed\); nothing written"),
+        ({"error": ConnectionError("lost")}, r"database load failed \(ConnectionError\); nothing written")],
+        ids=["refused", "lost connection"])
+    def test_a_refusal_or_a_lost_connection_writes_nothing(self, shadow, monkeypatch, kw, match):
+        data, folder = shadow
+        self.backend(monkeypatch, **kw)
+        with pytest.raises(SystemExit, match=match):
+            lf.write_unit(folder)
+
+    def test_no_database_url_writes_nothing(self, shadow, monkeypatch):
+        data, folder = shadow
+        fake = self.backend(monkeypatch)
+        monkeypatch.delenv(fake.URL_ENV)
+        with pytest.raises(SystemExit, match=r"FAKE_DATABASE_URL is not set; nothing written"):
+            lf.write_unit(folder)
+        assert not fake.calls
+
+    def test_an_interrupt_halfway_puts_the_parquet_store_back_and_goes_on_up(self, data, monkeypatch):
+        download(data / "raw", "20261128_0752")
+        before = store_bytes(data)
+        stored = {n: table(data, n) for n in lf.UNIT_TABLES if f"{n}.parquet" in before}
+        real, hit = etl.write_table, []
+
+        def interrupt_on_the_cap_table_once(name, df, **kw):
+            if name == "fact_team_cap" and etl._capture_dir is None and not hit:
+                hit.append(name)
+                raise KeyboardInterrupt
+            return real(name, df, **kw)
+        monkeypatch.setattr(etl, "write_table", interrupt_on_the_cap_table_once)
+        with pytest.raises(KeyboardInterrupt):
+            run(data, "--write")
+        assert hit
+        for name in lf.UNIT_TABLES:
+            path = data / "data" / f"{name}.parquet"
+            if name in stored:
+                pd.testing.assert_frame_equal(pd.read_parquet(path), stored[name])
+            else:
+                assert not path.exists() or len(pd.read_parquet(path)) == 0
+
+
+class TestBackendInTheAnswer:
+    """F3 of PR #928: a write to the checkout's files does not claim a publish."""
+
+    def test_a_parquet_write_says_it_is_not_the_store_the_daily_run_publishes_from(self, data, capsys):
+        download(data / "raw", "20261128_0752")
+        run(data, "--write")
+        out = capsys.readouterr().out
+        assert "[warn] written to the checkout's data/ files: 7 table(s)" in out
+        assert "NOT the store the Daily Run publishes from" in out
+        assert "run.ps1 -Store scripts\\load_fantrax_history.py --write" in out
+        assert "next Daily Run publishes them" not in out and "Postgres store" not in out
+
+    def test_a_shadow_run_claims_no_write_at_all(self, data, capsys):
+        download(data / "raw", "20261128_0752")
+        run(data)
+        out = capsys.readouterr().out
+        assert "written to" not in out and "publishes" not in out
+
+    def test_the_docstring_gives_the_store_command(self):
+        assert ".\\run.ps1 -Store scripts\\load_fantrax_history.py [--write]" in lf.__doc__
 
 
 def alias(*rows):
