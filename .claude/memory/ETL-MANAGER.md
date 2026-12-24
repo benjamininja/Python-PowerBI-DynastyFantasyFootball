@@ -6,31 +6,30 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-23, about 20:04 UTC, session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, the lane's second, prepared for a clear at the end of the day; no compact since the start. Current block: 49 lines, 6,173 bytes. Read list: 46,978 bytes (`preferences.md`, `GOAL-RUN.md`, `NEEDS-OWNER.md`, `PRINCIPLES.md`) plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, about 13:20 UTC, session `68d95621-2566-4bb5-a9dc-b5d757d99ee5`, the lane's third; this is its first save at the 215K limit, no compact yet. Ben typed `session-dispatch` in this session, so it is armed; after a clear he types it again. Current block: 49 lines, 5,629 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
-1. **Ben types `session-dispatch`** in the new session before any dispatch, merge or closeout; until then the session only reads. Then compare the new id with the one under Waiting: the queue entry follows a clear by itself, else ask dff-builder-manager to re-key it.
-2. **#413: PR #902**, head `b389c64`, checks green or skipped (two-pass class, 1,303 lines). The review is issuecomment-8006304740 on the PR; the builder reports F1, F2 and F3 fixed (issuecomment-8006638683), not verified. In order: (a) a fresh `pr-code-reviewer` re-checks F1 to F3 only, at that head, and looks at the F1 fix's choice to tell same-name players apart by position group (a design question goes to the planner); then the ruling table goes on the PR; (b) one ticket, `Tier: unset`, for the advisories F4 and F6 (F6 before #484); (c) the re-proof, with the merge state read again; (d) Ben's merge word by button, as `docs/sources.yml` and `docs/site/stages.yml` change; (e) read `main`'s `tests` run, merge, close out.
-3. **#906** (the three `dim_position` rows PR #902 leaves out): `Tier: unset`; the planner sets the tier and names a route for the notebook edit.
-4. **#826: PR #904**, head `73b9af9`, checks green or skipped, merge state clean (medium, 239 lines). The review is issuecomment-8006152527 on the PR; the builder reports F1 fixed (issuecomment-8006468172), not verified. In order: (a) a fresh `pr-code-reviewer` re-checks F1 only, at that head; then the ruling table; (b) the planner's read, on the PR; (c) the re-proof; (d) Ben's merge word by button, as `migrate.yml` and a script a workflow names change; (e) read `main`'s `tests` run, merge, read `migrate` and `tests` on `main`, close out. Then send dff-builder-manager the `GOAL-RUN.md` text of the PR body, corrected for F3: keep the merge of `main` when it has gained a migration, and wait for `stale-prs` to finish. The two-PR trial applies no-op migrations to the live database: not run without Ben's word; the planner was asked if it is needed.
-5. **#590** (medium, `Profile: research`, `venv: no`; Ben's go: issuecomment-8004638313) is held by the settings edit under Waiting. The brief is on the ticket (issuecomment-8005312226). When Ben has ticked the entry: copy the file unchanged into a PR, ask the merge word, restore the main checkout's copy, then dispatch with `-Profile research -NoSetup`.
-6. **`scripts/run_pipeline.py`, one builder at a time:** #413, then #879 (no `--write` of the hand load before it merges), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
-7. **#558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; may start now, changes `02d`) when a slot is free; merges from 2027-01-08. **Brief 3** (low) after #879.
-8. **#900** (test gaps of PR #899): low, `lane:etl`, set by the planner. It may go under the low-tier trial, or ride with #558 brief 5.
-9. **#857** needs Ben's go, asked after #413. **#559, then #553:** the planner brings them to Ben. **Not before the planner has read them again:** #111, #428, #551, #552, #719, #720.
+1. **#826: PR #904**, head `73b9af9`: review closed, planner's read no breach, Green posted (issuecomment-8033897873), title and body say `Refs #826`. Left: Ben's merge word by button (it changes `migrate.yml`), with his word to close out its builder. Then read `main`'s `tests` run; squash-merge with a subject and a body that say `Refs #826`, since a branch commit still says `Closes`; read `migrate` and `tests` on `main`; close out. Then send dff-builder-manager the corrected `GOAL-RUN.md` text of issuecomment-8033669974; its PR closes #826.
+2. **#413: PR #902**, head `b389c64`: F2 and F3 closed, F1 upheld (issuecomment-8033894654). Planner's ruling: tell same-name players apart by DraftSharks' `data-key` (issuecomment-8033502028). The key check holds, on saved pages, no web request. The builder was woken on 2026-12-24 for F1 only. On its report: a fresh `pr-code-reviewer` re-checks F1 at the new head, then the ruling, the re-proof with the merge state read again, Ben's merge word by button (`docs/sources.yml` and `docs/site/stages.yml` change) with his word for the closeout, merge, close out. If it says the slug's owner can't be told from the crosswalk, that goes to the planner.
+3. **#909** (review F4 and F6 of PR #902): `Tier: unset`, no lane label; the planner sets both. F6 before #484.
+4. **#590** (medium, `Profile: research`, `venv: no`; Ben's go: issuecomment-8004638313) is held by the settings edit under Waiting. The brief is on the ticket (issuecomment-8005312226). When Ben has ticked the entry: copy the file unchanged into a PR, ask the merge word, restore the main checkout's copy, then dispatch with `-Profile research -NoSetup`.
+5. **`scripts/run_pipeline.py`, one builder at a time:** #413, then #879 (no `--write` of the hand load before it merges), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
+6. **#558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; may start now, changes `02d`) when a slot is free; merges from 2027-01-08. **Brief 3** (low) after #879.
+7. **#900** (test gaps of PR #899): low, `lane:etl`, set by the planner. It may go under the low-tier trial, or ride with #558 brief 5.
+8. **#857** needs Ben's go, asked after #413. **#559, then #553:** the planner brings them to Ben. **Not before the planner has read them again:** #111, #428, #551, #552, #719, #720.
 
 ### Waiting
 
-- **On Ben:** "Add three deny lines to the research sessions' settings file, so research builders can start again" (#590), in the queue file, not ticked, and the three lines are not in the settings file (read 2026-12-23). `Session:` id `f17d308a-bd7a-48f8-93ba-461b07aea19c` (re-keyed, read back).
-- **On the planner,** first thing on 2026-12-24 by its own word: its read of PR #904 and whether the trial is needed; the tier of #906 and a route for its edit.
-- **Behind other tickets:** #789 and #790 (after #788), #484 (after #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
+- **On Ben:** "Add three deny lines to the research sessions' settings file, so research builders can start again" (#590), in the queue file, not ticked. `Session:` id `68d95621-2566-4bb5-a9dc-b5d757d99ee5` (re-keyed, read back). The merge word for PR #904.
+- **On the planner:** the tier and lane of #909.
+- **Behind other tickets:** #906 (low, held until #392 has split `01a`), #789 and #790 (after #788), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
 
-- `e413-draftsharks`, session `c3b104e5-7e3c-432f-aeb2-458b0da2c5eb`, #413: idle, pushed, PR #902 at `b389c64`. State-back on #413, 2026-12-23.
-- `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`, #826: idle, pushed, PR #904 at `73b9af9`. State-back on #826, 2026-12-23.
-- Both were dispatched by session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, so after the clear their closeout needs Ben's direct word, per builder (`GOAL-RUN.md`): ask it with the merge word.
+- `e413-draftsharks`, session `c3b104e5-7e3c-432f-aeb2-458b0da2c5eb`, #413: running on F1 since 2026-12-24, no compact yet and about 207K tokens at its wake. Woken on Ben's words of 2026-12-24T12:37Z in the planner's chat, read in that transcript.
+- `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`, #826: stopped, pushed, PR #904 at `73b9af9`.
+- Both were dispatched by session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, so their closeout needs Ben's direct word, per builder (`GOAL-RUN.md`): ask it with the merge word.
 - `main` is at `23194e8`; its `tests` run 51423587142 finished green.
 
 ### Peers
@@ -39,6 +38,7 @@ dff-planner, dff-builder-manager, dff-app-manager, tools-builder-manager, tools-
 
 ### Reads and checks due
 
+- At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826.
 - After #413 merges: the counts of the first live Close Day per board, format and position group, posted on #413.
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule).
 - #867 (app) has the turn for one sentence of `docs/data_model.yml`, no migration (#867, comment of 2026-12-23). dff-app-manager sends one line before that merge; the second of it and #558 brief 5 takes `main` in.
