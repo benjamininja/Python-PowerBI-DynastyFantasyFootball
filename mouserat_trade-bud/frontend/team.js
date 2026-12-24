@@ -122,6 +122,20 @@ function dayNote(team) {
   return node("p", text, "muted day");
 }
 
+const MONTHS = {
+  "01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun",
+  "07": "Jul", "08": "Aug", "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec",
+};
+const DAY_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+function deadMoneyLine(day, place) {
+  const parts = typeof day === "string" ? DAY_PATTERN.exec(day) : null;
+  const text = parts ? `${parts[3].replace(/^0/, "")} ${MONTHS[parts[2]]} ${parts[1]}` : "unknown";
+  const line = node("p", `Dead Money as of ${text}`, "muted dead-money-day");
+  line.dataset.place = place;
+  return line;
+}
+
 function dropRow(drop) {
   const row = node("li", null, "drop");
   row.dataset.scorer = drop.scorer_id;
@@ -145,9 +159,10 @@ function dropRow(drop) {
   return row;
 }
 
-function dropList(team) {
+function dropList(team, day) {
   const wrap = node("div");
   wrap.appendChild(node("h3", "Dead money charges"));
+  wrap.appendChild(deadMoneyLine(day, "charges"));
   if (team.drops.length === 0) {
     wrap.appendChild(node("p", "No dead money charges.", "muted none"));
     return wrap;
@@ -173,7 +188,8 @@ function render(file, mine) {
     panel.appendChild(node("h2", team.team_name || team.team_key));
     panel.appendChild(capTable(team));
     panel.appendChild(dayNote(team));
-    panel.appendChild(dropList(team));
+    panel.appendChild(deadMoneyLine(file.dead_money_as_of, "cap"));
+    panel.appendChild(dropList(team, file.dead_money_as_of));
     owned.appendChild(panel);
   }
 }

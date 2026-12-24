@@ -72,6 +72,9 @@ def _tables():
         "dim_nfl_players": pd.DataFrame({"gsis_id": ["g1", None], "display_name": ["Pat Placeholder", "No Key"],
                                          "position": ["WR", "TE"]}),
         "dim_fantrax_crosswalk": pd.DataFrame({"scorer_id": ["s2", "s9"], "player_name": ["Quinn Crosswalk", "Other"]}),
+        "fact_fantasy_teams": pd.DataFrame({"team_key": ["T1", "T2"], "ledger_captured_at": pd.Series(
+            [pd.Timestamp("2026-11-20T15:00:00", tz="UTC"), pd.Timestamp("2026-12-03T15:00:00", tz="UTC")],
+            dtype="datetime64[us, UTC]")}),
     }
 
 
@@ -171,6 +174,20 @@ def test_a_figure_the_table_lacks_stays_null_never_zero(monkeypatch):
     assert all(s["cap_room"] is None for s in t1["seasons"])
 
 
+def test_the_file_carries_the_day_the_dead_money_is_from_as_the_one_function_works_it_out(monkeypatch):
+    out = _run(monkeypatch)
+    assert out["dead_money_as_of"] == "2026-12-03" == da.dead_money_as_of()
+
+
+def test_a_table_with_no_ledger_date_gives_a_null_day_never_a_guess(monkeypatch):
+    tables = _tables()
+    tables["fact_fantasy_teams"] = pd.DataFrame({"team_key": ["T1", "T2"],
+                                                 "ledger_captured_at": pd.Series([pd.NaT, pd.NaT], dtype="datetime64[us, UTC]")})
+    out = _run(monkeypatch, tables)
+    assert "dead_money_as_of" in out and out["dead_money_as_of"] is None
+    assert [t["team_key"] for t in out["teams"]] == ["T1", "T2"]
+
+
 def test_the_payload_is_browser_strict_json(monkeypatch, tmp_path):
     src = (REPO / "mouserat_trade-bud" / "export_static.py").read_text(encoding="utf-8")
     ns = {"json": json, "Path": Path, "pd": pd}
@@ -240,6 +257,10 @@ class TestPublishedSnapshot:
                 charged = [c["dead_money"] for d in entry["drops"] for c in d["charges"]
                            if c["season_id"] == season["season_id"]]
                 assert sum(charged) == pytest.approx(season["dead_money"], abs=0.005), (entry["team_key"], season["season_id"])
+
+    def test_the_file_holds_the_day_the_dead_money_is_from_or_null_where_the_table_has_none(self, file):
+        assert "dead_money_as_of" in file
+        assert file["dead_money_as_of"] == da.dead_money_as_of()
 
     def test_the_file_is_browser_strict_and_every_drop_has_a_charge(self, file):
         text = json.dumps(file, allow_nan=False, default=str)

@@ -29,7 +29,11 @@ def _charge(season_id, pct, money):
     return {"season_id": season_id, "cap_hit_pct": pct, "dead_money": money}
 
 
-TEAM_CAP = {"teams": [
+DEAD_MONEY_AS_OF = "2026-12-03"
+DEAD_MONEY_LINE = "Dead Money as of 3 Dec 2026"
+DEAD_MONEY_UNKNOWN = "Dead Money as of unknown"
+
+TEAM_CAP = {"dead_money_as_of": DEAD_MONEY_AS_OF, "teams": [
     {"team_key": "T1", "team_name": "Test Team One", "roster_captured_at": "2026-11-22T15:30:00+00:00",
      "seasons": [
          _season(THIS, True, ir_salary=3000000.0, minors_salary=1250000.0, dead_money=7500000.0, cap_room=32500000.0),
