@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 16:22Z, session 90055e65-3771-4cfc-a362-b238b147576c. Not compacted; prepared for a clear at about 268,000 tokens, after one request (#633). Block: 124 lines, 17,983 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `18aa4ae`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 16:25Z, session 90055e65-3771-4cfc-a362-b238b147576c. Not compacted; prepared for a clear at about 290,000 tokens, after one request (#633). Block: 124 lines, 17,969 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `18aa4ae`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, with the queue's command line (tools #142 is closed). A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -35,6 +35,7 @@ When Ben types the start line, that is his go for this list.
    c. #663's split (Next 2), the app lane's next real work; then work for the docs and general lanes, which have none.
    d. Every other date and hold on the board: what breaks if it goes now? With no answer, it goes.
    e. One comment on #908, keep or delete (issuecomment-8034135934): the reason is in the private record, never on GitHub in public.
+   f. Persona and journey pages for dynasty: #913 issuecomment-8039394141.
 0b. **Next, for Ben by button, one at a time:** which clean-up rule stands, `GOAL-RUN.md`'s "One merge word" (advice) or the role file's approval per item (#237 issuecomment-8036801807; his word of 2026-12-24 covered three items only); the four questions of #924; a link from the trade page to `app.html`, now that PR #887 and PR #905 are merged; then #868's questions 2, 4 and 5 (issuecomment-8036522528; question 1 is `02k`, which stays retired). The planner rules the other five. No build of #868 before that. Then #590's six questions (issuecomment-8038420201); the first rules every personal-use source.
 1. **The splits, one per session,** by Ben's five lane rules (#884 issuecomment-8005577923; live in `GOAL-RUN.md`): #663 (item 2), then #664, #677 (one view, then the page), #592, #523, and #473 briefs 11 to 13 (three app tickets, after brief 7's rows exist). Then name the readers in #393 to #395, #559 and #566.
 2. **#663 is held: two jobs, and faults in the design** (issuecomment-8004971749). Ben's yes to the split came with item 1. **Next action:** a design pass on the database half (`lane:etl`, high: it amends ADR-0026), then the page half (`lane:app`, medium). For Ben, one at a time: who may read an item of an action, and whether the after-deadline copy (no ticket yet, #548 issuecomment-7104493151) comes first, as ADR-0026 has it. His go is asked again for the new briefs.
@@ -78,7 +79,7 @@ Read 2026-12-24, 16:19Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete dotclaude's branches `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401. No background task runs and no button is open. dff-builder-manager is prepared (`39cbb9d`) with PR #933 waiting; the app refused the planner's clear, so Ben has its three lines (tools #404 issuecomment-8039307973). At 16:14Z dff-etl-manager stood at 237,000 tokens and is asked to prepare; dff-app-manager at 207,000.
+**On others.** dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). Tools #401. No background task runs and no button is open. dff-builder-manager is prepared (`39cbb9d`) with PR #933 waiting; the app refused the planner's clear, so Ben has its three lines (tools #404 issuecomment-8039307973). dff-etl-manager is prepared too (`1022cf1`; #879 needs a fresh builder), and Ben has its lines. dff-app-manager: 252,000 tokens at 16:24Z.
 
 ### Peers
 
@@ -128,7 +129,6 @@ Ben's:
 The planner's:
 
 - 2026-12-24: #633 ruled twice (issuecomment-8037796254, issuecomment-8039051542); F1 and F3 of PR #929 need no ticket. PR #920 no breach (its issuecomment-8036716713); #921 to low; #924 to medium, held for Ben's answers; #927 filed. #906 to low, held until #392 has split `01a` (issuecomment-8033351496). PR #904: no breach (issuecomment-8033669974). PR #902: a slug's owner is matched on the stored `gsis_id` (issuecomment-8034326496). #909 to low, after PR #902 and before #484. Tools PR #429: no breach (its issuecomment-8035547745). The Tools manager's pull notices go to dff-builder-manager alone (#884 issuecomment-8034008525).
-- On #876 and #524 (PR #888 issuecomment-7995861427, PR #889 issuecomment-7995862624); on PR #888 (issuecomment-8001200064).
 - Reference notes move to `docs/reference/` (#633 issuecomment-7996499921); the trade card shows next season's room (#279 issuecomment-7996500741).
 - On #558, a season hold does not fail the run, and a hand load refuses to write during it (issuecomment-7997687634).
 - The order of the work (#884 issuecomment-7998651855); #413 before #879 (#413 issuecomment-7998652743).
