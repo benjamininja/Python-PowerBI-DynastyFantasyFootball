@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IW32L1gzpkCafVZTNoKoR2tpUMhghXtKLwKoiy8URJE='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n2fDREv4VyJAdmdDp0ULCbVnNJnvA95xPhriPzRkYAQ='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -363,6 +363,7 @@ function refreshCpOptions() {
     state.cpTeam = null;
     state.cpProfile = null;
     document.getElementById('cpProfileBody').textContent = '';
+    state.receive = [];
     clearAssets('cp');
   }
 }
