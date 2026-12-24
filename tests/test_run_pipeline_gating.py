@@ -217,14 +217,28 @@ class TestTeamCapStep:
 
     STEPS = rp.build_steps(None)
 
-    def test_it_follows_dead_money_and_the_roster(self):
+    def test_it_needs_the_roster_alone_and_follows_dead_money_in_the_list(self):
         names = [s["name"] for s in self.STEPS]
         step = self.STEPS[names.index("02h_team_cap")]
         assert step["chain"] == "fantrax_core"
-        assert step["needs"] == ["02f_dead_money", "02e_derive"]
+        assert step["needs"] == ["02e_derive"]
         assert names.index("02f_dead_money") < names.index("02h_team_cap")
         assert names.index("02e_derive") < names.index("02h_team_cap")
         assert step["cmd"][-1].endswith("02h_fact_team_cap.py")
+
+    def test_the_roster_needs_the_saved_reply_of_04r_not_the_ledger(self):
+        names = [s["name"] for s in self.STEPS]
+        step = self.STEPS[names.index("02e_derive")]
+        assert (step["chain"], step["needs"]) == ("fantrax_core", ["04r_roster_state"])
+        assert names.index("04r_roster_state") < names.index("02e_derive")
+
+    def test_the_list_keeps_the_ledger_steps_before_the_roster_and_cap(self):
+        """`needs` does not order a run, the list does: wherever the ledger steps
+        run, 02e and 02h come after them (#926)."""
+        names = [s["name"] for s in self.STEPS]
+        order = ["02d_ledger", "02f_dead_money", "02e_derive", "02h_team_cap",
+                 "02k_contract_moves"]
+        assert [names.index(n) for n in order] == sorted(names.index(n) for n in order)
 
     def test_its_table_is_in_the_same_chain(self):
         assert ec.load_registry()["fact_team_cap"]["chain"] == "fantrax_core"

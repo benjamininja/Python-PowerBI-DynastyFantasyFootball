@@ -22,7 +22,10 @@
 # charged), and the Review check files one finding.
 #
 # **Run:**  python notebooks/02e_fact_fantasy_teams_derive.py [--raw-dir DIR]
-#   (after 04r, 02d and 02f; no network.)
+#   (after 04r; and after 02d and 02f wherever they run; no network.)
+#
+# **No transaction capture** (the runner signs in to nothing): `ledger_captured_at`
+# keeps its newest stored value.
 
 # %%
 import argparse
@@ -58,10 +61,15 @@ def in_season(periods: pd.DataFrame, now) -> bool:
 
 def ledger_captured_at(raw_dir) -> pd.Timestamp:
     """When the newest transaction capture was written (04t stamps no time of
-    its own), or NaT when there is none."""
+    its own). With none in the raw folder (the runner signs in to nothing) the
+    newest value stored in fact_fantasy_teams stands, so the ledger's age is
+    never lost; NaT when nothing was ever stored (#926)."""
     files = list(Path(raw_dir).glob(TXN_FILES))
     if not files:
-        return pd.NaT
+        if not etl.table_exists("fact_fantasy_teams"):
+            return pd.NaT
+        stored = etl.read_table("fact_fantasy_teams")["ledger_captured_at"].max()
+        return pd.NaT if pd.isna(stored) else pd.Timestamp(stored).tz_convert("UTC")
     return pd.Timestamp(max(f.stat().st_mtime for f in files), unit="s", tz="UTC")
 
 
