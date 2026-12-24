@@ -2,6 +2,8 @@
 #682): per team, its Year-2 copies (contract `2nd`, choice kind `resign`) and its
 FA copies (contract `FA`, choice kind `fa_keep`) from the published
 fact_fantasy_teams, each with its locked price from fact_salary_price_list.
+A name comes from dim_nfl_players, else from dim_fantrax_crosswalk by scorer id
+(the fallback notebooks/etl_contract_moves.roster_copies uses).
 
 Computed here and only exported (ADR-0012). The choices themselves are never
 read here: they come live from the Data API, under row-level security."""
@@ -57,6 +59,10 @@ def candidates() -> dict:
     players = da.read_parquet("dim_nfl_players")[["gsis_id", "display_name", "position"]]
     players = players.dropna(subset=["gsis_id"]).drop_duplicates("gsis_id").set_index("gsis_id")
 
+    listed = da.read_parquet("dim_fantrax_crosswalk")[["scorer_id", "player_name"]]
+    listed = listed.dropna(subset=["scorer_id", "player_name"]).drop_duplicates("scorer_id")
+    fantrax_name = {str(s): str(n) for s, n in zip(listed["scorer_id"], listed["player_name"])}
+
     copies = roster[roster["contract_id"].isin(KIND_BY_CONTRACT)]
     by_team: dict[str, list[dict]] = {}
     for row in copies.itertuples(index=False):
@@ -64,7 +70,8 @@ def candidates() -> dict:
         known = pd.notna(row.gsis_id) and row.gsis_id in players.index
         by_team.setdefault(row.team_key, []).append({
             "scorer_id": scorer_id,
-            "name": _text(players.at[row.gsis_id, "display_name"]) if known else None,
+            "name": (_text(players.at[row.gsis_id, "display_name"]) if known else None)
+                    or fantrax_name.get(scorer_id),
             "position": _text(players.at[row.gsis_id, "position"]) if known else None,
             "choice_kind": KIND_BY_CONTRACT[row.contract_id],
             "price": price.get(scorer_id),

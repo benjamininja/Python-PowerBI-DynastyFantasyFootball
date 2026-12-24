@@ -28,8 +28,11 @@ except ImportError:
 from routers import choices  # noqa: E402
 
 
-def _tables(prices=None):
+def _tables(prices=None, crosswalk=None):
     return {
+        "dim_fantrax_crosswalk": pd.DataFrame({
+            "scorer_id": ["s-other"], "player_name": ["Not On The List"],
+        }) if crosswalk is None else crosswalk,
         "dim_season": pd.DataFrame({"season_id": ["2025-2026", "2026-2027", "2027-2028"],
                                     "season_start_year": [2025, 2026, 2027]}),
         "dim_fantasy_teams": pd.DataFrame({"team_key": ["T2", "T1", "T3"],
@@ -90,6 +93,19 @@ def test_a_candidate_carries_its_price_from_the_list_of_the_next_season(monkeypa
 def test_a_copy_with_no_known_player_keeps_a_null_name_and_position(monkeypatch):
     t2 = _run(monkeypatch)["teams"][1]["candidates"]
     assert [(c["name"], c["position"]) for c in t2] == [(None, None), (None, None)]
+
+
+def test_a_copy_with_no_name_in_the_player_table_takes_it_from_the_fantrax_crosswalk(monkeypatch):
+    crosswalk = pd.DataFrame({
+        "scorer_id": ["s5", "s6", "s1", "s2"],
+        "player_name": ["Sam Stand-In", None, "Wrong Name", "Quinn Crosswalk"],
+    })
+    t1, t2, _ = _run(monkeypatch, _tables(crosswalk=crosswalk))["teams"]
+    assert [(c["scorer_id"], c["name"], c["position"]) for c in t2["candidates"]] == [
+        ("s6", None, None), ("s5", "Sam Stand-In", None)]
+    by_id = {c["scorer_id"]: c for c in t1["candidates"]}
+    assert by_id["s1"]["name"] == "Pat Placeholder", "dim_nfl_players comes first"
+    assert by_id["s2"]["name"] == "Quinn Sample"
 
 
 def test_no_price_list_row_for_the_season_gives_every_copy_no_price(monkeypatch):

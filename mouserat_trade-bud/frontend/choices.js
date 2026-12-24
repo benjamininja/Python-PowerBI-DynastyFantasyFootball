@@ -280,15 +280,19 @@ function render(candidates, mine) {
 
 async function load() {
   show("loading");
-  const { data } = await client.auth.getSession();
-  const session = data && data.session;
-  if (!session) {
-    window.location.replace(SHELL_URL);
-    return;
-  }
-  state.userId = session.user.id;
   let candidates;
   try {
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+      show("read-error");
+      return;
+    }
+    const session = data && data.session;
+    if (!session) {
+      window.location.replace(SHELL_URL);
+      return;
+    }
+    state.userId = session.user.id;
     const [teams, windows, file] = await Promise.all([
       client.from("my_teams").select("team_key"),
       client.from("choice_windows").select("season_id,choice_kind,state,deadline_at,final_at"),
