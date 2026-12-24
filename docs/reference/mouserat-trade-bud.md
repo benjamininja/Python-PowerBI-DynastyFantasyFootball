@@ -123,9 +123,11 @@ dual-eligible player counts toward every position he qualifies for in
   the pool's highest player value.
 - A slotted pick uses its slot; an unslotted future pick uses the middle slot of
   its division.
-- The inventory is real: `fact_draft_pick` (the slots of a finished draft that
-  were never made are dropped) plus `fact_draft_pick_future`, whose
-  `current_owner` carries on-platform pick trades.
+- The inventory is real: `fact_draft_pick` plus `fact_draft_pick_future`, whose
+  `current_owner` carries on-platform pick trades. A draft is over for a division
+  once its last slot is made, or once period 1 of its season has started; its
+  unmade slots are dropped. The future picks of a season a division has already
+  drafted are left out, so no pick lists twice.
 
 **Pareto check** (`pareto.py`) sums the given and received values of the "my"
 side. `delta = receive - give`; `asymmetry_pct = |delta| / max(give, receive) x
