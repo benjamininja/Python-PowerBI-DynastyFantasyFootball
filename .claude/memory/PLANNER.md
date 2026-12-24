@@ -60,7 +60,7 @@ Backlog: 21 tickets by label, and PR #563 with #556. The maps #151 and #162 have
 
 **On Ben, by hand:** the league notice about the bot's downtime; PR #865 to SpunkyLlama; the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
-**On others.** The managers' checked states: dff-etl-manager `efa2fd6`, dff-app-manager `26f5045`, dff-builder-manager `c6059c5` with nine corrections sent at 21:10Z.
+**On others.** The managers' checked states: dff-etl-manager `efa2fd6`, dff-app-manager `26f5045`, dff-builder-manager `f66582b`.
 
 ### Peers
 
