@@ -25,7 +25,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 - **On Ben:** the `/compact` line in this chat. After it, by button: the merge word of PR #930 once it is Green, then that of PR #931 with the refused read. Later: PR #901.
 - **On the planner:** its ruling on #868; the split of #663; tiers for #925 and #932; whether the trade page gets a link to `app.html` (asked, not ruled yet).
-- **On a subagent:** the code review of PR #930 at `d9b90d0`, started 15:25 UTC.
+- **On a subagent:** the code review of PR #930 at `d9b90d0`. Its result comes to this chat by itself.
 
 ### In flight
 
