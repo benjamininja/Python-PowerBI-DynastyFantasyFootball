@@ -97,7 +97,7 @@ def infer_trade_activity(team_key: str) -> dict:
     (fact_trade_log's `transaction_id`, Fantrax's `txSetId`) this team has
     been a party to, either side (`team_key_from` or `team_key_to`). No
     asset-identity resolution needed for this count: those columns come
-    straight off Fantrax's own `cells` teamId, not parsed text).
+    straight off Fantrax's own `cells` teamId, not parsed text.
 
     Single-season history so far -- tiers are a count over whatever history
     exists, not yet normalized per-season. Revisit the thresholds once

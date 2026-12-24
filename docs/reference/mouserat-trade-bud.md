@@ -20,20 +20,26 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
 
 ## Decisions that still hold
 
-- **Lives in this repo**, as `mouserat_trade-bud/`. It reads the published
-  `data/*.parquet` directly, never the database
-  ([ADR-0014](../adr/0014-supabase-system-of-record-static-serving.md)). The
-  backend imports nothing from `discord_bot/` and holds no cap arithmetic: it
-  reads `dim_fantasy_teams`, `fact_team_cap` and `fact_fantasy_teams`.
+- **Lives in this repo**, as `mouserat_trade-bud/`. The trade page and its backend
+  read only the published `data/*.parquet`, never the database
+  ([ADR-0014](../adr/0014-supabase-system-of-record-static-serving.md)). The signed-in
+  owners' pages in the same folder read and write the `app` schema; see the
+  [subfolder README](../../mouserat_trade-bud/README.md).
+- The backend imports nothing from `discord_bot/` and computes no cap total: it
+  reads `dim_fantasy_teams`, `fact_team_cap` and `fact_fantasy_teams`. It does work
+  out each player's next-season salary from `dim_contract`, with a copy of the ETL's
+  `carries_next_season` rule (`data_access.py`; a test holds the two equal).
 - **Production is static JSON, no server, no secret**
   ([ADR-0012](../adr/0012-static-export-for-trade-bud.md)). FastAPI is a local dev
   server and the exporter's source of truth; `export_static.py` calls the router
   functions and reimplements nothing.
-- **The trade page is one dependency-free `index.html`**; its whole network layer
-  is `api(path)`. The same-conference rule is checked in the page as well as in
+- **The trade page is one dependency-free `index.html`**; its data calls
+  all go through `api(path)`, apart from `init()`'s read of `meta.json`. The same-conference rule is checked in the page as well as in
   `POST /trade/evaluate`; on the static site the page check is a convenience,
   not a control.
-- **Profiles are computed fresh per request and kept nowhere.** Both a "my" and
+- **Profiles are computed fresh per request on the dev server.** On the published
+  site a profile is as old as the last deploy: `export_static.py` writes them all to
+  `data/profiles.json`. Both a "my" and
   a "counterparty" profile infer the same signals; the counterparty's also lists
   `low_confidence_fields`.
 - **Stance is one field**: Contending, Balanced or Future-Focused. It is
@@ -47,13 +53,17 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
 - **The cap what-if** sheds each given asset's stored `cap_hit` and charges each
   received asset's full `contract_value`; the card states that assumption. A
   cap-exempt player has `cap_hit` 0, so the salary column shows `contract_value`
-  and the cap sums use `cap_hit` (ADR-0016's #97 amendment).
+  and the cap sums use `cap_hit` (ADR-0016's #97 amendment). The card also shows
+  next season's room before and after: each side sheds and takes on the
+  `next_season_salary` of its assets, with no exempt slot, and a pick counts 0. It
+  prints the day the Dead Money behind the figures is from (`meta.json`).
 - **Do not move the exporter's `lru_cache` into `data_access.py`**, and write
   generated JSON with `allow_nan=False` (a bare `NaN` blanks a whole team in a
   browser). Both reasons are in the README.
 - **`tests/test_pick_commensuration.py`** holds two invariants in every stance:
-  no pick prices above the best player of its anchoring pool, and no player
-  prices above its position's ceiling.
+  no pick prices above 100, and no player prices above its position's ceiling.
+  The clamp to the best player of a pick's anchoring pool is in `pick_value.py`;
+  the test does not hold it.
 
 ## How a trade is judged
 
@@ -115,19 +125,21 @@ dual-eligible player counts toward every position he qualifies for in
 - `dim_pick_value_curve` (`notebooks/04d`) holds generic `(year, round[, tier])`
   prices on a 12-team grid. The only source resolved today is DraftSharks, one
   flat value per round, with rounds 1 to 5 at most. A round past
-  the last covered one takes that round's price. A year with no curve is a
-  neutral 50.
+  the last covered one takes that round's price. A year with no curve prices at
+  50 times the stance scalar.
 - A curve value's percentile within the source's own covered player pool maps to
   the same percentile of our-scale player value in that pool.
 - The stance scalar then applies (0.85, 1.00, 1.25), and the result is clamped at
   the pool's highest player value.
 - A slotted pick uses its slot; an unslotted future pick uses the middle slot of
-  its division.
+  its division. Today the curve holds only flat rows, so the slot changes no
+  price.
 - The inventory is real: `fact_draft_pick` plus `fact_draft_pick_future`, whose
   `current_owner` carries on-platform pick trades. A draft is over for a division
   once its last slot is made, or once period 1 of its season has started; its
   unmade slots are dropped. The future picks of a season a division has already
-  drafted are left out, so no pick lists twice.
+  drafted are left out as soon as `fact_draft_pick` holds a grid for that season
+  and division, an open draft included, so no pick lists twice.
 
 **Pareto check** (`pareto.py`) sums the given and received values of the "my"
 side. `delta = receive - give`; `asymmetry_pct = |delta| / max(give, receive) x
@@ -143,7 +155,9 @@ stance.
 `getTransactionDetailsHistory`; no public REST endpoint for it was found. It is out of
 the daily run: it signs in, and no scheduled run signs in to Fantrax since
 2026-11-28 ([#760](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/760)).
-The table it fed keeps its last published rows.
+The call fed two tables, `fact_trade_log` and `fact_roster_transactions`, so the
+waiver and free-agent counts stand still too, until Ben loads history by hand with
+`scripts/load_fantrax_history.py`.
 
 - `team: "ALL"` returns every division in one call.
 - `view` is required and is a filter, not a default: `"TRADE"` and
@@ -162,13 +176,17 @@ The table it fed keeps its last published rows.
   that resolves to no pick goes to a review file) and into the roster ledger's
   `trade`, `trade_away`, `claim` and `drop` events. Pick legs stay out of the
   ledger so `02e`'s replay never sees a pick. A trade moves the contract the
-  copy already holds; a claim takes the contract the player last held this
-  season in this conference, else the league-minimum `FA` row.
+  copy already holds. A claim takes its contract from Roster State first, then
+  from the preseason capture (read only for a stint no Roster State row shows, and
+  never for a minors-eligible player), and only then from the default: the contract
+  last held in this conference this season, `Minor` for a minors-eligible player,
+  else the minimum `FA`.
 
 ## Open items
 
-- Stance uses roster age alone. Wins and points are in `fact_matchup`, so the
-  standings half could be derived; nothing reads it.
+- Stance uses roster age alone. `fact_matchup` holds the two scores of each
+  matchup (`fpts_for`, `fpts_against`); a win is derived from them, so a standings
+  signal could be built; nothing reads it.
 - Trade-activity tiers are a raw count. Revisit the cut points once several
   seasons of `fact_trade_log` exist.
 - `risk_tolerance` and `injury_tolerance` have no source.
