@@ -6,16 +6,16 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, 16:03 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`. It has compacted once since its start (by the app, about 16:00 UTC; the save before it was `a35a134`), so its next boundary is a clear: when PR #931 is done, or at the next 215K. Current block: 62 lines, about 7900 bytes. Worktrees: open PR 2, locked 4, other 4; loose branches 0. Read list not measured in full.
+**Saved:** 2026-12-24, 16:25 UTC, by session `b521a7e7-93a3-4cfd-b67e-24bc349124f4`, **prepared for a clear**. It has compacted once since its start, about 16:00 UTC. Ben typed `session-dispatch` in this chat on 2026-12-24. Current block: 65 lines, about 8500 bytes. Worktrees: open PR 2, locked 4, other 4; loose branches 0. Read list not measured in full.
 
 ### Next (in order)
 
-1. **`session-dispatch`**: typed by Ben in this session on 2026-12-24, and it holds after the compact. After a clear he types it again, before any dispatch, merge, resume or closeout. `a788-review` counts as an earlier session's, and its closeout has his word, for after PR #901 merges. After a clear `a927-dead-money-date` counts as one too and needs his direct word (`GOAL-RUN.md`, Closing out another session's builder).
-2. **`main` at `18aa4ae`** (PR #930, merged on Ben's word; #921 closed, `a921-drafted-season` closed out, the page deployed). Its `tests` run 51619502835 was still in `storage-pg` at this save, every other job green. Read it before the next merge.
-3. **#927** (medium), PR #931 at `9a400d6`, the trade page's part, 225 lines in six files: reported green by `a927-dead-money-date`. **The re-proof runs in this session.** It has no conflict with `main` at `18aa4ae`.
-   - One code review at high, the tier's effort. If the PR is on the cap-ledger-auditor's list, the packet names that agent file as a further ruleset, as for PR #905.
-   - Ben allowed one read, on PR #931 (issuecomment-8038624152): this manager reads the newest `ledger_captured_at` of the published `fact_fantasy_teams` and posts that date on the PR.
-   - Then, by button: the merge word with the closeout, and the go for the team page's part, a second PR and a new dispatch on the same ticket. His first go named the trade page's part only.
+1. **`session-dispatch`**: Ben typed it in this chat on 2026-12-24. After a reset by dff-planner that word carries over on the terms of the plugin's `references/reset.md`; after a clear by Ben he types it again. Nothing is dispatched, merged, resumed or closed out before that. `a788-review` and `a927-dead-money-date` then count as an earlier session's builders, so each closeout needs his direct word (`GOAL-RUN.md`, Closing out another session's builder). `a788-review` has it, for after PR #901 merges.
+2. **`main` at `18aa4ae` is green** (PR #930; `tests` run 51619502835). Read the newest commit again just before each merge.
+3. **#927** (medium), PR #931, the trade page's part: **not Green.** The review at `9a400d6` (PR #931 issuecomment-8039325295) upheld F2: the day must be the league's Eastern day, not the UTC day. F1 is closed for this PR; F3 is advisory. `a927-dead-money-date` was sent its one answer round at 16:25 UTC.
+   - **When it has answered:** a fresh `pr-code-reviewer` re-checks F2 only, at the new head (the plugin's `references/code-review.md`, The round). Then one read of CI and of the merge state, and Green goes on the PR. The rest of the re-proof stands in that comment.
+   - **Then, by button:** the merge word at that head together with the closeout, and the go for the team page's part: a second PR, a new dispatch on the same ticket. His first go named the trade page's part only.
+   - The merge does not wait for PR #928 (etl lane). #927's last done condition does: check it after that merge (#927 issuecomment-8039325945).
 4. **#788**, PR #901 at `eec3371`: code review closed (issuecomment-8005606926), security review found nothing (issuecomment-8033896415). It conflicts with `main`, and its builder's session has ended. It takes `main` in once, when #789 is near; then the export and Green at the new head. It merges together with #789 (etl lane, built after #879 on Ben's go, the last comment on #789), on Ben's word.
 5. **#925 and #932** (both `Tier: unset`, filed by this lane, the planner's to tier). #925: the receive basket keeps a dropped team's player after a conference change. #932: a drafted season's future picks stay listed when no grid lands; it also holds the three advisory findings of PR #930 and the point on Fantrax's division ids.
 6. **#682** stays open for Ben's smoke test of the choices page, once the 2027 deadlines are in `ops.choice_deadline`. Saving a choice is not yet tried live. The team page (PR #905) is not yet tried with a live sign-in either.
@@ -24,14 +24,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** nothing open now. Next, by button, when PR #931 is Green: its merge word with the closeout, and the go for the team page's part. Later: PR #901.
+- **On Ben:** the clear of this chat, unless dff-planner resets it. Later, by button: PR #931's merge word with the closeout and the go for the team page's part; then PR #901.
+- **On `a927-dead-money-date`:** its answer on F2 of PR #931.
 - **On the planner:** its ruling on #868; the split of #663; tiers for #925 and #932; whether the trade page gets a link to `app.html` (asked, not ruled yet).
 
 ### In flight
 
-- `a927-dead-money-date` (#927, medium), session `50c32c2e-72f9-4a29-907c-1b3df65abcf9`, branch `worktree-a927-dead-money-date`, done, pushed at `9a400d6`.
+- `a927-dead-money-date` (#927, medium), session `50c32c2e-72f9-4a29-907c-1b3df65abcf9`, branch `worktree-a927-dead-money-date`: in the answer round of PR #931, from `9a400d6`.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, session ended. State-back on #788.
-- Open PRs and their gates: #931 `9a400d6`, the whole re-proof and Ben's word; #901 `eec3371`, with #789.
+- Open PRs and their gates: #931, the re-check of F2, CI at the new head, Ben's word; #901 `eec3371`, with #789.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
 
 ### Peers
@@ -51,6 +52,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - The `security-review` skill reads the checkout it runs in, so from `main` it shows an empty diff: give its reviewer the PR's two commits by name.
 - A builder's push: only a bare `git push` from its worktree or `git push -u origin <branch>` is allowed by its settings.
 - `check_pii.py` finds email shapes only and refuses a file outside the repository.
+- Git Bash rewrites `git show <ref>:<path>` when the path starts with a dot: set `MSYS_NO_PATHCONV=1` for the call. `gh api` gives a job's log only with `--allow-escape-sequences`.
 - While a reviewer subagent runs, this session does not switch worktrees: it breaks the reviewer's shell. This file can be edited and committed with `git -C` instead.
 - The main checkout stood at `8cfd1a9` at 15:58 UTC, one merge behind: name it to dff-builder-manager with the next merge.
 - `closeout.py --branches --apply` also deletes merged PRs' branches on GitHub (tools PR #424): its first apply run needs Ben's word.
@@ -62,7 +64,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - Ben, 2026-12-24, by button in the planner's chat: the January 8 date is lifted for the GM Desk pages (#682 issuecomment-8034899717). Order: PR #887, PR #905, then PR #901 with #789.
 - Ben: `a788-review` is closed out after its PR merges (PR #901 issuecomment-8005553481).
 - F1 and F2 of PR #901 upheld as blocking at `2f33850` (PR #901 issuecomment-8005401687).
-- This manager: F2 of PR #923 went to #925 (PR #923 issuecomment-8036809074); F3 of PR #920 and the findings of PR #930 went to #932 (PR #930 issuecomment-8038206545).
+- This manager: F2 of PR #923 went to #925 (PR #923 issuecomment-8036809074); F3 of PR #920 and the findings of PR #930 went to #932 (PR #930 issuecomment-8038206545); F1 of PR #931 closed for that PR, F2 upheld (PR #931 issuecomment-8039325295).
+- Ben, 2026-12-24, relayed by dff-planner: every hand-over ends with the lines he types, each in its own code block (tools #404 issuecomment-8039155310).
 - The planner's map of files against the lanes, a proposal and not a rule yet: #884 issuecomment-8005124283.
 - This file is not on `main`: its first state PR opens at a check-in with Ben.
 
