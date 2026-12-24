@@ -386,6 +386,7 @@ def test_the_old_teams_rows_go_at_once_and_a_late_list_does_not_come_back(tab, s
     monkeypatch.setitem(DATA, f"assets/{key_four}.json", {"players": [_player("P4", "Fourth Man")], "picks": []})
     page.goto(site)
     page.wait_for_selector("#overviewTable tbody tr")
+    page.locator("#navBtn-analysis").click()
     page.select_option("#myTeam", value=KEY_ONE)
     page.select_option("#cpTeam", value=KEY_TWO)
     page.wait_for_selector("#giveAssets tr")
