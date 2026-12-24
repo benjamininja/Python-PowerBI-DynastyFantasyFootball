@@ -576,12 +576,16 @@ def gate_unit(shadow_dir) -> list:
     view = Path(shadow_dir) / GATE_VIEW
     shutil.rmtree(view, ignore_errors=True)
     view.mkdir(parents=True)
+    stored = {}
     for name in UNIT_TABLES + GATE_INPUTS:
         held = etl.captured_path(name, shadow_dir)
         if held.exists() and name in UNIT_TABLES:
             shutil.copy(held, view / held.name)
         elif etl.table_exists(name):
-            etl.read_table(name).to_parquet(view / f"{name}.parquet", index=False)
+            stored[name] = etl.read_table(name)
+    with etl.capturing(view):
+        for name, frame in stored.items():
+            etl.write_table(name, frame)
     suite = etl_checks.run_suite(UNIT_TABLES, data_dir=view, head_rows=HEAD_ROWS)
     return [(r.check, r.table, len(r.detail.split("; ")) if r.ran and r.detail else 0)
             for r in suite if r.tier == "gate" and not r.ok]
