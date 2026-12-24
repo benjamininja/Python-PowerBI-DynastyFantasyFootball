@@ -52,20 +52,21 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-24, 13:14 UTC, session `bd5c2001-e21b-4dbe-b13a-8d93efeb62be`, started from a clear at the morning reset. It has not compacted since. Current block: 59 lines, 8256 bytes. Read list: not re-measured (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, 13:23 UTC, session `bd5c2001-e21b-4dbe-b13a-8d93efeb62be`, started from a clear at the morning reset. It has not compacted since. Current block: 61 lines, 8885 bytes. Read list: not re-measured (item 11). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **The clause for `GOAL-RUN.md`** (a change to `scripts/reproof.py` keeps Ben's word): the planner files its ticket on 2026-12-24. Then this manager's own PR puts it in, with one document review and Ben's word.
-2. **Ben typed `session-dispatch`** in this session on 2026-12-24; a session after a clear needs it again before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
-3. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
-4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
-5. **#568's allow rule** is in Ben's queue as an Action since 2026-12-23. On his tick: copy `.claude/builders.settings.json` unchanged to a branch and a PR, then ask his merge word by button.
-6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
-7. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
-8. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
-9. **State PRs:** PR #896 merged. GitHub deletes this branch at each such merge, so take `main` in and push it again right after. The next one is at a later check-in with Ben.
-10. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is answered and held only until PR #887 merges. The planner's own PR takes `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745).
+1. **PR #910 (#826), this manager's own `GOAL-RUN.md` PR,** head `8381a6e`: CI is green and the document review found nothing blocking (PR #910 issuecomment-8034303637). It waits for Ben's merge word by button, and for `main`'s `tests` run to be green. After the merge: remove the worktree `g826-goal-run` and its branch, and pull. Its advisories F1 and F2 wait for the planner's wording and go into the PR of item 2.
+2. **The clause for `GOAL-RUN.md`** (a change to `scripts/reproof.py` keeps Ben's word): the planner files its ticket on 2026-12-24. Then this manager's own PR puts it in, with one document review and Ben's word.
+3. **Ben typed `session-dispatch`** in this session on 2026-12-24; a session after a clear needs it again before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
+4. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
+5. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
+6. **#568's allow rule** is in Ben's queue as an Action since 2026-12-23. On his tick: copy `.claude/builders.settings.json` unchanged to a branch and a PR, then ask his merge word by button.
+7. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
+8. **The owner's queue:** the other managers send ready entries here, each with its own id on the `Session:` line. Migrations are the etl manager's turn to give.
+9. **#522, #523 and #473 brief 4** are the etl lane's now and wait for the planner (its own Next list has them; #473's pushed commits are in draft PR #827).
+10. **State PRs:** PR #896 merged. GitHub deletes this branch at each such merge, so take `main` in and push it again right after. The next one is at a later check-in with Ben.
+11. **The read list is over its budget** (tools #390): `RESUME.md` is 149,131 bytes of history from October, `GOAL-RUN.md` about 32,000 against 20,000. Read only the head of `RESUME.md` at a start. **#633**, which removes it, is answered and held only until PR #887 merges. The planner's own PR takes `RESUME.md` and the #164 and #166 resolutions off the start read list (#884 issuecomment-7998652745).
 
 ### Waiting
 
@@ -77,7 +78,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - No builder of this manager runs. `b682-choices` (#682) is dff-app-manager's, resumed there on Ben's word, 2026-12-24.
-- Open PRs: #887, #901 and #905 (dff-app-manager's); #902 (dff-etl-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- Open PRs: #910 (this manager's, item 1); #887, #901 and #905 (dff-app-manager's); #902 (dff-etl-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none that must outlive the clear.
 
 ### The ground, read 2026-12-24
@@ -93,6 +94,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Reads and checks due
 
+- The first merge of a migration with another migration PR open: look whether `stale-prs` could post its status, and post what was seen on #826 (PR #904 issuecomment-8033669974).
 - tools-builder-manager's notices before a pull that changes shared rules come to this manager alone; one that changes something under running builders goes to all three managers (#884, the planner's comment of 2026-12-24).
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong; #408, PR #892, merged with no finding, nothing wrong; #589 (PR #893), #637 (PR #891) and #568 (PR #894), merged with no blocking finding, nothing wrong.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
