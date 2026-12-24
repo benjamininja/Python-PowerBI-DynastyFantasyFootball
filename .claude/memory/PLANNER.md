@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 20:10Z, session a905d04e-e4f4-49b6-aae2-e79dc830f09e. Not compacted; prepared, at about 260,000 tokens. Ben ended the day: no clear and no reset any more on 2026-12-24 (#884 issuecomment-8044576635). Block: 122 lines, 17,853 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `7986a71`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 20:10Z, session a905d04e-e4f4-49b6-aae2-e79dc830f09e. Not compacted; prepared, at about 260,000 tokens. Ben ended the day: no clear and no reset any more on 2026-12-24 (#884 issuecomment-8044576635). Block: 122 lines, 17,926 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `7986a71`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 ### Next (in order)
 
@@ -25,10 +25,10 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 When Ben types the start line, that is his go for this list.
 
-**First of all, two questions to Ben by button, one at a time:**
+**First of all, one at a time:**
 
 - **The trade page's own name** (the open point of #944). (a), advice: `GM Desk: trade tool`, like the other two pages; (b) `mouserat presents trade-bud` stays. Preview: #944, Change 3. The answer replaces #944's line "Open, Ben's" before its builder starts.
-- **Does PR #938 still wait for 2027-01-08** (ADR-0024)? No breach is left in it (its issuecomment-8044446015), and its output is the same today (traced, not run). Only the reviewer's re-check and this date hold it.
+- **PR #938 first needs two answers of this planner** (its issuecomment-8044509234): the form that closes N1, and N3, the label of a graduated `Minor` dropped after March 1. The code gives `1st`; ADR-0024 decision 6 points to `2nd`; Ben's answer names none. Then Ben, by button: does the PR still wait for 2027-01-08?
 
 Then #868's questions (0b), then item 3. dff-app-manager tells Ben when all five app updates are in (#869 issuecomment-8042908990). What each other piece waits for: #913 issuecomment-8041021408 and issuecomment-8042820447. PR #928 is read (its issuecomment-8043795867); again only if the builder stops at the limit named there.
 
@@ -80,7 +80,7 @@ Read 2026-12-24, 19:55Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete dotclaude's branches `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-etl-manager is prepared: PR #928 needs a fresh reviewer for N1, and PR #938's re-check was running. dff-app-manager: PR #943's review was running; #945, #942 and #944 wait for its next start. dff-builder-manager is prepared and has no ticket (#942 went to the app lane); its findings 3 and 4 are open (#884 issuecomment-7998652745).
+**On others.** dff-etl-manager is prepared: PR #928 needs a fresh reviewer for N1; PR #938 waits for this planner's answers. dff-app-manager: PR #943's review was running; #945, #942 and #944 wait for its next start. dff-builder-manager is prepared and has no ticket; its findings 3 and 4 are open (#884 issuecomment-7998652745).
 
 ### Peers
 
@@ -127,7 +127,7 @@ Ben's:
 
 The planner's:
 
-- 2026-12-24: #944 settles the three points #869 left open; #869 is the folder move only. PR #938 holds no breach at `87f4678` (its issuecomment-8044446015).
+- 2026-12-24: #944 settles the three points #869 left open; #869 is the folder move only. The read of PR #938 is withdrawn until N1 and N3 are answered (its issuecomment-8044634159).
 - 2026-12-24: an app ticket is done when the live page shows it (#913 issuecomment-8041021408). #932 matches a drafted season on the division's name. #393 takes a slot's first owner from Fantrax, not from round 1 (issuecomment-8040013456); #395 the division ids (issuecomment-8040013213).
 - 2026-12-24: the launch needs no re-sign deadline (#913 issuecomment-8042820447); a profile's trade line is ranked on pieces like the other two (#924 issuecomment-8043107444).
 - 2026-12-24: PR #928 is no breach. N1 closes by a check and a second build in `02e`; the runner gets no lock; a load starts after that day's Daily Run (its issuecomment-8043795867).
