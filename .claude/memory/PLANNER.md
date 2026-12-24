@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 18:25Z, session f646e881-7b5e-4423-baad-d7884809979a. Not compacted; prepared for a clear at about 265,000 tokens. Block: 117 lines, 17,966 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `35b2f63`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 18:25Z, session f646e881-7b5e-4423-baad-d7884809979a. Not compacted; prepared for a clear at about 265,000 tokens. Block: 117 lines, 17,969 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `35b2f63`. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, with the queue's command line (tools #142 is closed). A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -29,7 +29,7 @@ When Ben types the start line, that is his go for this list.
 
 **First of all: GM Desk's launch** (Ben, 2026-12-24: tell him when all the new features are published). The reasons and the list of what each piece waits for: #913 issuecomment-8041021408. In order: (1) #936, the link from the trade page: is it built, merged on Ben's word and seen on the live page? Then **tell Ben in chat, with the address.** (2) The choices page is read only until the re-sign deadline is in `ops.choice_deadline`: season `2026-2027`, kind `resign`. The bylaws name the day (ADR-0025 decision 4; bylaws 5.2, 12.2, 12.3): read it, ask Ben for the day and the final day by button, then give him the whole command of `scripts/print_choice_deadline.py` and where to paste its output. (3) #868's and #924's questions (0b). (4) Item 3.
 
-**Second: the read of PR #928** once F11 and F12 are fixed, asked by dff-etl-manager: "no breach" or "plan breach", posted on the PR, on two choices #879 does not make (its issuecomment-8038436873 and issuecomment-8040060109). Ben's merge word waits for it.
+**Second: two reads for dff-etl-manager,** "no breach" or "plan breach", posted on the PR. PR #938 now (its ask stands there). PR #928 once F11 and F12 are fixed, on two choices #879 does not make (its issuecomment-8038436873 and issuecomment-8040060109); Ben's merge word waits for it.
 
 0. **First: the planning Ben asked for** (2026-12-24, 13:20Z). Both parts of the look-back at 2026-12-23, with a checklist: #913. With Ben, one at a time:
    a. **The owners' figures: daily again** since PR #929 (`8cfd1a9`). Check after the next daily run (about 18Z) that rosters and cap are of the day (#926) and that the dynasty ranks published (#413); dff-etl-manager posts both. #927: PR #934 is the team page's half.
@@ -72,7 +72,7 @@ Read 2026-12-24, 17:30Z. Memory: one floor of 7 GB for every builder start (Ben,
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
 | etl | #879 (PR #928, in review), #558 brief 2 | #857 (Ben's go), #909 | One builder at a time on `run_pipeline.py`: #879, then #789 (Ben's go; issuecomment-8035215140), then #558 brief 5; #683. #909, then #484; #558 brief 3 (after #879); Next 5 to 7; #790 (after #789); #590 (Ben's answers); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
-| app | #936 (first), #927 (PR #934, Green, waits for Ben's word), #932 (PR #937), #868 (a find-out only: the planner rules on its plan before any code). Built, and no date holds it: PR #901 with #789 | #925 (low, after #936: same file) | #924 (Ben's four answers); #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
+| app | #936 (first), #927 (PR #934, waits for Ben's word), #932 (PR #937), #868 (a find-out only: the planner rules on its plan before any code). Built, and no date holds it: PR #901 with #789 | #925 (low, after #936: same file) | #924 (Ben's four answers); #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
 | docs | #633 part 1 (PR #933) | none | #864 (Ben takes it up); #151 (map) |
 | general | none | none | Next 3; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
 
@@ -80,7 +80,7 @@ Read 2026-12-24, 17:30Z. Memory: one floor of 7 GB for every builder start (Ben,
 
 **On Ben.** `session-dispatch` in each manager's chat after a reset. By hand: the league notice about the bot's downtime, PR #865 to SpunkyLlama, the two downloads (Next 8). His word to delete dotclaude's branches `memory/vscode-open` and `config/settings-dispatch`.
 
-**On others.** dff-app-manager: one line when #936 is live. Told at 18:25Z: #936 before #925. dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). No button is open. dff-etl-manager never read the stop text: send it again (#884 issuecomment-8039429074).
+**On others.** dff-app-manager: one line when #936 is live. Told at 18:25Z: #936 before #925. dff-builder-manager: findings 3 and 4 (#884 issuecomment-7998652745). dff-etl-manager never read the stop text: send it again (#884 issuecomment-8039429074).
 
 ### Peers
 
