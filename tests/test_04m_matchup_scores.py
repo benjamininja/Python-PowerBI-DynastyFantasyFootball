@@ -304,7 +304,8 @@ class TestSecondSeason:
             calendar(now - 2 * self.WEEK - pd.Timedelta(days=2), 2027), now)
         etl.write_table("dim_scoring_period", pd.concat([old, new], ignore_index=True))
         TEAMS.to_parquet(tmp_path / "data" / "dim_fantasy_teams.parquet", index=False)
-        kept = pd.concat([frame(period=9).assign(period=p) for p in (9, 10)], ignore_index=True)
+        kept = pd.concat([frame(period=9).assign(period=p, fpts_for=100.0 + p, fpts_against=50.0 + p)
+                          for p in (1, 2)], ignore_index=True)
         etl.write_table("fact_matchup", kept)
 
         def fetch(method, league_id, expect=(), **params):
