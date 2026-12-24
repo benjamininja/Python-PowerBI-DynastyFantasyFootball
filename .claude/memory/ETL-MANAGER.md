@@ -6,12 +6,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, about 13:20 UTC, session `68d95621-2566-4bb5-a9dc-b5d757d99ee5`, the lane's third; this is its first save at the 215K limit, no compact yet. Ben typed `session-dispatch` in this session, so it is armed; after a clear he types it again. Current block: 49 lines, 5,629 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, about 13:20 UTC, session `68d95621-2566-4bb5-a9dc-b5d757d99ee5`, the lane's third; this is its first save at the 215K limit, no compact yet. Ben typed `session-dispatch` in this session, so it is armed; after a clear he types it again. Current block: 49 lines, 5,830 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
 1. **#826: PR #904**, head `73b9af9`: review closed, planner's read no breach, Green posted (issuecomment-8033897873), title and body say `Refs #826`. Left: Ben's merge word by button (it changes `migrate.yml`), with his word to close out its builder. Then read `main`'s `tests` run; squash-merge with a subject and a body that say `Refs #826`, since a branch commit still says `Closes`; read `migrate` and `tests` on `main`; close out. Then send dff-builder-manager the corrected `GOAL-RUN.md` text of issuecomment-8033669974; its PR closes #826.
-2. **#413: PR #902**, head `b389c64`: F2 and F3 closed, F1 upheld (issuecomment-8033894654). Planner's ruling: tell same-name players apart by DraftSharks' `data-key` (issuecomment-8033502028). The key check holds, on saved pages, no web request. The builder was woken on 2026-12-24 for F1 only. On its report: a fresh `pr-code-reviewer` re-checks F1 at the new head, then the ruling, the re-proof with the merge state read again, Ben's merge word by button (`docs/sources.yml` and `docs/site/stages.yml` change) with his word for the closeout, merge, close out. If it says the slug's owner can't be told from the crosswalk, that goes to the planner.
+2. **#413: PR #902**, head `b389c64`: F2 and F3 closed, F1 upheld (issuecomment-8033894654). Planner's ruling: tell same-name players apart by DraftSharks' `data-key` (issuecomment-8033502028). The key check holds, on saved pages, no web request. The builder was woken on 2026-12-24 for F1 only and stopped before building: the crosswalk cannot always name a slug's owner (issuecomment-8033950635, with the manager's facts in the comment after it). The planner picks the fallback; then wake the builder with it. On its report: a fresh `pr-code-reviewer` re-checks F1 at the new head, then the ruling, the re-proof with the merge state read again, Ben's merge word by button (`docs/sources.yml` and `docs/site/stages.yml` change) with his word for the closeout, merge, close out.
 3. **#909** (review F4 and F6 of PR #902): `Tier: unset`, no lane label; the planner sets both. F6 before #484.
 4. **#590** (medium, `Profile: research`, `venv: no`; Ben's go: issuecomment-8004638313) is held by the settings edit under Waiting. The brief is on the ticket (issuecomment-8005312226). When Ben has ticked the entry: copy the file unchanged into a PR, ask the merge word, restore the main checkout's copy, then dispatch with `-Profile research -NoSetup`.
 5. **`scripts/run_pipeline.py`, one builder at a time:** #413, then #879 (no `--write` of the hand load before it merges), then #558 brief 5 (merges 2027-01-08 to 2027-01-31), then #683.
@@ -22,12 +22,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 ### Waiting
 
 - **On Ben:** "Add three deny lines to the research sessions' settings file, so research builders can start again" (#590), in the queue file, not ticked. `Session:` id `68d95621-2566-4bb5-a9dc-b5d757d99ee5` (re-keyed, read back). The merge word for PR #904.
-- **On the planner:** the tier and lane of #909.
+- **On the planner:** the fallback for F1 of PR #902; the tier and lane of #909.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #789 and #790 (after #788), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
 
-- `e413-draftsharks`, session `c3b104e5-7e3c-432f-aeb2-458b0da2c5eb`, #413: running on F1 since 2026-12-24, no compact yet and about 207K tokens at its wake. Woken on Ben's words of 2026-12-24T12:37Z in the planner's chat, read in that transcript.
+- `e413-draftsharks`, session `c3b104e5-7e3c-432f-aeb2-458b0da2c5eb`, #413: idle, waits for the planner's fallback, nothing changed since `b389c64`, no compact yet and about 207K tokens at its wake. Woken on Ben's words of 2026-12-24T12:37Z in the planner's chat, read in that transcript.
 - `e826-migration-order`, session `429661fe-6ced-4d33-af56-dc498dda2096`, #826: stopped, pushed, PR #904 at `73b9af9`.
 - Both were dispatched by session `f17d308a-bd7a-48f8-93ba-461b07aea19c`, so their closeout needs Ben's direct word, per builder (`GOAL-RUN.md`): ask it with the merge word.
 - `main` is at `23194e8`; its `tests` run 51423587142 finished green.
