@@ -52,13 +52,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-23, about 20:10 UTC, session `a4748518-d3dc-4602-966c-0747ccbcddca`, prepared for the clear at the end of the day. It has compacted once since its last clear, so the next boundary is a clear. Current block: 58 lines, 8160 bytes. Read list: about 200,600 bytes, not re-measured (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-24, 13:14 UTC, session `bd5c2001-e21b-4dbe-b13a-8d93efeb62be`, started from a clear at the morning reset. It has not compacted since. Current block: 59 lines, 8256 bytes. Read list: not re-measured (item 10). To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **First after the clear:** re-key this manager's two queue entries (under Waiting) to the new session's id. The rules changed too: the session-dispatch plugin is 0.9.6, tools at `742f659` (benjamininja/skills-plugins-hooks-agents#421: a save at 215K, one compact, then a clear), so read `session-rules` anew.
-2. **Ben typed `session-dispatch`** in session `a4748518` on 2026-12-23; a session after a clear needs it again before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-23, 19:18 UTC: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
-3. **PR #887 (#682) went to dff-app-manager** on 2026-12-23 (PR #887 issuecomment-8002774072). It sends one line here when it has merged; then #633 may go, and #895 after it.
+1. **The clause for `GOAL-RUN.md`** (a change to `scripts/reproof.py` keeps Ben's word): the planner files its ticket on 2026-12-24. Then this manager's own PR puts it in, with one document review and Ben's word.
+2. **Ben typed `session-dispatch`** in this session on 2026-12-24; a session after a clear needs it again before any dispatch, merge, resume or closeout. Nothing in `lane:general` or `lane:docs` is ready, read again 2026-12-24: #633 is held for PR #887, #895 and #620 are backlog, #814 is held, #237 is standing cleanup.
+3. **PR #887 (#682) is dff-app-manager's.** It merges from 2027-01-08 at the earliest, on Ben's word there (its state-back on PR #887, 2026-12-24). It sends one line here when it has merged; then #633 may go, and #895 after it.
 4. **Lanes** (#884): dff-etl-manager and dff-app-manager run since 2026-12-23. This manager takes `lane:general` and `lane:docs` only. With more than one manager, no merge goes in until the `tests` run on `main`'s newest commit is green (`GOAL-RUN.md`, "Lanes"). The order of all work: #884 issuecomment-7998651855. The merged worktree `p884-lanes` is the planner's own to clean.
 5. **#568's allow rule** is in Ben's queue as an Action since 2026-12-23. On his tick: copy `.claude/builders.settings.json` unchanged to a branch and a PR, then ask his merge word by button.
 6. **The bot host's** Python and lock stay parked with #875 (owner-led); the token check of its first start is there too.
@@ -69,30 +69,31 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** the Action "Delete one leftover local branch of the lane rules' pull request" (#884), `Session:` a4748518-d3dc-4602-966c-0747ccbcddca; on his tick, remove the entry. The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` a4748518-d3dc-4602-966c-0747ccbcddca. Raised by dff-etl-manager, not this session: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` f17d308a-bd7a-48f8-93ba-461b07aea19c (re-keyed 2026-12-23). Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
+- **On Ben:** the Action "Delete one leftover local branch of the lane rules' pull request" (#884), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be; on his tick, remove the entry. The Action "Add one allow rule to the builders' settings file, so a builder can make a new table's empty first file" (#568), `Session:` bd5c2001-e21b-4dbe-b13a-8d93efeb62be. Raised by dff-etl-manager, not this session: the Action on three deny lines in `.claude/research.settings.json` (#590), `Session:` 68d95621-2566-4bb5-a9dc-b5d757d99ee5 (re-keyed 2026-12-24). Both edits sit in the main checkout until their PRs merge, so restore each file before the pull.
 - **On the planner:** the text of one clause for `GOAL-RUN.md`, on a ticket: a change to `scripts/reproof.py` keeps Ben's word (benjamininja/skills-plugins-hooks-agents#412 issuecomment-8001662815). That PR has merged, so the shared rule already holds.
 - **On a builder:** nothing.
 - Two lines on VS Code in Ben's private `preferences.md` were offered for a commit and not answered; do not press.
 
 ### In flight
 
-- No builder of this manager runs. `b682-choices` (#682) went to dff-app-manager with PR #887; its closeout needs Ben's direct word in that chat.
-- Open PRs: #887, #901 and #905 (dff-app-manager's); #902 and #904 (dff-etl-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
+- No builder of this manager runs. `b682-choices` (#682) is dff-app-manager's, resumed there on Ben's word, 2026-12-24.
+- Open PRs: #887, #901 and #905 (dff-app-manager's); #902 (dff-etl-manager's); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, Power BI backlog, app lane).
 - Background tasks: none that must outlive the clear.
 
-### The ground, read 2026-12-23
+### The ground, read 2026-12-24
 
-- `main` is at `23194e8` (PR #903); its `tests` run ended green (`storage-pg`'s slow runs are not looked into, #851 issuecomment-8003602524); the main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- `main` is at `43fe73b` (PR #904, merged by dff-etl-manager); its `tests` run had not finished when this was saved, so read it before any merge (`storage-pg`'s slow runs are not looked into, #851 issuecomment-8003602524). The main checkout is level with it and clean. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `etl-daily` is green from 2026-12-21 to 2026-12-23, all three Chains. From `026f4a1` the workflows run on Python 3.15 and install from the lock. `02j` still needs `04p`, so a `fantrax_core` failure can hold `nflverse` again (#848).
 - The main checkout's `.venv` is Python 3.15.3. In a light environment a notebook runs with `-m nbconvert`, not `-m jupyter nbconvert`.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875).
 
 ### Peers
 
-dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager (`380800ca-7edc-4378-9813-f9897c0c8f9a`), tools-owner-queue-manager (`419893b9-0f60-4516-a63b-cd296c82169f`), tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
+dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager (queue id `3a641822-5a2b-4a33-bfbb-b2eec6f2a89d`), tools-owner-queue-manager, tools-planner, dugout-standard-builder-manager, dugout-standard-planner, personal-assistant, recovery-and-research. Message them by name.
 
 ### Reads and checks due
 
+- tools-builder-manager's notices before a pull that changes shared rules come to this manager alone; one that changes something under running builders goes to all three managers (#884, the planner's comment of 2026-12-24).
 - The no-go dispatches of the second trial, for the planner's count on #746 by 2027-01-18: #859, merged with no finding, nothing wrong; #604, PR #881, merged with no finding, nothing wrong; #878, PR #883, merged with two advisories, nothing wrong; #408, PR #892, merged with no finding, nothing wrong; #589 (PR #893), #637 (PR #891) and #568 (PR #894), merged with no blocking finding, nothing wrong.
 - The Saturday load of Ben's export, counts on #770 (carried, not re-checked).
 - Advisor baseline (2026-11-29): security INFO 5, WARN 1; performance unindexed FK 42, unused index 1, WARN 4 and 2.
