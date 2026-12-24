@@ -28,9 +28,22 @@ storage seam. It makes no network request.
   guessed.
 - Every load is first built in a shadow (the seam's capture mode, into
   data/review/txn_history_shadow/, its pick-review files beside it), and the
-  run prints, as counts, how it agrees with the stored tables. `--write` then
-  writes the store, and refuses, writing nothing, when the shadow lost a
-  stored ledger move or trade-log row.
+  run prints, as counts, how it agrees with the stored tables. The shadow
+  holds one unit (#879): the ledger, the trade log and the asset table, and
+  the tables that follow them, which 02f, 02e, 02h and 02k build from the
+  shadow ledger (Dead Money, the current roster, the cap table, the contract
+  lists). The Gates of the fantrax_core Chain then run on those seven tables.
+  `--write` writes the store only when the shadow lost no stored ledger move
+  or trade-log row and every Gate passes, and then writes all seven; where a
+  write fails midway it puts the earlier tables back. A refusal writes
+  nothing. A shadow run reports the same and writes nothing to the store.
+- A hand load publishes with the Chain: the seven tables are fantrax_core's,
+  so the next Daily Run publishes what `--write` stored, as it publishes any
+  table of a passing Chain. The load changes no publish rule and no Gate.
+- 02e needs the newest saved getTeamRosters reply (04r saves it, with no
+  sign-in) in the raw folder: in season the load stops without it, and out of
+  season the roster is built from the ledger replay. Its `ledger_captured_at`
+  is the older download's stamp, read as the league's Eastern time.
 - Output is counts only: no name, scorer, team or pick (#761).
 
 Run from the repo root:
@@ -39,10 +52,12 @@ Run from the repo root:
 import argparse
 import contextlib
 import csv
+import datetime
 import hashlib
 import importlib
 import io
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -50,10 +65,15 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "notebooks"))
+import etl_checks
 import etl_helpers as etl
 from etl_helpers import DATA, REVIEW
 
 rt = importlib.import_module("02d_fact_roster_transactions")
+dead_money = importlib.import_module("02f_fact_dead_money")
+derive = importlib.import_module("02e_fact_fantasy_teams_derive")
+team_cap = importlib.import_module("02h_fact_team_cap")
+contract_move = importlib.import_module("02k_fact_contract_move")
 
 FILE_LABEL = {"CLAIM_DROP": "Claims+Drops", "TRADE": "Trade"}
 HEADER = {"CLAIM_DROP": ["Player", "Team", "Position", "Type", "Team", "Bid", "Date (CST)", "Week"],
@@ -71,6 +91,14 @@ REVIEW_PATH = REVIEW / "review_txn_history.csv"
 TEAM_REVIEW_PATH = etl.TEAM_NAME_REVIEW_PATH
 REVIEW_COLS = ["view", "line", "player", "team", "reason"]
 SHADOW_TABLES = ("fact_roster_transactions", "fact_trade_log", "dim_roster_asset")
+# The unit (#879), in the order the store takes it: a table before the ones
+# that refer to it.
+UNIT_TABLES = ("dim_roster_asset", "fact_roster_transactions", "fact_trade_log", "fact_dead_money",
+               "fact_fantasy_teams", "fact_team_cap", "fact_contract_move")
+# What the Gates on the unit read besides the unit.
+GATE_INPUTS = ("dim_fantasy_teams", "dim_contract", "dim_season")
+GATE_VIEW = "gate_view"
+HEAD_ROWS = etl_checks.head_row_count
 
 
 # ---- Files ---------------------------------------------------------------------
@@ -497,6 +525,107 @@ def pick_gaps(shadow_dir, left_picks: list) -> dict:
     return {"explained": explained, "not_explained": len(gaps) - explained}
 
 
+# ---- The unit: the ledger and the tables that follow it (#879) -----------------
+class UnitRefused(Exception):
+    """The tables that follow the ledger could not be built; the text names the
+    step and the kind of error, never a value."""
+
+
+def ledger_stamp(paths: dict):
+    """When the ledger was captured: the older download's stamp, read as the
+    league's Eastern time and returned in UTC. NaT when a download carries no
+    stamp in its name (the ledger is complete only as of the older one)."""
+    stamps = [stamp_of(path) for path in paths.values()]
+    if not stamps or None in stamps:
+        return pd.NaT
+    at = datetime.datetime.strptime(min(stamps), "%Y%m%d_%H%M")
+    return (pd.Timestamp(at).tz_localize(etl.LEAGUE_TZ, ambiguous=True, nonexistent="shift_forward")
+            .tz_convert("UTC"))
+
+
+def build_unit(raw_dir, ledger_at) -> dict:
+    """02f, 02e, 02h and 02k, in that order, through their own `main`, inside
+    capture mode: each reads the shadow ledger and what the one before wrote.
+    Returns each table's row count. Their own output holds team keys, so it is
+    held back; the loader prints counts."""
+    steps = (("02f", lambda: dead_money.main()),
+             ("02e", lambda: derive.main(["--raw-dir", str(raw_dir)], ledger_at=ledger_at)),
+             ("02h", lambda: team_cap.main(["--raw-dir", str(raw_dir)])),
+             ("02k", lambda: contract_move.main()))
+    for name, step in steps:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                step()
+        except FileNotFoundError as exc:
+            if name == "02e" and "getTeamRosters" in str(exc):
+                raise UnitRefused("02e: no saved getTeamRosters reply in the raw folder during the "
+                                  "season -- 04r saves one (a public call, no sign-in)") from None
+            raise UnitRefused(f"{name}: {type(exc).__name__}") from None
+        except Exception as exc:
+            raise UnitRefused(f"{name}: {type(exc).__name__}") from None
+    return {name: len(etl.read_table(name)) for name in UNIT_TABLES[3:]}
+
+
+def gate_unit(shadow_dir) -> list:
+    """The fantrax_core Gates, unchanged, on the seven tables of the unit as the
+    shadow holds them. `run_suite` reads a folder, so the shadow's tables, the
+    stored ones the shadow left alone and what the Gates read beside them are
+    put in `gate_view` first. Returns one (check, table, findings) per Gate
+    that failed; a Gate that could not run counts as failed with 0 findings."""
+    view = Path(shadow_dir) / GATE_VIEW
+    shutil.rmtree(view, ignore_errors=True)
+    view.mkdir(parents=True)
+    for name in UNIT_TABLES + GATE_INPUTS:
+        held = etl.captured_path(name, shadow_dir)
+        if held.exists() and name in UNIT_TABLES:
+            shutil.copy(held, view / held.name)
+        elif etl.table_exists(name):
+            etl.read_table(name).to_parquet(view / f"{name}.parquet", index=False)
+    suite = etl_checks.run_suite(UNIT_TABLES, data_dir=view, head_rows=HEAD_ROWS)
+    return [(r.check, r.table, len(r.detail.split("; ")) if r.ran and r.detail else 0)
+            for r in suite if r.tier == "gate" and not r.ok]
+
+
+def write_unit(shadow_dir) -> int:
+    """The seam has no write of several tables at once (`write_tables_once` is a
+    first fill), so: read what the store holds, write each shadow table in the
+    order of UNIT_TABLES, and where one write fails put the earlier ones back
+    and stop. A table the shadow did not write is the store's already. Returns
+    how many tables were written."""
+    before = {name: _read(name) for name in UNIT_TABLES}
+    done = []
+    for name in UNIT_TABLES:
+        if not etl.captured_path(name, shadow_dir).exists():
+            continue
+        try:
+            etl.write_table(name, etl.read_captured(name, shadow_dir))
+            done.append(name)
+        except Exception as exc:
+            stuck = []
+            for back in reversed(done + [name]):
+                try:
+                    old = before[back]
+                    etl.write_table(back, old if old is not None else etl.empty_frame(etl._table_entry(back)))
+                except Exception:
+                    stuck.append(back)
+            raise SystemExit(f"[error] --write: {name} was refused ({type(exc).__name__}); "
+                             f"{len(done) + 1 - len(stuck)} table(s) put back"
+                             + (f", {len(stuck)} could not be: {stuck}" if stuck else
+                                "; the store is as it was"))
+    return len(done)
+
+
+def copy_review_files(shadow_dir) -> None:
+    """The pick-review files a written load leaves where 02d leaves them."""
+    for path in (rt.PICK_REVIEW_PATH, rt.PICK_OWNER_REVIEW_PATH):
+        held = Path(shadow_dir) / path.name
+        if held.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(held, path)
+        else:
+            path.unlink(missing_ok=True)
+
+
 # ---- Run -----------------------------------------------------------------------
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Load the hand-downloaded transaction history.")
@@ -579,14 +708,22 @@ def main(argv=None) -> dict:
     # Every load is built in the shadow first, its pick-review files beside
     # it; `--write` then writes the store only when nothing stored is lost.
     args.shadow_dir.mkdir(parents=True, exist_ok=True)
-    for name in SHADOW_TABLES:
+    for name in UNIT_TABLES:
         etl.captured_path(name, args.shadow_dir).unlink(missing_ok=True)
+    unit, refused = {}, None
     with etl.capturing(args.shadow_dir):
         new_ledger, new_log = build(review_dir=args.shadow_dir)
+        try:
+            unit = build_unit(args.raw_dir, ledger_stamp(paths))
+        except UnitRefused as exc:
+            refused = str(exc)
+    failed = [] if refused else gate_unit(args.shadow_dir)
 
     result = {"store_only": len(store_only), "review": len(review), **counts,
               "team_names": names.name_counts(),
-              "pick_gaps": pick_gaps(args.shadow_dir, left_picks)}
+              "pick_gaps": pick_gaps(args.shadow_dir, left_picks),
+              "unit": unit, "unit_refused": refused,
+              "gates_failed": [{"check": c, "table": t, "findings": n} for c, t, n in failed]}
     is_move = lambda f: None if f is None else f[f["event_type"].isin(rt.TXN_EVENT_TYPES)]
     if new_ledger is not None:
         result["ledger"] = agreement(is_move(ledger), is_move(new_ledger), rt.LEDGER_KEY, ("event_seq",))
@@ -597,6 +734,13 @@ def main(argv=None) -> dict:
               f"(explained = a left-out pick leg of the same draft year and round)")
     print(f"[ok] built in the shadow ({args.shadow_dir.name}); against the stored tables: "
           f"ledger moves {result.get('ledger')}, trade log {result.get('trade_log')}")
+    if refused:
+        print(f"[warn] the tables that follow the ledger were not built: {refused}")
+    else:
+        print(f"[ok] the tables that follow the ledger, built in the shadow: rows {unit}; "
+              f"{len(failed)} fantrax_core Gate(s) failed on the seven tables of the unit")
+    for check, table, findings in failed:
+        print(f"[error] Gate {check} on {table}: {findings} finding(s)")
     if args.write:
         if names.guessed():
             raise SystemExit(f"[error] --write: {names.guessed()} team name(s) resolve only by a "
@@ -607,9 +751,16 @@ def main(argv=None) -> dict:
         if lost or store_only:
             raise SystemExit(f"[error] --write would delete stored rows ({lost or 'ledger moves'}); "
                              f"nothing written to the store")
-        with contextlib.redirect_stdout(io.StringIO()):
-            build()
-        print("[ok] written to the store")
+        if refused:
+            raise SystemExit(f"[error] --write: {refused}; nothing written to the store")
+        if failed:
+            raise SystemExit(f"[error] --write: {len(failed)} fantrax_core Gate(s) failed on the "
+                             f"shadow result ({', '.join(f'{c} {t}' for c, t, _ in failed)}); "
+                             f"nothing written to the store")
+        written = write_unit(args.shadow_dir)
+        copy_review_files(args.shadow_dir)
+        print(f"[ok] written to the store: {written} table(s), the Gates passed in the shadow; "
+              f"the next Daily Run publishes them with the fantrax_core Chain")
     return result
 
 
