@@ -6,26 +6,27 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-24, about 14:05 UTC, by session `b4922caa-6a9c-4005-91ae-bfa60f536a5c`, before its first compact. Current block: about 60 lines, 8,200 bytes. Read list not measured in full.
+**Saved:** 2026-12-24, about 14:20 UTC, by session `b4922caa-6a9c-4005-91ae-bfa60f536a5c`, before its first compact. Current block: about 60 lines, 8,300 bytes. Read list not measured in full.
 
 ### Next (in order)
 
 1. **Closeouts.** Ben typed `session-dispatch` in session `b4922caa` on 2026-12-24; after a clear he types it again. **All four builders below were started by earlier sessions**, so each closeout needs his direct word (`GOAL-RUN.md`, Closing out another session's builder). Given: `a788-review`, after PR #901 merges. To ask by button, best together with the merge word of #908: `a908-trade-page`, `a867-team`, `b682-choices`.
-2. **#908**, PR #911 at `061390e` (builder `a908-trade-page`, idle): first of the lane's work, it merges before PR #887, on Ben's word. **Every public text on #908 and PR #911 stays neutral; a finding goes to dff-planner by message, not on GitHub. The plan comment on #908 is left alone** (the planner settles it with Ben). Read on 2026-12-24: every check that ran passes, no conflict, the commit and PR text are neutral.
-   - Security review: nothing at high or medium. Code review, two cold passes, one list: F1 blocking and upheld (`index.html` 634 and 648: a roster row with no `gsis_id` can't be put in a basket; 5 such rows on 5 teams); F2 advisory (`raw()` is unused, its comment is wrong). Sent to dff-planner by message with one question: may the builder's answer and the review record stand on PR #911 in neutral words? No answer yet.
-   - **`a908-trade-page` resumed for F1 and F2 by message, about 13:55 UTC, on Ben's word by button ("Resume the builder (Recommended)").** It answers this session by message, not on GitHub. The ask: a row key that is never null (the asset's index in the loaded list) for the row, add, remove and the picked mark; browser tests on assets with a null id, two on one team included; the policy's hash updated; no change to the exporter or `backend/`.
-   - Then: a fresh reviewer re-checks F1, the security read of the new range, Green at the new head, Ben's merge word by button; when live, one line to the planner.
+2. **#908**, PR #911 at `6c86991` (builder `a908-trade-page`): it merges first, on Ben's word. The review at `061390e` is posted (PR #911 issuecomment-8035106674; the planner cleared plain words for it). F1 (blocking, upheld) and F2 are fixed in `6c86991`. The plan comment on #908 is left alone, and the gap on `main` is named nowhere public.
+   - Running: the fresh reviewer's re-check of F1, and CI at `6c86991`.
+   - Then: post the ruling and the re-proof on the PR, ask Ben's merge word by button; `main`'s `tests` run green first; when live, one line to the planner.
 3. **#867**, PR #905 at `8c05cf6` (builder `a867-team`, stopped): reviews done, nothing blocking, CI passes (PR #905 issuecomment-8034882421). It merges after PR #887, on Ben's word, with one line to dff-etl-manager first (#558 brief 5 may change `docs/data_model.yml` too). It does not hold PR #887's newest head `d6af3e6`, so a new head comes and Green is read again there. The second of it and PR #901 to merge takes `main` in.
 4. **#682**, PR #887 at `d6af3e6`: Green on 2026-12-24, with the export, the code review of the fixes and the security review, nothing blocking (PR #887 issuecomment-8034489182). **The January 8 date is lifted** (Ben, by button, #682 issuecomment-8034899717; checked in the planner's transcript). It merges right after PR #911, on Ben's word for the head. First one new commit by `b682-choices`, on Ben's word to resume it (to ask): the dated note at ADR-0026 line 174 that names that comment, and the one-line docstring fix (F1 there). At the new head: Green, the export and the reviews of the new range. After it: one line to dff-builder-manager (#633 waits on it, then #895).
    **#788**, PR #901 at `eec3371`: every check that ran passes, the code review is closed (issuecomment-8005606926) and the security review found nothing (issuecomment-8033896415). Left: the export at the head that merges. It merges after PR #887 and together with #789 (etl lane; the planner asks dff-etl-manager to take it next), on Ben's word.
 5. **#663**: held, not dispatched (#663 issuecomment-8004971749). The planner splits it into a database half (etl lane) and a page half (this lane), and asks Ben's go again for the new briefs.
-6. **#868, research only:** Ben's go by button, 2026-12-24 (recorded on #868). No code, no build. First dff-planner re-reads the ticket and confirms its order (asked by message, no answer yet); then the brief from the ticket's text, the dry run with its memory line, and the lane line on the ticket. Builder name `a868-lists`, medium, `venv: light`, no profile, not heavy.
+6. **#868, research only:** Ben's go by button (recorded on #868), and the planner confirmed it on 2026-12-24: find-out only, it rules before any code. The brief is written; the dry run was right but **held on memory** (13,014 MB available, floor 13,312 MB at 6 live builders). Builder `a868-lists`, medium, `venv: light`, not heavy. The brief asks for one comment on #868: what is out of date against `main` and PR #905's branch, what the lists hold, where the page reads them, who sees what, a build plan, open questions.
+   **#915** (medium, new, unused startup slots listed as picks): ready, needs Ben's go; backend only, never `frontend/index.html`. It goes before #868 if only one slot is free.
+   **To ask Ben, by button, together with the merge word of PR #911:** #915's go; the resume of `b682-choices`; stopping the idle `a788-review` and `a867-team` to make room (their work is pushed; each can be resumed).
 7. **Later, in the planner's order** (#884 issuecomment-7998651855): the build of #868 before 2027-03-01; #664 after #663's page half; #665 after #664; #485 after #413's first live run; #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). Power BI tickets are on Ben's hold (PR #563's comments, 2026-11-14).
 
 ### Waiting
 
 - **On Ben:** nothing now. Coming later: the merge word for PR #911 and the closeout words (Next 1). No question is open and no queue entry is raised.
-- **On the planner:** the split of #663; the answer on neutral words for PR #911; the re-read of #868.
+- **On the planner:** the split of #663; its ruling on #868's find-out, once posted.
 
 ### In flight
 
@@ -33,7 +34,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - `a867-team` (#867, medium), session `65728772-a014-482a-8c36-3774a4014515`, branch `worktree-a867-team`, idle. State-back on #867.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review`, clean and pushed at `eec3371`, idle. State-back on #788.
 - `b682-choices` (#682, medium), session `d4165d17-4594-4017-97ce-ebf3d92a1e7a`, branch `worktree-b682-choices`, done and pushed at `d6af3e6`, idle. State-back on #682.
-- Open PRs and their gates: #911 `061390e`, the review and Ben's word; #887 `d6af3e6`, the ADR note, #911 and Ben's word; #905 `8c05cf6`, its review, then #887; #901 `eec3371`, #887 and #789 and Ben's word.
+- Open PRs and their gates: #911 `6c86991`, the re-check, CI and Ben's word; #887 `d6af3e6`, the ADR note, #911 and Ben's word; #905 `8c05cf6`, its review, then #887; #901 `eec3371`, #887 and #789 and Ben's word.
 - PR #563 (#556, Power BI): open and blocked, backlog. Not on the planner's list; left as it is.
 
 ### Peers
