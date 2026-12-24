@@ -64,8 +64,8 @@ def _b64(data):
     return base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode()
 
 
-def session(person, expired=False):
-    exp = int(time.time()) + (-3600 if expired else 3600)
+def session(person):
+    exp = int(time.time()) + 3600
     claims = {"sub": UIDS[person], "role": "authenticated", "aud": "authenticated", "exp": exp}
     token = f"{_b64({'alg': 'HS256', 'typ': 'JWT'})}.{_b64(claims)}.fake-{person}"
     user = {"id": UIDS[person], "aud": "authenticated", "role": "authenticated",
@@ -76,11 +76,10 @@ def session(person, expired=False):
 
 
 class FakeBackend:
-    def __init__(self, person, fail_teams=False, fail_session=False):
+    def __init__(self, person, fail_teams=False):
         self.person = person
         self.mine = sorted(PEOPLE[person])
         self.fail_teams = fail_teams
-        self.fail_session = fail_session
         self.calls = []
         self.writes = []
 
@@ -94,9 +93,6 @@ class FakeBackend:
         self.calls.append((request.method, url.path))
         if url.path == "/auth/v1/logout":
             return route.fulfill(status=204, headers=cors)
-        if url.path == "/auth/v1/token" and self.fail_session:
-            return route.fulfill(status=400, headers=cors, json={
-                "error": "invalid_grant", "error_description": "the fake refuses the refresh token"})
         table = url.path.rsplit("/", 1)[-1]
         profile = headers.get("accept-profile") or headers.get("content-profile")
         auth = headers.get("authorization", "")

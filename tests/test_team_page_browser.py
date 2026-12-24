@@ -73,15 +73,21 @@ def tab(browser, site, request):
     context.on("request", lambda r: requested.append(r.url))
 
     def open_page(person, fail_teams=False, file_status=200, fail_session=False):
-        backend = FakeBackend(person, fail_teams, fail_session)
+        backend = FakeBackend(person, fail_teams)
         context.route(f"{BACKEND}/**", backend.handle)
         context.route(FILE, lambda route: route.fulfill(status=file_status, json=TEAM_CAP))
         page = context.new_page()
-        stored = json.dumps(json.dumps(session(person, expired=fail_session)))
+        stored = json.dumps(json.dumps(session(person)))
         page.add_init_script(script=(
             "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
             " sessionStorage.setItem('seeded', '1');"
             f" sessionStorage.setItem({json.dumps(STORAGE_KEY)}, {stored}); }}"))
+        if fail_session:
+            page.add_init_script(script=(
+                "const realGetItem = Storage.prototype.getItem;"
+                " Storage.prototype.getItem = function (key) {"
+                f" if (key === {json.dumps(STORAGE_KEY)}) {{ throw new Error('the tab storage cannot be read'); }}"
+                " return realGetItem.call(this, key); };"))
         page.goto(site + "team.html")
         page.locator(SETTLED).first.wait_for()
         return page, backend
@@ -216,7 +222,7 @@ def test_a_session_that_cannot_be_read_shows_the_error_text_never_loading_or_sig
     assert page.url == site + "team.html"
     assert page.locator("table").count() == 0
     assert "$" not in page.locator("body").inner_text()
-    assert ("POST", "/auth/v1/token") in backend.calls
+    assert backend.writes == []
     assert not any("/rest/v1/" in url for url in requested)
     assert not any(url.endswith("/data/team_cap.json") for url in requested)
 
