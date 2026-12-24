@@ -6,12 +6,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-24, about 15:20 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth; no compact since its start. `session-dispatch` is NOT invoked in it yet: no dispatch, merge or closeout until Ben types it. Current block: 54 lines, 6,613 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
+**Saved:** 2026-12-24, about 15:20 UTC, session `c9429d9a-9e3e-4114-b3ac-b7d009701a49`, the lane's fifth; no compact since its start. `session-dispatch` is NOT invoked in it yet: no dispatch, merge or closeout until Ben types it. Current block: 54 lines, 6,688 bytes. Read list: about 47,000 bytes plus this block and the #164 and #166 resolutions (about 41,000).
 
 ### Next (in order)
 
-1. **#926: PR #929**, head `2231858`, every check green. The parked proof ran once on Ben's word and holds (PR #929 issuecomment-8037503987). The code review is running: one pass, `pr-code-reviewer` with the cap-ledger-auditor's file as a further ruleset, since `run_pipeline.py` is on no auditor's list. Post its findings and rule them; then Ben's merge word by button; it merges before PR #928. After the merge, read the first daily run and post on #926 how many roster spots changed, as a count.
-2. **#879: PR #928**, head `67b7fd3` (the red storage-guard test is fixed there; read the checks again). It keeps out of `scripts/run_pipeline.py` until #926 has merged: send `e879-hand-load` one line at that merge, then it takes `main` in and puts its comment back. The review waits for that head. The PR body answers on `rekey_gsis_tables` and names the assumed time zone of the download stamp (Eastern). Run the pre-commit check of the branch at re-proof (refused to the builder). The merge needs Ben's word. No `--write` of the hand load before it merges.
+1. **#926: merge PR #929** at `2231858`, then close out `e926-daily-rosters`: Ben's word for both, by button (PR #929, comment of 2026-12-24 with the merge word). Every check green, the proof holds (issuecomment-8037503987), no blocking finding (issuecomment-8037570464). Before the merge: `session-dispatch` typed by Ben, `main`'s `tests` run green on its newest commit, head and merge state read again. After it: one line to `e879-hand-load`; read `main`'s run; read the first daily run and post on #926 how many roster spots changed, as a count.
+2. **#879: PR #928**, head `67b7fd3`, every check green. Its builder waits for the line that #926 has merged; then it takes `main` in, puts its comment in `scripts/run_pipeline.py` back and runs the branch check in the form its settings allow. At that new head: the code review (one pass, as for PR #929) and the re-proof. The PR body answers on `rekey_gsis_tables` and names the assumed time zone (Eastern). The merge needs Ben's word. No `--write` of the hand load before it merges.
 3. **#413, Close Day 2026-12-25:** post on #413 whether the ranks published, with the counts per board, format and position group of that first live run (asked by dff-planner too).
 4. **The next free slot: #590** (medium; Ben's go: issuecomment-8004638313; settings merged with PR #919). Dry run: `-Name e590-terms -Tier medium -Profile research -NoSetup`, brief on the ticket (issuecomment-8005312226). Two builders at once at most in the lane; both slots are taken.
 5. **#558 brief 2** (medium; Ben's go: #558 issuecomment-7997771251; changes `02d`) after #590; dispatch text on the ticket (issuecomment-8035739452); merges from 2027-01-08. **Brief 3** (low) after #879.
@@ -21,9 +21,9 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Waiting
 
-- **On Ben:** typing `session-dispatch` in this session; then the merge word for PR #929, once its review is ruled. The ticked queue entry for #590 is gone from the queue.
+- **On Ben:** typing `session-dispatch` in this session. Nothing else.
 - **On a free slot:** #590, then #558 brief 2, then #857.
-- **On the planner:** nothing open.
+- **On the planner:** whether F1 (Fantrax's own Salary Remaining goes blank) and F3 (a player new to Fantrax publishes without ids) of PR #929's review need a ticket; they hold no merge.
 - **Behind other tickets:** #906 (low, held until #392 has split `01a`), #790 (after #789), #484 (after #909's F6 and #413's first live run), the baseline (after the rollover), #396 (February), #403 (July 2027).
 
 ### In flight
@@ -57,7 +57,7 @@ dff-planner, dff-builder-manager, dff-app-manager, tools-builder-manager, tools-
 - 2026-12-24: Ben's go for #857 (issuecomment-8036681896), and his word that the manager runs once the search #879's builder was refused, both by button.
 - 2026-12-24: Ben's go for #926, ahead of #590, by button (#926 issuecomment-8037085274).
 - 2026-12-24: PR #916 (#900) merged as `8de70c2` on Green, no finding (PR #916 issuecomment-8035621222).
-- 2026-12-24: Ben's word, by button, that the manager runs #926's refused proof script once (PR #929 issuecomment-8037503987).
+- 2026-12-24: Ben's words, by button: the manager runs #926's refused proof script once (PR #929 issuecomment-8037503987); merge PR #929 at `2231858` and close out its builder.
 
 ## Reference
 
