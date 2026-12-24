@@ -13,7 +13,7 @@ are in git: the last commit with them is `53104a9` on the state branch.
 
 ## Current
 
-**Saved:** 2026-12-24, about 14:00Z, session b6e66b80-596f-40e4-9fc9-3e6230d665fb. Compacted since its last clear: once, at about 13:14Z, so the next boundary is a clear. Block: 122 lines, 17,938 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `5f09885`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-24, about 14:15Z, session b6e66b80-596f-40e4-9fc9-3e6230d665fb. Compacted since its last clear: once, at about 13:14Z, so the next boundary is a clear. Block: 120 lines, 17,800 bytes, against 300 and 18,000. Read list: about 33,000 bytes. `main` stood at `10919c6`. State branch: `state/dff-planner` (worktree state-planner: enter it with `EnterWorktree` to write, or write with `git -C` while a subagent runs, since the switch breaks its shell; no open state PR. GitHub deletes the branch when its PR merges: push it again).
 
 Standing facts: the planner writes nothing in the main checkout except its own queue entries, and those only after tools #142 merges; until then it sends a ready entry to the manager. A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`. Ticket text written in a scratchpad is checked for personal details by eye.
 
@@ -27,14 +27,13 @@ Standing facts: the planner writes nothing in the main checkout except its own q
 
 When Ben types the start line, that is his go for this list.
 
-0. **First: the planning Ben asked for** (2026-12-24, 13:20Z): what was undone, unstarted or unplanned on 2026-12-23, an issue for each, and work for every lane. The record, with a checklist: #913. All three managers were reset today between 13:33Z and 13:41Z. Then with Ben, one at a time: (a) the app lane has nothing ready, and dff-app-manager waits for #663's split (item 2); (b) the docs lane has nothing and the general lane only #912; (c) one comment on #908, keep or delete (issuecomment-8034135934): the reason is in the private record, never on GitHub in public; (d) test every other date and hold on the board: what breaks if it goes now? With no answer, it goes.
+0. **First: the planning Ben asked for** (2026-12-24, 13:20Z): what was undone, unstarted or unplanned on 2026-12-23, an issue for each, and work for every lane. The record, with a checklist: #913. The managers were reset today: etl 13:33Z, builder 13:41Z, app 14:00Z. Then with Ben, one at a time: (a) #663's split (item 2), the app lane's next real work; (b) the docs and general lanes have nothing; (c) one comment on #908, keep or delete (issuecomment-8034135934): the reason is in the private record, never on GitHub in public; (d) test every other date and hold on the board: what breaks if it goes now? With no answer, it goes.
 1. **The lane rules are decided: all five** (Ben, 2026-12-23; the text is in #884 issuecomment-8005577923). They are live in `GOAL-RUN.md` since `23194e8` (PR #903). **Next action: the splits, one per session:** #663 (item 2), then #664, #677 (one view, then the page), #592, #523, and #473 briefs 11 to 13 (three app tickets, after brief 7's rows exist). Then name the readers in #393 to #395, #559 and #566.
 2. **#663 is held: two jobs, and faults in the design** (issuecomment-8004971749). Ben's yes to the split came with item 1. **Next action:** a design pass on the database half (`lane:etl`, high: it amends ADR-0026), then the page half (`lane:app`, medium, after PR #887). For Ben, one at a time: who may read an item of an action, and whether the after-deadline copy (no ticket yet, #548 issuecomment-7104493151) comes first, as ADR-0026 has it. His go is asked again for the new briefs.
 3. **To Ben by button: the plan for one PR on `.claude/agents/dff-builder-manager.md`** (findings 1 and 2, #884 issuecomment-7998652745). `RESUME.md` in item 4 of the read list, and #164 and #166 in item 6, are read only when a step needs them; lines 38 and 77 also name `RESUME.md`. After his yes: one document review, then his merge word.
-4. **File three tickets.**
+4. **File two tickets.**
    a. **Reinvestment:** bylaws 11.2 adds a bought tier to the cap, the code subtracts it. Evidence and places: #864 issuecomment-7997771324. No team bought one, so no figure is wrong. Advice: medium, `lane:etl`, milestone Fixes and gaps, a dated note in ADR-0016, `cap-ledger-auditor`.
    b. **The age of each published table:** medium, `lane:etl`, a Review check with a limit in days per table in `docs/data_model.yml`, named in the weekly digest.
-   c. **Skipped startup slots shown as tradeable picks** worth 50, 5 of them on 2 teams (`mouserat_trade-bud/backend/routers/assets.py:95`, as it stood before PR #898; #884 issuecomment-8005124283). Check it first. `lane:app`, Fixes and gaps.
 5. **#551 and #93 brief 5: a ledger that needs no hand load.** #551 (high) builds the moves from public snapshots. Ben's go of 2026-11-14 is for one scoping session, after the Change Poll (#93 brief 5). The Change Poll is not built, and #551's premise, the `04t` pull with a sign-in, ended with #760. Read both again and bring Ben the choice: hand loads, or this.
 6. **#559 and #553 to Ben for a go.** Neither has a `venv:` line, and their `Profile:` stands in the last line. Check both against `main`, put the header lines in form, then ask. They follow #558's briefs and must be live by 2027-03-01. A rollover also needs a hand load after March 1 (#557 issuecomment-7997688675).
 7. **Read these again and give each a place or a hold:** #111, #428, #552, #719, #720. Then #749's and #521 to #523's lines on the freeze: ADR-0024 and #429 Q8 bar a switch, not a build.
@@ -60,14 +59,14 @@ When Ben types the start line, that is his go for this list.
 
 ### Lane board
 
-Read 2026-12-24, 13:50Z. The order inside each lane, and why, is at #884 issuecomment-7998651855. Bring the board to Ben at each check-in.
+Read 2026-12-24, 14:12Z. New builders are held on memory: about 11 GB free, and a dispatch needs about 13. The order inside each lane, and why, is at #884 issuecomment-7998651855. Bring the board to Ben at each check-in.
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
-| etl | #413 (PR #902, F1 to build) | #900, #789 (PR #901 waits for it), #558 brief 2 (two builders at most) | #590 (the settings lines in the queue); after #413: #909, #879, #558 brief 5, #683; #558 brief 3 (after #879); #857 (Ben's go); Next 5 to 7; #790 (after #789); #484 (after #909); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
-| app | #908 (PR #911, in review), #867 (PR #905, fixes pushed). Built, and no date holds them: PR #887 after PR #911, then PR #905; PR #901 with #789 | none | #663 (held, Next 2), then #664, then #665; #868; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
+| etl | #413 (PR #902, last re-check), #900 (PR #916, to merge) | #558 brief 2 | One builder at a time on `run_pipeline.py`: #879 (after #413), then #789 (Ben's go; issuecomment-8035215140), then #558 brief 5; #683. #909 (after PR #902), then #484; #590 (the settings lines in the queue); #558 brief 3 (after #879); #857 (Ben's go); Next 5 to 7; #790 (after #789); #392 to #395 (after #391); #396 (February); #403 (July). Held: #906 (after #392), #462 to #464, #478, #491 (#454's B5). Backlog: #529, #592, #620, #679, #687, #749, #781, #877 |
+| app | #908 (PR #911, waits for Ben's merge word), #867 (PR #905). Built, and no date holds them: PR #887 after PR #911, then PR #905; PR #901 with #789 | #915; #868 as a find-out only, the planner rules on its plan before any code; #917 (after PR #911) | #663 (held, Next 2), then #664, then #665; #485 (after #413); #869 (after March 1); #398 (the #407 grill); #875 (February). Backlog: #907, #676, #677, #680, Power BI (#563, #567, #624, #556, #211, #399, #511, #512) |
 | docs | none | none | #633 (after PR #887); #864 (Ben takes it up); #151 (map) |
-| general | none | #912 | Next 3; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
+| general | none | none | Next 3; #814 (tools #366: restate it, name its five Featured again; until then no dynasty session writes a board); #746; #681, #895 (backlog); #673 (the partner); #564, #452, #237, #162 (standing) |
 
 ### Waiting
 
@@ -83,8 +82,8 @@ Find each by name; send to the `local_...` id.
 - dff-etl-manager: local_8fe6efef-9e47-4026-9cf5-86c94975fbf0.
 - dff-app-manager: local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc.
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
-- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 3a641822-5a2b-4a33-bfbb-b2eec6f2a89d).
-- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id fd7f844c-7667-4519-a07a-131386d782cf).
+- tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4 (queue id 31d28da9-ae43-4341-94f2-58724f1c64bc).
+- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30 (queue id b0feea44-6a3a-4055-bb5d-e15bdb9ae48d).
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
 
@@ -92,7 +91,6 @@ Find each by name; send to the `local_...` id.
 
 | When | What |
 |---|---|
-| First, after the planning | Tools PR #429 (tools #351), asked by tools-owner-queue-manager at head `dbe756f`: a subagent reads it against its ticket; "no breach" or "plan breach" goes on the PR. |
 | After each clear, until tools #351 | Ben types `/owner role planner` in this chat, before the start line. |
 | When tools #401's PR merges | Dynasty's lane text moves onto the shared text (#884). |
 | When the manager or the Tools manager asks | The PR of #790; tools #187's workflow PR. |
@@ -122,7 +120,7 @@ Ben's:
 
 The planner's:
 
-- 2026-12-24: #906 to low, held until #392 has split `01a` (issuecomment-8033351496). F1, F2 and F4 of PR #905 are fixed in F3's head (issuecomment-8033471594). F1 of PR #902: DraftSharks' own row key, after a check (issuecomment-8033502028). PR #904: no breach (issuecomment-8033669974); #826 closed with PR #910. PR #902: a slug's owner is matched on the stored `gsis_id` (issuecomment-8034326496). #909 to low, after PR #902 and before #484. #912 filed. The Tools manager's pull notices go to dff-builder-manager alone (#884 issuecomment-8034008525).
+- 2026-12-24: #906 to low, held until #392 has split `01a` (issuecomment-8033351496). F1, F2 and F4 of PR #905 are fixed in F3's head (issuecomment-8033471594). F1 of PR #902: DraftSharks' own row key, after a check (issuecomment-8033502028). PR #904: no breach (issuecomment-8033669974); #826 closed with PR #910. PR #902: a slug's owner is matched on the stored `gsis_id` (issuecomment-8034326496). #909 to low, after PR #902 and before #484. #912 filed and merged (PR #914); #915 and #917 filed. Tools PR #429: no breach (its issuecomment-8035547745). The Tools manager's pull notices go to dff-builder-manager alone (#884 issuecomment-8034008525).
 - Ten finished tickets closed (#884 issuecomment-7995112003), then #359 and #545.
 - #589 to low (issuecomment-7995587990); #637 without `CLAUDE.md`; #408 on its own (issuecomment-7995588068).
 - On #876 and #524 (PR #888 issuecomment-7995861427, PR #889 issuecomment-7995862624); on PR #888 (issuecomment-8001200064).
