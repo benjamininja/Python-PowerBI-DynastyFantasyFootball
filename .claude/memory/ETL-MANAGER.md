@@ -12,9 +12,9 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #953 and #954 of today added, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
-1. **#953:** PR #970 is merged (`bfe1e88`) and its builder closed out. Left: **Ben's run of the script,** by his own hand (the script's text says never an agent). It needs the main checkout pulled past `bfe1e88` (asked of dff-builder-manager), and `03x` is not run by hand before #954 retires it. From the main checkout: `.\run.ps1 scripts\delete_rejected_sources.py`, the dry run, which must say that the counts match #953's; then the same line with `--apply`. After it, look for the table in the next data PR (422 rows, none of the three names) and post the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
+1. **#953:** PR #970 is merged (`bfe1e88`) and its builder closed out. Left: **Ben's run of the script,** by his own hand (the script's text says never an agent). The main checkout is pulled. `run.ps1` is refused in Ben's terminal, so he calls `.venv\Scripts\python.exe` on the script with full paths: the dry run, whose counts must match #953's, then the same line with `--apply`. The steps are in the queue. After it, look for the table in the next data PR (422 rows, none of the three names) and post the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
 2. **#558 brief 2, PR #938 at `a4f43dd`: Green, and Ben's word is given** for that head and for the close-out of `e558-leg-season` (PR #938 issuecomment-8069260786). It merges as soon as the `tests` run on `main` at `bfe1e88` is green; then stop the builder, close it out, and ask for the pull.
-3. **#961, PR #974 at `3a49db1`** (medium): every CI check passed; one full review at high effort runs (rulesets `mrp-dff-code-review`, the cap-ledger-auditor's and the supabase-auditor's files). It has no conflict with PR #938. Then the ruling, the re-proof and Ben's word (`docs/data_model.yml`, notes only). The ticket closes on the counts of the first daily run after the merge.
+3. **#961, PR #974 at `3a49db1`** (medium): CI passed; the review upheld one blocking finding, F1, and its form is a question for dff-planner (PR #974 issuecomment-8069340048; this lane recommends way (a)). On the answer: relay it to the builder with F4, then a fresh re-check of F1, the re-proof and Ben's word (`docs/data_model.yml`, notes only). No conflict with PR #938. The ticket closes on the counts of the first daily run after the merge.
 4. **#959** (medium; Ben's go), on `main` by 2027-01-31. Tests only; it goes beside item 5, at the free slot. Its text is ready, but the `Heavy:` line is asked of dff-planner: the body says no and asks for the full suite on Ben's PC, so this lane proposed yes, with the full-test line taken for each full run. It leaves the test files of PR #938 and PR #974 for last.
    **#968** (medium; Ben's go is asked through dff-planner): what PR #928 left open; it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
 5. **`scripts/run_pipeline.py`, one builder at a time; #961 holds it now (item 3):** then #909 (low; its text is ready in #909 issuecomment-8067844595, and it may go under the low-tier trial), then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 (low), then #719 with #720 (medium; Ben's go is needed).
@@ -27,14 +27,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #9
 
 ### Waiting
 
-- **On Ben:** nothing now. Coming: the run of #953's script; the word for PR #974; the go for #968, and for #719 with #720.
-- **On dff-planner:** the `Heavy:` line of #959; its no, if any, to the third case of N3 (#558 issuecomment-8066748682); the place of #551 and #553, which the order does not name.
+- **On Ben:** the run of #953's script (queue entry, `Session: 5515d9f9-c07a-493d-a33f-9c1308262bc7`). Coming: the word for PR #974; the go for #968, and for #719 with #720.
+- **On dff-planner:** the `Heavy:` line of #959 (#959 issuecomment-8069294927) and the form of F1 on PR #974; one line to it after its clear if either is still open; its no, if any, to the third case of N3 (#558 issuecomment-8066748682); the place of #551 and #553, which the order does not name.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
 - `e558-leg-season`, session `9ec659e2-3f62-45b7-bc41-381f3ed89147`, #558 brief 2, PR #938 at `a4f43dd`: idle, its work done. Ben's word covers its close-out.
-- `e961-contract-lists`, session `47af01e2-fdfa-4033-b414-d4fc7d9fd115`, #961, PR #974 at `3a49db1`: medium, no profile, not heavy; idle, waits for the review. Holds the lane's turn for `docs/data_model.yml` (notes only). Dispatched by this lane's sixteenth session.
+- `e961-contract-lists`, session `47af01e2-fdfa-4033-b414-d4fc7d9fd115`, #961, PR #974 at `3a49db1`: medium, no profile, not heavy; idle, waits for the answer on F1. Holds the lane's turn for `docs/data_model.yml` (notes only). Dispatched by this lane's sixteenth session.
 
 ### Peers
 
