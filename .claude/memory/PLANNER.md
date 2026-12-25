@@ -9,11 +9,11 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-25, about 14:30Z, session 06b6c2e0-cc4c-42b1-be38-4cb179d3e651. Not compacted; **prepared for a clear**, past 300,000 tokens. The day goes on. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 92 lines, about 12,200 bytes, against 300 and 18,000. Read list: about 28,000 bytes on 2026-12-24, not counted again. No background command runs.
+**Saved:** 2026-12-25, about 14:12Z, session 06b6c2e0-cc4c-42b1-be38-4cb179d3e651. Not compacted; **prepared for a clear**, past 300,000 tokens. The day goes on. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 92 lines, about 12,200 bytes, against 300 and 18,000. Read list: about 28,000 bytes on 2026-12-24, not counted again. No background command runs.
 
 ### Next (in order)
 
-**First turn:** as `session-rules` says. **Ben's yes of 2026-12-25 covers every reset of that day** ("Yes, all today (Recommended)"): any of the three managers, when it says it is prepared and has work left. dff-builder-manager was reset at about 14:25Z: look whether that start line claimed its role, and say so on tools #443. dff-etl-manager runs again since about 14:15Z, not reset by this role: the app refused the clear, since its chat was open on screen. Every hand-over ends with the lines Ben types.
+**First turn:** as `session-rules` says. **Ben's yes of 2026-12-25 covers every reset of that day** ("Yes, all today (Recommended)"): any of the three managers, when it says it is prepared and has work left. dff-builder-manager was reset at about 14:11Z: look whether that start line claimed its role, and say so on tools #443. dff-etl-manager runs again since about 14:05Z, not reset by this role: the app refused the clear, since its chat was open on screen. Every hand-over ends with the lines Ben types.
 
 1. **PR #957** (#944, GM Desk as the front page) at `6d442e9`: dff-app-manager asked for the planner's read against the ticket, since it changes a line of ADR-0026. Its review and re-proof are green (issuecomment-8068231618). Post "no breach" or "plan breach" on the PR: the app lane waits for it.
 2. **PR #956, the two role files** (#633) at `5163742`: the review round is over (issuecomment-8068093218). It merges after PR #948, whose two points are ruled (issuecomment-8068345430) and which waits for Ben's word in dff-builder-manager's chat. Then Ben's merge word for PR #956 by button in this chat, at the head; it covers the worktree `p633-role-files` and the branch. After the merge give Ben the new start line in full.
