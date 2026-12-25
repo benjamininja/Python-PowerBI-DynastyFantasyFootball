@@ -197,6 +197,54 @@ class TestNoReply:
         assert df["roster_captured_at"].isna().all()
 
 
+class TestLedgerCapturedAt:
+    """#926: with no transaction capture in the raw folder the stored value stands."""
+    STORED = pd.Timestamp("2026-11-22 15:30", tz="UTC")
+
+    def test_a_capture_in_the_raw_folder_wins(self, env):
+        data, raw = env
+        run(raw)
+        os.utime(raw / "fantrax_txn_history_2026.json",
+                 (LEDGER_AT.timestamp() + 3600, LEDGER_AT.timestamp() + 3600))
+        assert fe.ledger_captured_at(raw) == LEDGER_AT + pd.Timedelta(hours=1)
+
+    def test_with_no_capture_a_run_keeps_the_stored_value(self, env):
+        data, raw = env
+        run(raw)
+        (raw / "fantrax_txn_history_2026.json").unlink()
+        stored = published(data).reset_index().assign(ledger_captured_at=self.STORED)
+        stored["ledger_captured_at"] = stored["ledger_captured_at"].astype("datetime64[us, UTC]")
+        stored.to_parquet(data / "fact_fantasy_teams.parquet", index=False)
+        run(raw)
+        assert (published(data)["ledger_captured_at"] == self.STORED).all()
+
+    def test_the_newest_stored_value_is_kept(self, env):
+        data, raw = env
+        run(raw)
+        (raw / "fantrax_txn_history_2026.json").unlink()
+        stored = published(data).reset_index()
+        stored["ledger_captured_at"] = pd.Series(
+            [self.STORED - pd.Timedelta(days=1), self.STORED] * 2,
+            dtype="datetime64[us, UTC]")[:len(stored)]
+        stored.to_parquet(data / "fact_fantasy_teams.parquet", index=False)
+        assert fe.ledger_captured_at(raw) == self.STORED
+
+    def test_with_no_capture_and_no_stored_table_it_is_blank(self, env):
+        data, raw = env
+        (raw / "fantrax_txn_history_2026.json").unlink()
+        assert pd.isna(fe.ledger_captured_at(raw))
+
+    def test_with_no_capture_and_nothing_stored_in_the_column_it_is_blank(self, env):
+        data, raw = env
+        run(raw)
+        (raw / "fantrax_txn_history_2026.json").unlink()
+        stored = published(data).reset_index()
+        stored["ledger_captured_at"] = pd.Series(pd.NaT, index=stored.index,
+                                                 dtype="datetime64[us, UTC]")
+        stored.to_parquet(data / "fact_fantasy_teams.parquet", index=False)
+        assert pd.isna(fe.ledger_captured_at(raw))
+
+
 class TestCapSummary:
     def test_dead_money_is_this_seasons_only(self):
         fact = pd.DataFrame({"team_key": ["A01", "B01"], "cap_hit": [10.0, 11.0],

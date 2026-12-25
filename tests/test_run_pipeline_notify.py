@@ -11,6 +11,7 @@ import sys
 import urllib.error
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -24,6 +25,7 @@ import etl_run_log as rl  # noqa: E402
 import run_pipeline as rp  # noqa: E402
 from test_run_log import pipe  # noqa: E402,F401  (the fixture)
 
+REAL_NOTIFY = rp.notify
 URL = "https://discord.example.invalid/api/webhooks/123/tokenvalue"
 TUESDAY = date(2026, 12, 1)
 WEDNESDAY = date(2026, 12, 2)
@@ -39,7 +41,7 @@ def test_notify_sends_user_agent_and_json_body(monkeypatch, capsys):
         return None
 
     monkeypatch.setattr(rp.urllib.request, "urlopen", fake_urlopen)
-    rp.notify("hello")
+    assert rp.notify("hello") is True
     req = seen["req"]
     ua = req.get_header("User-agent")
     assert ua.startswith("DiscordBot (https://github.com/")
@@ -56,7 +58,7 @@ def test_notify_http_error_is_caught_and_url_not_printed(monkeypatch, capsys):
         raise urllib.error.HTTPError(URL, 403, "Forbidden", {}, io.BytesIO(b""))
 
     monkeypatch.setattr(rp.urllib.request, "urlopen", fake_urlopen)
-    rp.notify("hello")
+    assert rp.notify("hello") is False
     out = capsys.readouterr().out
     assert "[warn] webhook failed" in out
     assert "HTTPError" in out
@@ -88,24 +90,43 @@ def test_notify_failed_post_prints_type_name_only(monkeypatch, capsys):
     assert "secret detail" not in out and "4242" not in out
 
 
-def run_row(day: int, status: str, trigger: str = "daily", error: str | None = None, run_id=None):
-    return {"run_id": run_id or f"r{day}", "trigger": trigger, "status": status, "error": error,
-            "started_at": datetime(2026, 11, day, 11, 17, tzinfo=timezone.utc)}
+def run_row(day: int, status: str, trigger: str = "daily", error: str | None = None, run_id=None,
+            month: int = 11):
+    started = datetime(2026, month, day, 11, 17, tzinfo=timezone.utc)
+    return {"run_id": run_id or f"r{month}-{day}", "trigger": trigger, "status": status,
+            "error": error, "started_at": started, "finished_at": started + timedelta(minutes=5)}
 
 
+LAST_DIGEST = run_row(24, "published")
 WEEK = [
+    LAST_DIGEST,
     run_row(25, "committed"),
     run_row(26, "published"),
     run_row(27, "failed", error="step s9 failed; Chain c1 held; grain"),
     run_row(28, "published", trigger="poll"),
     run_row(30, "failed", error="Chain c2 held; Chain c1 held"),
 ]
+THE_TUESDAY_DIGEST = run_row(1, "published", month=12, run_id="tuesday")
+
+
+def clocked(monkeypatch):
+    """The clock of run_pipeline and etl_run_log, set by `Clock.current`."""
+    class Clock(datetime):
+        current = NOW
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.current
+    monkeypatch.setattr(rp, "datetime", Clock)
+    monkeypatch.setattr(rl, "datetime", Clock)
+    return Clock
 
 
 @pytest.fixture
 def on_day(pipe, monkeypatch):
-    """Run main() on a league day, with the run history WEEK; returns the
-    `since` each history read asked for."""
+    """Run main() on a league day at 11:30 UTC, with the run history WEEK
+    (and, after the Tuesday, the Tuesday's digest run); returns the `since`
+    each history read asked for."""
     asked = []
 
     def history(since):
@@ -114,9 +135,12 @@ def on_day(pipe, monkeypatch):
     pipe.history = WEEK
     monkeypatch.setattr(rl, "recent_runs", history)
     monkeypatch.setattr(rp, "review_finding_counts", lambda since: {"new": 2, "cleared": 1, "open": 5})
+    clock = clocked(monkeypatch)
 
     def set_day(day):
         monkeypatch.setattr(rp, "league_today", lambda: day)
+        clock.current = datetime(day.year, day.month, day.day, 11, 30, tzinfo=timezone.utc)
+        pipe.history = WEEK + ([THE_TUESDAY_DIGEST] if day > TUESDAY else [])
     pipe.set_day = set_day
     return asked
 
@@ -132,7 +156,6 @@ class TestWhatARunPosts:
         pipe.set_day(WEDNESDAY)
         assert pipe.run("--trigger", "daily") == 0
         assert pipe.notified == []
-        assert on_day == []
         assert "✅ s1" in pipe.summary()
 
     def test_the_daily_run_on_tuesday_posts_one_digest_of_counts(self, pipe, on_day):
@@ -148,12 +171,35 @@ class TestWhatARunPosts:
         assert "✅ s1" not in digest and "📦" not in digest
         assert len(on_day) == 1
 
-    def test_the_digest_reads_the_seven_days_before_the_run(self, monkeypatch):
-        asked = []
-        monkeypatch.setattr(rl, "recent_runs", lambda since: asked.append(since) or [])
-        monkeypatch.setattr(rp, "review_finding_counts", lambda since: asked.append(since) or None)
-        assert rp.weekly_digest("daily", TUESDAY, None, {}, now=NOW)
-        assert asked == [NOW - timedelta(days=7)] * 2
+    def test_with_no_earlier_digest_in_the_log_it_counts_the_seven_days_before_the_run(self, monkeypatch):
+        logs, findings = [], []
+        monkeypatch.setattr(rl, "recent_runs", lambda since: logs.append(since) or [])
+        monkeypatch.setattr(rp, "review_finding_counts", lambda since: findings.append(since) or None)
+        assert rp.weekly_digest("daily", TUESDAY, None, {}, now=NOW).startswith(
+            "**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert logs == [NOW - timedelta(days=35)]
+        assert findings == [NOW - timedelta(days=7)]
+
+    def test_a_week_with_its_digest_counts_from_the_last_one_to_this_run(self, pipe, on_day, monkeypatch):
+        pipe.set_day(TUESDAY)
+        seen = []
+        monkeypatch.setattr(rp, "review_finding_counts",
+                            lambda since: seen.append(since) or {"new": 0, "cleared": 0, "open": 0})
+        assert pipe.run("--trigger", "daily") == 0
+        assert seen == [LAST_DIGEST["finished_at"]]
+        assert pipe.notified[0].startswith("**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert "🗂️ Runs: 3 passed, 2 failed" in pipe.notified[0]
+
+    def test_the_days_after_a_posted_digest_post_none(self, pipe, on_day):
+        for day in (WEDNESDAY, date(2026, 12, 3), date(2026, 12, 7)):
+            pipe.set_day(day)
+            assert pipe.run("--trigger", "daily") == 0
+        assert pipe.notified == []
+
+    def test_a_log_that_cannot_be_read_posts_on_the_digest_day_only(self, monkeypatch):
+        monkeypatch.setattr(rl, "recent_runs", lambda since: None)
+        monkeypatch.setattr(rp, "review_finding_counts", lambda since: None)
+        assert rp.weekly_digest("daily", WEDNESDAY, None, {}, now=NOW) is None
 
     def test_a_second_daily_run_on_tuesday_posts_no_second_digest(self, pipe, on_day):
         pipe.set_day(TUESDAY)
@@ -176,7 +222,8 @@ class TestWhatARunPosts:
         pipe.set_day(TUESDAY)
         for trigger in ("manual", "poll", "weekly"):
             assert pipe.run("--trigger", trigger) == 0
-        assert pipe.notified == [] and on_day == []
+        assert pipe.notified == []
+        assert len(on_day) == 3
 
     def test_a_dry_run_on_tuesday_posts_nothing(self, pipe, on_day):
         pipe.set_day(TUESDAY)
@@ -229,6 +276,210 @@ class TestWhatARunPosts:
         assert "📦 ABORTED: data PR #9 left open" in pipe.notified[0]
 
 
+class MemoryLog:
+    """ops.etl_run_log in memory: what RunLog writes and recent_runs reads."""
+
+    def __init__(self, monkeypatch, rows):
+        self.rows = [dict(r) for r in rows]
+        self.reads_fail = False
+        monkeypatch.setattr(rl, "enabled", lambda: True)
+        monkeypatch.setattr(rl, "_count", lambda sql: 0)
+        monkeypatch.setattr(rl, "_write", self.write)
+        monkeypatch.setattr(rl, "steps_done", lambda week_key: None)
+        monkeypatch.setattr(rl, "recent_runs", self.recent)
+
+    def row(self, run_id):
+        return next(r for r in self.rows if r["run_id"] == run_id)
+
+    def write(self, sql, params):
+        if sql == rl.INSERT:
+            run_id, trigger, started, _ = params
+            self.rows.append({"run_id": run_id, "trigger": trigger, "started_at": started,
+                              "finished_at": None, "status": "running", "error": None})
+        elif sql == rl.UPDATE:
+            finished, status, _, _, error, _, _, _, run_id = params
+            self.row(run_id).update(finished_at=finished, status=status, error=error)
+        elif sql == rl.ADD_ERROR:
+            text, _, run_id = params
+            row = self.row(run_id)
+            row["error"] = text if row["error"] is None else f"{row['error']}; {text}"
+        else:
+            raise AssertionError(sql)
+
+    def recent(self, since):
+        if self.reads_fail:
+            return None
+        return sorted((dict(r) for r in self.rows if r["started_at"] >= since),
+                      key=lambda r: r["started_at"])
+
+
+@pytest.fixture
+def world(pipe, monkeypatch):
+    """main() on league days at 11:17 UTC against an in-memory run log that
+    starts with LAST_DIGEST (a Tuesday run that posted last week's digest) and
+    two Review-finding reads recorded in `finds`."""
+    clock = clocked(monkeypatch)
+    finds = []
+    monkeypatch.setattr(rp, "review_finding_counts",
+                        lambda since: finds.append(since) or {"new": 1, "cleared": 0, "open": 3})
+
+    def at(day):
+        clock.current = datetime(day.year, day.month, day.day, 11, 17, tzinfo=timezone.utc)
+        monkeypatch.setattr(rp, "league_today", lambda: day)
+
+    def daily():
+        assert pipe.run("--trigger", "daily") == 0
+    log = MemoryLog(monkeypatch, [LAST_DIGEST])
+    return SimpleNamespace(log=log, finds=finds, at=at, daily=daily, pipe=pipe,
+                           real_notify=REAL_NOTIFY)
+
+
+def digests(pipe):
+    return [p for p in pipe.notified if p.startswith("**Weekly digest")]
+
+
+class TestADigestIsNotLost:
+    """#823: a week's digest that did not post posts from the next daily run,
+    once, counting from the last digest that did."""
+
+    def test_a_normal_week_posts_on_tuesday_and_not_after(self, world):
+        for day in (TUESDAY, WEDNESDAY, date(2026, 12, 3), date(2026, 12, 7)):
+            world.at(day)
+            world.daily()
+        assert len(world.pipe.notified) == 1
+        assert world.pipe.notified[0].startswith("**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert world.finds == [LAST_DIGEST["finished_at"]]
+
+    def test_a_digest_missed_on_tuesday_posts_from_the_next_daily_run_once(self, world):
+        world.log.rows += [run_row(26, "failed", error="Chain c1 held; step s9 failed"),
+                           run_row(29, "published", trigger="poll")]
+        world.at(date(2026, 12, 2))
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert digest.startswith("**Weekly digest 2026-12-02** — the 8 days to this run")
+        assert "🗂️ Runs: 2 passed, 1 failed" in digest
+        assert "🛑 Chains held: c1 ×1" in digest
+        assert world.finds == [LAST_DIGEST["finished_at"]]
+        for day in (date(2026, 12, 3), date(2026, 12, 4), date(2026, 12, 7)):
+            world.at(day)
+            world.daily()
+        assert len(digests(world.pipe)) == 1
+
+    def test_two_missed_weeks_are_counted_in_the_one_digest(self, world):
+        tuesday = run_row(17, "published")
+        world.log.rows = [
+            run_row(10, "failed", error="Chain c9 held"),
+            tuesday,
+            run_row(19, "published", trigger="poll"),
+            run_row(20, "failed", error="KeyError raised before the run finished"),
+            run_row(26, "running"),
+            run_row(28, "published", trigger="poll", error=None),
+        ]
+        world.at(date(2026, 12, 2))
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert "the 15 days to this run" in digest
+        assert "🗂️ Runs: 3 passed, 1 failed, 1 not finished" in digest
+        assert "Chains held: none" in digest
+        assert world.finds == [tuesday["finished_at"]]
+
+    def test_a_digest_older_than_the_log_read_counts_the_last_seven_days(self, world):
+        world.log.rows = [run_row(1, "published", month=10)]
+        world.at(WEDNESDAY)
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert "the 7 days to this run" in digest
+        assert world.finds == [datetime(2026, 12, 2, 11, 17, tzinfo=timezone.utc) - timedelta(days=7)]
+
+    def test_a_run_that_raised_after_it_finished_on_tuesday_does_not_hold_back_the_rerun(
+            self, world, monkeypatch):
+        real, boom = rp.summarize, [True]
+
+        def summarize(*args, **kwargs):
+            if boom[0]:
+                raise RuntimeError("summary failed")
+            return real(*args, **kwargs)
+        monkeypatch.setattr(rp, "summarize", summarize)
+        world.at(TUESDAY)
+        with pytest.raises(RuntimeError):
+            world.daily()
+        assert world.pipe.notified == []
+        (raised,) = [r for r in world.log.rows if r["run_id"] not in (LAST_DIGEST["run_id"],)]
+        assert raised["status"] == "published"
+        assert raised["error"] == "RuntimeError raised after the run finished"
+        boom[0] = False
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert digest.startswith("**Weekly digest 2026-12-01** — the 7 days to this run")
+        assert world.finds == [LAST_DIGEST["finished_at"]]
+        world.daily()
+        assert len(digests(world.pipe)) == 1
+
+    def test_a_raise_while_posting_the_digest_is_noted_and_the_rerun_posts_it(self, world, monkeypatch):
+        sent = []
+
+        def refuse(text):
+            sent.append(text)
+            raise RuntimeError("post failed")
+        monkeypatch.setattr(rp, "notify", refuse)
+        world.at(TUESDAY)
+        with pytest.raises(RuntimeError):
+            world.daily()
+        monkeypatch.setattr(rp, "notify", world.pipe.notified.append)
+        world.daily()
+        assert len(digests(world.pipe)) == 1
+
+    def test_a_digest_the_webhook_refused_is_noted_and_the_next_daily_run_posts_it(
+            self, world, monkeypatch):
+        monkeypatch.setattr(rp, "notify", world.real_notify)
+        monkeypatch.setenv("DISCORD_WEBHOOK_URL", URL)
+        sent = []
+
+        def refused(req, timeout=None):
+            raise urllib.error.HTTPError(URL, 503, "Unavailable", {}, io.BytesIO(b""))
+
+        def accepted(req, timeout=None):
+            sent.append(json.loads(req.data.decode("utf-8"))["content"])
+        monkeypatch.setattr(rp.urllib.request, "urlopen", refused)
+        world.at(TUESDAY)
+        world.daily()
+        (tuesday,) = [r for r in world.log.rows if r["run_id"] != LAST_DIGEST["run_id"]]
+        assert tuesday["status"] == "published" and tuesday["error"] == rp.DIGEST_UNSENT
+        monkeypatch.setattr(rp.urllib.request, "urlopen", accepted)
+        world.at(WEDNESDAY)
+        world.daily()
+        world.at(date(2026, 12, 3))
+        world.daily()
+        (digest,) = sent
+        assert digest.startswith("**Weekly digest 2026-12-02** — the 8 days to this run")
+        assert world.finds[-1] == LAST_DIGEST["finished_at"]
+
+    def test_a_catch_up_day_whose_log_read_failed_is_not_taken_for_the_run_that_posted(self, world):
+        world.at(WEDNESDAY)
+        world.log.reads_fail = True
+        world.daily()
+        assert world.pipe.notified == []
+        (wednesday,) = [r for r in world.log.rows if r["run_id"] != LAST_DIGEST["run_id"]]
+        assert wednesday["status"] == "published" and wednesday["error"] == rp.DIGEST_UNSENT
+        world.log.reads_fail = False
+        world.at(date(2026, 12, 3))
+        world.daily()
+        (digest,) = digests(world.pipe)
+        assert digest.startswith("**Weekly digest 2026-12-03** — the 9 days to this run")
+        assert world.finds == [LAST_DIGEST["finished_at"]]
+
+    def test_a_failed_run_keeps_its_held_chains_in_the_note(self, world, monkeypatch):
+        monkeypatch.setattr(rp, "summarize", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+        world.pipe.results = [{"name": "s1", "status": "failed", "detail": "boom"}]
+        world.at(WEDNESDAY)
+        with pytest.raises(RuntimeError):
+            world.pipe.run("--trigger", "daily")
+        error = world.log.rows[-1]["error"]
+        assert error.startswith("Chain c1 held; step s1 failed; ")
+        assert error.endswith("RuntimeError raised after the run finished")
+        assert rl.held_chains(error) == ["c1"]
+
+
 class TestWarningsOfAPassingRun:
     """The owner's answer on #785 (2026-11-29, relayed by the manager): the run
     log not written and earlier runs still marked running post the same day;
@@ -273,6 +524,492 @@ class TestWarningsOfAPassingRun:
         assert pipe.run("--trigger", "daily") == 0
         assert pipe.notified == []
         assert pipe.summary().startswith("⚠️ 2 Fantrax logins in this run")
+
+
+STEP_FAILS = [{"name": "s1", "status": "failed", "detail": "boom"}]
+STEP_CAUSE = "Chain c1 held; step s1 failed"
+GATE_CAUSE = "Chain c1 held; grain dim_a"
+THURSDAY = date(2026, 12, 3)
+
+
+def posts(world):
+    return [p for p in world.pipe.notified if not p.startswith("**Weekly digest")]
+
+
+def go(world, day, code=0, results=None):
+    world.at(day)
+    world.pipe.results = results or [{"name": "s1", "status": "ok", "detail": ""}]
+    assert world.pipe.run("--trigger", "daily") == code
+
+
+class TestAFailurePostsOnlyOnAChange:
+    """#876 (ADR-0015 as amended 2026-12-23): a failed run posts when a failure
+    starts, when its cause changes, and when the run before cannot be read; the
+    first passing run after a failure posts once."""
+
+    def test_a_first_failure_posts_and_the_same_failure_the_next_day_does_not(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        (post,) = posts(world)
+        assert post.startswith("**Pipeline ") and "❌ s1 — boom" in post
+        assert rp.CAUSE_CHANGED not in post and rp.PRIOR_UNREAD not in post
+        assert rp.QUIET_LINE in post
+        for day in (THURSDAY, date(2026, 12, 4), date(2026, 12, 5)):
+            go(world, day, 1, STEP_FAILS)
+        assert len(posts(world)) == 1
+        assert [r["error"] for r in world.log.rows[-3:]] == [STEP_CAUSE] * 3
+
+    def test_a_changed_cause_posts(self, world, monkeypatch):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        held(world.pipe, monkeypatch)
+        go(world, THURSDAY, 1)
+        first, second = posts(world)
+        assert rp.CAUSE_CHANGED not in first
+        assert rp.CAUSE_CHANGED in second and "2 duplicate keys" in second
+        assert world.log.rows[-1]["error"] == GATE_CAUSE
+        go(world, date(2026, 12, 4), 1)
+        assert len(posts(world)) == 2
+
+    def test_the_first_passing_run_after_a_failure_posts_once(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        go(world, THURSDAY, 1, STEP_FAILS)
+        go(world, date(2026, 12, 4))
+        _, recovered = posts(world)
+        assert recovered.startswith("**Pipeline ") and " recovered**" in recovered
+        assert "since 2026-12-02, 2 run(s)" in recovered and STEP_CAUSE in recovered
+        go(world, date(2026, 12, 5))
+        go(world, date(2026, 12, 6))
+        assert len(posts(world)) == 2
+
+    def test_a_failure_after_a_recovery_posts_again(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        go(world, THURSDAY)
+        go(world, date(2026, 12, 4), 1, STEP_FAILS)
+        assert len(posts(world)) == 3 and " recovered**" in posts(world)[1]
+
+    def test_a_passing_run_after_a_passing_run_posts_nothing(self, world):
+        go(world, WEDNESDAY)
+        go(world, THURSDAY)
+        assert world.pipe.notified[1:] == []
+
+    def test_a_failed_run_posts_when_the_log_is_off(self, pipe, monkeypatch):
+        monkeypatch.delenv(rl.URL_ENV, raising=False)
+        monkeypatch.setattr(rl, "env_value", lambda key, path=None: None)
+        clocked(monkeypatch)
+        monkeypatch.setattr(rp, "league_today", lambda: WEDNESDAY)
+        monkeypatch.setattr(rp, "review_finding_counts", lambda since: None)
+        pipe.results = STEP_FAILS
+        for _ in range(2):
+            assert pipe.run("--trigger", "daily") == 1
+        assert [p.count(rp.PRIOR_UNREAD) for p in pipe.notified] == [1, 1]
+
+    def test_a_failed_run_posts_when_the_log_cannot_be_read(self, world):
+        world.log.reads_fail = True
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        go(world, THURSDAY, 1, STEP_FAILS)
+        assert [p.count(rp.PRIOR_UNREAD) for p in posts(world)] == [1, 1]
+
+    def test_a_failed_run_posts_when_the_run_before_never_finished(self, world):
+        world.log.rows.append(run_row(30, "running"))
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        first, = posts(world)
+        assert rp.PRIOR_UNREAD in first
+        go(world, THURSDAY, 1, STEP_FAILS)
+        assert len(posts(world)) == 1
+
+    def test_a_failed_run_posts_when_the_run_before_raised_after_it_finished(self, world):
+        world.log.rows.append(run_row(30, "failed", error=f"{STEP_CAUSE}; RuntimeError {rp.RAISED_AFTER}"))
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        assert len(posts(world)) == 1 and rp.PRIOR_UNREAD in posts(world)[0]
+
+    def test_a_failure_the_webhook_refused_posts_again_on_the_next_run(self, world, monkeypatch):
+        monkeypatch.setattr(rp, "notify", world.real_notify)
+        monkeypatch.setenv("DISCORD_WEBHOOK_URL", URL)
+        sent = []
+
+        def refused(req, timeout=None):
+            raise urllib.error.HTTPError(URL, 503, "Unavailable", {}, io.BytesIO(b""))
+
+        def accepted(req, timeout=None):
+            sent.append(json.loads(req.data.decode("utf-8"))["content"])
+        monkeypatch.setattr(rp.urllib.request, "urlopen", refused)
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        assert world.log.rows[-1]["error"].startswith(f"{STEP_CAUSE}; {rp.STATE_UNSENT}")
+        monkeypatch.setattr(rp.urllib.request, "urlopen", accepted)
+        go(world, THURSDAY, 1, STEP_FAILS)
+        go(world, date(2026, 12, 4), 1, STEP_FAILS)
+        failures = [p for p in sent if not p.startswith("**Weekly")]
+        assert len(failures) == 1 and rp.PRIOR_UNREAD in failures[0]
+
+    def test_a_run_that_raised_posts_once_per_type(self, world):
+        for day, exc, count in ((WEDNESDAY, KeyError("k"), 1), (THURSDAY, KeyError("other"), 1),
+                                (date(2026, 12, 4), ValueError("v"), 2),
+                                (date(2026, 12, 5), ValueError("v"), 2)):
+            world.at(day)
+            world.pipe.results = exc
+            with pytest.raises(type(exc)):
+                world.pipe.run("--trigger", "daily")
+            assert len(posts(world)) == count
+        assert "raised ValueError before it finished" in posts(world)[-1]
+        assert rp.CAUSE_CHANGED in posts(world)[-1]
+        go(world, date(2026, 12, 6), 1, STEP_FAILS)
+        assert len(posts(world)) == 3
+
+    def test_a_raise_posts_when_the_run_before_cannot_be_read(self, world):
+        world.log.reads_fail = True
+        for day in (WEDNESDAY, THURSDAY):
+            world.at(day)
+            world.pipe.results = KeyError("k")
+            with pytest.raises(KeyError):
+                world.pipe.run("--trigger", "daily")
+        assert len(posts(world)) == 2 and rp.PRIOR_UNREAD in posts(world)[1]
+
+    def test_a_failed_run_of_another_trigger_posts_every_time(self, world):
+        for day in (WEDNESDAY, THURSDAY):
+            world.at(day)
+            world.pipe.results = STEP_FAILS
+            assert world.pipe.run("--trigger", "manual") == 1
+        assert len(posts(world)) == 2
+        assert all(rp.CAUSE_CHANGED not in p and rp.PRIOR_UNREAD not in p for p in posts(world))
+
+    def test_a_daily_failure_after_a_failed_manual_run_posts_as_a_start(self, world):
+        world.at(WEDNESDAY)
+        world.pipe.results = STEP_FAILS
+        assert world.pipe.run("--trigger", "manual") == 1
+        go(world, THURSDAY, 1, STEP_FAILS)
+        assert len(posts(world)) == 2
+
+    def test_a_manual_run_that_passes_posts_no_recovery(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.at(THURSDAY)
+        world.pipe.results = [{"name": "s1", "status": "ok", "detail": ""}]
+        assert world.pipe.run("--trigger", "manual", "--steps", "s1") == 0
+        assert len(posts(world)) == 1
+
+
+def manual_row(day, status, error=None, month=12):
+    return run_row(day, status, trigger="manual", error=error, month=month, run_id=f"manual-{month}-{day}")
+
+
+class TestOnlyTheDailyRunIsTheRunBefore:
+    """The planner's ruling on #888: a manual run (`--publish-manual` writes a
+    row and never posts; a `--steps` run can pass without the failed step)
+    neither hides a recovery nor makes a false one."""
+
+    def test_a_daily_fail_a_manual_publish_and_a_daily_pass_post_the_recovery(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.log.rows.append(manual_row(3, "published"))
+        go(world, date(2026, 12, 4))
+        failure, recovered = posts(world)
+        assert " recovered**" in recovered and "since 2026-12-02, 1 run(s)" in recovered
+
+    def test_a_daily_fail_a_manual_publish_and_the_same_daily_fail_post_once(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.log.rows.append(manual_row(3, "published"))
+        go(world, date(2026, 12, 4), 1, STEP_FAILS)
+        assert len(posts(world)) == 1
+
+    def test_a_manual_fail_between_two_daily_passes_posts_no_recovery(self, world):
+        go(world, WEDNESDAY)
+        world.log.rows.append(manual_row(3, "failed", error=STEP_CAUSE))
+        go(world, date(2026, 12, 4))
+        assert posts(world) == []
+
+    def test_a_partial_manual_pass_after_a_daily_fail_is_no_recovery_and_no_break(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.log.rows.append(manual_row(3, "published"))
+        go(world, date(2026, 12, 4), 1, STEP_FAILS)
+        go(world, date(2026, 12, 5), 1, STEP_FAILS)
+        assert len(posts(world)) == 1
+
+    def test_the_digest_counts_the_daily_streak_only(self, world):
+        world.log.rows += [run_row(26, "failed", error=STEP_CAUSE),
+                           manual_row(27, "published", month=11),
+                           run_row(28, "failed", error=STEP_CAUSE)]
+        go(world, TUESDAY, 1, STEP_FAILS)
+        (digest,) = digests(world.pipe)
+        assert "since 2026-11-26, 3 run(s)" in digest
+
+    def test_a_manual_run_that_raised_posts_each_time(self, world):
+        for day in (WEDNESDAY, THURSDAY):
+            world.at(day)
+            world.pipe.results = KeyError("k")
+            with pytest.raises(KeyError):
+                world.pipe.run("--trigger", "manual")
+        assert len(posts(world)) == 2
+
+
+class TestTheDigestNamesWhatStillFails:
+    def test_a_tuesday_digest_names_the_open_failure_and_since_when(self, world):
+        world.log.rows += [run_row(26, "failed", error=STEP_CAUSE), run_row(27, "failed", error=STEP_CAUSE)]
+        go(world, TUESDAY, 1, STEP_FAILS)
+        assert posts(world) == []
+        (digest,) = digests(world.pipe)
+        assert f"🚨 Still failing: {STEP_CAUSE} — since 2026-11-26, 3 run(s)" in digest
+        assert digest.splitlines()[1].startswith("🚨 Still failing")
+
+    def test_a_failure_that_started_today_is_since_today(self, world):
+        go(world, TUESDAY, 1, STEP_FAILS)
+        (digest,) = digests(world.pipe)
+        assert f"🚨 Still failing: {STEP_CAUSE} — since 2026-12-01, 1 run(s)" in digest
+
+    def test_a_streak_with_a_different_cause_before_it_starts_at_the_change(self, world):
+        world.log.rows += [run_row(25, "failed", error=GATE_CAUSE), run_row(26, "failed", error=STEP_CAUSE),
+                           run_row(27, "running"), run_row(28, "failed", error=STEP_CAUSE)]
+        go(world, TUESDAY, 1, STEP_FAILS)
+        (digest,) = digests(world.pipe)
+        assert "since 2026-11-26, 3 run(s)" in digest
+
+    def test_a_passing_tuesday_has_nothing_still_failing(self, world):
+        go(world, TUESDAY)
+        (digest,) = digests(world.pipe)
+        assert "🚨 Still failing: none" in digest
+
+    def test_a_streak_that_runs_to_the_start_of_the_log_read_is_at_least(self, world):
+        world.log.rows = [run_row(d, "failed", error=STEP_CAUSE) for d in (20, 21, 22)]
+        go(world, TUESDAY, 1, STEP_FAILS)
+        (digest,) = digests(world.pipe)
+        assert "since at least 2026-11-20, 4 run(s)" in digest
+
+    def test_a_log_that_cannot_be_read_names_the_failure_without_a_date(self, monkeypatch):
+        monkeypatch.setattr(rl, "recent_runs", lambda since: None)
+        monkeypatch.setattr(rp, "review_finding_counts", lambda since: None)
+        digest = rp.weekly_digest("daily", TUESDAY, None, {}, now=NOW, failing=STEP_CAUSE)
+        assert f"🚨 Still failing: {STEP_CAUSE} — since not available" in digest
+
+    def test_a_held_chain_on_tuesday_still_posts_once_and_the_digest_names_it(self, world, monkeypatch):
+        held(world.pipe, monkeypatch)
+        go(world, TUESDAY, 1)
+        (failure,) = posts(world)
+        (digest,) = digests(world.pipe)
+        assert "🛑 c1: held at HEAD" in failure and GATE_CAUSE in digest
+
+
+class TestWarningsRepeat:
+    def test_the_run_log_not_written_posts_every_day(self, world, monkeypatch):
+        def refused(sql, params):
+            raise OSError("connection refused")
+        monkeypatch.setattr(rl, "_write", refused)
+        for day in (WEDNESDAY, THURSDAY, date(2026, 12, 4)):
+            go(world, day)
+        assert len(posts(world)) == 3
+        assert all(p.startswith(rl.NOT_WRITTEN) for p in posts(world))
+
+    def test_rows_still_marked_running_post_only_for_the_run_after_them(self, world, monkeypatch):
+        monkeypatch.setattr(rl, "_count", lambda sql: 1)
+        world.log.rows.append(run_row(30, "running"))
+        go(world, WEDNESDAY)
+        go(world, THURSDAY)
+        go(world, date(2026, 12, 4))
+        (post,) = posts(world)
+        assert post.startswith("⚠️ 1 earlier run(s) still marked running")
+
+    def test_a_failed_run_on_the_same_cause_posts_a_due_warning_alone(self, world, monkeypatch):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+
+        def update_refused(sql, params):
+            if sql == rl.UPDATE:
+                raise OSError("connection refused")
+            world.log.write(sql, params)
+        monkeypatch.setattr(rl, "_write", update_refused)
+        go(world, THURSDAY, 1, STEP_FAILS)
+        first, second = posts(world)
+        assert second.startswith(rl.NOT_WRITTEN)
+        assert second.endswith("the run failed again, for the same cause as the run before.")
+        assert "❌" not in second
+
+
+class TestCauseKey:
+    def test_the_counts_and_the_pr_number_are_not_the_cause(self):
+        a = "Chain c1 held; Fantrax login cap reached (2 step(s) blocked); ABORTED: data PR #7 left open"
+        b = "Chain c1 held; Fantrax login cap reached (5 step(s) blocked); ABORTED: data PR #19 left open"
+        assert rp.cause_key(a) == rp.cause_key(b) and rp.cause_key(a) is not None
+
+    def test_the_order_and_the_notes_are_not_the_cause(self):
+        assert rp.cause_key(f"step s1 failed; Chain c1 held; {rp.DIGEST_UNSENT}") == rp.cause_key(
+            f"Chain c1 held; step s1 failed; KeyError {rp.RAISED_AFTER}; {rp.STATE_UNSENT}")
+
+    def test_a_different_step_chain_or_gate_is_another_cause(self):
+        base = rp.cause_key(STEP_CAUSE)
+        for other in ("Chain c2 held; step s1 failed", "Chain c1 held; step s1 skipped",
+                      "Chain c1 held; step s2 failed", GATE_CAUSE):
+            assert rp.cause_key(other) != base
+
+    def test_two_raises_of_one_type_are_one_cause(self):
+        assert rp.cause_key(f"KeyError {rp.RAISED}") == rp.cause_key(f"KeyError {rp.RAISED}")
+        assert rp.cause_key(f"KeyError {rp.RAISED}") != rp.cause_key(f"ValueError {rp.RAISED}")
+        assert rp.cause_key(f"KeyError {rp.RAISED}") != rp.cause_key(STEP_CAUSE)
+
+    def test_a_cut_last_part_is_left_out(self):
+        head = "; ".join(f"step step_{i:02d} failed" for i in range(18))
+        full = (head + "; step one_long_name failed")[:rl.LINE_LIMIT * 2]
+        other = (head + "; step two_long_name failed")[:rl.LINE_LIMIT * 2]
+        assert len(full) == rl.LINE_LIMIT * 2 and full != other
+        assert rp.cause_key(full) == rp.cause_key(other)
+        assert rp.cause_key(full[:-1]) != rp.cause_key(other[:-1])
+
+    def test_no_cause_is_none(self):
+        assert rp.cause_key(None) is None and rp.cause_key("") is None
+        assert rp.cause_key(f"KeyError {rp.RAISED_AFTER}") is None
+
+
+def boom(world, day, exc):
+    world.at(day)
+    world.pipe.results = exc
+    with pytest.raises(type(exc)):
+        world.pipe.run("--trigger", "daily")
+
+
+class TestARaisingRunStillPostsTheDigest:
+    """F1 of the code review: a run that raises leaves before the posts at the
+    end of main(), so a fault that raises every day posted once and then nothing."""
+
+    def test_the_same_raise_every_day_posts_once_and_the_digest_goes_out_on_tuesday(self, world):
+        monday = date(2026, 11, 30)
+        boom(world, monday, KeyError("k"))
+        assert len(posts(world)) == 1 and digests(world.pipe) == []
+        boom(world, TUESDAY, KeyError("k"))
+        assert len(posts(world)) == 1
+        (digest,) = digests(world.pipe)
+        assert digest.startswith("**Weekly digest 2026-12-01**")
+        assert "🚨 Still failing: KeyError raised before the run finished — since 2026-11-30, 2 run(s)" in digest
+        assert world.log.rows[-1]["error"] == f"KeyError {rp.RAISED}; {rp.DIGEST_SENT}"
+
+    def test_the_run_after_does_not_post_the_digest_again(self, world):
+        boom(world, TUESDAY, KeyError("k"))
+        boom(world, WEDNESDAY, KeyError("k"))
+        boom(world, THURSDAY, KeyError("k"))
+        assert len(digests(world.pipe)) == 1
+        assert len(posts(world)) == 1
+
+    def test_a_run_that_passes_after_a_raised_digest_posts_no_second_one(self, world):
+        boom(world, TUESDAY, KeyError("k"))
+        go(world, WEDNESDAY)
+        assert len(digests(world.pipe)) == 1
+        assert len(posts(world)) == 2 and " recovered**" in posts(world)[1]
+
+    def test_the_next_tuesday_gets_its_own_digest(self, world):
+        boom(world, TUESDAY, KeyError("k"))
+        boom(world, date(2026, 12, 8), KeyError("k"))
+        assert len(digests(world.pipe)) == 2
+
+    def test_a_digest_the_webhook_refused_from_a_raised_run_is_posted_by_the_next_run(self, world):
+        sent = []
+        world.pipe.notified = sent
+        refuse = [True]
+
+        def maybe(text):
+            if refuse[0] and text.startswith("**Weekly digest"):
+                return False
+            sent.append(text)
+        world.pipe.mp.setattr(rp, "notify", maybe)
+        boom(world, TUESDAY, KeyError("k"))
+        assert world.log.rows[-1]["error"].endswith(rp.DIGEST_UNSENT)
+        refuse[0] = False
+        boom(world, WEDNESDAY, KeyError("k"))
+        assert len(digests(world.pipe)) == 1
+
+    def test_a_run_of_another_trigger_that_raises_posts_no_digest(self, world):
+        world.at(TUESDAY)
+        world.pipe.results = KeyError("k")
+        with pytest.raises(KeyError):
+            world.pipe.run("--trigger", "manual")
+        assert digests(world.pipe) == []
+
+
+class TestADatedCauseIsOneCause:
+    """F2: the dated data branch, a file count and the stderr of a refused merge
+    are not the cause."""
+
+    @pytest.mark.parametrize("a, b", [
+        ("ABORTED: could not create branch data/2026-12-01-offseason-wkPRE: fatal: x",
+         "ABORTED: could not create branch data/2026-12-02-offseason-wkPRE: fatal: y"),
+        ("ABORTED: data/2026-12-01-offseason-wk1 pushed but no data PR was opened: boom",
+         "ABORTED: data/2026-12-02-offseason-wk1-2 pushed but no data PR was opened: bang"),
+        ("ABORTED: 3 file(s) under data/ differ from HEAD with ETL_STORAGE=postgres; the snapshot is not clean",
+         "ABORTED: 7 file(s) under data/ differ from HEAD with ETL_STORAGE=postgres; the snapshot is not clean"),
+        ("ABORTED: data PR #7 left open, merge refused (error 405 on 2026-12-01)",
+         "ABORTED: data PR #9 left open, merge refused (error 409 on 2026-12-02)")])
+    def test_the_same_fault_on_two_days_has_one_key(self, a, b):
+        first = rl.failure_summary([], None, a)
+        second = rl.failure_summary([], None, b)
+        assert rp.cause_key(first) == rp.cause_key(second) and rp.cause_key(first)
+
+    def test_a_different_abort_is_another_cause(self):
+        assert rp.cause_key("ABORTED: push failed") != rp.cause_key("ABORTED: commit failed")
+        assert rp.cause_key("ABORTED: data PR #7 left open, required check failed (tests)") != rp.cause_key(
+            "ABORTED: data PR #7 left open, required check failed (checks)")
+
+    def test_through_main_one_fault_posts_once_and_the_streak_is_unbroken(self, world):
+        for day in (date(2026, 11, 30), TUESDAY):
+            world.at(day)
+            world.pipe.commit_line = f"ABORTED: could not create branch data/{day.isoformat()}-offseason-wkPRE: x"
+            assert world.pipe.run("--trigger", "daily") == 1
+        assert len(posts(world)) == 1
+        (digest,) = digests(world.pipe)
+        assert "since 2026-11-30, 2 run(s)" in digest and rp.CAUSE_CHANGED not in posts(world)[0]
+
+
+class TestARecoveryIsNotLost:
+    """F3."""
+
+    def test_a_run_left_running_between_a_failure_and_a_pass_does_not_hide_the_recovery(self, world):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.log.rows.append(run_row(3, "running", month=12))
+        go(world, date(2026, 12, 4))
+        assert len(posts(world)) == 2 and " recovered**" in posts(world)[1]
+        assert "since 2026-12-02, 1 run(s)" in posts(world)[1]
+
+    def test_a_recovery_the_webhook_refused_is_posted_by_the_next_passing_run(self, world, monkeypatch):
+        monkeypatch.setattr(rp, "notify", world.real_notify)
+        monkeypatch.setenv("DISCORD_WEBHOOK_URL", URL)
+        sent = []
+
+        def refused(req, timeout=None):
+            raise urllib.error.HTTPError(URL, 503, "Unavailable", {}, io.BytesIO(b""))
+
+        def accepted(req, timeout=None):
+            sent.append(json.loads(req.data.decode("utf-8"))["content"])
+        monkeypatch.setattr(rp.urllib.request, "urlopen", accepted)
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        monkeypatch.setattr(rp.urllib.request, "urlopen", refused)
+        go(world, THURSDAY)
+        assert world.log.rows[-1]["error"].startswith(rp.STATE_UNSENT)
+        monkeypatch.setattr(rp.urllib.request, "urlopen", accepted)
+        go(world, date(2026, 12, 4))
+        go(world, date(2026, 12, 5))
+        recovered = [p for p in sent if " recovered**" in p]
+        assert len(recovered) == 1 and "since 2026-12-02, 1 run(s)" in recovered[0]
+
+    def test_a_passing_run_whose_warning_post_was_refused_owes_no_recovery(self, world):
+        world.log.rows.append(run_row(30, "published", error=rp.STATE_UNSENT))
+        go(world, WEDNESDAY)
+        assert posts(world) == []
+
+
+class TestTheOtherAdvisories:
+    def test_a_manual_run_left_running_makes_the_stale_warning_due(self, world, monkeypatch):
+        monkeypatch.setattr(rl, "_count", lambda sql: 1)
+        world.log.rows.append(manual_row(1, "running", month=12))
+        world.log.rows[-1]["started_at"] = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+        go(world, WEDNESDAY)
+        (post,) = posts(world)
+        assert post.startswith("⚠️ 1 earlier run(s) still marked running")
+
+    def test_the_quiet_line_is_only_where_it_is_true(self, world, pipe):
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        world.at(THURSDAY)
+        world.pipe.results = STEP_FAILS
+        assert world.pipe.run("--trigger", "manual") == 1
+        first, manual = posts(world)
+        assert rp.QUIET_LINE in first and rp.QUIET_LINE not in manual
+
+    def test_a_fault_in_the_decision_posts_the_failure(self, world, monkeypatch):
+        def broken(*a, **k):
+            raise ValueError("bad row")
+        monkeypatch.setattr(rp, "state_post", broken)
+        go(world, WEDNESDAY, 1, STEP_FAILS)
+        (post,) = posts(world)
+        assert "❌ s1 — boom" in post and rp.PRIOR_UNREAD in post and rp.QUIET_LINE not in post
 
 
 class TestDigestParts:
@@ -341,9 +1078,9 @@ class TestDigestParts:
         monkeypatch.setattr(rl, "enabled", lambda: True)
         seen = []
         monkeypatch.setattr(rl, "_rows", lambda sql, params: seen.append((sql, params)) or [
-            ("r1", "daily", NOW, "published", None)])
+            ("r1", "daily", NOW, NOW, "published", None)])
         assert rl.recent_runs(NOW) == [{"run_id": "r1", "trigger": "daily", "started_at": NOW,
-                                        "status": "published", "error": None}]
+                                        "finished_at": NOW, "status": "published", "error": None}]
         assert seen == [(rl.RECENT, (NOW,))]
 
         def broken(sql, params):
@@ -351,3 +1088,20 @@ class TestDigestParts:
         monkeypatch.setattr(rl, "_rows", broken)
         assert rl.recent_runs(NOW) is None
         assert "[warn] run history not read: server closed the connection" in capsys.readouterr().out
+
+    def test_add_error_notes_the_row_and_never_raises(self, monkeypatch):
+        seen = []
+        monkeypatch.setattr(rl, "_write", lambda sql, params: seen.append((sql, params)))
+        text = "RuntimeError raised after the run finished"
+        log = rl.RunLog("daily")
+        log.add_error(text)
+        assert seen == []
+        log.run_id = "r1"
+        log.add_error(text)
+        assert seen == [(rl.ADD_ERROR, (text, text, "r1"))]
+
+        def broken(sql, params):
+            raise OSError("server closed the connection")
+        monkeypatch.setattr(rl, "_write", broken)
+        log.add_error(text)
+        assert log.warning.startswith("⚠️ run log not written: server closed the connection")

@@ -84,5 +84,7 @@ mouserat_trade-bud/_site/
 # Auto-generated time-intelligence tables — Power BI recreates these on open.
 **/LocalDateTable_*.tmdl
 **/DateTableTemplate_*.tmdl
-# James HoD reference stack — embeds secrets, never commit
-docs/reference/
+# docs/reference/ holds the project's own notes: git takes only the .md files at
+# its top. A reference stack kept there embeds secrets, never commit it (#633).
+docs/reference/*
+!docs/reference/*.md

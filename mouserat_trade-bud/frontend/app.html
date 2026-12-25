@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src https://vulbdywraotfodcmlawy.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>mouserat app</title>
+<title>GM Desk</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1c1f28; --border: #333846;
@@ -27,6 +27,7 @@
   .muted { color: var(--muted); font-size: 13px; }
   .error { color: var(--bad); }
   ul { margin: 8px 0 0; padding-left: 20px; }
+  a { color: var(--accent); }
   button {
     background: var(--accent); color: #fff; border: 0; border-radius: 6px;
     padding: 8px 14px; font-size: 14px; cursor: pointer;
@@ -39,7 +40,7 @@
 </head>
 <body>
 <main>
-  <h1>mouserat app</h1>
+  <h1>GM Desk</h1>
 
   <section class="panel" id="loading">
     <p class="muted">Loading…</p>
@@ -60,6 +61,8 @@
     </div>
     <p id="no-role" hidden>You hold no role in the app.</p>
     <p class="error" id="read-error" hidden>Your roles could not be read. Try again later.</p>
+    <p><a href="choices.html" id="choices-link">Your contract choices</a></p>
+    <p><a href="team.html" id="team-link">Your team's cap and dead money</a></p>
     <button type="button" class="secondary" id="sign-out">Sign out</button>
   </section>
 </main>

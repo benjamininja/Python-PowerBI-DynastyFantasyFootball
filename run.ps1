@@ -8,7 +8,7 @@
   ships a broken pyarrow ("Repetition level histogram size mismatch"). This
   launcher always uses .venv\Scripts\python.exe, so scrapers (04a/04w) and the
   ledger builders (02d/02e) run against the full env. See the ENV note in
-  PLAN.md and the Environment section of ~/.claude/memory/preferences.md.
+  PLAN.md.
 
   The repo has two venv folders (venv\ and .venv\); this pins the correct one.
 
@@ -44,7 +44,7 @@ if (-not $Script) {
 }
 
 if (-not (Test-Path $py)) {
-    Write-Error "No .venv interpreter at $py. Create it:`n  python -m venv .venv`n  .\.venv\Scripts\python.exe -m pip install -r requirements.txt`n  .\.venv\Scripts\python.exe -m playwright install chromium"
+    Write-Error "No .venv interpreter at $py. Create it:`n  python -m venv .venv`n  .\.venv\Scripts\python.exe -m pip install -r requirements.lock`n  .\.venv\Scripts\python.exe -m playwright install chromium"
     exit 1
 }
 

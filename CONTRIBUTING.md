@@ -181,7 +181,7 @@ Wires the pre-commit hooks into `git commit`. Without this step,
 `.pre-commit-config.yaml` exists but nothing runs it:
 
 ```bash
-.venv\Scripts\python.exe -m pip install -r requirements.txt   # pulls in pre-commit
+.venv\Scripts\python.exe -m pip install -r requirements.lock  # pulls in pre-commit
 .venv\Scripts\python.exe -m pre_commit install                # wires .git/hooks/pre-commit
 ```
 
@@ -218,7 +218,7 @@ The owner's commits use the owner's GitHub noreply author email, set as
 | `pbi/mouserat2/` (PBIP: TMDL model + PBIR report) | `**/.pbi/`, `*.abf`, auto date tables (Power BI local files) |
 | `scripts/`, `tests/`, `discord_bot/`, `mouserat_trade-bud/` | `mouserat_trade-bud/_site/` (rebuilt on every deploy) |
 | `docs/`, `.claude/memory/`, `.env.example` | `.env`, `*.env`, `.env.*`, `api_key.txt` (credentials) |
-| | `.venv/`, `docs/reference/`, `.claude/settings*.json` |
+| | `.venv/`, everything in `docs/reference/` but its `.md` notes, `.claude/settings*.json` |
 
 `pbi/Mouserat2.pbix` is the legacy report. It is tracked but no longer
 edited; the PBIP project is the source.
@@ -240,6 +240,11 @@ owner's hand run of the workflow from `main` is the fallback. No agent
 approves or starts either. A failed `push` or `apply-held` run is not re-run:
 it goes to the planner with the log, because it may have applied part of a
 migration.
+
+A PR that adds a published table commits its first, zero-row snapshot, made
+by `.venv/Scripts/python.exe scripts/make_empty_snapshot.py <table>` (the
+registry's columns and dtypes, written through the storage seam; it refuses a
+table that is private, unregistered or already has a snapshot).
 
 ### A column change on a published table
 

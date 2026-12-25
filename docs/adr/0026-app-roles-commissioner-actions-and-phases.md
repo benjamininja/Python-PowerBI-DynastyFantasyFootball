@@ -171,7 +171,7 @@
 
 ## Consequences
 
-- **This PR changes no behaviour.** The builds are briefs, in this order: the foundations (history, `final`, `origin` `commissioner`, the role table, the role, phase and action table and its tests); brief 4 of #548 (the owner's page); the after-deadline copy; the commissioner's action; the site admin's view-as; the browser run. Brief 4 lands outside 2026-12-03 to 2027-01-07.
+- **This PR changes no behaviour.** The builds are briefs, in this order: the foundations (history, `final`, `origin` `commissioner`, the role table, the role, phase and action table and its tests); brief 4 of #548 (the owner's page); the after-deadline copy; the commissioner's action; the site admin's view-as; the browser run. Brief 4 lands outside 2026-12-03 to 2027-01-07. *Note, 2026-12-24: the owner lifted that date for the app's pages, so brief 4 merges when its checks pass and on his word; the window stays for a switch of the Fantrax data feed (#682 issuecomment-8034899717).*
 - **The generator learns one thing.** Trigger functions are rendered without `SECURITY DEFINER` today. The history writer and the item applier need it, so the registry gains a flag for it, with the pinned `search_path` and the revoked EXECUTE it already applies.
 - **`GOAL-RUN.md`'s check after a schema change gains lines** when the foundations brief lands: the new tables have row-level security on, `authenticated` holds only what this ADR and ADR-0025 list, and `shared.app_role` has no grant. The planner sends the manager the text when that brief opens. The supabase-auditor's basis gains this ADR, by the planner's own PR.
 - **Owner PII grows by one table,** under the confinement of ADR-0015 decision 4.

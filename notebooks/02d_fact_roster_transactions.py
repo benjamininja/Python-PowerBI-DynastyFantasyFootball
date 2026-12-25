@@ -64,7 +64,9 @@
 # player `scorerId → gsis_id/player_key` via `dim_fantrax_crosswalk` (04z);
 # `salary` via `fact_preseason_salary` and `fact_roster_state` (04r), else the
 # draft-time `fact_fantrax_adp` capture (04a); contract via `fact_roster_state`,
-# `fact_preseason_salary` and `fact_minor_eligibility` (04v).
+# `fact_preseason_salary` and minors eligibility: Fantrax's `fact_minor_eligibility`
+# (04v) for the days its lists cover, then nflverse's `fact_nfl_minor_eligibility`
+# (02j), merged by `etl_minor_eligibility` (#524, ADR-0019's amendment of 2026-12-23).
 #
 # **Run:**  python notebooks/02d_fact_roster_transactions.py
 #
@@ -89,6 +91,7 @@ for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
     if (_p / "etl_helpers.py").exists():
         sys.path.insert(0, str(_p)); break
 import etl_helpers as etl
+import etl_minor_eligibility as minor_eligibility
 from etl_helpers import CFG, DATA, REVIEW, TODAY, write_table
 
 SEASON_ID   = f"{CFG.draft_year}-{CFG.draft_year + 1}"   # "2026-2027"
@@ -157,9 +160,9 @@ MINOR_CONTRACT_ID = "Minor"   # the stage before 1st, held while minors-eligible
 DRAFT_CONTRACT_ID = "1st"     # a drafted player who is not minors-eligible
 FA_CONTRACT_ID    = "FA"      # a claim with no contract history this season
 DRAFT_PERIOD      = 1         # the Scoring Period a startup pick takes effect in
-STALE_ELIGIBILITY_DAYS = 8    # 04v runs weekly; a move further past its newest capture is warned on
+STALE_ELIGIBILITY_DAYS = 8    # a capture lands weekly; a move further past the newest one is warned on
 
-# Which fact_minor_eligibility capture says a player was eligible (eligible_at).
+# Which eligibility capture (Fantrax's, or nflverse's after it) says a player was eligible (eligible_at).
 ELIGIBLE_NEXT, ELIGIBLE_PREVIOUS, ELIGIBLE_NEWEST = "next", "previous", "newest"
 
 # Where a row's contract was read (the ledger's `contract_source`).
@@ -588,6 +591,7 @@ class ContractSource(NamedTuple):
     years: dict     # contract_id -> dim_contract.contract_year
     preseason: dict # (team_key, scorer_id) -> Preseason
     season: object  # the season_id whose Roster State `snaps` and `preseason` hold
+    fantrax_through: object = None  # Fantrax's newest capture day; `elig` entries after it are nflverse's
 
 
 class Sourced(NamedTuple):
@@ -638,25 +642,27 @@ def index_eligibility(eligibility, season=None) -> list:
     """fact_minor_eligibility -> one set of scorer_ids per capture day. A row
     in a capture means Fantrax held the player minors-eligible that day.
     `season` keeps one season's captures, so that an old list cannot stamp
-    `Minor` over a player who has since moved on."""
-    if eligibility is None or eligibility.empty:
-        return []
-    if season is not None:
-        eligibility = eligibility[eligibility["season"] == season]
-    return [(_day(day), set(rows["scorer_id"]))
-            for day, rows in eligibility.groupby("capture_date", sort=True)]
+    `Minor` over a player who has since moved on. Fantrax's captures alone:
+    `contract_source` adds nflverse's days after them."""
+    return minor_eligibility.fantrax_captures(eligibility, season)
 
 
 def contract_source(state, preseason, eligibility, contracts,
-                    season_id=SEASON_ID, season=CFG.draft_year) -> ContractSource:
+                    season_id=SEASON_ID, season=CFG.draft_year, *,
+                    nflverse=None, crosswalk=None, links=None) -> ContractSource:
     """Everything a move's contract and salary are read from. `season_id` picks
-    the Roster State and preseason rows; `season` the eligibility captures."""
+    the Roster State and preseason rows; `season` the eligibility captures.
+    `eligibility` is Fantrax's list. With `nflverse` (fact_nfl_minor_eligibility)
+    and `crosswalk` (dim_fantrax_crosswalk) the captures go on past Fantrax's
+    newest with nflverse's count (#524); `links` is dim_gsis_link."""
+    merged = minor_eligibility.merge(eligibility, nflverse, crosswalk, links, season)
     return ContractSource(
         snaps=index_state(state, season_id),
-        elig=index_eligibility(eligibility, season),
+        elig=merged.captures,
         years=dict(zip(contracts["contract_id"], contracts["contract_year"])),
         preseason=index_preseason(preseason, season_id),
-        season=season_id)
+        season=season_id,
+        fantrax_through=merged.fantrax_through)
 
 
 def first_in_stint(snaps: dict, team_key, scorer_id, period, event_dt, until=None):
@@ -770,23 +776,28 @@ def tally_sourcing(sourced: list) -> dict:
     return {flag: sum(getattr(s, flag) for s in sourced) for flag in Sourced._fields[1:]}
 
 
-def sourcing_report(elig: list, tallies: list) -> list:
+def sourcing_report(elig: list, tallies: list, fantrax_through=None) -> list:
     """The lines main() prints on how firm the eligibility reads behind the
     defaults are, summed over the draft and transaction tallies. The counters
     count moves that read an eligibility list, not moves that came out `Minor`:
-    a pure free-agent claim reads one too and takes `FA`."""
+    a pure free-agent claim reads one too and takes `FA`. `fantrax_through` is
+    Fantrax's newest capture day: a newest capture after it is nflverse's."""
     if not elig:
         return []
     n = {flag: sum(t[flag] for t in tallies) for flag in Sourced._fields[1:]}
     newest = elig[-1][0].date()
+    from_nflverse = fantrax_through is not None and elig[-1][0] > fantrax_through
+    whose = (f", nflverse's, after Fantrax's last list of {fantrax_through.date()}" if from_nflverse
+             else "")
     lines = [f"[info] minors eligibility read off the capture before the move "
              f"(these moves read a list; not all came out Minor): "
-             f"{n['after_newest']} move(s) made after the newest capture ({newest}); "
+             f"{n['after_newest']} move(s) made after the newest capture ({newest}{whose}); "
              f"{n['left_list']} by a player off the next capture's list (graduated in between)"]
     if n["stale_capture"]:
         lines.append(f"[warn] {n['stale_capture']} move(s) defaulted more than "
                      f"{STALE_ELIGIBILITY_DAYS} days after the newest eligibility capture "
-                     f"({newest}) -- their contract rests on an old list (run 04v)")
+                     f"({newest}) -- their contract rests on an old list "
+                     f"(run {'02j' if from_nflverse else '04v'})")
     return lines
 
 
@@ -1509,14 +1520,16 @@ def load_lookups() -> Lookups:
                  if isinstance(n, str)} if "team_name" in teams_dim.columns else {})
     px = etl.read_table("dim_fantrax_crosswalk")
     contracts = etl.read_table("dim_contract")
-    state, preseason, eligibility = (
+    state, preseason, eligibility, nflverse, links = (
         etl.read_table(name) if etl.table_exists(name) else None
-        for name in ("fact_roster_state", "fact_preseason_salary", "fact_minor_eligibility"))
+        for name in ("fact_roster_state", "fact_preseason_salary", "fact_minor_eligibility",
+                     "fact_nfl_minor_eligibility", etl.GSIS_LINK_TABLE))
     return Lookups(team_lut, conf_lut, name_lut,
                    dict(zip(px["scorer_id"], px["gsis_id"])),
                    dict(zip(px["scorer_id"], px["player_key"])),
                    contracts, season_spans(etl.read_table("dim_season")), fa_terms(contracts),
-                   contract_source(state, preseason, eligibility, contracts))
+                   contract_source(state, preseason, eligibility, contracts,
+                                   nflverse=nflverse, crosswalk=px, links=links))
 
 
 def pick_assets() -> tuple:
@@ -1711,7 +1724,7 @@ def main():
         print("[warn] no fact_roster_state for this season (run 04r) -- every move "
               "takes its default contract and salary")
     if not src.elig:
-        print(f"[warn] no fact_minor_eligibility (run 04v) -- no move can default "
+        print(f"[warn] no minors eligibility (fact_minor_eligibility, 04v; fact_nfl_minor_eligibility, 02j) -- no move can default "
               f"to '{MINOR_CONTRACT_ID}'")
 
     # Every made pick must resolve to a team (captured divisions only) and a player.
@@ -1814,7 +1827,7 @@ def main():
         tallies.append(txn_sourcing)
 
     # ---- Minors eligibility: how firm the defaults are -----------------------
-    for line in sourcing_report(src.elig, tallies):
+    for line in sourcing_report(src.elig, tallies, src.fantrax_through):
         print(line)
 
     # ---- Summary -------------------------------------------------------------

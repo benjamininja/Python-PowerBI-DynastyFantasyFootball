@@ -80,3 +80,19 @@ jobs:
           ETL_STORAGE: ${{ vars.ETL_STORAGE }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: bash scripts/run_daily.sh
+
+  keepalive:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.ETL_DAILY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Re-enable the listed scheduled workflows
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_FILES: etl-daily.yml
+        run: |
+          for file in ${WORKFLOW_FILES}; do
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${file}/enable"
+          done
