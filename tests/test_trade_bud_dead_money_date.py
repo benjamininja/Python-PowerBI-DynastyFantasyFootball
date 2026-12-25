@@ -124,7 +124,7 @@ def test_the_exporter_writes_the_routers_answer_into_meta_json():
 
 def test_the_date_is_not_typed_anywhere_in_the_backend_or_the_page():
     for path in (_BACKEND / "data_access.py", _BACKEND / "routers" / "teams.py", _BACKEND / "routers" / "team.py",
-                 _APP / "export_static.py", _APP / "frontend" / "index.html", _APP / "frontend" / "team.js"):
+                 _APP / "export_static.py", _APP / "frontend" / "trade.html", _APP / "frontend" / "team.js"):
         text = path.read_text(encoding="utf-8")
         assert "2026-11-22" not in text and "22 Nov" not in text, path.name
 

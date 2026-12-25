@@ -135,7 +135,7 @@ def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error
 
 
 def test_the_dead_money_line_is_the_trade_pages_words_written_as_text_never_through_a_date():
-    trade = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    trade = (FRONTEND / "trade.html").read_text(encoding="utf-8")
     assert "'Dead Money as of '" in trade
     assert "`Dead Money as of ${text}`" in JS and '"unknown"' in JS and "'unknown'" in trade
     months = re.findall(r"'(\w{3})'", re.search(r"const MONTHS = \[(.*?)\];", trade, flags=re.S).group(1))

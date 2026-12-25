@@ -42,12 +42,19 @@
 <main>
   <h1>GM Desk</h1>
 
+  <p class="muted">The league's front office for what Fantrax doesn't run: contracts and re-signs, the cap and dead money, and the commissioners' work.</p>
+
+  <nav class="panel" id="open-pages">
+    <p><a href="trade.html" id="trade-link">Trade-Bud</a></p>
+    <p class="muted">The trade tool: each team's surplus and need, and what a trade does to both caps. Open to everyone, no sign-in.</p>
+  </nav>
+
   <section class="panel" id="loading">
     <p class="muted">Loading…</p>
   </section>
 
   <section class="panel" id="signed-out" hidden>
-    <p>Sign in with your Discord account to see your roles in the app.</p>
+    <p>Sign in with your Discord account for your contract choices and your team's cap and dead money.</p>
     <p class="muted">The sign-in lasts for this tab only. Closing the tab signs you out.</p>
     <p class="error" id="signin-error" hidden></p>
     <button type="button" id="sign-in">Sign in with Discord</button>

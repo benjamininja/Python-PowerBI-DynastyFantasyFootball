@@ -162,6 +162,51 @@ def test_each_person_signed_in_sees_their_own_roles_and_nothing_more(tab, site, 
     _hosts_are_the_page_the_build_and_the_backend(requested, site)
 
 
+def _root(site):
+    return site.rsplit("/", 1)[0] + "/"
+
+
+def test_the_sites_root_lands_on_gm_desk(tab, site):
+    context, _, requested = tab
+    page = context.new_page()
+    page.goto(_root(site))
+    page.wait_for_url(site)
+    page.wait_for_selector(SIGNED_OUT)
+    assert page.locator("h1").text_content() == "GM Desk"
+    _hosts_are_the_page_the_build_and_the_backend(requested, site)
+
+
+def test_the_trade_tools_entry_shows_signed_out_and_opens_the_trade_page_and_the_link_goes_back(tab, site):
+    context, _, _ = tab
+    page = context.new_page()
+    page.goto(site)
+    page.wait_for_selector(SIGNED_OUT)
+    assert page.locator("#trade-link").is_visible()
+    page.click("#trade-link")
+    page.wait_for_url(_root(site) + "trade.html")
+    assert page.title() == "GM Desk: Trade-Bud"
+    assert page.locator("h1").text_content() == "GM Desk: Trade-Bud"
+    assert page.locator(".gm-desk a").text_content() == "Back to GM Desk"
+    page.click(".gm-desk a")
+    page.wait_for_url(site)
+    page.wait_for_selector(SIGNED_OUT)
+
+
+def test_the_trade_tools_entry_shows_signed_in_too_and_opens_the_trade_page_with_no_sign_in(tab, site):
+    context, backend, _ = tab
+    page = context.new_page()
+    _seed(page, "owner")
+    page.goto(site)
+    page.wait_for_selector(SIGNED_IN)
+    page.locator(SETTLED).first.wait_for()
+    assert page.locator("#trade-link").is_visible()
+    calls = len(backend.calls)
+    page.click("#trade-link")
+    page.wait_for_url(_root(site) + "trade.html")
+    assert page.locator("h1").text_content() == "GM Desk: Trade-Bud"
+    assert len(backend.calls) == calls, "the trade page asks the backend for nothing"
+
+
 def test_the_session_does_not_outlive_the_tab(tab, site):
     context, _, requested = tab
     first = context.new_page()

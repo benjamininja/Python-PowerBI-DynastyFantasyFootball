@@ -5,6 +5,7 @@ from pathlib import Path
 FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
 HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
 JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
+TRADE = (FRONTEND / "trade.html").read_text(encoding="utf-8")
 INDEX = (FRONTEND / "index.html").read_text(encoding="utf-8")
 
 BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
@@ -74,14 +75,46 @@ def test_every_value_is_written_as_text_never_as_markup():
 
 
 def test_the_trade_bud_page_keeps_no_dependency_and_its_one_api_function():
-    assert "<script src=" not in INDEX
-    assert "supabase" not in INDEX.lower()
-    assert len(re.findall(r"\bfunction api\(", INDEX)) + len(re.findall(r"\bconst api\s*=", INDEX)) == 1
+    assert "<script src=" not in TRADE
+    assert "supabase" not in TRADE.lower()
+    assert len(re.findall(r"\bfunction api\(", TRADE)) + len(re.findall(r"\bconst api\s*=", TRADE)) == 1
 
 
 def test_the_export_publishes_the_page_beside_index():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
-    assert '("index.html", "app.html", "app.js", "choices.html", "choices.js", "team.html", "team.js")' in export
+    assert (
+        '("index.html", "trade.html", "app.html", "app.js", "choices.html", "choices.js", "team.html", "team.js")'
+    ) in export
+
+
+def test_the_main_address_holds_no_script_and_sends_the_visitor_on_to_gm_desk():
+    assert not re.search(r"<(script|style|link|iframe|img|object|embed|form)\b", INDEX)
+    assert '<meta http-equiv="refresh" content="0; url=app.html">' in INDEX
+    assert '<p><a href="app.html">GM Desk</a></p>' in INDEX
+    assert '<meta name="color-scheme" content="dark">' in INDEX
+    assert re.search(r"<title>GM Desk</title>", INDEX)
+    (content,) = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', INDEX)
+    assert content == "default-src 'none'; base-uri 'none'; form-action 'none'"
+
+
+def test_the_trade_tools_entry_stands_outside_the_three_state_sections():
+    (nav,) = re.findall(r'<nav class="panel" id="open-pages">(.*?)</nav>', HTML, flags=re.S)
+    assert '<a href="trade.html" id="trade-link">Trade-Bud</a>' in nav
+    assert "Open to everyone, no sign-in." in nav
+    sections = [m.span() for m in re.finditer(r'<section class="panel" id="[a-z-]+"[^>]*>.*?</section>', HTML, flags=re.S)]
+    assert len(sections) == 3
+    nav_at = HTML.index('<nav class="panel" id="open-pages">')
+    assert all(not start < nav_at < end for start, end in sections)
+    assert nav_at < sections[0][0], "above the three state sections"
+    assert HTML.index("<h1>GM Desk</h1>") < HTML.index("The league's front office") < nav_at
+    assert "hidden" not in HTML[nav_at: HTML.index("</nav>")]
+    assert "Sign in with your Discord account for your contract choices and your team's cap and dead money." in HTML
+
+
+def test_the_trade_page_is_named_gm_desk_trade_bud_in_its_title_and_heading():
+    assert re.search(r"<title>GM Desk: Trade-Bud</title>", TRADE)
+    assert re.search(r"<h1>GM Desk: Trade-Bud</h1>", TRADE)
+    assert "mouserat presents" not in TRADE
 
 
 CH_HTML = (FRONTEND / "choices.html").read_text(encoding="utf-8")
@@ -178,11 +211,8 @@ def test_the_choices_page_is_named_gm_desk_and_credits_its_sources():
 
 
 def test_the_trade_page_links_to_gm_desk_and_app_html_is_named_gm_desk():
-    assert (
-        '<div class="gm-desk"><a href="app.html">GM Desk: your contract choices and '
-        "your team's cap</a> (sign in with Discord)</div>"
-    ) in INDEX
-    assert INDEX.index("Dynasty trade diagnostic.") < INDEX.index('<div class="gm-desk">')
+    assert '<div class="gm-desk"><a href="app.html">Back to GM Desk</a></div>' in TRADE
+    assert TRADE.index("Dynasty trade diagnostic.") < TRADE.index('<div class="gm-desk">')
     assert re.search(r"<title>GM Desk</title>", HTML)
     assert re.search(r"<h1>GM Desk</h1>", HTML)
     assert "mouserat app" not in HTML
