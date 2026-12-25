@@ -159,8 +159,9 @@ Which PRs then merge without the owner's word is in
 
 **A test can write into the real `data/`.** `etl.write_table` builds its path
 from `CFG.data_dir`, so a test that patches only a module's `*_PATH` still
-writes there. Patch `CFG.data_dir`, and run `git status data/` after a local
-test run. The guard in `tests/conftest.py` covers the database only.
+writes there. Patch `CFG.data_dir` as well as the module's own paths, and run
+`git status data/` after a local test run. That does not show `data/review/`,
+which git ignores. The guard in `tests/conftest.py` covers the database only.
 
 ## Session workflow
 
@@ -214,6 +215,10 @@ Co-Authored-By: <the assisting model's attribution line, when one helped>
 
 `<type>` is one of `feat`, `fix`, `docs`, `chore`, `refactor`, `test`. The
 squash-merge title follows the same shape and becomes the commit on `main`.
+GitHub closes a ticket at the merge when `fix`, `close` or `resolve` stands
+right before its number, `fix: #<ticket>` included. For a ticket that stays
+open, leave the number out of the front and end the title with
+`(Refs #<ticket>)`.
 The owner's commits use the owner's GitHub noreply author email, set as
 `user.email` in the owner's checkout. A contributor commits under their own
 ("Contributors other than the owner", above).
