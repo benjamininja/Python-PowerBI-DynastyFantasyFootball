@@ -51,30 +51,30 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-25, about 15:05Z, session `1600daaa-0c2d-481c-85ce-a5780e9b48e5` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset at about 14:10Z. **Prepared for its clear**, at about 300,000 tokens. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, at about 12:45Z; the word was carried over by the reset. Current block: 55 lines, about 8,300 bytes. Read list: about 57,000 bytes before PR #948 and PR #956, not counted again. To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-25, about 15:42Z, session `74613460-777d-4062-87e0-675404edc714` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by Ben's clear and start line at about 15:04Z. Not prepared; working. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, after that clear. Read list: about 57,000 bytes before PR #948 and PR #956, not counted again. To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **Pull the main checkout** when PR #938 is in: dff-etl-manager asked for one more pull after it. This manager merges nothing before that PR (its message of 2026-12-25; the last pull was to `bfe1e88`).
-2. **The queue entry for #953** (dff-etl-manager's, Ben's hands): its text was corrected twice after Ben's tries, #953 issuecomment-8069381178. If Ben pastes the output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
-3. **Nothing is ready to dispatch** in `lane:general` or `lane:docs` (labels read 2026-12-25, 14:40Z): #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, had no open box at 12:47Z. When #633 part 2 is open as the planner's PR, it gets one document review here, and then Ben's word.
+1. **#977** (low, `check_pii.py` on a file outside the repository): builder `b977-pii-outside` is out. When its PR is green: one reviewer at re-proof, then Ben's merge word at the head (the script is a gate), then closeout.
+2. **The queue entry for #953** (dff-etl-manager's, Ben's hands). dff-etl-manager asked for two corrections: its `Session:` line to `1f6768d5-cc89-4816-ab11-8794bdbc3285`, and in its Context the link #953 issuecomment-8069749398 (how Ben gets the database URL back). Auto mode refused both edits at 15:40Z; made once more only on Ben's word. If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
+3. **Nothing else is ready to dispatch** in `lane:general` or `lane:docs`: #895 and #620 are backlog, #814 is held, the rest are owner-led (#976 among them) or have no build tier. When #633 part 2 is open as the planner's PR, it gets one document review here, and then Ben's word.
 4. **Lanes** (#884): dff-etl-manager and dff-app-manager are running, with builders out. This manager takes `lane:general` and `lane:docs` only. The order of all work: #884 issuecomment-8046088876.
 
 ### Waiting
 
-- **On Ben:** the clear, or dff-planner's reset. The owner's queue holds two entries, neither raised by this manager: dff-planner's decision on the Contracts page (#960, `Session:` `806ff507-fe51-49d9-90bb-81d753927f48`) and dff-etl-manager's action for #953 (`Session:` `5515d9f9-c07a-493d-a33f-9c1308262bc7`).
-- **On dff-planner** (all but the last on #633 issuecomment-8068940517): the lines of the manager's role file and of the `mrp-dff-code-review` skill that still name `RESUME.md`; a ticket or a no for each of three faults (`check_pii.py` on an outside file, the claim and drop order in `02d`, unchecked `--steps` names); part 2 of #633, with F12, F15, F16 and F17 (#633 issuecomment-8040336136) and #895 after it. Last: `CLAUDE.md` line 133 and `CONTRIBUTING.md` lines 109 and 178 still name `--delete-branch` for a hand merge, against the merge line under Reads.
-- **On a builder:** nothing.
+- **On Ben:** his word on the two edits of Next 2. The owner's queue holds two entries, neither raised by this manager: dff-planner's decision on the bot's defensive boards (#485, PR #982, `Session:` `4eb27e13-75e1-4a75-ba6c-1670b969465b`) and dff-etl-manager's action for #953 (`Session:` still `5515d9f9-c07a-493d-a33f-9c1308262bc7`).
+- **On dff-planner:** the lines of the manager's role file and of the `mrp-dff-code-review` skill that still name `RESUME.md` (#633 issuecomment-8068940517); part 2 of #633, with F12, F15, F16 and F17 (#633 issuecomment-8040336136), one line from #976, and #895 after it. The three faults are ruled: #977, #978, #979 (#633 issuecomment-8070080529). Last: `CLAUDE.md` line 133 and `CONTRIBUTING.md` lines 109 and 178 still name `--delete-branch` for a hand merge, against the merge line under Reads.
+- **On a builder:** `b977-pii-outside`, its green PR or a park.
 
 ### In flight
 
-- Builders: none of this manager's.
-- Open PRs of this manager: none. The others belong elsewhere: #938 and #974 (etl lane); #901, #972 and #973 (app lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, backlog, app lane). The lanes open and merge more through the day.
+- Builders: `b977-pii-outside`, session `b60bea24-d3d5-409f-bede-a0187edc3739`, #977, low, `venv: light`, no profile, from `70b1adb`, started 2026-12-25 at 15:39Z on the go-word trial.
+- Open PRs of this manager: none. The others belong elsewhere: #974 (etl lane); #901 and #982 (app lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, backlog, app lane). The lanes open and merge more through the day.
 - Background tasks: none. No reviewer runs.
 
 ### The ground
 
-- The main checkout is level with `main` at `bfe1e88`. Its `tests` run, and the one on `93a590e`, had not finished at 15:02Z; `01e7a18` before them is green. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24; the run of 2026-12-25 had not started at 15:02Z. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- The main checkout is level with `main` at `70b1adb` (pulled 15:39Z, PR #938 in it, as dff-etl-manager asked). The `tests` run on `70b1adb` had not finished at 15:40Z; `c9acb2e` before it is green. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `GOAL-RUN.md` is about 4,600 bytes over its budget of 20,000. A further cut takes rule text in force, so it needs a decision of Ben's, not a trim (PR #948).
 - The workflows and the main checkout's `.venv` are on Python 3.15 and install from the lock. In a light environment a notebook runs with `-m nbconvert`; `-m jupyter nbconvert` fails there.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875, owner-led).
@@ -90,7 +90,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - **The branch sweep** (`closeout.py --branches`, a dry run, then `--apply`) runs at every closeout with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-25, a dry run after PR #969, nothing to delete.
 - **The first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974). No migration has merged since 2026-12-23.
 - tools-builder-manager's notices before a pull that changes shared rules come to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525).
-- **The no-go dispatches of the second trial,** for the planner's count on #746 by 2027-01-18: #859, #604 (PR #881), #878 (PR #883), #637 (PR #891), #408 (PR #892), #589 (PR #893), #568 (PR #894) and #633 part 1 (PR #933). All are merged, and none has a mark of a dispatch that went wrong. #633 part 1 went back twice for its text, once over a sentence that was wrong in the manager's own brief.
+- **The no-go dispatches of the second trial,** for the planner's count on #746 by 2027-01-18: #859, #604 (PR #881), #878 (PR #883), #637 (PR #891), #408 (PR #892), #589 (PR #893), #568 (PR #894), #633 part 1 (PR #933) and #977 (running). All but the last are merged, and none has a mark of a dispatch that went wrong. #633 part 1 went back twice for its text, once over a sentence that was wrong in the manager's own brief.
 - **Every builder start needs 7,168 MB of available memory** (benjamininja/skills-plugins-hooks-agents#435); this project's `dispatch.json` sets no `memoryFloors`.
 - **Long text stays out of shell commands.** The git guard reads a heredoc too and can take it for a push to `main`. Write the text with the file editor, and send a push in its own call.
 - A script that imports a notebook module runs from the worktree it tests: the bootstrap puts the current folder's `notebooks/` first.
