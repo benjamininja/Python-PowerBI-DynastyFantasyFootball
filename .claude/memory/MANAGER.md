@@ -56,13 +56,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Next (in order)
 
 1. **#977** (low, `check_pii.py` on a file outside the repository): builder `b977-pii-outside` is out. When its PR is green: one reviewer at re-proof, then Ben's merge word at the head (the script is a gate), then closeout.
-2. **The queue entry for #953** (dff-etl-manager's, Ben's hands). dff-etl-manager asked for two corrections: its `Session:` line to `1f6768d5-cc89-4816-ab11-8794bdbc3285`, and in its Context the link #953 issuecomment-8069749398 (how Ben gets the database URL back). Auto mode refused both edits at 15:40Z; made once more only on Ben's word. If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
+2. **The queue entry for #953** (dff-etl-manager's, Ben's hands): its `Session:` line and its Context were corrected on Ben's word, 2026-12-25. If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
 3. **Nothing else is ready to dispatch** in `lane:general` or `lane:docs`: #895 and #620 are backlog, #814 is held, the rest are owner-led (#976 among them) or have no build tier. When #633 part 2 is open as the planner's PR, it gets one document review here, and then Ben's word.
 4. **Lanes** (#884): dff-etl-manager and dff-app-manager are running, with builders out. This manager takes `lane:general` and `lane:docs` only. The order of all work: #884 issuecomment-8046088876.
 
 ### Waiting
 
-- **On Ben:** his word on the two edits of Next 2. The owner's queue holds two entries, neither raised by this manager: dff-planner's decision on the bot's defensive boards (#485, PR #982, `Session:` `4eb27e13-75e1-4a75-ba6c-1670b969465b`) and dff-etl-manager's action for #953 (`Session:` still `5515d9f9-c07a-493d-a33f-9c1308262bc7`).
+- **On Ben:** nothing this manager raised. The owner's queue held two entries on 2026-12-25: dff-planner's decision on the bot's defensive boards (#485, PR #982, `Session:` `839c13c4-a19c-4031-8b5c-0afe6db3ff50`) and dff-etl-manager's action for #953 (`Session:` `1f6768d5-cc89-4816-ab11-8794bdbc3285`).
 - **On dff-planner:** the lines of the manager's role file and of the `mrp-dff-code-review` skill that still name `RESUME.md` (#633 issuecomment-8068940517); part 2 of #633, with F12, F15, F16 and F17 (#633 issuecomment-8040336136), one line from #976, and #895 after it. The three faults are ruled: #977, #978, #979 (#633 issuecomment-8070080529). Last: `CLAUDE.md` line 133 and `CONTRIBUTING.md` lines 109 and 178 still name `--delete-branch` for a hand merge, against the merge line under Reads.
 - **On a builder:** `b977-pii-outside`, its green PR or a park.
 
