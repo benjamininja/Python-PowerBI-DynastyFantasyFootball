@@ -6,16 +6,16 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-25, 15:15 UTC, session `5515d9f9-c07a-493d-a33f-9c1308262bc7`, the lane's seventeenth. Not prepared; working. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-25; it carried over the reset by dff-planner of that day, and carries over no other session's (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 55 lines, 8,600 bytes. Read list: about 38,200 bytes, the queue file included, plus this block.
+**Saved:** 2026-12-25, 15:20 UTC, session `5515d9f9-c07a-493d-a33f-9c1308262bc7`, the lane's seventeenth. Not prepared; working. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-25; it carried over the reset by dff-planner of that day, and carries over no other session's (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 55 lines, 8,600 bytes. Read list: about 38,200 bytes, the queue file included, plus this block.
 
 ### Next (in order)
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #953 and #954 of today added, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
 1. **#953:** PR #970 is merged (`bfe1e88`) and its builder closed out. Left: **Ben's run of the script,** by his own hand (the script's text says never an agent). The main checkout is pulled. The script refused twice before any read: `run.ps1` is blocked on Ben's PC (#976), and no `.env` holds `SUPABASE_DB_URL` any more (#953 issuecomment-8069381178). Ben was told in this chat how to find the `etl_writer` URL or set a new password; a new password also goes in the `etl` environment's secret, or the daily run fails. Next: his dry-run output, then `--apply`, then the clearing of the variable. After it, look for the table in the next data PR (422 rows, none of the three names) and post the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
-2. **#558 brief 2, PR #938 at `a4f43dd`: Green, and Ben's word is given** for that head and for the close-out of `e558-leg-season` (PR #938 issuecomment-8069260786). It merges as soon as the `tests` run on `main` at `49ba070` (PR #973) is green; dff-app-manager holds PR #972 until then; then stop the builder, close it out, and ask for the pull.
-3. **#961, PR #974 at `3a49db1`** (medium): CI passed; the review upheld one blocking finding, F1, and its form is a question for dff-planner (PR #974 issuecomment-8069340048; this lane recommends way (a)). On the answer: relay it to the builder with F4, then a fresh re-check of F1, the re-proof and Ben's word (`docs/data_model.yml`, notes only). No conflict with PR #938. The ticket closes on the counts of the first daily run after the merge.
-4. **#959** (medium, heavy; Ben's go), on `main` by 2027-01-31: with its builder. **Before each of its two full suite runs** it asks this manager, who takes the full-test line from tools-builder-manager, tells it to go, and gives the line back after. It leaves the test files of PR #938 and PR #974 for last.
+2. **#558 brief 2 is done:** PR #938 is merged (`c9acb2e`) and its builder closed out. The main checkout is two merges behind; dff-builder-manager pulls at its next start.
+3. **#961, PR #974 at `3a49db1`** (medium): CI passed; the review upheld one blocking finding, F1, and its form is a question for dff-planner (PR #974 issuecomment-8069340048; this lane recommends way (a)). On the answer: relay it to the builder with F4, then a fresh re-check of F1, the re-proof and Ben's word (`docs/data_model.yml`, notes only). The ticket closes on the counts of the first daily run after the merge.
+4. **#959** (medium, heavy; Ben's go), on `main` by 2027-01-31: with its builder. **Before each of its two full suite runs** it asks this manager, who takes the full-test line from tools-builder-manager, tells it to go, and sends tools-builder-manager the end notice. Run 1 has its go (15:12 UTC); the notice is owed when it ends. It leaves the test files of PR #938 and PR #974 for last.
    **#968** (medium; Ben's go is given, behind the tickets with January dates): what PR #928 left open; it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
 5. **`scripts/run_pipeline.py`, one builder at a time; #961 holds it now (item 3):** then #909 (low; its text is ready in #909 issuecomment-8067844595, and it may go under the low-tier trial), then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 (low), then #719 with #720 (medium; Ben's go is needed).
 6. **Beside that chain, sharing no file with it:**
@@ -33,7 +33,6 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #9
 
 ### In flight
 
-- `e558-leg-season`, session `9ec659e2-3f62-45b7-bc41-381f3ed89147`, #558 brief 2, PR #938 at `a4f43dd`: idle, its work done. Ben's word covers its close-out.
 - `e961-contract-lists`, session `47af01e2-fdfa-4033-b414-d4fc7d9fd115`, #961, PR #974 at `3a49db1`: medium, no profile, not heavy; idle, waits for the answer on F1. Holds the lane's turn for `docs/data_model.yml` (notes only). Dispatched by this lane's sixteenth session.
 - `e959-two-seasons`, session `1e70d2c2-0ce5-4cee-97c3-1cee445381f2`, #959: medium, no profile, heavy, from `49ba070`. Dispatched by this session.
 
@@ -45,7 +44,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At this save the last green one was `bfe1e88`, and `49ba070` still ran.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At this save the last green one was `49ba070`, and `c9acb2e` still ran.
 - For the planner's count on #746 by 2027-01-18: this lane made 2 no-go dispatches, #900 (PR #916) and #947 (PR #952), both merged, and nothing went wrong. #953 and #961 went on Ben's go.
 - count of worktrees, 2026-12-25 14:45 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 5; no readable HEAD 0; refused for another reason 3; outside the folder 0. count of loose branches: 0 in every bucket.
 
