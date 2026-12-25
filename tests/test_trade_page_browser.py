@@ -1,4 +1,4 @@
-"""The browser run of the trade page, index.html (#908).
+"""The browser run of the trade page, trade.html (#908).
 
 The page is served from its own folder over http, with a fake `data/` folder of made-up
 teams and players whose names hold `<`, `&` and both quotes. Each such value must show
@@ -128,7 +128,7 @@ class _Handler(SimpleHTTPRequestHandler):
 def site():
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Handler, directory=str(FRONTEND)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}/index.html"
+    yield f"http://127.0.0.1:{server.server_address[1]}/trade.html"
     server.shutdown()
     server.server_close()
 

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n2fDREv4VyJAdmdDp0ULCbVnNJnvA95xPhriPzRkYAQ='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Shareable by link, kept out of search results. The repo is already public,
+     so this is about discoverability, not secrecy -- delete to index it. -->
+<meta name="robots" content="noindex">
+<title>GM Desk: Trade-Bud</title>
+<style>
+  :root {
+    --bg: #14161c; --panel: #1c1f28; --panel2: #242835; --border: #333846;
+    --text: #e6e8ee; --muted: #8a90a2; --accent: #5b8cff; --good: #3ecf8e;
+    --bad: #ff5c7a; --neutral: #c9a13b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 0; padding: 24px; line-height: 1.4;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .gm-desk { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .gm-desk a { color: var(--accent); }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .panel h2 { font-size: 15px; margin: 0 0 12px; color: var(--text); }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .col { flex: 1; min-width: 300px; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  select, input[type=text] {
+    width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 8px; border-radius: 6px; font-size: 13px; margin-bottom: 10px;
+  }
+  .chip-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .chip {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 12px; border-radius: 16px; font-size: 12px; cursor: pointer;
+  }
+  .chip.selected { background: var(--accent); color: white; border-color: var(--accent); }
+  .signal-line { font-size: 12px; color: var(--muted); margin: 4px 0; }
+  .signal-line b { color: var(--text); }
+  .helper-panel {
+    margin-top: 10px; padding: 10px; background: rgba(201,161,59,0.08);
+    border: 1px solid rgba(201,161,59,0.35); border-radius: 8px; font-size: 12px;
+  }
+  .helper-panel .title { color: var(--neutral); font-weight: 600; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; cursor: pointer; }
+  [hidden] { display: none; }
+  .scroll-x { overflow-x: auto; }
+  .mt10 { margin-top: 10px; }
+  .muted { color: var(--muted); }
+  .tag { padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .tag.surplus { background: rgba(62,207,142,0.15); color: var(--good); }
+  .tag.need { background: rgba(255,92,122,0.15); color: var(--bad); }
+  .tag.neutral { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .asset-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+  .asset-list table { font-size: 12px; }
+  .asset-list thead th { position: sticky; top: 0; background: var(--panel); cursor: pointer; }
+  .asset-list tbody tr { cursor: pointer; }
+  .asset-list tbody tr:hover { background: var(--panel2); }
+  .asset-list tbody tr.picked { background: rgba(91,140,255,0.12); }
+  .cap-line { font-size: 12px; margin: 2px 0; }
+  .cap-line b { color: var(--text); }
+  .cap-line .down { color: var(--bad); }
+  .cap-line .up { color: var(--good); }
+  .cap-inline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .basket { min-height: 40px; border: 1px dashed var(--border); border-radius: 6px; padding: 8px; font-size: 12px; }
+  .basket-item {
+    display: flex; justify-content: space-between; padding: 3px 0; color: var(--text);
+  }
+  .basket-item .x { color: var(--bad); cursor: pointer; }
+  .bar-wrap { margin: 14px 0; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-track { height: 14px; background: var(--panel2); border-radius: 7px; overflow: hidden; display: flex; }
+  .bar-give { background: var(--bad); height: 100%; width: 50%; }
+  .bar-receive { background: var(--good); height: 100%; width: 50%; }
+  .diagnostic { font-size: 14px; margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--panel2); }
+  button.primary {
+    background: var(--accent); color: white; border: none; padding: 8px 18px;
+    border-radius: 6px; font-size: 13px; cursor: pointer;
+  }
+  button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .config { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  .config input { display: inline-block; width: 260px; }
+  .tabnav { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer;
+  }
+  .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .source-credit { font-size: 11px; color: var(--muted); margin-top: 24px; }
+  .source-credit a { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>GM Desk: Trade-Bud</h1>
+<div class="subtitle">Dynasty trade diagnostic.</div>
+<div class="gm-desk"><a href="app.html">Back to GM Desk</a></div>
+
+<div class="config">
+  <span id="dataStatus"></span>
+</div>
+
+<div class="panel">
+  <h2>Teams</h2>
+  <div class="row">
+    <div class="col">
+      <label>My Team</label>
+      <select id="myTeam"></select>
+    </div>
+    <div class="col">
+      <label>El Otro Equipo (The Other Team)</label>
+      <select id="cpTeam"></select>
+    </div>
+  </div>
+</div>
+
+<div class="tabnav">
+  <div class="tab-btn active" id="navBtn-overview" data-act="tab" data-name="overview">Positional Overview</div>
+  <div class="tab-btn" id="navBtn-analysis" data-act="tab" data-name="analysis">Trade Analysis</div>
+</div>
+
+<!-- TAB 1: league-wide overview -->
+<div id="tab-overview" class="tabpage">
+  <div class="panel">
+    <h2>Positional Overview</h2>
+    <div class="chip-row" id="overviewFilterChips"></div>
+    <label>Valuing on</label>
+    <div class="chip-row" id="overviewStanceChips"></div>
+    <div id="overviewWrap" class="scroll-x"><table id="overviewTable"><thead></thead><tbody></tbody></table></div>
+    <div class="muted" id="deadMoneyAsOf"></div>
+  </div>
+</div>
+
+<!-- TAB 2: profiles + two-team overview + build-a-trade -->
+<div id="tab-analysis" class="tabpage" hidden>
+
+<div class="row">
+  <div class="col panel" id="profileCard-my">
+    <h2>My Profile</h2>
+    <div id="myProfileBody"></div>
+    <div class="cap-inline" id="capCard-my"></div>
+  </div>
+  <div class="col panel" id="profileCard-counterparty">
+    <h2>El Otro Perfil</h2>
+    <div id="cpProfileBody"></div>
+    <div class="cap-inline" id="capCard-cp"></div>
+  </div>
+</div>
+
+<div id="analysisSection">
+  <div class="panel">
+    <h2>Positional Overview</h2>
+    <div class="row">
+      <div class="col">
+        <div class="signal-line" id="posLabel-my"></div>
+        <table id="posTable-my"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="col">
+        <div class="signal-line" id="posLabel-cp"></div>
+        <table id="posTable-cp"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Build a Trade</h2>
+    <div class="row">
+      <div class="col">
+        <label id="giveLabel">My team gives</label>
+        <div class="asset-list"><table id="giveAssetsTable"><thead></thead><tbody id="giveAssets"></tbody></table></div>
+        <label id="giveBasketLabel" class="mt10">Give basket</label>
+        <div class="basket" id="giveBasket"></div>
+      </div>
+      <div class="col">
+        <label id="receiveLabel">My team receives (from counterparty)</label>
+        <div class="asset-list"><table id="receiveAssetsTable"><thead></thead><tbody id="receiveAssets"></tbody></table></div>
+        <label id="receiveBasketLabel" class="mt10">Receive basket</label>
+        <div class="basket" id="receiveBasket"></div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Give: <span id="giveTotal">0</span></span><span>Receive: <span id="receiveTotal">0</span></span></div>
+      <div class="bar-track">
+        <div class="bar-give" id="barGive"></div>
+        <div class="bar-receive" id="barReceive"></div>
+      </div>
+    </div>
+    <div class="diagnostic" id="diagnostic">Add assets to both sides to see the trade diagnostic.</div>
+  </div>
+</div>
+
+</div>
+
+<footer class="source-credit">
+  Data: <a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0), DraftSharks and DynastySharks, Fantrax.
+  How we use these sites' data: <a href="https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/docs/DATA-USE.md" rel="noopener noreferrer">data-use page</a>.
+</footer>
+
+<script>
+let state = {
+  teams: [],
+  deadMoneyAsOf: null,   // ISO day from meta.json: the day the Dead Money inside cap room is from
+  myTeam: null, cpTeam: null,
+  myProfile: null, cpProfile: null,
+  myAssets: {players: [], picks: []},
+  cpAssets: {players: [], picks: []},
+  give: [],   // assets from myTeam going to cpTeam
+  receive: [], // assets from cpTeam coming to myTeam
+  overviewByStance: {},  // stance key -> rows, straight from positional-league.json
+  overviewRows: [],      // the currently-selected stance's slice of the above
+  overviewStance: 'balanced',
+  overviewFilter: { type: 'all', value: null } // 'all' | 'division' | 'team'
+};
+
+// Display label -> the stance key the backend values under (data_access.STANCES).
+// Contending prices off DraftSharks' redraft board, the other two off the
+// dynasty boards.
+const STANCE_KEY = { 'Contending': 'contending', 'Balanced': 'balanced', 'Future-Focused': 'future' };
+
+// Asset values arrive as {contending, balanced, future}; every read goes
+// through here so there is exactly one place that decides which stance is
+// pricing the trade. That is MY team's stance: a Pareto delta is only
+// meaningful if both sides are totalled in one currency.
+function currentStanceKey() {
+  return STANCE_KEY[(state.myProfile || {}).stance] || 'balanced';
+}
+function assetValue(a) {
+  return (a.values && a.values[currentStanceKey()]) || 0;
+}
+
+// Values are written as text: h`...` writes each ${} through esc(), in element
+// content and in a quoted attribute alike. A fragment h already built, and an
+// array of them, go in as they are.
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
+class Markup { constructor(s) { this.s = s; } }
+const part = v => v instanceof Markup ? v.s : Array.isArray(v) ? v.map(part).join('') : esc(v);
+const h = (strings, ...vals) => new Markup(strings.reduce((out, s, i) => out + part(vals[i - 1]) + s));
+const put = (el, markup) => { el.innerHTML = markup.s; };
+
+// One delegated click listener serves every generated control. A control names
+// its action in data-act and carries its arguments as data-* attributes, read
+// back as plain strings.
+const ACTIONS = {
+  tab: d => showTab(d.name),
+  filter: d => setOverviewFilter(d.type, d.value),
+  ovstance: d => setOverviewStance(d.key),
+  ovsort: d => setOverviewSort(d.table, d.col),
+  possort: d => setPosSort(d.side, d.col),
+  stance: d => setStance(d.mode, d.stance),
+  assetsort: d => setAssetSort(d.basket, d.col),
+  toggle: d => toggleAsset(d.basket, d.id),
+  remove: d => removeAsset(d.basket, d.id),
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el.dataset);
+});
+
+function showTab(name) {
+  document.getElementById('tab-overview').hidden = name !== 'overview';
+  document.getElementById('tab-analysis').hidden = name !== 'analysis';
+  document.getElementById('navBtn-overview').classList.toggle('active', name === 'overview');
+  document.getElementById('navBtn-analysis').classList.toggle('active', name === 'analysis');
+}
+
+// Cache by file, not by call: profiles.json holds all 56 profiles, so the
+// second mode of a team is already in hand. Promises (not results) are cached
+// so two concurrent callers share one request rather than racing.
+const _fileCache = {};
+function fetchJson(rel) {
+  if (!(rel in _fileCache)) {
+    _fileCache[rel] = fetch(`data/${rel}`).then(res => {
+      if (!res.ok) throw new Error(`${rel} -> ${res.status}`);
+      return res.json();
+    });
+  }
+  return _fileCache[rel];
+}
+
+// This app is served as static JSON precomputed from the repo's committed
+// parquet by mouserat_trade-bud/export_static.py -- there is no backend.
+// api() keeps the original endpoint paths as its calling convention so every
+// call site below is unchanged; it just resolves them to files.
+async function api(path) {
+  const [route, query] = path.split('?');
+  if (route === '/teams') return fetchJson('teams.json');
+  if (route === '/positional-strength/league') return fetchJson('positional-league.json');
+
+  const m = route.match(/^\/teams\/([^/]+)\/(profile|assets)$/);
+  if (m) {
+    const [, teamKey, kind] = m;
+    if (kind === 'assets') return fetchJson(`assets/${encodeURIComponent(teamKey)}.json`);
+    const mode = new URLSearchParams(query || '').get('mode') || 'my';
+    const profile = (await fetchJson('profiles.json'))[teamKey];
+    if (!profile || !profile[mode]) throw new Error(`no profile for ${teamKey}/${mode}`);
+    return profile[mode];
+  }
+  throw new Error(`no static payload for ${path}`);
+}
+
+// The line shown beside every cap room figure. The day is written as the file
+// holds it, never passed through a Date, so no time zone can move it. Anything
+// that is not a real calendar day reads unknown, never a guess.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function deadMoneyLine() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(state.deadMoneyAsOf ?? ''));
+  const month = m ? MONTHS[Number(m[2]) - 1] : null;
+  const day = m ? Number(m[3]) : 0;
+  return 'Dead Money as of ' + (month && day >= 1 && day <= 31 ? `${day} ${month} ${m[1]}` : 'unknown');
+}
+
+const teamOptions = teams => h`<option value="">-- select --</option>${teams.map(t => h`<option value="${t.team_key}">${t.team_name}</option>`)}`;
+
+async function init() {
+  document.getElementById('myTeam').addEventListener('change', () => onTeamChange('my'));
+  document.getElementById('cpTeam').addEventListener('change', () => onTeamChange('counterparty'));
+  const statusEl = document.getElementById('dataStatus');
+  let meta;
+  try {
+    meta = await fetchJson('meta.json');
+  } catch (e) {
+    statusEl.textContent = '● could not load data files';
+    statusEl.style.color = '#ff5c7a';
+    return;
+  }
+  const when = new Date(meta.generated_at);
+  statusEl.textContent = '● Data as of ' + (isNaN(when) ? meta.generated_at : when.toLocaleString());
+  statusEl.style.color = '#8a90a2';
+  state.deadMoneyAsOf = meta.dead_money_as_of ?? null;
+  document.getElementById('deadMoneyAsOf').textContent = deadMoneyLine();
+  state.teams = await api('/teams');
+  const myTeamSel = document.getElementById('myTeam');
+  put(myTeamSel, teamOptions(state.teams));
+  refreshCpOptions();
+  loadOverview();
+}
+
+// Counterparty picker only offers teams sharing myTeam's conference (Phase A #4's
+// rule is also re-checked in evaluateTradeLocal(); this is the matching UI).
+function refreshCpOptions() {
+  const cpTeamSel = document.getElementById('cpTeam');
+  const prev = cpTeamSel.value;
+  const myTeamObj = state.teams.find(t => t.team_key === state.myTeam);
+  // Same conference as myTeam, and never myTeam itself (a team can't trade with itself).
+  const candidates = myTeamObj
+    ? state.teams.filter(t => t.conference === myTeamObj.conference && t.team_key !== myTeamObj.team_key)
+    : state.teams;
+  put(cpTeamSel, teamOptions(candidates));
+  if (candidates.some(t => t.team_key === prev)) {
+    cpTeamSel.value = prev;
+  } else if (prev) {
+    state.cpTeam = null;
+    state.cpProfile = null;
+    document.getElementById('cpProfileBody').textContent = '';
+    state.receive = [];
+    clearAssets('cp');
+  }
+}
+
+function clearAssets(side) {
+  state[side === 'my' ? 'myAssets' : 'cpAssets'] = {players: [], picks: []};
+  renderAssetLists();
+}
+
+function onTeamChange(mode) {
+  const teamKey = mode === 'my' ? document.getElementById('myTeam').value : document.getElementById('cpTeam').value;
+  if (mode === 'my') {
+    state.myTeam = teamKey || null;
+    state.give = [];
+    clearAssets('my');
+    refreshCpOptions();
+  } else {
+    state.cpTeam = teamKey || null;
+    state.receive = [];
+    clearAssets('cp');
+  }
+  const division = teamKey ? (state.teams.find(t => t.team_key === teamKey) || {}).division : null;
+  setOverviewFilter(division ? 'division' : 'all', division || null);
+  if (teamKey) loadProfile(mode);
+  renderTwoTeamOverview();
+  renderBaskets();
+  renderCapCards();
+  evaluateTrade();
+  if (state.myTeam && state.cpTeam) loadAnalysis();
+}
+
+// Filter chips above the league-wide Positional Overview table: All Teams,
+// one per division, plus (when set) whichever team was picked via the "My
+// Team" selector on the Analysis tab -- selecting a team elsewhere filters
+// this table down to that one team, keeping both views in sync.
+function renderOverviewFilterChips() {
+  const f = state.overviewFilter;
+  const divisions = [...new Set(state.teams.map(t => t.division))].sort();
+  const chips = [h`<div class="chip ${f.type === 'all' ? 'selected' : ''}" data-act="filter" data-type="all">All Teams</div>`];
+  divisions.forEach(d => {
+    chips.push(h`<div class="chip ${f.type === 'division' && f.value === d ? 'selected' : ''}" data-act="filter" data-type="division" data-value="${d}">${d}</div>`);
+  });
+  if (f.type === 'team' && f.value) {
+    const t = state.teams.find(t => t.team_key === f.value);
+    if (t) chips.push(h`<div class="chip selected">${t.team_name}</div>`);
+  }
+  // Surplus/need is stance-dependent -- a contender's DL depth is not a
+  // rebuilder's -- so the table says which board it is ranking on, and lets
+  // you switch without leaving the tab.
+  const stanceChips = STANCES.map(s => {
+    const k = STANCE_KEY[s];
+    return h`<div class="chip ${k === state.overviewStance ? 'selected' : ''}" data-act="ovstance" data-key="${k}">${s}</div>`;
+  });
+  put(document.getElementById('overviewFilterChips'), h`${chips}`);
+  put(document.getElementById('overviewStanceChips'), h`${stanceChips}`);
+}
+
+function setOverviewFilter(type, value) {
+  state.overviewFilter = { type, value: value || null };
+  renderOverviewFilterChips();
+  renderOverviewTable('overviewTable', state.overviewRows, state.teams.map(t => t.team_key));
+}
+
+function setOverviewStance(stanceKey) {
+  state.overviewStance = stanceKey;
+  state.overviewRows = state.overviewByStance[stanceKey] || [];
+  renderOverviewFilterChips();
+  renderOverviewTable('overviewTable', state.overviewRows, state.teams.map(t => t.team_key));
+  renderTwoTeamOverview();
+}
+
+async function loadOverview() {
+  // positional-league.json is keyed by stance since the valuation redesign;
+  // all three ship in one file so switching costs no round trip.
+  state.overviewByStance = await api('/positional-strength/league');
+  setOverviewStance(state.overviewStance);
+}
+
+// Shared renderer: league-wide table uses every team_key; the two-team matchup
+// view (renderTwoTeamOverview) reuses the same cached rows/markup, just
+// restricted to [myTeam, cpTeam] -- same rank-of-28/tag styling either way.
+let overviewSort = { col: 'Team', dir: 1 };
+
+function setOverviewSort(tableId, col) {
+  if (overviewSort.col === col) overviewSort.dir *= -1;
+  else { overviewSort.col = col; overviewSort.dir = 1; }
+  renderOverviewTable(tableId, state.overviewRows, state.teams.map(t => t.team_key));
+}
+
+const CAP_COL = 'Cap $ Remaining';
+
+function renderOverviewTable(tableId, rows, teamKeys) {
+  const teamName = tk => (state.teams.find(t => t.team_key === tk) || {}).team_name || tk;
+  const capFor = tk => {
+    const t = state.teams.find(t => t.team_key === tk);
+    return t && t.remaining_cap_current_yr != null ? t.remaining_cap_current_yr : null;
+  };
+  const fmtCap = v => v == null ? '-' : '$' + Math.round(v).toLocaleString();
+  const sortOrderFor = {};
+  rows.forEach(r => { sortOrderFor[r.position_group] = [r.side_of_ball_sort_order, r.position_sort_order]; });
+  const positions = [...new Set(rows.map(r => r.position_group))]
+    .sort((a, b) => sortOrderFor[a][0] - sortOrderFor[b][0] || sortOrderFor[a][1] - sortOrderFor[b][1]);
+  const byTeam = {};
+  rows.forEach(r => {
+    byTeam[r.team_key] = byTeam[r.team_key] || {};
+    byTeam[r.team_key][r.position_group] = r;
+  });
+  const rankFor = (tk, p) => { const r = (byTeam[tk] || {})[p]; return r ? r.rank : Infinity; };
+
+  const f = state.overviewFilter || { type: 'all' };
+  const filteredKeys = teamKeys.filter(tk => {
+    if (f.type === 'division') return (state.teams.find(t => t.team_key === tk) || {}).division === f.value;
+    if (f.type === 'team') return tk === f.value;
+    return true;
+  });
+
+  const thead = document.querySelector(`#${tableId} thead`);
+  const cols = ['Team', CAP_COL, ...positions];
+  put(thead, h`<tr>${cols.map(c => {
+    const arrow = overviewSort.col === c ? (overviewSort.dir === 1 ? ' ▲' : ' ▼') : '';
+    return h`<th data-act="ovsort" data-table="${tableId}" data-col="${c}">${c}${arrow}</th>`;
+  })}</tr>`);
+
+  const tbody = document.querySelector(`#${tableId} tbody`);
+  put(tbody, h`${filteredKeys
+    .slice()
+    .sort((a, b) => {
+      let cmp;
+      if (overviewSort.col === 'Team') cmp = teamName(a).localeCompare(teamName(b));
+      else if (overviewSort.col === CAP_COL) cmp = (capFor(a) ?? -Infinity) - (capFor(b) ?? -Infinity);
+      else cmp = rankFor(a, overviewSort.col) - rankFor(b, overviewSort.col);
+      return cmp * overviewSort.dir;
+    })
+    .map(tk => {
+      const cells = positions.map(p => {
+        const r = (byTeam[tk] || {})[p];
+        return r ? h`<td><span class="tag ${r.label}">${r.rank}</span></td>` : h`<td>-</td>`;
+      });
+      return h`<tr><td>${teamName(tk)}</td><td>${fmtCap(capFor(tk))}</td>${cells}</tr>`;
+    })}`);
+}
+
+// Restored from the pre-tab-restructure "Positional Strength" panel: two
+// side-by-side per-team tables with explicit rank/28 + the surplus/need/
+// neutral word label -- the merged wide table (used for the league-wide tab)
+// only carried a bare colored rank number and lost that signal.
+//
+// Sortable (mirrors overviewSort/assetSort), with an independent sort state
+// per side (my/cp), same shape as assetSort's give/receive split. Position
+// defaults to the data model's own display order (dim_position.position_sort_order),
+// not alphabetical. Count is the multi-position-aware headcount: a
+// dual-eligible player (e.g. DL,LB per dim_fantrax_crosswalk.position_raw)
+// is counted at every position they qualify for, not just one.
+const POS_COLS = [
+  { key: 'Pos', get: r => r.position_group, sort: (a, b) => a.side_of_ball_sort_order - b.side_of_ball_sort_order || a.position_sort_order - b.position_sort_order },
+  { key: 'Rank', get: r => `${r.rank} / ${r.n_teams}`, sort: (a, b) => a.rank - b.rank },
+  { key: 'Count', get: r => r.position_count, sort: (a, b) => a.position_count - b.position_count },
+  { key: 'Signal', get: r => h`<span class="tag ${r.label}">${r.label}</span>`, sort: (a, b) => a.label.localeCompare(b.label) },
+];
+
+let posSort = { my: { col: 'Pos', dir: 1 }, cp: { col: 'Pos', dir: 1 } };
+
+function setPosSort(side, col) {
+  const s = posSort[side];
+  if (s.col === col) s.dir *= -1; else { s.col = col; s.dir = 1; }
+  renderTwoTeamOverview();
+}
+
+function renderPositional(side, rows, teamName) {
+  const tableId = side === 'my' ? 'posTable-my' : 'posTable-cp';
+  document.getElementById(`posLabel-${side}`).textContent = teamName;
+  const s = posSort[side];
+
+  const thead = document.querySelector(`#${tableId} thead`);
+  put(thead, h`<tr>${POS_COLS.map(c => {
+    const arrow = s.col === c.key ? (s.dir === 1 ? ' ▲' : ' ▼') : '';
+    return h`<th data-act="possort" data-side="${side}" data-col="${c.key}">${c.key}${arrow}</th>`;
+  })}</tr>`);
+
+  const col = POS_COLS.find(c => c.key === s.col);
+  const sorted = rows.slice().sort((a, b) => col.sort(a, b) * s.dir);
+  put(document.querySelector(`#${tableId} tbody`), h`${sorted.map(r => h`
+    <tr>${POS_COLS.map(c => h`<td>${c.get(r)}</td>`)}</tr>
+  `)}`);
+}
+
+function renderTwoTeamOverview() {
+  const myTeam = state.teams.find(t => t.team_key === state.myTeam);
+  const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
+  if (!myTeam || state.overviewRows.length === 0) return;
+  const rowsFor = tk => state.overviewRows.filter(r => r.team_key === tk);
+  renderPositional('my', rowsFor(state.myTeam), myTeam.team_name);
+  if (cpTeam) {
+    renderPositional('cp', rowsFor(state.cpTeam), cpTeam.team_name);
+  } else {
+    document.getElementById('posLabel-cp').textContent = '';
+    document.querySelector('#posTable-cp tbody').textContent = '';
+  }
+}
+
+const STANCES = ['Contending', 'Balanced', 'Future-Focused'];
+
+function renderProfile(mode, profile) {
+  const bodyId = mode === 'my' ? 'myProfileBody' : 'cpProfileBody';
+  const body = document.getElementById(bodyId);
+  const chips = STANCES.map(s =>
+    h`<div class="chip ${s === profile.stance ? 'selected' : ''}" data-act="stance" data-mode="${mode}" data-stance="${s}">${s}</div>`
+  );
+  const badge = c => h`<span class="tag ${c === 'high' ? 'surplus' : c === 'low' ? 'need' : 'neutral'}">${c}</span>`;
+  const html = h`
+    <label>Stance (click to change)</label>
+    <div class="chip-row">${chips}</div>
+    <div class="signal-line">Avg roster age: <b>${profile.avg_roster_age ? profile.avg_roster_age.toFixed(1) : 'n/a'}</b>: ${badge(profile.stance_confidence)}</div>
+    <div class="signal-line">Risk threshold: <b>${profile.risk_threshold}</b> — cap room ${profile.cap_room_pct != null ? (profile.cap_room_pct * 100).toFixed(1) + '%' : 'n/a'}: ${badge(profile.risk_confidence)}</div>
+    <div class="signal-line muted">${deadMoneyLine()}</div>
+    <div class="signal-line">Trade activity: <b>${profile.trade_activity}</b> — ${profile.trade_count} trade(s) this season: ${badge(profile.trade_activity_confidence)}</div>
+    <div class="signal-line">Waiver activity: <b>${profile.waiver_activity}</b> — ${profile.waiver_count} waiver move(s) this season: ${badge(profile.waiver_activity_confidence)}</div>
+    <div class="signal-line">Free-agency activity: <b>${profile.free_agent_activity}</b> — ${profile.free_agent_count} free-agent move(s) this season: ${badge(profile.free_agent_activity_confidence)}</div>
+  `;
+  put(body, html);
+}
+
+function setStance(mode, stance) {
+  const p = mode === 'my' ? state.myProfile : state.cpProfile;
+  p.stance = stance;
+  renderProfile(mode, p);
+  // My stance is the one that prices the trade (see assetValue), so changing
+  // it has to re-render every value on screen, not just the profile card. The
+  // counterparty's stance is a read on THEM -- it moves no numbers.
+  if (mode === 'my') {
+    setOverviewStance(STANCE_KEY[stance] || 'balanced');
+    renderAssetLists();
+    renderBaskets();
+    evaluateTrade();
+  }
+}
+
+async function loadProfile(mode) {
+  const teamKey = mode === 'my' ? state.myTeam : state.cpTeam;
+  if (!teamKey) return;
+  const profile = await api(`/teams/${teamKey}/profile?mode=${mode}`);
+  if (mode === 'my') state.myProfile = profile; else state.cpProfile = profile;
+  renderProfile(mode, profile);
+  // The inferred stance is what prices the trade, and it arrives after the
+  // asset tables may already have painted under the 'balanced' default --
+  // re-run the same repricing an explicit stance click would.
+  if (mode === 'my') setStance('my', profile.stance);
+}
+
+const fmtSalary = v => v == null || !Number.isFinite(v) ? '-' :(Math.round(v) < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString();
+
+function assetName(a) {
+  return a.asset_type === 'player' ? a.name : `${a.draft_season} R${a.round}${a.is_slotted ? '' : ' (future)'}`;
+}
+function assetPosition(a) {
+  return a.asset_type === 'player' ? a.position : 'Pick';
+}
+
+const ASSET_COLS = [
+  { key: 'Name', get: a => assetName(a), sort: (a, b) => assetName(a).localeCompare(assetName(b)) },
+  { key: 'Pos', get: a => assetPosition(a), sort: (a, b) => a.side_of_ball_sort_order - b.side_of_ball_sort_order || a.position_sort_order - b.position_sort_order },
+  { key: 'Age', get: a => a.age != null ? a.age.toFixed(1) : '-', sort: (a, b) => (a.age ?? Infinity) - (b.age ?? Infinity) },
+  // Shows contract_value (the true salary) not cap_hit -- cap_hit is 0 for a
+  // player in the Minors or IR slot (the exemption, ADR-0016's #97 amendment),
+  // which is right for today's cap but would misrepresent what he is paid. The
+  // what-if sheds cap_hit and charges contract_value (see whatIfCapRooms).
+  { key: 'Salary', get: a => fmtSalary(a.contract_value), sort: (a, b) => (a.contract_value ?? 0) - (b.contract_value ?? 0) },
+  { key: 'Value', get: a => assetValue(a).toFixed(1), sort: (a, b) => assetValue(a) - assetValue(b) },
+];
+
+let assetSort = { give: { col: 'Value', dir: -1 }, receive: { col: 'Value', dir: -1 } };
+
+function setAssetSort(basketKey, col) {
+  const s = assetSort[basketKey];
+  if (s.col === col) s.dir *= -1; else { s.col = col; s.dir = 1; }
+  renderAssetLists();
+}
+
+function renderAssetTable(basketKey, assets) {
+  const tableId = basketKey === 'give' ? 'giveAssetsTable' : 'receiveAssetsTable';
+  const bodyId = basketKey === 'give' ? 'giveAssets' : 'receiveAssets';
+  const basket = basketKey === 'give' ? state.give : state.receive;
+  const pickedKeys = new Set(basket.map(a => a.row_key));
+  const s = assetSort[basketKey];
+
+  const thead = document.querySelector(`#${tableId} thead`);
+  put(thead, h`<tr>${ASSET_COLS.map(c => {
+    const arrow = s.col === c.key ? (s.dir === 1 ? ' ▲' : ' ▼') : '';
+    return h`<th data-act="assetsort" data-basket="${basketKey}" data-col="${c.key}">${c.key}${arrow}</th>`;
+  })}</tr>`);
+
+  const col = ASSET_COLS.find(c => c.key === s.col);
+  const sorted = assets.slice().sort((a, b) => col.sort(a, b) * s.dir);
+  put(document.getElementById(bodyId), h`${sorted.map(a => h`
+    <tr class="${pickedKeys.has(a.row_key) ? 'picked' : ''}" data-act="toggle" data-basket="${basketKey}" data-id="${a.row_key}">
+      ${ASSET_COLS.map(c => h`<td>${c.get(a)}</td>`)}
+    </tr>
+  `)}`);
+}
+
+function renderAssetLists() {
+  renderAssetTable('give', [...state.myAssets.players, ...state.myAssets.picks]);
+  renderAssetTable('receive', [...state.cpAssets.players, ...state.cpAssets.picks]);
+}
+
+function toggleAsset(basketKey, rowKey) {
+  const list = basketKey === 'give' ? state.give : state.receive;
+  const side = basketKey === 'give' ? state.myAssets : state.cpAssets;
+  const asset = [...side.players, ...side.picks].find(a => String(a.row_key) === rowKey);
+  if (!asset) return;
+  const idx = list.findIndex(a => a.row_key === asset.row_key);
+  if (idx >= 0) list.splice(idx, 1); else list.push(asset);
+  renderAssetLists();
+  renderBaskets();
+  renderCapCards();
+  evaluateTrade();
+}
+
+function renderBaskets() {
+  const render = (basketId, list) => {
+    put(document.getElementById(basketId), list.length
+      ? h`${list.map(a => {
+          const name = a.asset_type === 'player'
+            ? `${a.name}${a.age != null ? ' (age ' + a.age.toFixed(1) + ')' : ''}`
+            : `${a.draft_season} R${a.round}`;
+          return h`<div class="basket-item"><span>${name} — ${fmtSalary(a.contract_value)} (${assetValue(a).toFixed(1)})</span>
+            <span class="x" data-act="remove" data-basket="${basketId === 'giveBasket' ? 'give' : 'receive'}" data-id="${a.row_key}">✕</span></div>`;
+        })}`
+      : h`<span class="muted">empty</span>`);
+  };
+  render('giveBasket', state.give);
+  render('receiveBasket', state.receive);
+}
+
+function removeAsset(basketKey, rowKey) {
+  const list = basketKey === 'give' ? state.give : state.receive;
+  const idx = list.findIndex(a => String(a.row_key) === rowKey);
+  if (idx >= 0) list.splice(idx, 1);
+  renderAssetLists();
+  renderBaskets();
+  renderCapCards();
+  evaluateTrade();
+}
+
+function capDeltaHtml(trueCap, resultCap) {
+  const rawDelta = resultCap - trueCap;
+  const delta = Math.abs(rawDelta) < 0.5 ? 0 : rawDelta;
+  const deltaClass = delta > 0 ? 'up' : delta < 0 ? 'down' : '';
+  const deltaText = delta === 0 ? '' : ` (${delta > 0 ? '+' : ''}${fmtSalary(delta)})`;
+  return h`<span class="${deltaClass}">${deltaText}</span>`;
+}
+
+function capCardHtml(team, trueCap, resultCap, nextCap, nextResultCap) {
+  if (!team) return h``;
+  const hasNext = nextCap != null && nextResultCap != null;
+  const nextLines = hasNext ? h`
+    <div class="cap-line">Next Season Cap Room: <b>${fmtSalary(nextCap)}</b></div>
+    <div class="cap-line">Next Season Cap Room After Trade: <b>${fmtSalary(nextResultCap)}</b>${capDeltaHtml(nextCap, nextResultCap)}</div>` : h``;
+  return h`
+    <div class="signal-line"><b>${team.team_name}</b></div>
+    <div class="cap-line">Cap Room: <b>${fmtSalary(trueCap)}</b></div>
+    <div class="cap-line">Cap Room After Trade: <b>${fmtSalary(resultCap)}</b>${capDeltaHtml(trueCap, resultCap)}</div>${nextLines}
+    <div class="cap-line muted">Assumes received players go on the active roster.</div>
+    <div class="cap-line muted">${deadMoneyLine()}</div>`;
+}
+
+// Cap Room = today's remaining_cap_current_yr, unaffected by the in-progress
+// basket. Cap Room After Trade adjusts it by the swap: a team sheds the
+// cap_hit (today's charge) of everything it gives away and takes on the full
+// contract_value of everything it receives (ADR-0016's #97 amendment,
+// decision 7). A pick has neither figure and counts 0.
+function whatIfCapRooms(myRoom, cpRoom, give, receive) {
+  const sumCharges = list => list.reduce((s, a) => s + (a.cap_hit ?? 0), 0);
+  const sumSalaries = list => list.reduce((s, a) => s + (a.contract_value ?? 0), 0);
+  return {
+    my: myRoom + sumCharges(give) - sumSalaries(receive),
+    cp: cpRoom + sumCharges(receive) - sumSalaries(give),
+  };
+}
+
+// Next season's room moves by the next_season_salary of each asset, a figure
+// Python computes per player by the ETL's carries_next_season rule (0 for an
+// ended contract and for a pick). A team sheds what it gives and takes on what
+// it receives; no slot is exempt next season.
+function whatIfNextSeasonRooms(myRoom, cpRoom, give, receive) {
+  const sum = list => list.reduce((s, a) => s + (a.next_season_salary ?? 0), 0);
+  return {
+    my: myRoom + sum(give) - sum(receive),
+    cp: cpRoom + sum(receive) - sum(give),
+  };
+}
+
+function renderCapCards() {
+  const myTeam = state.teams.find(t => t.team_key === state.myTeam);
+  const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
+  const after = whatIfCapRooms(
+    myTeam ? myTeam.remaining_cap_current_yr : 0,
+    cpTeam ? cpTeam.remaining_cap_current_yr : 0,
+    state.give, state.receive);
+  const nextRoom = t => (t && t.remaining_cap_next_yr != null ? t.remaining_cap_next_yr : null);
+  const nextAfter = whatIfNextSeasonRooms(
+    nextRoom(myTeam) ?? 0, nextRoom(cpTeam) ?? 0, state.give, state.receive);
+
+  put(document.getElementById('capCard-my'), myTeam
+    ? capCardHtml(myTeam, myTeam.remaining_cap_current_yr, after.my,
+        nextRoom(myTeam), nextRoom(myTeam) === null ? null : nextAfter.my)
+    : h``);
+  put(document.getElementById('capCard-cp'), cpTeam
+    ? capCardHtml(cpTeam, cpTeam.remaining_cap_current_yr, after.cp,
+        nextRoom(cpTeam), nextRoom(cpTeam) === null ? null : nextAfter.cp)
+    : h``);
+}
+
+// Mirrors pareto.evaluate_trade() -- the summation half only. Every asset's
+// per-stance `values` were computed in Python by pareto.asset_value() and
+// shipped in the assets payload, so this duplicates no valuation logic; it
+// adds the same numbers the endpoint added, under the stance selected by
+// assetValue(). Keep in step with backend/pareto.py.
+function evaluateTradeLocal() {
+  const myTeam = state.teams.find(t => t.team_key === state.myTeam);
+  const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
+  // The league's same-conference rule. There is no server left to enforce it,
+  // and none is needed -- this is a read-only calculator over public data, so
+  // the check exists to keep the rule visible and the UI honest, not to defend
+  // a trust boundary.
+  if (myTeam && cpTeam && myTeam.conference !== cpTeam.conference) {
+    return { error: 'Trades are only allowed within a conference.' };
+  }
+  const sum = assets => assets.reduce((acc, a) => acc + assetValue(a), 0);
+  const give_total = sum(state.give);
+  const receive_total = sum(state.receive);
+  const delta = receive_total - give_total;
+  const denom = Math.max(give_total, receive_total, 1e-9);
+  return {
+    give_total, receive_total, delta,
+    asymmetry_pct: Math.abs(delta) / denom * 100,
+    favors: delta > 0 ? 'receiving_side' : (delta < 0 ? 'giving_side' : 'even'),
+  };
+}
+
+async function evaluateTrade() {
+  if (state.give.length === 0 && state.receive.length === 0) {
+    document.getElementById('diagnostic').textContent = 'Add assets to both sides to see the trade diagnostic.';
+    document.getElementById('giveTotal').textContent = '0';
+    document.getElementById('receiveTotal').textContent = '0';
+    document.getElementById('barGive').style.width = '0%';
+    document.getElementById('barReceive').style.width = '0%';
+    return;
+  }
+  const result = evaluateTradeLocal();
+  if (result.error) {
+    document.getElementById('diagnostic').textContent = result.error;
+    return;
+  }
+  document.getElementById('giveTotal').textContent = result.give_total.toFixed(1);
+  document.getElementById('receiveTotal').textContent = result.receive_total.toFixed(1);
+  const total = Math.max(result.give_total + result.receive_total, 1);
+  document.getElementById('barGive').style.width = (result.give_total / total * 100) + '%';
+  document.getElementById('barReceive').style.width = (result.receive_total / total * 100) + '%';
+
+  const favorsText = result.favors === 'even' ? h`This trade is even.`
+    : result.favors === 'receiving_side' ? h`This trade favors <b>my team</b> by ${result.asymmetry_pct.toFixed(1)}%.`
+    : h`This trade favors <b>El Otro Equipo</b> by ${result.asymmetry_pct.toFixed(1)}%.`;
+  put(document.getElementById('diagnostic'), favorsText);
+}
+
+async function loadAnalysis() {
+  const myKey = state.myTeam;
+  const cpKey = state.cpTeam;
+  const myTeam = state.teams.find(t => t.team_key === state.myTeam);
+  const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
+
+  const [myAssets, cpAssets] = await Promise.all([
+    api(`/teams/${myKey}/assets`),
+    api(`/teams/${cpKey}/assets`),
+  ]);
+  if (state.myTeam !== myKey || state.cpTeam !== cpKey) return;
+
+  renderTwoTeamOverview();
+
+  document.getElementById('giveLabel').textContent = `${myTeam.team_name} gives`;
+  document.getElementById('receiveLabel').textContent = `${myTeam.team_name} receives (from ${cpTeam.team_name})`;
+  document.getElementById('giveBasketLabel').textContent = `${myTeam.team_name} trades away:`;
+  document.getElementById('receiveBasketLabel').textContent = `${cpTeam.team_name} trades away:`;
+
+  [myAssets, cpAssets].forEach(side => [...side.players, ...side.picks].forEach((a, i) => { a.row_key = i; }));
+  state.myAssets = myAssets;
+  state.cpAssets = cpAssets;
+  renderAssetLists();
+  renderBaskets();
+  renderCapCards();
+}
+
+init();
+</script>
+
+</body>
+</html>

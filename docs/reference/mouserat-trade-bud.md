@@ -34,7 +34,7 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   ([ADR-0012](../adr/0012-static-export-for-trade-bud.md)). FastAPI is a local dev
   server and the exporter's source of truth; `export_static.py` calls the router
   functions and reimplements nothing.
-- **The trade page is one dependency-free `index.html`**; its data calls
+- **The trade page is one dependency-free `trade.html`**; its data calls
   all go through `api(path)`, apart from `init()`'s read of `meta.json`. The same-conference rule is checked in the page as well as in
   `POST /trade/evaluate`; on the static site the page check is a convenience,
   not a control.
