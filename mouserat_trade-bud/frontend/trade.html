@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n2fDREv4VyJAdmdDp0ULCbVnNJnvA95xPhriPzRkYAQ='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ump5ayJchw6lYAITny5GsIN/QXyojgRNsIQ/y2g0aA8='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -365,6 +365,10 @@ function refreshCpOptions() {
     document.getElementById('cpProfileBody').textContent = '';
     state.receive = [];
     clearAssets('cp');
+    document.getElementById('giveLabel').textContent = 'My team gives';
+    document.getElementById('receiveLabel').textContent = 'My team receives (from counterparty)';
+    document.getElementById('giveBasketLabel').textContent = 'Give basket';
+    document.getElementById('receiveBasketLabel').textContent = 'Receive basket';
   }
 }
 
