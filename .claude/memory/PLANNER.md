@@ -9,14 +9,14 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-25, about 14:55Z, session 011767ec-e9d7-477b-8d6f-6991aad7fcbf. Not compacted; **prepared for a clear**, past 300,000 tokens. The day goes on. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 94 lines, about 13,100 bytes, against 300 and 18,000. Read list: about 28,000 bytes on 2026-12-24, not counted again. No background command runs.
+**Saved:** 2026-12-25, about 15:00Z, session 806ff507-fe51-49d9-90bb-81d753927f48. Not compacted; **prepared for a clear**, past 300,000 tokens. The day goes on. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 96 lines, about 13,200 bytes, against 300 and 18,000. Read list: about 28,000 bytes on 2026-12-24, not counted again. No background command runs.
 
 ### Next (in order)
 
-**First turn:** as `session-rules` says. **Ben's yes of 2026-12-25 covers every reset of that day** ("Yes, all today (Recommended)"): any of the three managers, when it says it is prepared and has work left. Reset that day: dff-builder-manager at about 14:10Z, dff-etl-manager at about 14:47Z. A sent start line claims no role in the owner-queue mod yet (tools #443 issuecomment-8068474970). Until that is fixed, a manager that was reset re-keys its own open queue entries by hand: tell dff-builder-manager with the next message to it. Before a reset, look for a background run that must finish, since the clear stops it (tools #427 issuecomment-8068486761). Every hand-over ends with the lines Ben types.
+**First turn:** as `session-rules` says. **Ben's yes of 2026-12-25 covers every reset of that day** ("Yes, all today (Recommended)"): any of the three managers, when it says it is prepared and has work left. Reset that day: dff-builder-manager at about 14:10Z, dff-etl-manager at about 14:47Z. At 14:50Z none of the three was prepared, so none was reset in this session's first turn. A sent start line claims no role in the owner-queue mod yet (tools #443 issuecomment-8068474970). Until that is fixed, a manager that was reset re-keys its own open queue entries by hand: tell dff-builder-manager with the next message to it. Before a reset, look for a background run that must finish, since the clear stops it (tools #427 issuecomment-8068486761). Every hand-over ends with the lines Ben types.
 
-0. **First, a short read:** PR #462 of the tools repository, one new workflow file (`threat-model-review.yml`). tools-builder-manager asked on 2026-12-25 for "no breach" or what is wrong, on the PR; its merge waits for it.
-1. **The mock-up of the Contracts page (#960): draw it, with Ben waiting for it.** His three answers: one page with a team picker (issuecomment-8068917533), age and the position's salary range on a card (issuecomment-8069011008), a mock-up before any build (issuecomment-8069025210). The brief is issuecomment-8069049027. A private canvas for it exists and is empty: artifact `df8e5e43-dd39-4e32-83a0-01ec088fd0df`, version `1798209887-1a5e`, made from the Design type `bcd2878f-a88d-4094-a616-8e39d8a5fd8a` (read that type's instructions, `format.md` and `tables.md` first; no design system is listed). Then the intent pass, Ben's click-through, and #868 with #964 rewritten; ask his go for both. Then the rest of the grill: the overview page with the gap analysis and #924, the seasons, #791's order, the three leagues.
+0. **Re-key the planner's own entry in the owner's queue** ("The Contracts page: click through the mock-up"): its `Session:` line names the session of Saved.
+1. **The mock-up of the Contracts page (#960) is drawn; Ben's click-through is next.** The canvas is artifact `df8e5e43-dd39-4e32-83a0-01ec088fd0df` (https://claude.ai/artifact/Uc8TDW683sSYKTU7LMvnKG), version `1798210711-4379`, four boards, made from the Design type `bcd2878f-a88d-4094-a616-8e39d8a5fd8a`. The intent pass, its faults and what is not proven: issuecomment-8069302771. The question waits in the owner's queue. A change of Ben's is made on the canvas: read the board with `read_file`, edit all three page boards alike (`Main`, `Locked` and `Phone` are one page with another default phase). On his yes: post it on #960, rewrite #868 and #964 from the drawing, ask his go for both. Then the rest of the grill: the overview page with the gap analysis and #924, the seasons, #791's order, the three leagues.
 2. **#968, Ben's go:** medium, tiered, F14 settled in its body. Needed before the first real hand load.
 3. **Questions to Ben, by button, one at a time:**
    a. **The backlog, one pass:** its 21 tickets once, with advice per item (#918 issuecomment-8043277091). The list is made first.
@@ -40,22 +40,24 @@ diff shows what moved and what was decided. The rules are in the
 
 ### Lane board
 
-Read ticket by ticket on 2026-12-24, 21:00Z; the changes of 2026-12-25 are in, to 14:50Z. The order and its reasons: #884 issuecomment-8046088876. The rollover split and Ben's go for it: #868 issuecomment-8068329272, issuecomment-8068753550.
+Read ticket by ticket on 2026-12-24, 21:00Z; the changes of 2026-12-25 are in, to 15:00Z. The order and its reasons: #884 issuecomment-8046088876. The rollover split and Ben's go for it: #868 issuecomment-8068329272, issuecomment-8068753550.
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
-| etl | #961 (builder); #953 (PR #970, green: merges once `main`'s tests are; then Ben runs the script on the store); #558 brief 2 (PR #938 at `a4f43dd`: one re-check, then Ben's word) | #959 (Ben's go); #857 (Ben's go; its text needs PR #928 as merged); #954 after #953; #558 brief 3; #521 after #857 (Ben's go of 2026-11-12; he runs the migrate workflow), with #967 riding | #968 (Ben's go, 2). On `run_pipeline.py`, one at a time after #961: #909, #962 (go given; by 2027-01-20), #789 (go given; with PR #901), #558 brief 5, #683, #719 with #720 (Ben's go). #559 (go given; after #962), then #963 (go given; after #559 and #558 brief 4). #484 (after #909). #790 (4j). #391 after that chain, then #392 to #395 and #906 (held until #392). #522, #523 (4e). #551, #93 (4g). #553, #566 (before 2027-03-01). #592 (after #961 and #962). #965 (once #964 is live). #396 (February), #403 (July). Held: #111 (after #523 and #789), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473). No order yet: #116, #407, #430, #454 (the planner's C1 brief), #463, #475, #476, #491, #676 |
+| etl | #961 (PR #974 is open); #953 (PR #970 is merged; next Ben runs the script on the store); #558 brief 2 (PR #938 at `a4f43dd`: one re-check, then Ben's word) | #959 (Ben's go); #857 (Ben's go; its text needs PR #928 as merged); #954 after #953; #558 brief 3; #521 after #857 (Ben's go of 2026-11-12; he runs the migrate workflow), with #967 riding | #968 (Ben's go, 2). On `run_pipeline.py`, one at a time after #961: #909, #962 (go given; by 2027-01-20), #789 (go given; with PR #901), #558 brief 5, #683, #719 with #720 (Ben's go). #559 (go given; after #962), then #963 (go given; after #559 and #558 brief 4). #484 (after #909). #790 (4j). #391 after that chain, then #392 to #395 and #906 (held until #392). #522, #523 (4e). #551, #93 (4g). #553, #566 (before 2027-03-01). #592 (after #961 and #962). #965 (once #964 is live). #396 (February), #403 (July). Held: #111 (after #523 and #789), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473). No order yet: #116, #407, #430, #454 (the planner's C1 brief), #463, #475, #476, #491, #676 |
 | app | #946 (PR #972); #955 (PR #973) | #485 (go given), after #946 | PR #901 (#788) with #789, after a new security read. #868 and #964 (rewritten after the mock-up, 1). #924 (held for #960). #966 (after #965). #663 (held, 4c), then #664, #665. #682 (a save needs an open window: the re-sign window of 2027-28, #913 issuecomment-8042820447). #869 (the folder move, after March 1). #398 (the #407 grill). #875 (February). #477 (held) |
 | docs | none | #633 part 2 (4i) | #864 (Ben takes it up) |
-| general | PR #971, the manager's state PR (Ben's word) | none | #814 (held on tools #366: restate it and name its five Featured again; until then no dynasty session writes a board). #673 (4l). #746. Standing: #237, #452, #564, #884, #913, #918 |
+| general | none (PR #971, the manager's state PR, is merged) | none | #814 (held on tools #366: restate it and name its five Featured again; until then no dynasty session writes a board). #673 (4l). #746. Standing: #237, #452, #564, #884, #913, #918 |
 
 Backlog: 21 tickets by label, and PR #563 with #556. The maps #151 and #162 have no open child; closing a map is Ben's.
 
 ### Waiting
 
+**On Ben, in the queue:** the click-through of the Contracts mock-up (#960).
+
 **On Ben, by hand:** the league notice about the bot's downtime; PR #865 to SpunkyLlama (4l); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
-**On others.** dff-etl-manager: Ben's merge word for PR #938, his run of #953's script, the start of #857. dff-builder-manager: Ben's word for PR #971. dff-app-manager: the PRs of #946 and #955.
+**On others.** dff-etl-manager: Ben's merge word for PR #938, his run of #953's script, the start of #857. tools-builder-manager: Ben's word for tools PR #462, which the planner read with no breach (its issuecomment-8069161737). dff-app-manager: the PRs of #946 and #955.
 
 ### Peers
 
