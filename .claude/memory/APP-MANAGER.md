@@ -6,18 +6,18 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-25, about 15:50 UTC, by session `619482f7-915d-458f-b91f-73f89aeedd0e`, working, not prepared for a clear. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 73 lines, 10,836 bytes. Worktrees of this lane: `a485-idp-ranks`, `a788-review` and the state worktree.
+**Saved:** 2026-12-25, about 16:05 UTC, by session `619482f7-915d-458f-b91f-73f89aeedd0e`, working, not prepared for a clear. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 73 lines, 11,393 bytes. Worktrees of this lane: `a485-idp-ranks`, `a788-review` and the state worktree.
 
 **To save room at the start:** read this block before the rest of the list, not beside it. For the read list's #164 and #166, three comments hold the resolutions: #164 issuecomment-6127439903 with its amendment 6129008243, and #166 issuecomment-6129005307. Of #166 read only that one: the whole thread is 36 KB. The plugin's `references/dispatch.md` (21 KB) is read only before a dispatch. In Git Bash set `MSYS_NO_PATHCONV=1` for every `git show <ref>:<path>`, or the call fails, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben typed it in this chat on 2026-12-25. After a clear he types it again. Nothing is dispatched, merged, resumed or closed out before that. After a reset by dff-planner it carries over on the terms of the plugin's `references/reset.md`. A builder of an earlier session is closed out on his direct word (`GOAL-RUN.md`, Closing out another session's builder), so the merge question for a PR asks for its builder's closeout too.
-2. **PR #982 (#485, DraftSharks IDP ranks in the bot, medium) at `983638f`:** CI green, one review pass at high done, held on F1, which the manager upheld (PR #982 issuecomment-8069926498): the LB board mixes in players whom DraftSharks ranks as DL. dff-planner is asked for the answer, since it touches ADR-0002. Then: the answer goes to builder `a485-idp-ranks`, one fix, a fresh re-check, the re-proof. `discord_bot/` alone merges on Green; an ADR line in the PR would need Ben's word. The PR says `Refs`: the look in Discord waits for a host (#875).
+2. **PR #982 (#485, DraftSharks IDP ranks in the bot, medium) at `983638f`:** CI green, one review pass at high done, held on F1, which the manager upheld (PR #982 issuecomment-8069926498): the LB board mixes in players whom DraftSharks ranks as DL. Ben decides it, as a Decision in his queue; dff-planner raised it, posts his answer on the PR and tells this session. The player card's part is ruled (PR #982 issuecomment-8070093993): it names DraftSharks' position beside the rank. Then: the answer and the ruling go to builder `a485-idp-ranks`, one fix with F4's test and an amendment line in ADR-0002, a fresh re-check, the re-proof, and Ben's word for the merge, since the PR then changes `docs/adr/`. The PR says `Refs`: the look in Discord waits for a host (#875).
 3. **After the merge of PR #972:** `main`'s `tests` run on `70b1adb` was still going at this save; read it.
 4. **#868, the Contracts page** (now high, heavy, two PRs): Ben's go is given (#868 issuecomment-8069683894), and the body was rewritten on 2026-12-25. It starts after the first daily run of #961 (PR #974, etl lane). A high ticket is scoped first (`GOAL-RUN.md`, Stages): the first dispatch is the scoping session. PR 1 on `main` by 2027-01-24; PR 2 waits until Ben has looked at the live page.
 5. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
-6. **#975**, the same labels when a team is set back to the empty choice: `Tier: unset`, dff-planner has it. PR #972 is in. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's. **#924** stays `held` for the overview page of #960.
+6. **#975**, the same labels when a team is set back to the empty choice (low, heavy, no go needed): ready, its brief is on the ticket (#975 issuecomment-8070114675). The dry run would hold: `e959-two-seasons` and one more heavy builder are live. dff-etl-manager is asked for a line when the first is stopped; then the dry run again. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's. **#924** stays `held` for the overview page of #960.
 7. **#788**, PR #901 at `eec3371`: code review closed (issuecomment-8005606926), security review with no high or medium finding (issuecomment-8033896415). It conflicts with `main`, and its builder's session has ended. It takes `main` in once, when #789 is near; then the export, a new security read and Green at the new head. It merges together with #789 (etl lane; its blocker #879 is merged; on Ben's go: #789 issuecomment-8035215140), on Ben's word. `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
 8. **#682** stays open for Ben's smoke test of a save on the choices page. That needs an open window, and the first is the re-sign window of season 2027-2028 (#913 issuecomment-8042820447). Until then the page is read only, and that is right.
 9. **Waiting on the planner:** #663 is `held` for a design pass (#663 issuecomment-8004971749).
@@ -25,10 +25,10 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** nothing from this session.
-- **On the planner:** the answer on F1 of PR #982, the tier of #975, the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
-- **On the etl lane:** the first daily run of #961, before #868.
-- **On builders:** none is working; `a485-idp-ranks` is idle and waits for the answer on F1. No reviewer runs. One background command waits for `main`'s `tests` on `70b1adb`.
+- **On Ben:** the order of the bot's defensive boards (#485), dff-planner's entry in his queue. Nothing from this session.
+- **On the planner:** Ben's answer on F1 of PR #982, which it relays, the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
+- **On the etl lane:** the first daily run of #961, before #868; the stop of `e959-two-seasons`, before #975.
+- **On builders:** none is working; `a485-idp-ranks` is idle and waits for Ben's answer on F1. No reviewer runs. One background command waits for `main`'s `tests` on `70b1adb`.
 
 ### In flight
 
