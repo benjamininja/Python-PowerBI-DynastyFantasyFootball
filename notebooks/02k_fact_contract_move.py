@@ -25,7 +25,9 @@
 #
 # **Run:**  python notebooks/02k_fact_contract_move.py
 #   (after 02e, which it needs alone; no network. It reads the ledger and
-#   04v's eligibility as stored. It also reads 01e's player names and 02j's games as
+#   04v's eligibility as stored; a copy on FA now whose open stint on the
+#   ledger holds another label is left out of the move back to Minor, and the
+#   run logs how many (#961). It also reads 01e's player names and 02j's games as
 #   the run leaves them: with no nflverse table Fantrax's last list decides
 #   alone, so an nflverse failure does not hold this Chain.)
 
@@ -84,6 +86,8 @@ def main() -> int:
     print(f"[ok] {TABLE}: {total} rows for {day.isoformat()} -> {TABLE}.parquet")
     print(f"[info] by list and status: {counts if counts else 'none due'}")
     print(f"[info] Minor to 1st by what says it: {cm.minor_counts(lists)}")
+    print(f"[info] left out of the move back to Minor, the ledger being behind the roster "
+          f"(on FA now, open stint holds another label): {lists.attrs.get('ledger_behind', 0)}")
     return 0
 
 

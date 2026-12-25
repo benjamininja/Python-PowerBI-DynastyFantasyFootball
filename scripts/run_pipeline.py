@@ -207,8 +207,8 @@ def fantrax_blocked(folder: Path | None) -> list[str]:
 # tables are not written, so they keep their last published rows. A hand load
 # (scripts/load_fantrax_history.py --write, #879) writes the ledger and the
 # tables that follow it into the store after the Gates of this Chain passed on
-# them in a shadow. This Chain still runs every day (02e and 02h rebuild from
-# the stored ledger), so `plan_publish` publishes those tables with it at the
+# them in a shadow. This Chain still runs every day (02e, 02h and 02k rebuild
+# from the stored ledger), so `plan_publish` publishes those tables with it at the
 # next Daily Run, and no retired step has to run.
 LOGIN_SCRIPTS = frozenset({
     "04a_fantrax_weekly_scrape.py", "04s_fantrax_inseason_capture.py",
@@ -358,9 +358,12 @@ def build_steps(profile: str | None) -> list[dict]:
         # It needs the roster (02e) alone, as 02e needs 04r alone (#926): the
         # ledger (02d) and 04v's eligibility capture sign in and stay retired,
         # so it reads them as stored. The ledger is read only for the move
-        # back to Minor (a copy that came in as a Minor): a copy with no open
-        # stint there is left out, so a standing ledger can miss such a row
-        # and never makes one up; 04v's list stands until 02j's next capture.
+        # back to Minor (a copy that came in as a Minor). A standing ledger can
+        # miss such a row (a copy with no open stint is left out) and could
+        # name a wrong one: a copy claimed on FA after the ledger's last move
+        # still has its old draft stint open. So a copy on FA now whose open
+        # stint holds another label is left out too, and 02k logs how many
+        # (#961). 04v's list stands until 02j's next capture.
         # dim_nfl_players and dim_gsis_link (both 01e) and
         # fact_nfl_minor_eligibility (02j) are read as the run leaves them,
         # with no need, so an nflverse failure does not hold this Chain.

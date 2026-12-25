@@ -56,8 +56,10 @@ def drops(*moves):
 
 def opened_by(rows, extra=()):
     """The ledger of a roster: each copy's opening move (its `acquired_method`, at
-    seq 100 on its team) and the extra moves a test adds."""
-    own = [move(r["acquired_method"], r["scorer_id"], r["team_key"]) for r in rows
+    seq 100 on its team, holding the contract the roster shows, so the ledger
+    agrees with the roster) and the extra moves a test adds."""
+    own = [move(r["acquired_method"], r["scorer_id"], r["team_key"], contract=r["contract_id"])
+           for r in rows
            if r["acquired_method"]]
     return drops(*own, *extra)
 
@@ -355,6 +357,39 @@ class TestToMinor:
 
     def test_a_copy_with_no_open_stint_is_not_filed(self):
         assert only(build([copy("s1", "1st", method=None)], fx=["s1"]), cm.LIST_MINOR).empty
+
+    @pytest.mark.parametrize("label", ["Minor", "1st"])
+    def test_a_drafted_copy_claimed_again_on_fa_after_the_ledger_stopped_is_left_out(self, label):
+        """#961 F1: drafted, dropped on 1st and claimed back on FA after the
+        ledger's last move; its open stint still reads as the draft."""
+        led = [move("startup_draft", "s1", seq=10, contract=label)]
+        out = build([copy("s1", "FA", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR).empty
+        assert out.attrs["ledger_behind"] == 1
+
+    def test_the_same_copy_is_listed_when_the_ledger_agrees_it_is_on_fa(self):
+        led = [move("startup_draft", "s1", seq=10, contract="FA")]
+        out = build([copy("s1", "FA", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR)["move_to"].tolist() == ["Minor"]
+        assert out.attrs["ledger_behind"] == 0
+
+    def test_a_copy_on_first_is_still_listed_when_its_draft_stint_says_minor(self):
+        led = [move("startup_draft", "s1", seq=10, contract="Minor")]
+        out = build([copy("s1", "1st", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR)["move_to"].tolist() == ["Minor"]
+        assert out.attrs["ledger_behind"] == 0
+
+    def test_a_stint_with_no_label_is_not_called_behind(self):
+        led = [move("startup_draft", "s1", seq=10, contract=pd.NA)]
+        out = build([copy("s1", "FA", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR)["move_to"].tolist() == ["Minor"]
+        assert out.attrs["ledger_behind"] == 0
+
+    def test_the_count_is_zero_for_an_empty_ledger_and_an_empty_roster(self):
+        assert build([copy("s1", "FA", method=None)], fx=["s1"]).attrs["ledger_behind"] == 0
+        empty = cm.build_lists(pd.DataFrame(columns=list(copy("s1", "FA"))), TEAMS, PLAYERS,
+                               fantrax(), nflverse(), drops(), DAY, RESIGN, FINAL)
+        assert empty.attrs["ledger_behind"] == 0
 
     def test_an_ineligible_draft_pick_on_first_is_correct(self):
         assert only(build([copy("s1", "1st")], fx=["s2"], nv=[("g1", 40)]), cm.LIST_MINOR).empty
