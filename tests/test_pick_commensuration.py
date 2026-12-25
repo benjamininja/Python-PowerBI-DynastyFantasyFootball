@@ -10,6 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "backend"))
 
+import numpy as np
+import pandas as pd
 import pytest
 
 import data_access as da
@@ -32,11 +34,49 @@ def test_no_pick_prices_above_its_anchoring_pool(stance):
     source pool(s) it was quantile-mapped against (ADR-0013 decision 4) --
     the fix for 2027 R1 Early pricing at 108.4, above Josh Allen."""
     inventory = da.draft_pick_inventory()
+    curve = pv._latest_curve()
+    pool_max = {
+        source: pv._source_pool(source, stance)[2]
+        for source in curve["source_name"].unique()
+        if source in pv._SOURCE_METRIC
+    }
+    checked = 0
     for _, row in inventory.iterrows():
+        year = int(str(row["draft_season"]).split("-")[0])
+        sources = curve[curve["draft_year"] == year]["source_name"].unique()
+        best = [pool_max[s] for s in sources if pool_max.get(s, 0.0) > 0.0]
+        if not best:
+            continue
         value = pv.value_for_pick_row(row, inventory, stance)
-        assert value <= 100.0 + _EPS, (
-            f"pick {row['pick_ref']} priced {value} under {stance} stance"
+        checked += 1
+        assert value <= max(best) + _EPS, (
+            f"pick {row['pick_ref']} priced {value} under {stance} stance, "
+            f"above its pool's best player {max(best)}"
         )
+    assert checked > 0, "no pick had a pool to be compared with"
+
+
+def test_clamp_lowers_a_price_the_stance_scalar_lifts_over_its_pool(monkeypatch):
+    """Made-up curve and pool: the pick maps to the pool's best player (80),
+    the future scalar (1.25) lifts it to 100, and the price comes out at 80."""
+    curve = pd.DataFrame(
+        {
+            "snapshot_date": ["2026-01-01"],
+            "draft_year": [2099],
+            "source_name": ["DraftSharks"],
+            "round": [1],
+            "tier": ["All"],
+            "value": [30.0],
+        }
+    )
+    pool = (np.array([10.0, 20.0, 30.0]), np.array([20.0, 50.0, 80.0]), 80.0)
+    monkeypatch.setattr(pv, "_latest_curve", lambda: curve)
+    monkeypatch.setattr(pv, "_source_pool", lambda source, stance: pool)
+
+    price = pv.resolve_pick_value(2099, 1, 1, 14, "future")
+
+    assert 80.0 * pv._STANCE_SCALAR["future"] > 80.0
+    assert price == pytest.approx(80.0)
 
 
 @pytest.mark.parametrize("stance", da.STANCES)
