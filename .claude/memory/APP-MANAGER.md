@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-25, about 16:05 UTC, by session `619482f7-915d-458f-b91f-73f89aeedd0e`, working, not prepared for a clear. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 73 lines, 11,393 bytes. Worktrees of this lane: `a485-idp-ranks`, `a788-review` and the state worktree.
+**Saved:** 2026-12-25, about 16:10 UTC, by session `619482f7-915d-458f-b91f-73f89aeedd0e`, **prepared for a clear**, at about 300,000 tokens. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 73 lines, 11,402 bytes; the read list: 53,112 bytes. Worktrees of this lane: `a485-idp-ranks`, `a788-review` and the state worktree.
 
 **To save room at the start:** read this block before the rest of the list, not beside it. For the read list's #164 and #166, three comments hold the resolutions: #164 issuecomment-6127439903 with its amendment 6129008243, and #166 issuecomment-6129005307. Of #166 read only that one: the whole thread is 36 KB. The plugin's `references/dispatch.md` (21 KB) is read only before a dispatch. In Git Bash set `MSYS_NO_PATHCONV=1` for every `git show <ref>:<path>`, or the call fails, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -28,7 +28,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **On Ben:** the order of the bot's defensive boards (#485), dff-planner's entry in his queue. Nothing from this session.
 - **On the planner:** Ben's answer on F1 of PR #982, which it relays, the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
 - **On the etl lane:** the first daily run of #961, before #868; the stop of `e959-two-seasons`, before #975.
-- **On builders:** none is working; `a485-idp-ranks` is idle and waits for Ben's answer on F1. No reviewer runs. One background command waits for `main`'s `tests` on `70b1adb`.
+- **On builders:** none is working; `a485-idp-ranks` is idle and waits for Ben's answer on F1. No reviewer runs. No background command runs.
 
 ### In flight
 
