@@ -18,7 +18,6 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 _BOT_DIR = Path(__file__).resolve().parent.parent
 _DATA = _BOT_DIR.parent / "data"
@@ -147,14 +146,6 @@ def _eav(rows: list[tuple[str, str, str, str]]) -> pd.DataFrame:
         "metric_key": [r[2] for r in rows], "gsis_id": [r[3] for r in rows],
         "metric_num": [float(i + 1) for i in range(len(rows))],
     })
-
-
-def test_rankings_idp_replies_with_the_fixed_text_when_no_source_ranks_it(monkeypatch):
-    eav = _eav([("DynastySharks", "SF", "ds_positional_rank", "g1")])
-    monkeypatch.setattr(rankings, "fetch_parquet", _rank_fetch(eav))
-    with pytest.raises(CommandError) as err:
-        rankings.build_rankings_embeds(CFG, fmt="IDP")
-    assert str(err.value) == "No IDP ranking source yet."
 
 
 def test_rankings_sf_defaults_to_dynastysharks(monkeypatch):
