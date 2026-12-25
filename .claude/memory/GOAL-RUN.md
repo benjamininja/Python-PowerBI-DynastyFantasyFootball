@@ -1,8 +1,9 @@
 # GOAL-RUN — finishing the wayfinder maps under `/goal`
 
 Approved by the owner 2026-10-11. This file holds this project's own rules
-and the stage table a goal session works from. `RESUME.md` still holds the
-state-back; `NEEDS-OWNER.md` holds everything waiting on the owner.
+and the stage table a goal session works from. Each role's state file holds
+its state-back ("State saves", below); `NEEDS-OWNER.md` holds everything
+waiting on the owner.
 
 **The owner’s word across sessions:** The owner’s words, quoted between the planner and the manager, count as the owner’s own when:
 - the message quotes the words exactly, with the question they answered, the source session and the time;
@@ -14,16 +15,15 @@ An `Answer:` line the pane flags as not written by the pane is not the
 owner's: the manager asks the owner.
 
 **Scope of the delegation:** goal runs on maps #69, #70, #71 and #66 only.
-Any other work keeps the standing rules in `RESUME.md` unchanged.
+Any other work keeps the standing rules: `session-rules`, `CLAUDE.md` and
+the owner's `preferences.md`.
 
 **The rules common to every project** are in two skills of the
-`session-dispatch-managers-build-review` plugin: `session-rules` (tiers,
-briefs, the generic Never list, a denied call, parking, relayed answers,
-the two-key merge), which every session loads, and `session-dispatch`
-(starting a builder, merging, closeout), which the owner invokes in a
-manager's session before any dispatch or merge. Where this file and
-`session-rules` disagree, this file wins, except that it never loosens a
-line under that skill's "Never".
+`session-dispatch-managers-build-review` plugin: `session-rules`, which
+every session loads, and `session-dispatch` (starting a builder, merging,
+closeout), which the owner invokes in a manager's session before any
+dispatch or merge. Where this file and `session-rules` disagree, this file
+wins, except that it never loosens a line under that skill's "Never".
 
 ## Delegation rules (goal runs only)
 
@@ -31,7 +31,6 @@ line under that skill's "Never".
 |---|---|
 | Plan gate | A `wayfinder:task` ticket whose design is already in an ADR or a closed grilling ticket: post the plan as a comment on the ticket (Outline → Build mode → Rationale), then build; the PR body repeats it. A new design decision parks. |
 | Tracker | The builder posts Resolutions as comments and creates new task tickets (`Tier: unset`). A ticket closes through its PR's closing keyword when the manager merges. The manager closes or edits any other ticket and adds the pointer to the map's Decisions so far. Text goes through `check_pii.py` first. |
-| Fantrax | The agent writes the TOTP login and the workflows and tests them on fakes. The owner stores the secrets and fires the first runner login. From then on the scheduled runner signs in by itself. An agent signs in only as an approved login run (Always parks). |
 | Windows | One PR per compaction: push the commits and post a state-back comment on the ticket (done, next, open), then compact, at every PR seam and at 125K–150K tokens. |
 
 **Green means all of** (owner, 2026-11-25: CI is the proof of the tests):
@@ -56,53 +55,32 @@ line under that skill's "Never".
 - a finding under an auditor's rules counts the same whichever reviewer
   raised it: for a cap or ledger change, no finding under the
   cap-ledger-auditor's rules is unresolved;
-- for a PR that adds a migration, the required `validate` job of
-  `migrate.yml` (#688, #731) is the proof that its file sorts after the
-  newest one on `main`; the manager runs no local order check. A file that
-  sorts at or before the newest one goes back to the builder to
-  regenerate, never to rename by hand. When `main` has gained a migration
-  since the PR's last push, or the PR's base was changed to `main`, the PR
-  takes a merge of `main` before its merge, and `validate` at the new head
-  is the proof. A merge that adds a migration also runs the `stale-prs`
-  job, which posts a failing status `validate` on the head of each open PR
-  whose own migration now sorts at or before the newest (#826). Until that
-  job has ended, no other migration PR is read as Green. Where it is red,
-  or warns that a head could not be fetched, each other open migration PR
-  takes a merge of `main` first. That job alone red is not a red `main`:
-  it asks for no revert and holds no PR without a migration. A failing
-  `validate`, check or status, is not Green. Where it fails on the order,
-  it clears only with a new head: the builder takes `main` in and
-  regenerates the file. A `validate` job that fails on anything else is a
-  red check like any other.
+- for a PR that adds a migration, the required `validate` job at its head
+  (#688, #731), read as `schema-change-checks.md`, beside this file, says
+  under "The order of migrations". The `stale-prs` job alone red is not a red
+  `main`: it asks for no revert and holds no PR without a migration.
 
-A Green holds while the PR's head is unchanged and GitHub shows no conflict. A merge elsewhere does not make it stale, except that a merged migration can mark a PR that adds one of its own (above). A PR that conflicts takes a merge of `main`, and CI runs on the new head.
-
-After each merge the manager reads CI on `main`'s new commit. Red there means a revert PR and an Action for the owner. Two PRs that are each green alone can break `main` together: a red `main` after a merge is read as that case. A merged migration is not reverted: it is fixed forward, and parks with the owner as a Decision. A merged tree is not proved again.
-
+A merge elsewhere does not make a Green stale, except that a merged
+migration can mark a PR that adds one of its own. After each merge the
+manager reads CI on `main`'s new commit. Red there means a revert PR and an
+Action for the owner, also where two PRs that are each green alone break
+`main` together. A merged migration is not reverted: it is fixed forward,
+and parks with the owner as a Decision. A merged tree is not proved again.
 A finding that needs a design choice parks the ticket with its PR left open.
 
 **Full test runs on the owner's PC.** None is needed for a merge. A builder runs the test files its brief names. A full local suite is only for chasing a failure CI shows, one at a time across the dynasty and tools repos: the session asks Tools-builder-manager for the line first and sends an end notice after.
 
 **Closing out another session's builder.** A builder dispatched by an earlier manager session is closed out only on the owner's direct word in this session, per builder.
 
-**After a schema change lands** (owner, 2026-11-25: the short check). This applies to a merged PR that touches `supabase/migrations/`, `docs/data_model.yml`'s DDL entries, `scripts/generate_migrations.py`, roles or grants. Once `migrate.yml`'s push job for that merge on main reads SUCCESS, and its `apply-held` job too where one ran (#744: a held file is applied only when `apply-held` has run, after the owner's approval; `push` ends green with the held file waiting), and before the ticket is closed out, the manager:
-- runs `get_advisors` on `supabase-dynasty` for `security` and for `performance`;
-- posts on the ticket: the push job's result, the `apply-held` job's result where one ran, and the advisor findings by level. No secret, no row value, no owner PII.
-
-The facts of the catalog (RLS flags, grants, policies, function privileges, triggers, checks) are proved by `tests/test_migrations_apply.py`, in the `validate` and `storage-pg` jobs, on a throwaway database built from the same migrations. A schema ticket adds its facts there as tests. It adds no line here, and the planner posts no list of check lines on the ticket.
-
-**The full read of the live catalog** is run only after SQL was run by hand against the live database, or on the owner's word. The manager reads the live roles, grants, policies, RLS flags and function privileges with `SELECT` only, through `supabase-dynasty`'s `execute_sql` (`pg_roles`, `information_schema.role_table_grants`, `information_schema.column_privileges`, `pg_policies`, `pg_class.relrowsecurity`, `pg_proc` with `has_function_privilege`), compares them with ADR-0018 decisions 9 and 10, ADR-0025 decision 6 and ADR-0026, and posts each comparison as holds or does not hold:
-  - every table in `football`, `ops`, `shared` and `app` has RLS on;
-  - `etl_writer` has no BYPASSRLS, has no grant on `shared.owner`, `shared.owner_crosswalk` or `shared.app_role`, has EXECUTE on `shared.pii_token_hashes()`, and on `app` holds SELECT on `app.contract_choices` only;
-  - `etl_writer` and `etl_reader` hold SELECT only on `ops.choice_deadline`;
-  - the read-only login has SELECT on `football` and `ops` only, and no grant on `app`;
-  - `anon` has no grant and no policy in any schema;
-  - `authenticated` holds only what ADR-0025 decision 6 and ADR-0026 list: USAGE on `app`, SELECT on its tables, INSERT and UPDATE by column on `app.contract_choices` and `app.team_choice_sharing` (never `locked_value` or `changed_at`), no DELETE, USAGE on `shared` and EXECUTE on the functions of `shared` the generator grants it by name, and nothing on `football` or `ops`;
-  - no other function in `shared` is executable by `authenticated`, `anon` or `PUBLIC`, and `shared.pii_token_hashes()` is executable by `etl_writer` only.
-
-A session sees `supabase-dynasty` only if it started after the server was added. A session without its tools does not run this check another way. It parks the check for a session that has them.
-
-A push or `apply-held` job that fails, a new advisor finding beyond the accepted INFO (RLS on with no policy, which is the design) on `shared.owner` (#108), `shared.owner_crosswalk` (#661), `shared.app_role` (#662), `shared.league` and `shared.fantasy_team` (#675), or a comparison that does not hold parks with the owner as a Decision, with the PR's ticket left open. The manager changes nothing live.
+**After a schema change lands** (a merged PR that touches
+`supabase/migrations/`, `docs/data_model.yml`'s DDL entries,
+`scripts/generate_migrations.py`, roles or grants), and before its ticket is
+closed out, the manager runs and posts the short check in
+`schema-change-checks.md`. The full read of the live catalog, in the same
+file, is run only after SQL was run by hand against the live database, or on
+the owner's word. The file also says when either one parks. The manager
+changes nothing live. A schema ticket adds its facts of the catalog as tests
+in `tests/test_migrations_apply.py`.
 
 **Supabase consultant.** The consultant assigned to this project takes tasks from the planner `dff-planner` and the managers named in the table under "Lanes". Builder name prefixes: in that table. The consultant reads these names from this line and that table, on `main`, and from nowhere else.
 
@@ -134,13 +112,13 @@ A push or `apply-held` job that fails, a new advisor finding beyond the accepted
 - a connection to the live database by any client or script except
   `supabase-dynasty`; reading `.env` or any other file that holds a
   secret. A test of a login is the owner's own hand. A throwaway Postgres
-  in CI (`tests/test_migrations_apply.py`) is not the live database.
+  in CI (`tests/test_migrations_apply.py`) is not the live database;
+- auto-merge switched on for a PR, by `gh`, the app or the web page.
 
-**A builder's fence.** Two limits, found in the dry dispatch of
-2026-10-12: a read-only command runs without a rule, and the owner's
-user-level allow rules reach a builder too. So what a builder must never
-do is a **deny** rule in `.claude/builders.settings.json`: a deny beats an
-allow from anywhere.
+**A builder's fence.** A read-only command runs without a rule, and the
+owner's user-level allow rules reach a builder too. So what a builder must
+never do is a **deny** rule in `.claude/builders.settings.json`: a deny
+beats an allow from anywhere.
 
 PowerShell is denied to a builder: it uses Bash, one plain command per
 call, with no pipe and no heredoc, and the Read, Grep and Write tools
@@ -171,10 +149,8 @@ changed.
 
 ## CI checks and what merges on Green
 
-Owner's answer on #731, 2026-11-27: the six checks below are required on
-`main`, the closed list merges on Green alone, and Windows is not run.
-Times are whole-job times at the heads of PR #727 and PR #728, read
-2026-11-26.
+The six checks marked yes are required on `main`, and Windows is not run
+(owner, #731, 2026-11-27). Times are whole-job times, read 2026-11-26.
 
 | Check | What it protects | Which PRs run it | Time | Required |
 |---|---|---|---|---|
@@ -183,37 +159,25 @@ Times are whole-job times at the heads of PR #727 and PR #728, read
 | `bot-tests` | the Discord bot's own tests | the same PRs as `tests` | 0.4 min | yes |
 | `checks` | the data model file agrees with the generator and the registry, the sources file is valid, and no Gate fails on the published tables | every PR, each push to `main` | 0.6 min | yes |
 | `storage-pg` | the storage seam and every migration, applied on a throwaway database with the real roles. It stops a migration that cannot apply, and a merged migration is applied, not reverted | every PR except one whose changed paths all make `tests` skip or sit under `pbi/`, `mouserat_trade-bud/`, `discord_bot/` or `docs/site/`; each push to `main` | 6.3 min | yes |
-| `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`); it also runs when its scope job fails. On a push to `main` that touches the migration paths, the `stale-prs` job marks an open PR whose own migration now sorts too early | 1.2 min | yes |
+| `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`; why a list: `schema-change-checks.md`); it also runs when its scope job fails. On a push to `main` that touches the migration paths, the `stale-prs` job marks an open PR whose own migration now sorts too early | 1.2 min | yes |
 | `docs-build` | the docs site and the trade-bud export still build | a PR that changes the site, trade-bud, or the two files the site reads | not measured | no: a broken site build is undone by a revert |
 | `app-browser` | the app's pages in a real browser: the sign-in, the tab-only session and what each role sees, against a fake of the one backend | a PR that changes trade-bud, a browser test or its helper files (`tests/app_page_*.py`), or the workflow file | 1.0 min | no: #665 decides, with measured times |
-| Windows | nothing runs on Windows in CI | none | none | not run. Every job that publishes, applies or schedules runs on `ubuntu-latest`: the scheduled run, the migrations, the site. Windows is only the owner's machine, where the manager's local scripts run; a fault there publishes nothing and a fix undoes it |
+| Windows | nothing runs on Windows in CI | none | none | not run: every job that publishes, applies or schedules runs on `ubuntu-latest`, and a fault on the owner's machine publishes nothing |
 
-- **`validate` runs from a list of paths, not a skip list.** `storage-pg`
-  applies every migration too, and skips only by a skip list, so a
-  migration that cannot apply is caught either way. What only `validate`
-  holds is the order check and the role, grant and policy tests;
-  `tests/role_phase_action.csv` is on its list (#722).
 - **The three harms, here.** A merge that adds a migration applies it.
   The scheduled run publishes data by its own PR, which waits for the
   same six checks (`REQUIRED_CHECKS` in `scripts/run_pipeline.py`).
   `pii-scan` reads every tracked file for personal data; nothing scans
   for a secret.
-- **Changing the required column** is the owner's button, in either
-  direction. A PR that changes a workflow file is read by the planner
-  before its merge.
 
 **What merges on Green alone.** A closed list. A builder's PR merges on
 Green with no owner's word when every changed path is under one of:
 
 - `notebooks/`
-- `scripts/`, except a script that a file under `.github/workflows/` or
-  the hook configuration names (owner, 2026-11-29, #805). On 2026-11-29
-  that is fourteen: the generator, the migration gate, the pipeline
-  script and the scan, and `check_data_model.py`, `check_sources.py`,
-  `check_migration_order.py`, `backfill_postgres.py`,
-  `record_crosswalk_override.py`, `write_sheets_key.py`,
-  `check_sheets_key.py`, `build_schedule_page.py`, `runner_spike.py` and
-  `normalize_notebooks.py`. The test decides, not this list.
+- `scripts/`, except `reproof.py` (below) and a script that a file under
+  `.github/workflows/` or the hook configuration names (owner, 2026-11-29,
+  #805). After a fetch, `git grep -l <script> origin/main --
+  .github/workflows .pre-commit-config.yaml` prints a file for such a script
 - `tests/`
 - `discord_bot/`
 
@@ -238,9 +202,6 @@ skipped, at its head.
   it runs with the live database, the published data or a secret;
 - anything the shared rule already keeps: a parked item, a planner's or
   a manager's own PR.
-
-**Before each merge** the manager reads `main`'s last finished run. Red
-there stops every merge but the fix or the revert.
 
 ## Dispatch without the owner's go (trial, to 2027-01-18)
 
@@ -314,7 +275,7 @@ Up to four managers run side by side, on one role text
   the `tests` run on `main`'s newest commit has finished green. Only the
   fix or the revert of a red `main` goes before that.
 - **The general manager alone** writes the owner's queue (until tools
-  #142 merges; the others send it a ready entry, with their own id on
+  #401 merges; the others send it a ready entry, with their own id on
   its `Session:` line; the planner keeps its own entries), pulls the main
   checkout, sweeps branches and takes the full-test line.
 - **In no lane:** rules, role files, state files, the root README,
@@ -330,36 +291,47 @@ Up to four managers run side by side, on one role text
 
 | Stage | Tier | Tickets, in order | Waits on the owner for |
 |---|---|---|---|
-| C. Postgres | high | #97 → #110 `roster_slot` rename → #108 → Postgres backend and backfill → snapshot export step → `ops.etl_run_log` → restore drill → #111 | the fresh `04t` capture (after Wednesday 2026-10-14, 8:00 am) |
-| D. Schedule | high | Linux entrypoint → #93 → #116 (#92 closed 2026-10-30) | the TOTP secret stored; B and C merged |
+| C. Postgres | high | #111 (#97, #108 and #110 are closed) | the choice among #111's options |
+| D. Schedule | high | #93 → #116 | the go on each brief |
 
 A ticket's own `Tier:` line says what it needs if dispatched alone. In
 a stage run the stage's tier applies to its scoping session; each build
-brief then runs at its own tier. A ticket a builder creates says `Tier:
-unset` and is not dispatched alone until the planner has set it.
+brief then runs at its own tier.
 
-**A high ticket or stage is scoped before it is built (owner, 2026-11-03).** The first dispatch is a scoping session: `dispatch.ps1` at high, `-TurnCap 40`, agent `stage-builder`. It writes no code, opens no PR, and leaves one comment on the ticket: one brief per PR, in order, each with a low or medium tier, files, any installs, settled design, done condition and proof, then open design questions. It questions the planner, never the owner. A brief that adds a constraint carries the count of published rows that break it. A count above zero is an open question. An open design question goes back to planning, never to a builder. Opus plans the work and does not build it. The planner checks the briefs, takes the open questions to the owner and sets each brief's tier. Then each brief dispatches at its own tier, and the stage's high tier does not lift it. The manager sends back a low brief with no files or proof, and any build brief at high. A brief may be haiku (Haiku, medium effort, 15 turns): mechanical work only, with its files, exact edits and proof named up front, and no design. Haiku never takes cap, ledger, pipeline or schema work. The manager sends back a haiku brief that misses any of these.
+**A high ticket or stage is scoped before it is built (owner, 2026-11-03).**
+The first dispatch is a scoping session: `dispatch.ps1` at high,
+`-TurnCap 40`, agent `stage-builder`. It writes no code, opens no PR, and
+leaves one comment on the ticket: one brief per PR, in order, each with a
+haiku, low or medium tier, files, any installs, settled design, done
+condition and proof, then open design questions. It questions the planner,
+never the owner. A brief that adds a constraint carries the count of
+published rows that break it; a count above zero is an open question. An
+open design question goes back to planning, never to a builder. The planner
+checks the briefs, takes the open questions to the owner and sets each
+brief's tier. Then each brief dispatches at its own tier, and the stage's
+high tier does not lift it. Haiku never takes cap, ledger, pipeline or schema
+work. The manager sends back a low brief with no files or proof, any build
+brief at high, and a haiku brief that breaks that line or misses what
+`session-rules`, "Tiers", asks of one.
 
 **Installs (owner, 2026-11-03).** A brief names any install it needs as a step: a package added to `requirements.txt`, or a tool. A builder installs nothing its brief does not name, and a need the brief did not name parks.
 
+**Stage notes.** #111 ends with options for the owner, not a decision. In
+stage D a cron merges switched off (workflow `if:` on a repo variable),
+ready for the owner to enable. The cutover is done (2026-11-08). Left: #93,
+then the owner closes maps #69 and #70. Out of scope of every map, staying
+manual: the Power BI refresh, the manual-Excel sources (`03x`, `04x`) and
+the review applies.
+
 ## State saves and who merges what
 
-**State saves (owner, 2026-11-29, #711).**
-Each role saves its state on a fixed branch of its own.
-`state/dff-planner` carries `PLANNER.md`.
-`state/dff-builder-manager` carries `MANAGER.md` and `RESUME.md`.
-Each other lane's manager has the branch and the file its row under
-"Lanes" names.
-A role commits only its own state files there, pushes with
-`git push origin HEAD:<branch>`, never with force, and reads the
-branch's head back from the remote. A pushed commit is enough before a
-compact or a clear. A role opens a state PR from its branch to `main`
-at a check-in with the owner. It merges on the owner's word, pinned to
-its head with every check passing; one word may name both roles' PRs.
-The repository deletes a PR's head branch on merge (owner, 2026-11-29,
-#794): after each state PR merges, the role pushes its branch again
-from `main`. `NEEDS-OWNER.md` is not part of a state save. A rule or
-role-file change keeps its own PR.
+**State saves (owner, 2026-11-29, #711)** follow `session-rules`, "A role's
+state branch". `state/dff-planner` carries `PLANNER.md`; each manager's
+branch and files stand in its row under "Lanes". The push is
+`git push origin HEAD:<branch>`, and a pushed commit is enough before a
+compact or a clear. The repository deletes a PR's head branch on merge
+(owner, 2026-11-29, #794): after each state PR merges, the role pushes its
+branch again from `main`. A rule or role-file change keeps its own PR.
 
 **Who merges what (owner, 2026-10-31; #731, 2026-11-27).** The manager
 merges a builder's PR after its re-proof: on Green alone for a PR on the
@@ -367,14 +339,16 @@ closed list under "CI checks and what merges on Green" above, and on the
 owner's word for every other PR. The general manager pulls. The merging
 manager wakes a builder that has more of its brief to work. The manager merges its own PR after the owner's approval.
 The planner merges its own PRs, and a rule change the owner approved in
-the planner's chat or by a pane answer, and cleans up that PR's branch.
+the planner's chat or by a pane answer, and cleans up after each as "One
+merge word" (below) says.
 `gh pr merge` runs as one call, nothing chained.
 
 **One merge word (owner, 2026-11-25).** One line from the owner in the
-manager's chat may name several PRs, each at its head. It is also the
-approval of a planner's PR or the manager's own PR that it names: no
-second question is asked in another chat, and the manager merges each
-PR the line names. The planner cleans up its own branch and worktree.
+manager's chat may name several PRs, each at its head, a planner's or the
+manager's own PR included (`session-rules`, "Four merge points", 4, and
+"Merging on Green"). The word for a planner's or a manager's own PR also
+covers its worktree and branch, removed by the closeout script's checks,
+never a `state/` branch or its worktree (owner, 2026-12-24, tools #436).
 
 **This file is the general manager's.** The planner proposes its text on
 a ticket; the owner or the general manager puts it in. A role file in
@@ -406,29 +380,3 @@ when it opens a PR, and when a tier or a brief changes.
   description and topics). Each claim is checked against where the build
   work will end before it is set. No GitHub setting is changed without
   the owner's yes for that item.
-
-## Stage notes
-
-Notes per stage:
-- **C.** `migrate.yml` is live since #108 merged (owner's ruling
-  2026-10-12): it is the only way the schema reaches the real project
-  without an agent writing to it. #111 ends with options for the owner,
-  not a decision.
-- **D.** The crons merge switched off (workflow `if:` on a repo variable).
-  The stage ends with the crons ready for the owner to enable.
-
-## Goal texts
-
-**D**
-
-```
-/goal Work stage D of .claude/memory/GOAL-RUN.md under its delegation rules. Met when the last message shows, from commands run in that turn: the #93 build is merged with every cron switched off; gh issue view state CLOSED for #116, or it is listed in .claude/memory/NEEDS-OWNER.md with a reason; gh pr list shows no open PR; git status shows main in sync with origin with only .claude/memory files, PLAN.md, .agents/ and GEMINI.md outside the index; pytest tests/ passes. No workflow is run and no cron is enabled by the agent. Do not weaken a test, a Gate or a rule to get there. Or stop after 200 turns.
-```
-
-## After the goals (owner-led, calendar time)
-
-The cutover is done (2026-11-08). Left: #93, then the owner closes maps
-#69 and #70.
-
-Out of scope of every map, staying manual: the Power BI refresh, the
-manual-Excel sources (`03x`, `04x`) and the review applies.
