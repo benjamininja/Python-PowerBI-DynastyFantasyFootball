@@ -143,6 +143,34 @@ def _came_in_as_minor(copy_moves: pd.DataFrame, opener) -> bool:
     return not drops.empty and drops.iloc[-1]["contract_id"] == MINOR
 
 
+def _ledger_stints(teams: pd.DataFrame, ledger: pd.DataFrame):
+    """(team -> conference, the ledger's moves in `event_seq` order with their
+    Conference, the open stints keyed by (team_key, scorer_id))."""
+    import etl_cap as cap
+    conference = dict(zip(teams["team_key"], teams["conference"]))
+    moves = ledger[ledger["scorer_id"].notna()].assign(
+        conference=ledger["team_key"].map(conference)).sort_values("event_seq", kind="stable")
+    return conference, moves, cap.open_stints(moves).set_index(["team_key", "scorer_id"])
+
+
+def ledger_behind(rows: pd.DataFrame, teams: pd.DataFrame, ledger: pd.DataFrame) -> pd.Series:
+    """True per roster row on `FA` whose open stint on the ledger holds another
+    label (#961). The ledger stands still between hand loads while the roster is
+    new every day, so such a copy was claimed again after the ledger's last
+    move, and the old stint says nothing about how it came in. A stint with no
+    label, or no stint at all, is False: nothing is guessed either way."""
+    out = pd.Series(False, index=rows.index)
+    if ledger.empty or rows.empty:
+        return out
+    _, _, stints = _ledger_stints(teams, ledger)
+    for i, r in rows[rows["contract_id"] == FA].iterrows():
+        key = (r["team_key"], r["scorer_id"])
+        if key in stints.index:
+            label = stints.loc[key]["contract_id"]
+            out[i] = bool(pd.notna(label) and label != FA)
+    return out
+
+
 def came_in_as_minor(rows: pd.DataFrame, teams: pd.DataFrame, ledger: pd.DataFrame) -> pd.Series:
     """True per roster row whose copy came onto a roster the way that earns a
     `Minor` (ADR-0019 amendment 2026-11-14, rules 2 and 5): a startup draft
@@ -153,11 +181,7 @@ def came_in_as_minor(rows: pd.DataFrame, teams: pd.DataFrame, ledger: pd.DataFra
     out = pd.Series(False, index=rows.index)
     if ledger.empty or rows.empty:
         return out
-    import etl_cap as cap
-    conference = dict(zip(teams["team_key"], teams["conference"]))
-    moves = ledger[ledger["scorer_id"].notna()].assign(
-        conference=ledger["team_key"].map(conference)).sort_values("event_seq", kind="stable")
-    stints = cap.open_stints(moves).set_index(["team_key", "scorer_id"])
+    conference, moves, stints = _ledger_stints(teams, ledger)
     for i, r in rows.iterrows():
         key = (r["team_key"], r["scorer_id"])
         if key not in stints.index:
@@ -207,7 +231,9 @@ def minor_rows(copies: pd.DataFrame, elig: MinorEligibility, teams: pd.DataFrame
         games is due within 7 days;
       - to Minor: on the list, on FA or 1st, and the copy came in by a draft or
         as a dropped Minor claimed while eligible. A pure free-agent claim on
-        FA is correct and never listed."""
+        FA is correct and never listed. A copy on FA now whose open stint on
+        the ledger holds another label is left out (`ledger_behind`, #961); the
+        count is on the result's `attrs["ledger_behind"]`."""
     listed = elig.newest_ids
     on_minor = copies[copies["contract_id"] == MINOR]
     on_list = on_minor["scorer_id"].isin(listed)
@@ -216,6 +242,8 @@ def minor_rows(copies: pd.DataFrame, elig: MinorEligibility, teams: pd.DataFrame
     near = on_minor[on_list & on_minor["nfl_games"].isin(SOON_GAMES)]
     wrong = copies[copies["contract_id"].isin([FA, FIRST]) & copies["scorer_id"].isin(listed)]
     wrong = wrong[came_in_as_minor(wrong, teams, ledger)]
+    behind = ledger_behind(wrong, teams, ledger)
+    wrong = wrong[~behind]
     nflverse_past = past[by_nflverse]
     parts = [
         _shape(past[~by_nflverse], LIST_MINOR, FIRST,
@@ -229,7 +257,9 @@ def minor_rows(copies: pd.DataFrame, elig: MinorEligibility, teams: pd.DataFrame
                "Eligible and came in as a draft pick or a dropped Minor: belongs on Minor",
                DUE_NOW),
     ]
-    return pd.concat(parts, ignore_index=True) if any(len(p) for p in parts) else empty()
+    out = pd.concat(parts, ignore_index=True) if any(len(p) for p in parts) else empty()
+    out.attrs["ledger_behind"] = int(behind.sum())
+    return out
 
 
 def expiring_rows(copies: pd.DataFrame, day: date, final_period_end: date) -> pd.DataFrame:
@@ -248,8 +278,11 @@ def expiring_rows(copies: pd.DataFrame, day: date, final_period_end: date) -> pd
 
 def decision_rows(copies: pd.DataFrame, day: date, resign_deadline: date) -> pd.DataFrame:
     """Every rostered copy on 2nd or FA: the Year-2 re-sign decision (bylaws
-    12.2-12.3) and the FA extension decision (5.2)."""
-    status = status_for(day, resign_deadline)
+    12.2-12.3) and the FA extension decision (5.2). Rows run from 7 days
+    before the re-sign deadline up to the deadline day, and none after it: a
+    decision past the deadline is locked and shown on the page, never due
+    (#961)."""
+    status = None if day > resign_deadline else status_for(day, resign_deadline)
     rows = copies[copies["contract_id"].isin(DECISION_CONTRACTS)]
     if status is None or rows.empty:
         return empty()
@@ -268,17 +301,20 @@ def build_lists(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame
                 crosswalk: pd.DataFrame | None = None) -> pd.DataFrame:
     """The three lists as one frame, sorted. An empty frame is a valid answer.
     `crosswalk` (dim_fantrax_crosswalk) lets nflverse's count decide after
-    Fantrax's newest list; without it Fantrax's list alone decides."""
+    Fantrax's newest list; without it Fantrax's list alone decides. The
+    result's `attrs["ledger_behind"]` counts the copies left out of the move
+    back to Minor because the ledger is behind the roster (#961)."""
     copies = roster_copies(roster, teams, players, fantrax, nflverse_games(computed, links), links)
-    parts = [minor_rows(copies, eligibility(fantrax, computed, crosswalk, links), teams, ledger),
-             expiring_rows(copies, day, final_period_end),
-             decision_rows(copies, day, resign_deadline)]
-    parts = [p for p in parts if len(p)]
-    if not parts:
-        return empty()
-    out = pd.concat(parts, ignore_index=True)
-    return out.sort_values(["list_name", "conference", "team_key", "player_name"],
-                           ignore_index=True)[COLUMNS]
+    minor = minor_rows(copies, eligibility(fantrax, computed, crosswalk, links), teams, ledger)
+    parts = [p for p in (minor, expiring_rows(copies, day, final_period_end),
+                         decision_rows(copies, day, resign_deadline)) if len(p)]
+    if parts:
+        out = pd.concat(parts, ignore_index=True).sort_values(
+            ["list_name", "conference", "team_key", "player_name"], ignore_index=True)[COLUMNS]
+    else:
+        out = empty()
+    out.attrs["ledger_behind"] = minor.attrs["ledger_behind"]
+    return out
 
 
 def change_keys(lists: pd.DataFrame) -> set[tuple]:
