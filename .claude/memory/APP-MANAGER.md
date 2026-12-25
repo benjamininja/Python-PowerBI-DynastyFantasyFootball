@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-25, 16:22 UTC, by session `8feae5ff-7994-4467-8881-f73ae26338e8`, **prepared for a clear**; the accuracy pass of the end of the day was made at 16:22 UTC: each ticket, PR and linked comment named here was read on GitHub. Not checked: when #961's first daily run comes, and which other project's builder holds the second heavy mark. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 55 lines, 6,651 bytes; the read list: 47,280 bytes, of which `GOAL-RUN.md` 24,587, over its budget of 20,000 (the general manager's file). Worktrees of this lane: `a788-review` and the state worktree.
+**Saved:** 2026-12-25, 17:07 UTC, by session `8feae5ff-7994-4467-8881-f73ae26338e8`, **prepared for a clear**; the accuracy pass of the end of the day was made at 16:22 UTC: each ticket, PR and linked comment named here was read on GitHub. Not checked: when #961's first daily run comes, and which other project's builder holds the second heavy mark. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 55 lines, 6,814 bytes; the read list: 47,443 bytes, of which `GOAL-RUN.md` 24,587, over its budget of 20,000 (the general manager's file). Worktrees of this lane: `a788-review` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -18,13 +18,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's.
 5. **#788**, PR #901 at `eec3371`: both reviews are closed (issuecomment-8005606926, issuecomment-8033896415). It conflicts with `main`. When #789 (etl lane) is near, it takes `main` in once; then the export, a new security read and Green at the new head. The two merge together, on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
 6. **#682** stays open for Ben's smoke test of a save on the choices page, in the first open window: the re-sign window of season 2027-2028 (#913 issuecomment-8042820447).
-7. **#986**, the card takes the position from the row that holds the rank (advisory of PR #982): it waits for the planner's tier and label.
+7. **#986**, the card takes the position from the row that holds the rank (advisory of PR #982; low, not heavy, no go needed): from 2026-12-26 on. It has no brief yet; the manager writes one from its body, with `venv:` and `Heavy:` lines, and it can go before #975 while the heavy slot is held. Best before the bot is back (#875).
 8. **Held or later:** #663 for a design pass (#663 issuecomment-8004971749), then #664, then #665; #924 for the overview page of #960; the folder move of #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). #485 is merged (PR #982, `2a9ad56`) and stays open for one look in Discord after #875 (#485 issuecomment-8070843223). Power BI tickets are on Ben's hold (PR #563).
 
 ### Waiting
 
 - **On Ben:** nothing.
-- **On the planner:** the tier and label of #986, the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
+- **On the planner:** the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
 - **On the etl lane:** the first daily run of #961, before #868; the stop of `e959-two-seasons`, before #975.
 
 ### In flight
