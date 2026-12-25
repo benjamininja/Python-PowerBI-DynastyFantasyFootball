@@ -53,7 +53,9 @@ def eligibility(fantrax: pd.DataFrame, computed: pd.DataFrame, crosswalk: pd.Dat
                 links: pd.DataFrame | None = None) -> MinorEligibility:
     """The merged minors eligibility the lists and `02d` read (#524): Fantrax's
     newest list stands until nflverse's next capture, then nflverse's count is
-    the verdict, a scorer nflverse cannot place keeping Fantrax's last verdict.
+    the verdict, a scorer nflverse cannot place keeping the last verdict: Fantrax's,
+    or in a season with no Fantrax capture of its own, the last entry of the
+    season before (one verdict for every season on file, as `02d` reads it).
     No `crosswalk`: Fantrax's lists alone. An empty `fantrax` gives no entry
     when `computed` is empty too, so the caller must treat that as 'not
     comparable'."""
