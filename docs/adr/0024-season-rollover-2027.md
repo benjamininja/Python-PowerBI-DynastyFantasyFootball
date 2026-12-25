@@ -88,6 +88,8 @@ The sections that sit around the table, quoted for the rules a row does not carr
 
 Everything below is a child of map #557 and goes live by Mar 1, 2027. Nothing switches between 2026-12-03 and 2027-01-07.
 
+*Amended 2026-12-25 by the owner ([#938](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/938), by button in dff-planner's chat): brief 2 of #558 may merge inside this window. It switches no data feed, and `02d` runs only with a hand load since 2026-11-28 (#760).*
+
 - **[#548](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/548):** its ADR (its planned first PR) defines the choice table, and its loader takes Ben's 2026 FA keep handover (decision 5). It must land before Mar 1.
 - **[#554](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/554):** the yearly price list, a table and a loader, with Ben's 2026-11-12 export loaded first (decision 8).
 - **[#558](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/558):** season two in the pipeline. Five briefs, in the planner's order:
