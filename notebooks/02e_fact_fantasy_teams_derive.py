@@ -173,7 +173,14 @@ class LedgerMoved(RuntimeError):
 def build(raw_dir: Path, now, ledger_at=None):
     """Read the inputs and build the roster. Returns (fact, the ledger date it
     was built from, dim_fantasy_teams). `ledger_at` None takes
-    `ledger_captured_at(raw_dir)`."""
+    `ledger_captured_at(raw_dir)`, read before the ledger and before every
+    other input: a hand load that commits its ledger and a later date between
+    two reads must leave this build holding the old date (the write's check
+    then refuses it and the roster is built once more). Read last, the date
+    could be the new one over the old ledger, and the check would find nothing
+    later (#879, N2)."""
+    if ledger_at is None:
+        ledger_at = ledger_captured_at(raw_dir)
     ledger = etl.read_table("fact_roster_transactions")
     assets = etl.read_table("dim_roster_asset")
     teams = etl.read_table("dim_fantasy_teams")
@@ -181,8 +188,6 @@ def build(raw_dir: Path, now, ledger_at=None):
     crosswalk = etl.read_table("dim_fantrax_crosswalk")
     periods = etl.read_table("dim_scoring_period")
     stints = cap.open_stints(ledger)
-    if ledger_at is None:
-        ledger_at = ledger_captured_at(raw_dir)
 
     newest = rs.newest_reply(raw_dir)
     if newest is not None:

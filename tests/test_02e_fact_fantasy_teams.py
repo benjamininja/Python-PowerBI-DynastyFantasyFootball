@@ -301,6 +301,51 @@ class TestTheLedgerDateMovesBeforeTheWrite:
         assert df.loc[("A01", "p3"), "acquired_method"] == "trade"
         assert "building once more" in capsys.readouterr().out
 
+    def test_a_load_between_the_date_and_the_ledger_read_leaves_no_old_ledger_under_the_new_date(
+            self, env, monkeypatch):
+        """N2: the load commits right after the first of the two reads (the date
+        is the first one). The build then holds the old date, the write's check
+        refuses it and the second build takes the new ledger and the new date."""
+        data, raw = env
+        real_date, real_read = fe.ledger_captured_at, etl_helpers.read_table
+        state = {"fired": False, "loading": False, "builds": 0}
+
+        def commit_once():
+            if state["fired"] or state["loading"]:
+                return
+            state["fired"], state["loading"] = True, True
+            try:
+                self.load_commits(raw, self.NEW)
+            finally:
+                state["loading"] = False
+
+        def date(*args, **kwargs):
+            out = real_date(*args, **kwargs)
+            commit_once()
+            return out
+
+        def read(name, *args, **kwargs):
+            out = real_read(name, *args, **kwargs)
+            if name == "fact_roster_transactions":
+                commit_once()
+            return out
+
+        real_from_reply = fe.from_reply
+
+        def counted(*args, **kwargs):
+            if not state["loading"]:
+                state["builds"] += 1
+            return real_from_reply(*args, **kwargs)
+
+        monkeypatch.setattr(fe, "ledger_captured_at", date)
+        monkeypatch.setattr(etl_helpers, "read_table", read)
+        monkeypatch.setattr(fe, "from_reply", counted)
+        run(raw)
+        df = published(data)
+        assert state["builds"] == 2
+        assert (df["ledger_captured_at"] == self.NEW).all()
+        assert df.loc[("A01", "p3"), "acquired_method"] == "trade"
+
     def test_two_refusals_in_a_row_stop_the_step_and_leave_the_table_as_the_load_left_it(
             self, env, monkeypatch):
         data, raw = env
