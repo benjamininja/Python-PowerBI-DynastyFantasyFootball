@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-25, about 13:25Z, session 644dfb87-f880-40ca-9c6f-6870bba3c855. Not compacted; not prepared, the day goes on. `main` stood at the merge of PR #943. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 101 lines, 13,946 bytes, against 300 and 18,000.
+**Saved:** 2026-12-25, about 13:25Z, session 644dfb87-f880-40ca-9c6f-6870bba3c855. Not compacted; not prepared, the day goes on. `main` stood at the merge of PR #958, this role's state PR. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 85 lines, 10,555 bytes, against 300 and 18,000.
 
 ### Next (in order)
 
@@ -90,23 +90,7 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
-Since PR #852 (2026-12-23).
-
-Ben's:
-
-- 2026-12-25: the trade page is `GM Desk: Trade-Bud` (#944 issuecomment-8066708740); PR #938 waits for no date (its issuecomment-8066720328); go for #485 (issuecomment-8066776413) and for #719 with #720 (issuecomment-8066776307); the plan for the role files (PR #956); #868: every signed-in owner sees the lists, a commissioner's reach is the league, the Excel files retire with the page (issuecomment-8066928749); the three hand-kept rookie sources leave (#590 issuecomment-8067162750).
-- 2026-12-24, the app: GM Desk is the front page now, only the folder move waits (#869 issuecomment-8042829588); the link to it (issuecomment-8039790234); he is told when all is in the app (issuecomment-8042908990); "Salaries" (#927 issuecomment-8042832310); no January 8 date for its pages (#682 issuecomment-8034899717); #924's six answers and the go (its issuecomment-8042948336, issuecomment-8043107444, issuecomment-8043234242); the dead money list shows two seasons (PR #905 issuecomment-8033471594).
-- 2026-12-24, the pipeline: rosters and cap run daily again (#926); a hand load's typed time is Central (PR #928 issuecomment-8038479575); after March 1 the last 2026-27 list decides on a `Minor` until a new one exists (PR #938 issuecomment-8043276371).
-- 2026-12-24, the sessions: the accuracy pass is made at night (tools #427 issuecomment-8044727734); each session resets those under it (issuecomment-8033305564); a hand-over ends with the lines he types (tools #404 issuecomment-8039155310); his merge word for a role's own PR covers its clean-up (tools #436 issuecomment-8038686872); `GOAL-RUN.md` is trimmed now (#633 issuecomment-8044778013); the backlog is curated (#918 issuecomment-8043277091); three old branches and worktrees go (#237 issuecomment-8037528762).
-- 2026-12-23: four lanes and three new managers (#884 issuecomment-7994882600); the notes move to `docs/reference/` (#633 issuecomment-7996499921); next season's room on the trade page (#279 issuecomment-7996500741); no deferrals on the team page (#867 issuecomment-7997771235); the dead-man's switch waits for February (#93 issuecomment-7994210618); one go for #879, #413, #867 and #788 (#884 issuecomment-7997219948), one for #558 briefs 2 to 5 (issuecomment-7997771251).
-
-The planner's:
-
-- 2026-12-25: #868's questions 1, 3, 6 and 7 (issuecomment-8066928749); #953 and #954 filed, #590 closed.
-
-- 2026-12-24: #944 settles what #869 left open; N1 and N3 of PR #938 (its issuecomment-8044794113); three points for the general manager (#884 issuecomment-8045324747); the order of every lane (issuecomment-8046088876); #947 by the label `POST`; #428, #552 and #927 closed; `held` taken off #463 and #491.
-- An app ticket is done when the live page shows it (#913 issuecomment-8041021408); the launch needs no re-sign deadline (issuecomment-8042820447). #932 matches a drafted season on the division's name; #393 takes a slot's first owner from Fantrax (issuecomment-8040013456), #395 the division ids (issuecomment-8040013213); a profile's trade line is ranked on pieces (#924 issuecomment-8043107444).
-- PR #928 is no breach (its issuecomment-8043795867). #633 ruled twice (issuecomment-8037796254, issuecomment-8039051542). #906 is low and held until #392 (issuecomment-8033351496). PR #902: a slug's owner is matched on the stored `gsis_id` (issuecomment-8034326496). Pull notices go to dff-builder-manager alone (#884 issuecomment-8034008525).
+Nothing yet since PR #958 (2026-12-25).
 
 ## Reference
 
