@@ -62,9 +62,11 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   generated JSON with `allow_nan=False` (a bare `NaN` blanks a whole team in a
   browser). Both reasons are in the README.
 - **`tests/test_pick_commensuration.py`** holds two invariants in every stance:
-  no pick prices above 100, and no player prices above its position's ceiling.
-  The clamp to the best player of a pick's anchoring pool is in `pick_value.py`;
-  the test does not hold it.
+  no pick prices above the best player of its anchoring pool, and no player
+  prices above its position's ceiling. A third test holds the clamp itself, on
+  a made-up curve and pool: the pick maps below the pool's best player, the
+  future scalar lifts it above that player, and the price comes out at the
+  best player's value.
 
 ## How a trade is judged
 

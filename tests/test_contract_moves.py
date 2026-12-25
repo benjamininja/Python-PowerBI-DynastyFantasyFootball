@@ -207,6 +207,39 @@ class TestAfterFantraxsLastList:
             nflverse(("g9", 0), ("g1", 30), day=self.LATER), opened_by(rows), self.LINKS, CROSSWALK)
         assert "nflverse counts 30 games" in found[0][1]
 
+    def seasons(self, fx, nv_2026, nv_2027):
+        """Fantrax's list of 2026, nflverse's captures of 2026 and the first one of 2027."""
+        return (fantrax(*fx, day=self.LAST).assign(season=2026),
+                pd.concat([nflverse(*nv_2026, day=self.LATER).assign(season=2026),
+                           nflverse(*nv_2027, day="2027-04-05").assign(season=2027)]))
+
+    def two_season_lists(self, rows, fx, nv_2026, nv_2027):
+        fx_frame, nv_frame = self.seasons(fx, nv_2026, nv_2027)
+        return cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fx_frame, nv_frame,
+                              opened_by(rows), DAY, RESIGN, FINAL, None, CROSSWALK)
+
+    def test_past_20_in_2026_and_2027_names_nflverse_and_fantrax_s_last_list(self):
+        out = self.two_season_lists([copy("s1", "Minor")], fx=["s1"], nv_2026=[("g1", 25)],
+                                    nv_2027=[("g1", 30), ("g3", 5)])
+        row = only(out, cm.LIST_MINOR).iloc[0]
+        assert (row["move_to"], row["status"], row["nfl_games"]) == ("1st", cm.DUE_NOW, 30)
+        assert "nflverse counts the player at 30 games" in row["reason"]
+        assert "Fantrax's last list (2026-11-12) still held the player" in row["reason"]
+        assert cm.minor_counts(out) == {"past 20 games by nflverse": 1,
+                                        "past 20 games by Fantrax's list": 0,
+                                        "to Minor": 0, "due within 7 days": 0}
+
+    def test_a_player_off_fantrax_s_list_is_not_said_to_be_held_by_it(self):
+        # Eligible by nflverse's count in 2026, past game 20 in 2027: Fantrax's
+        # list never held him, so its reason is the one of a copy off that list.
+        out = self.two_season_lists([copy("s1", "Minor")], fx=["s2"], nv_2026=[("g1", 5)],
+                                    nv_2027=[("g1", 30)])
+        row = only(out, cm.LIST_MINOR).iloc[0]
+        assert row["reason"].endswith("Fantrax no longer lists the player as Minors-eligible")
+        assert cm.minor_counts(out) == {"past 20 games by nflverse": 0,
+                                        "past 20 games by Fantrax's list": 1,
+                                        "to Minor": 0, "due within 7 days": 0}
+
     def test_the_minor_counts_split_by_what_says_a_copy_is_due(self):
         rows = [copy("s1", "Minor"), copy("s2", "Minor"), copy("s3", "Minor"), copy("s4", "1st")]
         nf = nflverse(("g1", 21), ("g2", 20), ("g3", 25), ("g4", 5), day=self.LATER)

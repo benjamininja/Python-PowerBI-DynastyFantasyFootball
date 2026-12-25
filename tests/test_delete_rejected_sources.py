@@ -1,4 +1,4 @@
-"""The owner's delete of the rejected source DynastyLeagueFootball (#589):
+"""The owner's delete of the removed sources RotoBaller, mystery_iono and FantasyCalc (#953):
 scripts/delete_rejected_sources.py, run on a fake connection. Nothing here
 reaches a database: the fake answers the script's SQL from a dict of counts, and
 conftest removes SUPABASE_DB_URL before every case.
@@ -112,14 +112,18 @@ class TestTheTargets:
             assert t.table in registry, t.table
             assert t.column in [c["name"] for c in registry[t.table]["columns"]], (t.table, t.column)
 
-    def test_the_expected_counts_are_589s(self):
+    def test_the_expected_counts_are_953s(self):
         assert expected() == {
-            ("fact_rookie_rankings", "DynastyLeagueFootball"): 49,
-            ("dim_player_alias", "DynastyLeagueFootball"): 11}
+            ("fact_rookie_rankings", "RotoBaller"): 100,
+            ("fact_rookie_rankings", "mystery_iono"): 48,
+            ("fact_rookie_rankings", "FantasyCalc"): 70}
 
-    def test_the_targets_are_two_tables_on_their_own_source_column(self):
-        assert [(t.table, t.column) for t in delete.TARGETS] == [
-            ("fact_rookie_rankings", "source_site"), ("dim_player_alias", "source_example")]
+    def test_the_only_target_is_the_ranking_table_on_its_source_site_column(self):
+        assert [(t.table, t.column) for t in delete.TARGETS] == [("fact_rookie_rankings", "source_site")]
+
+    def test_the_alias_table_and_the_old_source_are_not_targets(self):
+        assert "dim_player_alias" not in [t.table for t in delete.TARGETS]
+        assert "DynastyLeagueFootball" not in [s for t in delete.TARGETS for s, _ in t.sources]
 
 
 class TestTheDryRun:
@@ -131,32 +135,28 @@ class TestTheDryRun:
         assert conn.deleted == [] and conn.events == []
         assert not any(q.startswith(("DELETE", "SET LOCAL")) for q in conn.log)
         assert conn.state == expected()
-        assert "fact_rookie_rankings where source_site = DynastyLeagueFootball: 49 row(s) would be deleted " \
-               "(#589 expects 49: match)" in out
-        assert "dim_player_alias where source_example = DynastyLeagueFootball: 11 row(s) would be deleted " \
-               "(#589 expects 11: match)" in out
-        assert len([line for line in out.splitlines() if "#589 expects" in line]) == 2
-        assert "counts match #589's" in out and "dry run: nothing was deleted" in out
+        for source, n in (("RotoBaller", 100), ("mystery_iono", 48), ("FantasyCalc", 70)):
+            assert f"fact_rookie_rankings where source_site = {source}: {n} row(s) would be deleted " \
+                   f"(#953 expects {n}: match)" in out
+        assert len([line for line in out.splitlines() if "#953 expects" in line]) == 3
+        assert "counts match #953's" in out and "dry run: nothing was deleted" in out
 
-    @pytest.mark.parametrize("table, wrong, said", [
-        ("fact_rookie_rankings", 48, "fact_rookie_rankings where source_site = DynastyLeagueFootball: 48 "
-                                    "row(s) would be deleted (#589 expects 49: DIFFERS)"),
-        ("fact_rookie_rankings", 50, "fact_rookie_rankings where source_site = DynastyLeagueFootball: 50 "
-                                    "row(s) would be deleted (#589 expects 49: DIFFERS)"),
-        ("dim_player_alias", 10, "dim_player_alias where source_example = DynastyLeagueFootball: 10 "
-                                "row(s) would be deleted (#589 expects 11: DIFFERS)"),
-        ("dim_player_alias", 12, "dim_player_alias where source_example = DynastyLeagueFootball: 12 "
-                                "row(s) would be deleted (#589 expects 11: DIFFERS)"),
+    @pytest.mark.parametrize("source, expects, wrong", [
+        ("RotoBaller", 100, 99), ("RotoBaller", 100, 101),
+        ("mystery_iono", 48, 47), ("mystery_iono", 48, 49),
+        ("FantasyCalc", 70, 69), ("FantasyCalc", 70, 71),
     ])
-    def test_a_count_that_differs_exits_1_after_printing_both_tables_with_DIFFERS_beside_it(
-            self, table, wrong, said):
-        held = {**expected(), (table, "DynastyLeagueFootball"): wrong}
+    def test_a_count_that_differs_exits_1_after_printing_every_source_with_DIFFERS_beside_it(
+            self, source, expects, wrong):
+        held = {**expected(), ("fact_rookie_rankings", source): wrong}
         conn = FakeConnection(held=held)
         code, out = run(conn)
+        said = (f"fact_rookie_rankings where source_site = {source}: {wrong} "
+                f"row(s) would be deleted (#953 expects {expects}: DIFFERS)")
         assert code == 1
-        assert len([line for line in out.splitlines() if "#589 expects" in line]) == 2
+        assert len([line for line in out.splitlines() if "#953 expects" in line]) == 3
         assert [line for line in out.splitlines() if "DIFFERS)" in line] == [said]
-        assert "counts DIFFER from #589's: do not --apply" in out
+        assert "counts DIFFER from #953's: do not --apply" in out
         assert conn.deleted == [] and conn.state == held
 
     def test_main_with_no_flag_is_a_dry_run(self, monkeypatch, capsys):
@@ -168,17 +168,16 @@ class TestTheDryRun:
 
 
 class TestTheApply:
-    def test_it_deletes_both_tables_in_one_transaction_and_commits_at_zero(self):
+    def test_it_deletes_the_three_sources_in_one_transaction_and_commits_at_zero(self):
         conn = FakeConnection()
         code, out = run(conn, apply=True)
         assert code == 0
         assert not conn.read_only
-        assert conn.deleted == ["fact_rookie_rankings", "dim_player_alias"]
+        assert conn.deleted == ["fact_rookie_rankings"]
         assert conn.events == ["commit"]
         assert all(n == 0 for n in conn.state.values())
-        assert "fact_rookie_rankings: 49 row(s) deleted" in out
-        assert "dim_player_alias: 11 row(s) deleted" in out
-        assert "committed: 60 row(s) deleted from 2 table(s); every count is zero" in out
+        assert "fact_rookie_rankings: 218 row(s) deleted" in out
+        assert "committed: 218 row(s) deleted from 1 table(s); every count is zero" in out
 
     def test_the_locks_are_bounded_and_the_keys_checked_inside_the_transaction(self):
         conn = FakeConnection()
@@ -191,10 +190,11 @@ class TestTheApply:
         assert any(q.startswith("SET LOCAL lock_timeout") for q in conn.log[:first_delete])
 
     @pytest.mark.parametrize("key, wrong", [
-        (("fact_rookie_rankings", "DynastyLeagueFootball"), 48),
-        (("dim_player_alias", "DynastyLeagueFootball"), 12),
+        (("fact_rookie_rankings", "RotoBaller"), 99),
+        (("fact_rookie_rankings", "mystery_iono"), 49),
+        (("fact_rookie_rankings", "FantasyCalc"), 69),
     ])
-    def test_a_count_that_differs_from_589s_rolls_back_before_any_delete(self, key, wrong):
+    def test_a_count_that_differs_from_953s_rolls_back_before_any_delete(self, key, wrong):
         held = {**expected(), key: wrong}
         conn = FakeConnection(held=held)
         code, out = run(conn, apply=True)
@@ -203,14 +203,15 @@ class TestTheApply:
         assert not any(q.startswith(("DELETE", "SET ")) for q in conn.log)
         assert conn.events == ["rollback"]
         assert conn.state == held
-        assert f"{key[0]} where " in out and f"DynastyLeagueFootball: {wrong} row(s) found " in out
+        assert f"{key[0]} where " in out and f"{key[1]}: {wrong} row(s) found " in out
         assert "DIFFERS)" in out
-        assert "counts DIFFER from #589's; rolled back; nothing was deleted" in out
+        assert "counts DIFFER from #953's; rolled back; nothing was deleted" in out
         assert "committed" not in out
 
     @pytest.mark.parametrize("key", [
-        ("fact_rookie_rankings", "DynastyLeagueFootball"),
-        ("dim_player_alias", "DynastyLeagueFootball"),
+        ("fact_rookie_rankings", "RotoBaller"),
+        ("fact_rookie_rankings", "mystery_iono"),
+        ("fact_rookie_rankings", "FantasyCalc"),
     ])
     def test_a_count_that_is_not_zero_after_the_delete_rolls_everything_back(self, key):
         conn = FakeConnection(stuck={key: 2})
@@ -218,7 +219,7 @@ class TestTheApply:
         assert code == 1
         assert conn.events == ["rollback"]
         assert conn.state == expected()
-        assert f"{key[0]} where source = DynastyLeagueFootball: 2 row(s) left" in out
+        assert f"{key[0]} where source = {key[1]}: 2 row(s) left" in out
         assert "rolled back; nothing was deleted" in out
         assert "committed" not in out
 
