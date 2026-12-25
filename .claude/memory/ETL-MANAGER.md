@@ -6,27 +6,28 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-25, 14:33 UTC, session `eb8778b0-3325-4828-89f6-c034d140af47`, the lane's sixteenth. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-25, in this session. It carries over a reset by dff-planner and no other (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 52 lines, about 6,914 bytes. Read list: about 45,100 bytes, the queue file included, plus this block.
+**Saved:** 2026-12-25, 14:34 UTC, session `eb8778b0-3325-4828-89f6-c034d140af47`, the lane's sixteenth. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-25, in this session. It carries over a reset by dff-planner and no other (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 53 lines, about 7,500 bytes. Read list: about 45,100 bytes, the queue file included, plus this block.
 
 ### Next (in order)
 
-The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #953 and #954 of today added where they share no file.
+The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #953 and #954 of today added, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
 1. **#558 brief 2, PR #938: R1 is closed, R7 is with its builder** (PR #938 issuecomment-8068800758). In order: (a) its answer on the PR; (b) a fresh `pr-code-reviewer` checks R7 only, on a packet that names `mrp-dff-code-review` and the cap-ledger-auditor's file; (c) the re-proof on the PR; (d) Ben's word by button, for the merge and for the close-out of `e558-leg-season`. The January 8 date is lifted (issuecomment-8066720328); that is no merge word.
 2. **#968** (`Tier: unset`), what PR #928 left open: it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
 3. **#953** (low): with its builder. Two files, so its PR merges on Green alone, after one review at low effort. The run of the script on the database is Ben's, or on his word by button: the dry run first. Then the table is looked for in the next data PR: 422 rows, none of the three names. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
-4. **#959** (medium; needs Ben's go), on `main` by 2027-01-31. Tests only; it may go beside item 5. PR #952 is merged, so nothing blocks it.
-5. **`scripts/run_pipeline.py`, one builder at a time; free since PR #928 merged:** #909 is next, at the first free slot (low; its text is ready in #909 issuecomment-8067844595, and it may go under the low-tier trial), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 (low), then #719 with #720 (medium; Ben's go is needed).
+4. **#959** (medium; Ben's go), on `main` by 2027-01-31. Tests only; it goes beside item 5, at the second free slot.
+5. **`scripts/run_pipeline.py`, one builder at a time; free since PR #928 merged:** **#961 is next, at the first free slot** (medium; Ben's go; the cap-ledger-auditor's rules at re-proof; it may change notes of `docs/data_model.yml`, then #967 rides with it only if PR #938 is merged), then #909 (low; its text is ready in #909 issuecomment-8067844595, and it may go under the low-tier trial), then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 (low), then #719 with #720 (medium; Ben's go is needed).
 6. **Beside that chain, sharing no file with it:**
    - **#857,** ready since PR #928 merged (medium; Ben's go: issuecomment-8036681896). Copy its text (issuecomment-8043417324) to a file. Its lines that say PR #928 is open are wrong now: correct them, and check the rest against `main`, before it is used. Then the dry run, Ben's button to start it now, the dispatch line, the apply. It removes a workflow file, so the planner reads the PR and Ben's word merges it.
    - **#521** (medium; Ben's go of 2026-11-12: issuecomment-6836267830), **after #857:** it changes `notebooks/04a_fantrax_weekly_scrape.py` as #857 does, and `docs/data_model.yml`. It drops a column by a migration, so it needs this lane's turn, and Ben runs the migrate workflow. Its own text lets nothing switch before 2027-01-07. #967 (low: two texts, the ADR line worded in its body) rides with it, or with the first ticket after PR #938 that changes `docs/data_model.yml`.
 7. **#558 brief 3** (low): free since #879 closed; after items 1 and 3. **#484** (low) after #909. **#790** (medium) after #789, and Ben's go is asked again.
-8. **#391** (medium) after the chain of item 5, then #392, #393 to #395, and #906 (held until #392 has split `01a`).
+8. **#559** (Ben's go) after #962, by 2027-01-31, its PR 1 at any time; then **#963** after #559's PR 2 and #558 brief 4, by 2027-02-28.
+9. **#391** (medium) after the chain of item 5, then #392, #393 to #395, and #906 (held until #392 has split `01a`).
 
 ### Waiting
 
-- **On Ben:** nothing now. Coming: the word for PR #938 with its builder; the run of #953's script; the go for #959; the start of #857; the go for #719 with #720.
-- **On dff-planner:** the tier of #968 and its form for F14; its no, if any, to the third case of N3 (#558 issuecomment-8066748682); the place of #551, #553 and #559, which the order does not name.
+- **On Ben:** nothing now. Coming: the word for PR #938 with its builder; the run of #953's script; the start of #857; the go for #719 with #720.
+- **On dff-planner:** the tier of #968 and its form for F14; its no, if any, to the third case of N3 (#558 issuecomment-8066748682); the place of #551 and #553, which the order does not name.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
