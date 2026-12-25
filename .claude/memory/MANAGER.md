@@ -51,28 +51,30 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-25, about 14:55Z, session `1600daaa-0c2d-481c-85ce-a5780e9b48e5` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset at about 14:10Z. Current, not prepared for a clear. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, at about 12:45Z; the word was carried over by the reset. Current block: 51 lines, about 7,100 bytes. Read list: about 57,000 bytes before PR #948 and PR #956, not counted again. To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-25, about 15:05Z, session `1600daaa-0c2d-481c-85ce-a5780e9b48e5` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset at about 14:10Z. **Prepared for its clear**, at about 300,000 tokens. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, at about 12:45Z; the word was carried over by the reset. Current block: 55 lines, about 8,300 bytes. Read list: about 57,000 bytes before PR #948 and PR #956, not counted again. To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **Nothing is ready to dispatch** in `lane:general` or `lane:docs` (labels read 2026-12-25, 14:40Z): #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, had no open box at 12:47Z. When #633 part 2 is open as the planner's PR, it gets one document review here, and then Ben's word.
-2. **Lanes** (#884): dff-etl-manager and dff-app-manager are running, with builders out. This manager takes `lane:general` and `lane:docs` only. The order of all work: #884 issuecomment-8046088876.
+1. **Pull the main checkout** when PR #938 is in: dff-etl-manager asked for one more pull after it. This manager merges nothing before that PR (its message of 2026-12-25; the last pull was to `bfe1e88`).
+2. **The queue entry for #953** (dff-etl-manager's, Ben's hands): its text was corrected twice after Ben's tries, #953 issuecomment-8069381178. If Ben pastes the output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
+3. **Nothing is ready to dispatch** in `lane:general` or `lane:docs` (labels read 2026-12-25, 14:40Z): #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, had no open box at 12:47Z. When #633 part 2 is open as the planner's PR, it gets one document review here, and then Ben's word.
+4. **Lanes** (#884): dff-etl-manager and dff-app-manager are running, with builders out. This manager takes `lane:general` and `lane:docs` only. The order of all work: #884 issuecomment-8046088876.
 
 ### Waiting
 
-- **On Ben:** nothing. The owner's queue holds no entry.
+- **On Ben:** the clear, or dff-planner's reset. The owner's queue holds two entries, neither raised by this manager: dff-planner's decision on the Contracts page (#960, `Session:` `806ff507-fe51-49d9-90bb-81d753927f48`) and dff-etl-manager's action for #953 (`Session:` `5515d9f9-c07a-493d-a33f-9c1308262bc7`).
 - **On dff-planner** (all but the last on #633 issuecomment-8068940517): the lines of the manager's role file and of the `mrp-dff-code-review` skill that still name `RESUME.md`; a ticket or a no for each of three faults (`check_pii.py` on an outside file, the claim and drop order in `02d`, unchecked `--steps` names); part 2 of #633, with F12, F15, F16 and F17 (#633 issuecomment-8040336136) and #895 after it. Last: `CLAUDE.md` line 133 and `CONTRIBUTING.md` lines 109 and 178 still name `--delete-branch` for a hand merge, against the merge line under Reads.
 - **On a builder:** nothing.
 
 ### In flight
 
 - Builders: none of this manager's.
-- Open PRs of this manager: none. The others belong elsewhere: #938 and #970 (etl lane); #901 (app lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, backlog, app lane). The lanes open and merge more through the day.
+- Open PRs of this manager: none. The others belong elsewhere: #938 and #974 (etl lane); #901, #972 and #973 (app lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, backlog, app lane). The lanes open and merge more through the day.
 - Background tasks: none. No reviewer runs.
 
 ### The ground
 
-- The main checkout is level with `main` at the merge of the state PR #971. `main`'s `tests` run was green at `01e7a18`, the commit before it. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24; the run of 2026-12-25 had not started at 14:40Z. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- The main checkout is level with `main` at `bfe1e88`. Its `tests` run, and the one on `93a590e`, had not finished at 15:02Z; `01e7a18` before them is green. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24; the run of 2026-12-25 had not started at 15:02Z. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `GOAL-RUN.md` is about 4,600 bytes over its budget of 20,000. A further cut takes rule text in force, so it needs a decision of Ben's, not a trim (PR #948).
 - The workflows and the main checkout's `.venv` are on Python 3.15 and install from the lock. In a light environment a notebook runs with `-m nbconvert`; `-m jupyter nbconvert` fails there.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875, owner-led).
@@ -94,6 +96,8 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - A script that imports a notebook module runs from the worktree it tests: the bootstrap puts the current folder's `notebooks/` first.
 - While a reviewer runs, the manager stays in its folder: moving into a worktree refuses the reviewers' shell (PR #889 issuecomment-7996059441).
 - **A first document review reads about 305,000 tokens, a re-check of one finding about 61,000** (PR #948 and PR #956, 2026-12-25). A document review of a small text PR read about 102,000 (PR #969). Name the few files a re-check needs.
+- **After a reset, look at this manager's own queue entries** and re-key them by hand: the mod may not have claimed the role (benjamininja/skills-plugins-hooks-agents#443 issuecomment-8068474970).
+- **A step for Ben's hands is tried against Ben's terminal first:** `.ps1` files are refused there, so a command calls `.venv\Scripts\python.exe` by its full path, and the main checkout has no `.env` file (#953 issuecomment-8069381178).
 - **A new worktree of this manager's own has no `.venv`,** and the commit hooks stop there. Make a throwaway one (`preferences-detail.md`, "Python and a commit hook inside an agent worktree"), never a junction.
 - **A `cd` in a shell call carries over,** and the app then bars the way back to the main checkout. Use `git -C`, `-Project` or an absolute path. Inside a worktree a git command for another folder is refused, and a worktree with a session in it cannot be closed out.
 
