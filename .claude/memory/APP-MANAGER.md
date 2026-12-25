@@ -6,18 +6,18 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-25, about 15:35 UTC, by session `619482f7-915d-458f-b91f-73f89aeedd0e`, working, not prepared for a clear. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 74 lines, 11,038 bytes. Worktrees of this lane: `a485-idp-ranks`, `a946-trade-labels`, `a788-review` and the state worktree.
+**Saved:** 2026-12-25, about 15:50 UTC, by session `619482f7-915d-458f-b91f-73f89aeedd0e`, working, not prepared for a clear. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 73 lines, 10,836 bytes. Worktrees of this lane: `a485-idp-ranks`, `a788-review` and the state worktree.
 
 **To save room at the start:** read this block before the rest of the list, not beside it. For the read list's #164 and #166, three comments hold the resolutions: #164 issuecomment-6127439903 with its amendment 6129008243, and #166 issuecomment-6129005307. Of #166 read only that one: the whole thread is 36 KB. The plugin's `references/dispatch.md` (21 KB) is read only before a dispatch. In Git Bash set `MSYS_NO_PATHCONV=1` for every `git show <ref>:<path>`, or the call fails, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **`session-dispatch`**: Ben typed it in this chat on 2026-12-25. After a clear he types it again. Nothing is dispatched, merged, resumed or closed out before that. After a reset by dff-planner it carries over on the terms of the plugin's `references/reset.md`. A builder of an earlier session is closed out on his direct word (`GOAL-RUN.md`, Closing out another session's builder), so the merge question for a PR asks for its builder's closeout too.
-2. **PR #972 (#946, the labels that keep a dropped team's name) at `bf68e27`:** reviewed, re-proved green (PR #972 issuecomment-8069318746) and with Ben's word for the merge and the closeout of `a946-trade-labels` (PR #972 issuecomment-8069327220). It merges once `tests` on `main`'s newest commit is green. Then the closeout, the live look at the four labels, the post on #946 and its close.
-3. **#485**, DraftSharks IDP ranks in the bot (medium): builder `a485-idp-ranks` works on it (#485 issuecomment-8069703056). When its PR is green: one review pass at high, or two at 600 lines, then the re-proof. `discord_bot/` is on the closed list, so it merges on Green alone unless it changes `pbi/`. The PR says `Refs`: the look in Discord waits for a host (#875).
+2. **PR #982 (#485, DraftSharks IDP ranks in the bot, medium) at `983638f`:** CI green, one review pass at high done, held on F1, which the manager upheld (PR #982 issuecomment-8069926498): the LB board mixes in players whom DraftSharks ranks as DL. dff-planner is asked for the answer, since it touches ADR-0002. Then: the answer goes to builder `a485-idp-ranks`, one fix, a fresh re-check, the re-proof. `discord_bot/` alone merges on Green; an ADR line in the PR would need Ben's word. The PR says `Refs`: the look in Discord waits for a host (#875).
+3. **After the merge of PR #972:** `main`'s `tests` run on `70b1adb` was still going at this save; read it.
 4. **#868, the Contracts page** (now high, heavy, two PRs): Ben's go is given (#868 issuecomment-8069683894), and the body was rewritten on 2026-12-25. It starts after the first daily run of #961 (PR #974, etl lane). A high ticket is scoped first (`GOAL-RUN.md`, Stages): the first dispatch is the scoping session. PR 1 on `main` by 2027-01-24; PR 2 waits until Ben has looked at the live page.
 5. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
-6. **#975**, the same labels when a team is set back to the empty choice: `Tier: unset`, dff-planner has it. After PR #972. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's. **#924** stays `held` for the overview page of #960.
+6. **#975**, the same labels when a team is set back to the empty choice: `Tier: unset`, dff-planner has it. PR #972 is in. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's. **#924** stays `held` for the overview page of #960.
 7. **#788**, PR #901 at `eec3371`: code review closed (issuecomment-8005606926), security review with no high or medium finding (issuecomment-8033896415). It conflicts with `main`, and its builder's session has ended. It takes `main` in once, when #789 is near; then the export, a new security read and Green at the new head. It merges together with #789 (etl lane; its blocker #879 is merged; on Ben's go: #789 issuecomment-8035215140), on Ben's word. `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
 8. **#682** stays open for Ben's smoke test of a save on the choices page. That needs an open window, and the first is the re-sign window of season 2027-2028 (#913 issuecomment-8042820447). Until then the page is read only, and that is right.
 9. **Waiting on the planner:** #663 is `held` for a design pass (#663 issuecomment-8004971749).
@@ -26,14 +26,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** nothing from this session.
-- **On the planner:** the tier of #975, the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
+- **On the planner:** the answer on F1 of PR #982, the tier of #975, the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
 - **On the etl lane:** the first daily run of #961, before #868.
-- **On builders:** `a485-idp-ranks`, until its PR is green. No reviewer runs. One background command waits for `main`'s `tests` on `c9acb2e` (PR #938), before the merge of PR #972.
+- **On builders:** none is working; `a485-idp-ranks` is idle and waits for the answer on F1. No reviewer runs. One background command waits for `main`'s `tests` on `70b1adb`.
 
 ### In flight
 
-- `a485-idp-ranks` (#485, medium), session `b3ed25c0-d6a8-45fa-87e0-3459083b14e9`, branch `worktree-a485-idp-ranks`: no PR yet.
-- `a946-trade-labels` (#946, low), session `d1074c51-4b72-4704-90fc-2227af7b760e`, stopped, branch `worktree-a946-trade-labels`: PR #972 at `bf68e27`, waiting for the merge.
+- `a485-idp-ranks` (#485, medium), session `b3ed25c0-d6a8-45fa-87e0-3459083b14e9`, branch `worktree-a485-idp-ranks`: PR #982 at `983638f`, held on F1.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, branch `worktree-a788-review` at `eec3371`, pushed; its session has ended. State-back on #788.
 - PR #563 (#556, Power BI): backlog, on Ben's hold; left as it is.
 
@@ -62,7 +61,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - A reviewer packet says that the ticket's link is for the record only and is not opened; the three of 2026-12-25 kept to it.
 - **Ben's browser tabs** (his words in this chat, 2026-12-25): he has the trade page and GM Desk open in the in-app browser, GM Desk signed in, and neither needs a relaunch. A live check uses those two tabs, reloads them only to see a new version, and never signs out. Both were read and touched that day.
 - Closeout right after `claude stop` can be refused because the process is still ending. Look at the process id it names; once that is gone, run the same line again.
-- No-go dispatches in this lane: #279 (2026-12-23, PR #898), #917, #921, #932 and #936 (2026-12-24), #925 (PR #943) and #935 (PR #951), both merged 2026-12-25; none marked wrong. #945 (PR #949) and #942 (PR #950), merged 2026-12-25, none marked wrong. #955 (PR #973), merged 2026-12-25, not marked wrong; #946 (PR #972), dispatched 2026-12-25, green. The trial ends on 2027-01-18; the planner counts it on #746.
+- No-go dispatches in this lane: #279 (2026-12-23, PR #898), #917, #921, #932 and #936 (2026-12-24), #925 (PR #943) and #935 (PR #951), both merged 2026-12-25; none marked wrong. #945 (PR #949) and #942 (PR #950), merged 2026-12-25, none marked wrong. #955 (PR #973), merged 2026-12-25, not marked wrong; #946 (PR #972), merged 2026-12-25, not marked wrong. The trial ends on 2027-01-18; the planner counts it on #746.
 
 ### Decided since the last merged state PR
 
@@ -70,7 +69,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - Ben, 2026-12-25, by button in this chat: PR #943 merges and its builder is closed out (PR #943 issuecomment-8066828171). Done.
 - Ben, 2026-12-25, by button in this chat: PRs #949 and #950 merge and their builders are closed out (done); #924 is held for #960.
 - Ben, 2026-12-25, by button in this chat: PR #957 merges and its builder is closed out (PR #957 issuecomment-8068921199). Done; the front page is live and #944 is closed (#944 issuecomment-8068984914).
-- Ben, 2026-12-25, by button in this chat: PR #973 merges and its builder is closed out (PR #973 issuecomment-8069255476); done, as `49ba070`. The same word for PR #972 (issuecomment-8069327220).
+- Ben, 2026-12-25, by button in this chat: PR #973 merges and its builder is closed out (PR #973 issuecomment-8069255476); done, as `49ba070`. The same word for PR #972 (issuecomment-8069327220); done, as `70b1adb`, and #946 is closed.
 - PR #951 merged on Green alone, 2026-12-25, as `37112b6` (PR #951 issuecomment-8067300613); its builder is closed out.
 - Ben, 2026-12-24, by button in this chat: #925's builder starts past the heavy hold (#925 issuecomment-8043696713); a full link stands beside everything named to him (dotclaude PR 23, merged).
 - Ben, 2026-12-24, by button in this chat: the trade page gets a link to GM Desk now (#869 issuecomment-8039790234); GM Desk becomes the front page now, and only the folder move waits for March 1 (#869 issuecomment-8042829588); the team page's sentence says "Salaries" (#927 issuecomment-8042832310).
