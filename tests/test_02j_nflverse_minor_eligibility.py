@@ -47,8 +47,23 @@ class TestSeasonAndWeek:
         assert ne.week_label(date(2026, 9, 10), PERIODS) == "01"
         assert ne.week_label(date(2026, 9, 20), PERIODS) == "02"
 
-    def test_a_day_no_period_holds_is_pre(self):
+    def test_a_day_before_the_first_period_is_pre(self):
         assert ne.week_label(date(2026, 7, 1), PERIODS) == "PRE"
+
+    def test_a_day_after_the_last_period_is_post(self):
+        assert ne.week_label(date(2026, 9, 25), PERIODS) == "POST"
+        assert ne.week_label(date(2027, 1, 20), PERIODS) == "POST"
+
+    def test_the_last_day_of_the_last_period_still_holds_its_two_digits(self):
+        assert ne.week_label(date(2026, 9, 24), PERIODS) == "02"
+
+    def test_a_day_between_two_seasons_is_pre_of_the_newest(self):
+        older = PERIODS.assign(season_id="2025-2026",
+                               start_date=PERIODS["start_date"] - pd.Timedelta(days=365),
+                               end_date=PERIODS["end_date"] - pd.Timedelta(days=365))
+        both = pd.concat([older, PERIODS])
+        assert ne.week_label(date(2026, 3, 1), both) == "PRE"
+        assert ne.week_label(date(2026, 9, 25), both) == "POST"
 
 
 class TestPfrLookup:
@@ -221,6 +236,55 @@ class TestMain:
         week10 = now[now["week"] == "10"].set_index("gsis_id")["career_games"].to_dict()
         assert week10 == {"g2": 31, "g3": 4}
         assert not now["gsis_id"].isin(["g9"]).any()
+
+    @pytest.fixture
+    def season(self, env, monkeypatch):
+        table = etl.read_table("dim_scoring_period")
+        newest = table[table["season_id"] == table["season_id"].max()]
+        first, last = newest["start_date"].min(), newest["end_date"].max()
+
+        def run_on(day):
+            monkeypatch.setattr(etl, "league_date", lambda: day)
+            ne.main()
+            return etl.read_table(ne.TABLE)
+
+        before = (first - pd.Timedelta(days=30)).date()
+        after = (last + pd.Timedelta(days=10)).date()
+        return run_on, before, after, newest, table
+
+    def test_a_run_after_the_last_period_leaves_the_preseason_capture_as_it_was(self, season):
+        run_on, before, after, _, _ = season
+        pre = run_on(before)
+        assert set(pre["week"]) == {"PRE"}
+        both = run_on(after)
+        assert set(both["week"]) == {"PRE", "POST"}
+        kept = both[both["week"] == "PRE"].reset_index(drop=True)
+        pd.testing.assert_frame_equal(kept, pre.reset_index(drop=True))
+        post = both[both["week"] == "POST"]
+        assert set(post["capture_date"]) == {after.isoformat()}
+        assert set(post["season"]) == set(pre["season"])
+
+    def test_a_second_run_after_the_last_period_replaces_the_post_rows_only(self, season, monkeypatch):
+        run_on, before, after, _, _ = season
+        pre = run_on(before)
+        first = run_on(after)
+        later = (pd.Timestamp(after) + pd.Timedelta(days=3)).date()
+        second = run_on(later)
+        assert len(second) == len(first)
+        assert set(second.loc[second["week"] == "POST", "capture_date"]) == {later.isoformat()}
+        pd.testing.assert_frame_equal(second[second["week"] == "PRE"].reset_index(drop=True),
+                                      pre.reset_index(drop=True))
+
+    def test_a_day_between_two_seasons_is_pre_of_the_newest_season(self, season):
+        run_on, _, _, newest, table = season
+        gap = newest["start_date"].min() - pd.Timedelta(days=10)
+        older = table.assign(season_id="2020-2021",
+                             start_date=table["start_date"] - pd.Timedelta(days=3650),
+                             end_date=table["end_date"] - pd.Timedelta(days=3650))
+        older = older[older["season_id"] == "2020-2021"]
+        etl.write_table("dim_scoring_period", pd.concat([older, table], ignore_index=True))
+        got = run_on(gap.date())
+        assert set(got["week"]) == {"PRE"}
 
     def test_an_empty_load_writes_nothing(self, env, monkeypatch):
         empty = {"snaps": self.SNAPS.iloc[:0], "stats": self.STATS.iloc[:0], "ids": self.IDS}
