@@ -22,13 +22,20 @@ The rules are not in this file. Read them where they live, in this order:
 3. `.claude/memory/GOAL-RUN.md`: its project rules, "Lanes", "Stages"
    and "Stage notes"
 4. Your lane's state file in `.claude/memory/`: its Current block, read
-   from your state branch on the remote (below). General: then
-   `.claude/memory/RESUME.md`. Then `.claude/memory/NEEDS-OWNER.md` in
-   the main checkout
+   from your state branch on the remote (below). Then
+   `.claude/memory/NEEDS-OWNER.md` in the main checkout
 5. `docs/PRINCIPLES.md`
-6. The resolutions of tickets #164 and #166
-7. Then run the open issue list for your lane's label, and the open PR
+6. Then run the open issue list for your lane's label, and the open PR
    list
+
+Read these only when a step needs them (the start-up read budget in
+`session-rules`): the resolutions of tickets #164 and #166, which three
+comments hold
+([#164](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/164#issuecomment-6127439903),
+[its amendment](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/164#issuecomment-6129008243),
+[#166](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/166#issuecomment-6129005307)),
+an ADR, a brief, and the rest of your state file. General: also
+`.claude/memory/RESUME.md`, until #633 has moved what is left in it.
 
 If this file and `GOAL-RUN.md` disagree, `GOAL-RUN.md` wins and you tell
 the owner.

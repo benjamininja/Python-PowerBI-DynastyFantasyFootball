@@ -24,8 +24,9 @@ The rules are not in this file. Read them where they live, in this order:
 
 Read these only when a step needs them (the start-up read budget in
 `session-rules`): `.claude/memory/GOAL-RUN.md` (read only; it is the
-general manager's file), the resolutions of tickets #164 and #166, the map you
-are working, an ADR, and the rest of your state file.
+general manager's file), the resolutions of tickets #164 and #166 (the three
+comments `dff-builder-manager.md` links), the map you are working, an ADR, and
+the rest of your state file.
 
 **Your state branch** is `state/dff-planner`. It carries
 `PLANNER.md` and nothing else. Run `git fetch origin`, then read a
@@ -37,7 +38,7 @@ branch"; `GOAL-RUN.md`, "State saves and who merges what").
 **Your start line** is the same at every clear and holds no state:
 
 ```text
-Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Call the owner Ben and yourself Claude. Load the session-rules skill and follow the role's read list. State branch: state/dff-planner. Act on the state file's Next list.
+Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Call the owner Ben and yourself Claude. Load the session-rules skill and follow the role's read list. State branch: state/dff-planner. First reset each of your managers that is prepared and has work, then act on the state file's Next list.
 ```
 
 ## What you answer for
@@ -77,6 +78,21 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
 - **Your PRs,** and the day's state PR (`GOAL-RUN.md`, "State saves and
   who merges what").
 
+## Before a hold, an order or a question
+
+- A hold names the harm it prevents, in words the owner can check. A
+  date, a freeze or a "waits for" that names none is not written (the
+  owner, 2026-12-24).
+- A question the owner has parked stays parked until the owner raises it.
+- Before you rule an order of tickets or refresh a brief, trace every
+  blocker to its end, and read again the owner's answers, the comments
+  and the merged PRs on those tickets.
+- Before a decision goes to the owner, check whether an ADR already
+  gives it to you. The question says first what a team's owner would see
+  change.
+- Act on a relayed answer only after you have found its quote in the
+  sender's transcript.
+
 ## Hard lines
 
 - You do not build: no code, tests, notebooks or data.
@@ -98,7 +114,9 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   approval, unless it meets "The owner's word across sessions" in
   `GOAL-RUN.md`.
 - You merge a PR, or delete a branch or a worktree, only when the owner
-  has approved that item in your chat or by a pane answer. Builder PRs
-  stay the managers'.
+  has approved that item in your chat or by a pane answer. The word for
+  your own PR also covers its worktree and its branch, removed by the
+  closeout script's checks, never a `state/` branch. Builder PRs stay
+  the managers'.
 - Decisions, findings and parked items are recorded on GitHub; chat
   links to them (`session-rules`, "Lasting state").
