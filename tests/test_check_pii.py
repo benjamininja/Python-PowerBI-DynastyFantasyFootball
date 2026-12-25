@@ -27,3 +27,50 @@ def test_other_address_on_same_domain_is_flagged():
     assert other != addr
     assert not check_pii._allowed(other)
     assert check_pii._scan_text("x.md", other.encode())
+
+
+def _outside(tmp_path, name, body):
+    p = tmp_path / name
+    p.write_bytes(body)
+    return p
+
+
+def _run(monkeypatch, capsys, *files):
+    monkeypatch.setattr("sys.argv", ["check_pii.py", *map(str, files)])
+    code = check_pii.main()
+    return code, capsys.readouterr().out
+
+
+def test_outside_file_with_address_is_reported(tmp_path, monkeypatch, capsys):
+    addr = "someone" + "@" + "private-host" + ".io"
+    p = _outside(tmp_path, "draft.md", f"mail {addr}\n".encode())
+    code, out = _run(monkeypatch, capsys, p)
+    assert code == 1
+    assert "draft.md:1" in out
+    assert addr not in out
+    assert str(tmp_path) not in out
+
+
+def test_clean_outside_file_exits_zero(tmp_path, monkeypatch, capsys):
+    p = _outside(tmp_path, "draft.md", b"nothing here\n")
+    code, out = _run(monkeypatch, capsys, p)
+    assert code == 0
+    assert str(tmp_path) not in out
+
+
+def test_missing_outside_file_exits_one(tmp_path, monkeypatch, capsys):
+    code, out = _run(monkeypatch, capsys, tmp_path / "gone.md")
+    assert code == 1
+    assert "gone.md" in out
+    assert str(tmp_path) not in out
+
+
+def test_unreadable_outside_path_exits_one(tmp_path, monkeypatch, capsys):
+    code, out = _run(monkeypatch, capsys, tmp_path)
+    assert code == 1
+    assert str(tmp_path) not in out
+
+
+def test_missing_file_inside_repo_still_counts_as_deleted(monkeypatch, capsys):
+    code, _ = _run(monkeypatch, capsys, REPO / "docs" / "no-such-file-b977.md")
+    assert code == 0
