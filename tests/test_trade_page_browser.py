@@ -418,6 +418,30 @@ def test_the_old_teams_rows_go_at_once_and_a_late_list_does_not_come_back(tab, s
     assert [m for m in said if m[0] in ("error", "pageerror")] == []
 
 
+@pytest.mark.parametrize("new_my_team, cap_room", [(KEY_THREE, "$80"), (KEY_TWO, "$90")])
+def test_a_dropped_other_team_takes_its_player_out_of_the_receive_basket(tab, site, monkeypatch, new_my_team, cap_room):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [_player("P2", "Other Man")], "picks": []})
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.locator("#navBtn-analysis").click()
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#receiveAssets tr")
+    page.locator("#receiveAssets tr").first.click()
+    assert _texts(page, "#receiveBasket .basket-item span:first-child") == ["Other Man (age 25.0) — $10 (40.0)"]
+    assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $90 (-$10)"
+
+    page.select_option("#myTeam", value=new_my_team)
+    assert page.locator("#cpTeam").input_value() == ""
+    assert _texts(page, "#giveBasket") == ["empty"]
+    assert _texts(page, "#receiveBasket") == ["empty"]
+    assert _texts(page, "#giveTotal") == ["0"] and _texts(page, "#receiveTotal") == ["0"]
+    assert page.locator("#receiveAssets tr").count() == 0
+    assert _texts(page, "#capCard-my .cap-line")[:2] == [f"Cap Room: {cap_room}", f"Cap Room After Trade: {cap_room}"]
+    assert [m for m in said if m[0] in ("error", "pageerror")] == []
+
+
 DEAD_MONEY_LINE = "Dead Money as of 22 Nov 2026"
 
 
