@@ -63,15 +63,43 @@ def _boards() -> pd.DataFrame:
         ("TEPP", "dsr_positional_rank", "d3", 3.0),
         ("TEPP", "dsros_positional_rank", "d3", 3.0),
     ]
+    for overall, gsis in enumerate(("q1", "d1", "l1", "b1", "d2", "l2", "b2"), start=1):
+        rows.append(("TEPP", "ds_overall_rank", gsis, float(overall)))
     return _eav(rows)
 
 
-def _use(monkeypatch, eav: pd.DataFrame) -> None:
+_EDGE = pd.DataFrame({
+    "gsis_id": ["e1"], "display_name": ["Edge Rusher"], "position_group": ["LB"],
+    "team_abbr": ["EDG"],
+})
+
+
+def _edge_boards() -> pd.DataFrame:
+    return pd.concat([_boards(), _eav([
+        ("TEPP", "ds_positional_rank", "e1", 1.0),
+        ("TEPP", "ds_overall_rank", "e1", 3.5),
+        ("TEPP", "ds_value", "e1", 60.0),
+    ])], ignore_index=True)
+
+
+def _crosswalk(*rows: tuple[str, str]) -> pd.DataFrame:
+    return pd.DataFrame({
+        "source": ["DynastySharks"] * len(rows),
+        "gsis_id": [r[0] for r in rows],
+        "source_position": [r[1] for r in rows],
+    })
+
+
+def _use(monkeypatch, eav: pd.DataFrame, extra_players=None, crosswalk=None) -> None:
+    people = _PLAYERS if extra_players is None else pd.concat([_PLAYERS, extra_players])
+
     def fetch(path: str, _cfg: Config) -> pd.DataFrame:
         if "metrics" in path:
             return eav
         if "nfl_players" in path:
-            return _PLAYERS
+            return people
+        if "crosswalk" in path and crosswalk is not None:
+            return crosswalk
         raise FileNotFoundError(path)
 
     monkeypatch.setattr(rankings, "fetch_parquet", fetch)
@@ -184,3 +212,36 @@ def test_player_card_of_an_offensive_player_reads_sf(monkeypatch):
     fields = _fields(player.build_player_embeds(CFG, "Quinn Quarter"))
     assert "pos 3" in fields["Dynasty (SF)"]
     assert "pos 4" not in fields["Dynasty (SF)"]
+
+
+def _lb_order(embeds) -> list[str]:
+    body = _fields(embeds)["LB"]
+    names = ("Ell One", "Edge Rusher", "Ell Two")
+    assert all(n in body for n in names)
+    return sorted(names, key=body.index)
+
+
+def test_rankings_a_dl_by_draftsharks_stands_on_the_lb_board_by_overall_rank(monkeypatch):
+    _use(monkeypatch, _edge_boards(), _EDGE)
+    embeds = rankings.build_rankings_embeds(CFG, position="LB")
+    assert _lb_order(embeds) == ["Ell One", "Edge Rusher", "Ell Two"]
+    assert "Edge Rusher" not in _fields(rankings.build_rankings_embeds(CFG, position="DL"))["DL"]
+
+
+def test_rankings_numbers_each_group_from_one_in_overall_order(monkeypatch):
+    _use(monkeypatch, _edge_boards(), _EDGE)
+    lines = _fields(rankings.build_rankings_embeds(CFG, position="LB"))["LB"].splitlines()
+    ranked = [ln.split()[0] for ln in lines if ln and not ln.startswith("`")]
+    assert ranked == ["1", "2", "3"]
+
+
+def test_player_card_names_the_position_draftsharks_gives_beside_the_rank(monkeypatch):
+    _use(monkeypatch, _edge_boards(), _EDGE, _crosswalk(("e1", "DL"), ("l1", "LB")))
+    block = _fields(player.build_player_embeds(CFG, "Edge Rusher"))["Dynasty (TEPP)"]
+    assert "pos DL 1" in block and "ovr 3" in block
+
+
+def test_player_card_shows_the_rank_alone_when_the_crosswalk_has_no_row(monkeypatch):
+    _use(monkeypatch, _edge_boards(), _EDGE, _crosswalk(("l1", "LB")))
+    block = _fields(player.build_player_embeds(CFG, "Edge Rusher"))["Dynasty (TEPP)"]
+    assert "pos 1" in block and "pos DL" not in block and "pos LB" not in block
