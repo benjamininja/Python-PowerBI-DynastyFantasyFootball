@@ -9,18 +9,19 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-25, 16:04Z, session 839c13c4-a19c-4031-8b5c-0afe6db3ff50. Not compacted; **prepared for a clear**: Ben is winding down the day. Until the clear this chat still answers its managers, and pushes this file again in the same turn when something changes. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 95 lines, 13,202 bytes, against 300 and 18,000. Read list: about 30,000 bytes with this block. No background command runs. **Accuracy pass:** made at about 15:47Z: every ticket and PR number and every comment link of this block was read against GitHub. Not checked: whether each older ruling behind a link still holds.
+**Saved:** 2026-12-25, 17:10Z, session 839c13c4-a19c-4031-8b5c-0afe6db3ff50. Not compacted; **prepared for a clear**: Ben is winding down the day. Until the clear this chat still answers its managers, and pushes this file again in the same turn when something changes. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 96 lines, 13,477 bytes, against 300 and 18,000. Read list: about 30,000 bytes with this block. No background command runs. **Accuracy pass:** made at 17:08Z: the state of every ticket and PR named here, and at 15:47Z every comment link, read against GitHub. Not checked: whether each older ruling behind a link still holds, and what dff-etl-manager did after its save of 16:05Z.
 
 ### Next (in order)
 
-**First turn:** the start line asks for the resets. The three managers were told at about 15:43Z to finish what is in flight, start nothing new, look at their builders' packets, trim their state files and prepare. Read each one's Saved and Next from its branch, and look for a background run that must finish, since the clear stops it (tools #427 issuecomment-8068486761). A manager that is not prepared is asked for that first. What came after this save stands on their branches and on the PRs, not here: read PR #982 (#485), PR #985 (#959) and the first daily run of #961, and bring the lane board up to date. Look whether the mod re-keyed this role's queue entries; it had none at this save.
+**First turn:** the start line asks for the resets. **dff-builder-manager (`4767688`) and dff-app-manager (`bf63364`) are prepared.** dff-etl-manager was not at this save: it waited in its chat for Ben, with PR #985 (#959) open. Read its Saved and Next again from its branch; if it is still not prepared, ask it for that before its reset, and look for a background run that must finish, since the clear stops it (tools #427 issuecomment-8068486761). Then read PR #985 and the first daily run after `3cf6777` (#961), and bring the lane board up to date. Look whether the mod re-keyed this role's queue entries; it had none at this save.
 
-1. **After the resets, the managers may start** what waited for the morning: #975, and in the etl lane what the merge of PR #974 freed (#857, #909, #980).
+1. **After the resets, the managers may start** what waited for the morning: #975 and #986 in the app lane (#975 is heavy, so after the builder of #959 is stopped), and in the etl lane what the merge of PR #974 freed (#857, #909, #980).
 2. **The rest of the grill of #960,** one question at a time: the overview page with the gap analysis and #924, how far the seasons reach, #791's order, the three leagues. The Contracts page is settled (issuecomment-8069531587).
 3. **Questions to Ben, by button, one at a time:**
    0. **#984** (from the review of PR #983): does `check_pii.py` fail a named outside file it did not scan, as a UTF-16 or Word file? Advice: yes. Then its tier (low), lane and milestone.
    a. **The backlog, one pass:** its 22 tickets once, with advice per item (#918 issuecomment-8043277091). The list is made first.
-   b. **One comment on #908,** keep or delete (issuecomment-8034135934): the reason is in the private record, never on GitHub.
+   b. **`GOAL-RUN.md` is about 4,600 bytes over its budget of 20,000,** and every manager reads it at each start. The way that dff-builder-manager found: two sections move to a file read before a merge or a save (#633 issuecomment-8070460157). It is rule text in force, so Ben decides. Advice: yes.
+   c. **One comment on #908,** keep or delete (issuecomment-8034135934): the reason is in the private record, never on GitHub.
 4. **The planner's own work, in order:**
    a. **#663's design pass** (held, its issuecomment-8004971749): the database half (`lane:etl`, high, it amends ADR-0026), then the page half (`lane:app`, medium). For Ben: who may read an item of an action, and whether the after-deadline copy (#962) comes first. Then #664: its split, its action in `ROLE_OWN_ACTIONS` (`tests/test_migrations_apply.py:1633`), and a body that knows #670, #675 and #682 are merged.
    b. **The other splits,** by Ben's lane rules (#884 issuecomment-8005577923): #677, #523, and #473 briefs 11 to 13, after brief 7's rows exist.
@@ -38,12 +39,12 @@ diff shows what moved and what was decided. The rules are in the
 
 ### Lane board
 
-Read ticket by ticket on 2026-12-24, 21:00Z; the changes of 2026-12-25 are in, to 15:50Z. The order and its reasons: #884 issuecomment-8046088876, with the additions of issuecomment-8070080540.
+Read ticket by ticket on 2026-12-24, 21:00Z; the changes of 2026-12-25 are in, to 17:08Z. The order and its reasons: #884 issuecomment-8046088876, with the additions of issuecomment-8070080540.
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
 | etl | #961 (PR #974 is merged, `3cf6777`; it closes on the counts of the first daily run after that, and #868 waits for the same run); #959 (PR #985, tests only: a review, then a merge on Green); #953 (Ben runs the script) | #857 (its text needs PR #928 as merged); #909 (first on `run_pipeline.py`); #558 brief 3; #968 (behind the January dates, before 2027-03-01); #980 (in its turn on `docs/data_model.yml`); #954 after #953; #521 after #857 (Ben's go of 2026-11-12; he runs the migrate workflow), with #967 riding | On `run_pipeline.py`, one at a time after #909: #962 (go given; by 2027-01-20), #789 (go given; with PR #901), #558 brief 5, #683 with #978, #719 with #720 (Ben's go), #981 (go given). #559 (go given; after #962), then #963 (go given; after #559 and #558 brief 4). #484 (after #909). #790 (4h). #391 after that chain, then #392 to #395 and #906 (held until #392). #522, #523 (4c). #551, #93 (4e). #553, #566 (before 2027-03-01), with #979. #592 (after #961 and #962). #965 (once #964 is live). #396 (February), #403 (July). Held: #111 (after #523 and #789), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473). No order yet: #116, #407, #430, #454 (the planner's C1 brief), #463, #475, #476, #491, #676 |
-| app | #485 (PR #982: Ben answered F1, its issuecomment-8070215440; fixed at `f6974a8`, with a line in ADR-0002; then Ben's word) | #975 (low, heavy) | #868 (high, go given; after the first daily run of #961; PR 1 by 2027-01-24), then #964 (go given; after #559 PR 2; live by 2027-02-15). PR #901 (#788) with #789, after a new security read. #924 (held for #960). #966 (after #965). #663 (held, 4a), then #664, #665. #682, and its parent #548 (a save needs an open window: the re-sign window of 2027-28, #913 issuecomment-8042820447). #869 (the folder move, after March 1). #398 (the #407 grill). #875 (February). #477 (held) |
+| app | none | #975 (low, heavy); #986 (low, before the bot is back) | #868 (high, go given; after the first daily run of #961; PR 1 by 2027-01-24), then #964 (go given; after #559 PR 2; live by 2027-02-15). PR #901 (#788) with #789, after a new security read. #924 (held for #960). #966 (after #965). #663 (held, 4a), then #664, #665. #682, and its parent #548 (a save needs an open window: the re-sign window of 2027-28, #913 issuecomment-8042820447). #869 (the folder move, after March 1). #398 (the #407 grill). #875 (February), and after it the look at #485's boards in Discord (PR #982 is merged, `2a9ad56`). #477 (held) |
 | docs | none | #633 part 2 (4g) | #864 (Ben takes it up) |
 | general | none | #984, once tiered (3) | #814 (held on tools #366: restate it and name its five Featured again; until then no dynasty session writes a board). #673 (4j). #746. #976 (4g). Standing: #237, #452, #564, #884, #913, #918 |
 
@@ -55,7 +56,7 @@ Backlog: 22 tickets by label, and PR #563 with #556. The maps #151 and #162 have
 
 **On Ben, by hand:** the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
-**On others.** The three managers: their line that they are prepared. dff-etl-manager: PR #985 and the daily run of #961. dff-app-manager: PR #982. dff-builder-manager: the last pull of the main checkout.
+**On others.** dff-etl-manager: PR #985, the daily run of #961, and its line that it is prepared.
 
 ### Peers
 
