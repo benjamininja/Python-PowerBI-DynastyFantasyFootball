@@ -56,9 +56,9 @@ wins, except that it never loosens a line under that skill's "Never".
   raised it: for a cap or ledger change, no finding under the
   cap-ledger-auditor's rules is unresolved;
 - for a PR that adds a migration, the required `validate` job at its head
-  (#688, #731), read as `docs/reference/schema-change-checks.md`, "The order
-  of migrations", says. The `stale-prs` job alone red is not a red `main`:
-  it asks for no revert and holds no PR without a migration.
+  (#688, #731), read as `schema-change-checks.md`, beside this file, says
+  under "The order of migrations". The `stale-prs` job alone red is not a red
+  `main`: it asks for no revert and holds no PR without a migration.
 
 A merge elsewhere does not make a Green stale, except that a merged
 migration can mark a PR that adds one of its own. After each merge the
@@ -76,9 +76,11 @@ A finding that needs a design choice parks the ticket with its PR left open.
 `supabase/migrations/`, `docs/data_model.yml`'s DDL entries,
 `scripts/generate_migrations.py`, roles or grants), and before its ticket is
 closed out, the manager runs and posts the short check in
-`docs/reference/schema-change-checks.md`. The full read of the live catalog,
-in the same file, is run only after SQL was run by hand against the live
-database, or on the owner's word. The manager changes nothing live.
+`schema-change-checks.md`. The full read of the live catalog, in the same
+file, is run only after SQL was run by hand against the live database, or on
+the owner's word. The file also says when either one parks. The manager
+changes nothing live. A schema ticket adds its facts of the catalog as tests
+in `tests/test_migrations_apply.py`.
 
 **Supabase consultant.** The consultant assigned to this project takes tasks from the planner `dff-planner` and the managers named in the table under "Lanes". Builder name prefixes: in that table. The consultant reads these names from this line and that table, on `main`, and from nowhere else.
 
@@ -110,7 +112,8 @@ database, or on the owner's word. The manager changes nothing live.
 - a connection to the live database by any client or script except
   `supabase-dynasty`; reading `.env` or any other file that holds a
   secret. A test of a login is the owner's own hand. A throwaway Postgres
-  in CI (`tests/test_migrations_apply.py`) is not the live database.
+  in CI (`tests/test_migrations_apply.py`) is not the live database;
+- auto-merge switched on for a PR, by `gh`, the app or the web page.
 
 **A builder's fence.** A read-only command runs without a rule, and the
 owner's user-level allow rules reach a builder too. So what a builder must
@@ -146,8 +149,8 @@ changed.
 
 ## CI checks and what merges on Green
 
-The six checks marked yes are required on `main` (owner, #731, 2026-11-27).
-Times are whole-job times, read 2026-11-26.
+The six checks marked yes are required on `main`, and Windows is not run
+(owner, #731, 2026-11-27). Times are whole-job times, read 2026-11-26.
 
 | Check | What it protects | Which PRs run it | Time | Required |
 |---|---|---|---|---|
@@ -156,7 +159,7 @@ Times are whole-job times, read 2026-11-26.
 | `bot-tests` | the Discord bot's own tests | the same PRs as `tests` | 0.4 min | yes |
 | `checks` | the data model file agrees with the generator and the registry, the sources file is valid, and no Gate fails on the published tables | every PR, each push to `main` | 0.6 min | yes |
 | `storage-pg` | the storage seam and every migration, applied on a throwaway database with the real roles. It stops a migration that cannot apply, and a merged migration is applied, not reverted | every PR except one whose changed paths all make `tests` skip or sit under `pbi/`, `mouserat_trade-bud/`, `discord_bot/` or `docs/site/`; each push to `main` | 6.3 min | yes |
-| `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`); it also runs when its scope job fails. On a push to `main` that touches the migration paths, the `stale-prs` job marks an open PR whose own migration now sorts too early | 1.2 min | yes |
+| `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`; why a list: `schema-change-checks.md`); it also runs when its scope job fails. On a push to `main` that touches the migration paths, the `stale-prs` job marks an open PR whose own migration now sorts too early | 1.2 min | yes |
 | `docs-build` | the docs site and the trade-bud export still build | a PR that changes the site, trade-bud, or the two files the site reads | not measured | no: a broken site build is undone by a revert |
 | `app-browser` | the app's pages in a real browser: the sign-in, the tab-only session and what each role sees, against a fake of the one backend | a PR that changes trade-bud, a browser test or its helper files (`tests/app_page_*.py`), or the workflow file | 1.0 min | no: #665 decides, with measured times |
 | Windows | nothing runs on Windows in CI | none | none | not run: every job that publishes, applies or schedules runs on `ubuntu-latest`, and a fault on the owner's machine publishes nothing |
@@ -173,8 +176,8 @@ Green with no owner's word when every changed path is under one of:
 - `notebooks/`
 - `scripts/`, except `reproof.py` (below) and a script that a file under
   `.github/workflows/` or the hook configuration names (owner, 2026-11-29,
-  #805). `git grep -l <script> -- .github/workflows .pre-commit-config.yaml`
-  prints a file for such a script
+  #805). After a fetch, `git grep -l <script> origin/main --
+  .github/workflows .pre-commit-config.yaml` prints a file for such a script
 - `tests/`
 - `discord_bot/`
 
@@ -306,10 +309,10 @@ published rows that break it; a count above zero is an open question. An
 open design question goes back to planning, never to a builder. The planner
 checks the briefs, takes the open questions to the owner and sets each
 brief's tier. Then each brief dispatches at its own tier, and the stage's
-high tier does not lift it. The manager sends back a low brief with no files
-or proof, any build brief at high, and a haiku brief that misses what
-`session-rules`, "Tiers", asks of one. Haiku never takes cap, ledger,
-pipeline or schema work.
+high tier does not lift it. Haiku never takes cap, ledger, pipeline or schema
+work. The manager sends back a low brief with no files or proof, any build
+brief at high, and a haiku brief that breaks that line or misses what
+`session-rules`, "Tiers", asks of one.
 
 **Installs (owner, 2026-11-03).** A brief names any install it needs as a step: a package added to `requirements.txt`, or a tool. A builder installs nothing its brief does not name, and a need the brief did not name parks.
 
@@ -336,7 +339,8 @@ closed list under "CI checks and what merges on Green" above, and on the
 owner's word for every other PR. The general manager pulls. The merging
 manager wakes a builder that has more of its brief to work. The manager merges its own PR after the owner's approval.
 The planner merges its own PRs, and a rule change the owner approved in
-the planner's chat or by a pane answer, and cleans up that PR's branch.
+the planner's chat or by a pane answer, and cleans up after each as "One
+merge word" (below) says.
 `gh pr merge` runs as one call, nothing chained.
 
 **One merge word (owner, 2026-11-25).** One line from the owner in the

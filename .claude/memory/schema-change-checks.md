@@ -1,11 +1,13 @@
 # Schema change checks
 
-What a manager reads when a PR changes the database schema, and at no other
-time. The text moved here word for word from `.claude/memory/GOAL-RUN.md` on
-2026-12-24 (#633). It is still rule text: a change to it needs the owner's
-word, as one to `GOAL-RUN.md` does. `migrate.yml` is the only way the schema
-reaches the real project without an agent writing to it (owner's ruling
-2026-10-12).
+The rules for a PR or a ticket that changes the database schema, moved here
+from `GOAL-RUN.md`, beside this file, on 2026-12-25 (#633). A manager reads
+them when such a PR is at its re-proof, when it has merged, and after SQL was
+run by hand against the live database. The planner and the builder of a schema
+ticket read "After a schema change lands". This is rule text: a change to it
+needs the owner's word, as one to `GOAL-RUN.md` does. `migrate.yml` is the
+only way the schema reaches the real project without an agent writing to it
+(owner's ruling 2026-10-12).
 
 ## The order of migrations
 
@@ -41,7 +43,9 @@ One item of "Green means all of", and why its job runs from a list of paths:
 - runs `get_advisors` on `supabase-dynasty` for `security` and for `performance`;
 - posts on the ticket: the push job's result, the `apply-held` job's result where one ran, and the advisor findings by level. No secret, no row value, no owner PII.
 
-The facts of the catalog (RLS flags, grants, policies, function privileges, triggers, checks) are proved by `tests/test_migrations_apply.py`, in the `validate` and `storage-pg` jobs, on a throwaway database built from the same migrations. A schema ticket adds its facts there as tests. It adds no line here, and the planner posts no list of check lines on the ticket.
+What it does without the tools, and which results park: "When either check parks", below.
+
+The facts of the catalog (RLS flags, grants, policies, function privileges, triggers, checks) are proved by `tests/test_migrations_apply.py`, in the `validate` job, on a throwaway database built from the same migrations. A schema ticket adds its facts there as tests. It adds no line here, and the planner posts no list of check lines on the ticket.
 
 ## The full read of the live catalog
 
@@ -53,6 +57,10 @@ The facts of the catalog (RLS flags, grants, policies, function privileges, trig
   - `anon` has no grant and no policy in any schema;
   - `authenticated` holds only what ADR-0025 decision 6 and ADR-0026 list: USAGE on `app`, SELECT on its tables, INSERT and UPDATE by column on `app.contract_choices` and `app.team_choice_sharing` (never `locked_value` or `changed_at`), no DELETE, USAGE on `shared` and EXECUTE on the functions of `shared` the generator grants it by name, and nothing on `football` or `ops`;
   - no other function in `shared` is executable by `authenticated`, `anon` or `PUBLIC`, and `shared.pii_token_hashes()` is executable by `etl_writer` only.
+
+## When either check parks
+
+This holds for the short check and for the full read.
 
 A session sees `supabase-dynasty` only if it started after the server was added. A session without its tools does not run this check another way. It parks the check for a session that has them.
 
