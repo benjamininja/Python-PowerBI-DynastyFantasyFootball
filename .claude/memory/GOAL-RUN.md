@@ -1,8 +1,9 @@
 # GOAL-RUN — finishing the wayfinder maps under `/goal`
 
 Approved by the owner 2026-10-11. This file holds this project's own rules
-and the stage table a goal session works from. `RESUME.md` still holds the
-state-back; `NEEDS-OWNER.md` holds everything waiting on the owner.
+and the stage table a goal session works from. Each role's state file holds
+its state-back ("State saves", below); `NEEDS-OWNER.md` holds everything
+waiting on the owner.
 
 **The owner’s word across sessions:** The owner’s words, quoted between the planner and the manager, count as the owner’s own when:
 - the message quotes the words exactly, with the question they answered, the source session and the time;
@@ -14,7 +15,8 @@ An `Answer:` line the pane flags as not written by the pane is not the
 owner's: the manager asks the owner.
 
 **Scope of the delegation:** goal runs on maps #69, #70, #71 and #66 only.
-Any other work keeps the standing rules in `RESUME.md` unchanged.
+Any other work keeps the standing rules: `session-rules`, `CLAUDE.md` and
+the owner's `preferences.md`.
 
 **The rules common to every project** are in two skills of the
 `session-dispatch-managers-build-review` plugin: `session-rules`, which
@@ -270,7 +272,7 @@ Up to four managers run side by side, on one role text
   the `tests` run on `main`'s newest commit has finished green. Only the
   fix or the revert of a red `main` goes before that.
 - **The general manager alone** writes the owner's queue (until tools
-  #142 merges; the others send it a ready entry, with their own id on
+  #401 merges; the others send it a ready entry, with their own id on
   its `Session:` line; the planner keeps its own entries), pulls the main
   checkout, sweeps branches and takes the full-test line.
 - **In no lane:** rules, role files, state files, the root README,
@@ -340,7 +342,9 @@ the planner's chat or by a pane answer, and cleans up that PR's branch.
 **One merge word (owner, 2026-11-25).** One line from the owner in the
 manager's chat may name several PRs, each at its head, a planner's or the
 manager's own PR included (`session-rules`, "Four merge points", 4, and
-"Merging on Green"). The planner cleans up its own branch and worktree.
+"Merging on Green"). The word for a planner's or a manager's own PR also
+covers its worktree and branch, removed by the closeout script's checks,
+never a `state/` branch or its worktree (owner, 2026-12-24, tools #436).
 
 **This file is the general manager's.** The planner proposes its text on
 a ticket; the owner or the general manager puts it in. A role file in
