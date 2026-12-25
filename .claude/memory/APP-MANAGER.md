@@ -6,30 +6,31 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-25, 15:46 UTC, by session `8feae5ff-7994-4467-8881-f73ae26338e8`, working, not prepared. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 56 lines, 6,723 bytes; the read list: 47,352 bytes, of which `GOAL-RUN.md` 24,587, over its budget of 20,000 (the general manager's file). Worktrees of this lane: `a485-idp-ranks`, `a788-review` and the state worktree.
+**Saved:** 2026-12-25, 16:00 UTC, by session `8feae5ff-7994-4467-8881-f73ae26338e8`, working, not prepared; the accuracy pass of the end of the day was made at 16:00 UTC against each ticket and PR named here, and nothing was left unchecked. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 56 lines, 6,880 bytes; the read list: 47,509 bytes, of which `GOAL-RUN.md` 24,587, over its budget of 20,000 (the general manager's file). Worktrees of this lane: `a485-idp-ranks`, `a788-review` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **PR #982 (#485, DraftSharks IDP ranks in the bot, medium):** Ben's answer on F1 went to the builder on 2026-12-25 with the fix for F4 and the amendment line in ADR-0002. Then a fresh re-check of F1 and F4, the re-proof at the new head, and Ben's word for the merge and the builder's closeout, since the PR changes `docs/adr/`. The PR says `Refs`: the look in Discord waits for a host (#875).
+1. **PR #982 (#485, DraftSharks IDP ranks in the bot, medium):** Green at `f6974a8`, reviewed, re-checked and re-proved (PR #982 issuecomment-8070514195). Next: Ben's word for the merge and for the closeout of builder `a485-idp-ranks`, by button in this chat, since the PR changes `docs/adr/`. Before the merge, read `main`'s newest `tests` run. The PR says `Refs`: the look in Discord waits for a host (#875).
 2. **#975**, the Build a Trade labels when a team is set back to the empty choice (low, heavy, no go needed): **from 2026-12-26 on, not before** (Ben winds down on 2026-12-25). Its brief is on the ticket (#975 issuecomment-8070114675). Dry run first: on 2026-12-25 the heavy slot was held by `e959-two-seasons` and one more. dff-etl-manager sends a line when the first is stopped.
 3. **#868, the Contracts page** (high, heavy, two PRs): Ben's go is given (#868 issuecomment-8069683894). It starts after the first daily run of #961 (PR #974, etl lane), and its first dispatch is the scoping session (`GOAL-RUN.md`, Stages). PR 1 on `main` by 2027-01-24; PR 2 waits until Ben has looked at the live page.
 4. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
 5. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's.
 6. **#788**, PR #901 at `eec3371`: both reviews are closed (issuecomment-8005606926, issuecomment-8033896415). It conflicts with `main`. When #789 (etl lane) is near, it takes `main` in once; then the export, a new security read and Green at the new head. The two merge together, on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
 7. **#682** stays open for Ben's smoke test of a save on the choices page, in the first open window: the re-sign window of season 2027-2028 (#913 issuecomment-8042820447).
-8. **Held or later:** #663 for a design pass (#663 issuecomment-8004971749), then #664, then #665; #924 for the overview page of #960; the folder move of #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). Power BI tickets are on Ben's hold (PR #563).
+8. **#986**, the card takes the position from the row that holds the rank (advisory of PR #982): it waits for the planner's tier and label.
+9. **Held or later:** #663 for a design pass (#663 issuecomment-8004971749), then #664, then #665; #924 for the overview page of #960; the folder move of #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). Power BI tickets are on Ben's hold (PR #563).
 
 ### Waiting
 
-- **On Ben:** nothing now; the merge word for PR #982 once its new head is Green.
+- **On Ben:** the merge word for PR #982 at `f6974a8`, asked by button in this chat.
 - **On the planner:** the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
 - **On the etl lane:** the first daily run of #961, before #868; the stop of `e959-two-seasons`, before #975.
 
 ### In flight
 
-- `a485-idp-ranks` (#485, medium), session `b3ed25c0-d6a8-45fa-87e0-3459083b14e9`, branch `worktree-a485-idp-ranks`: PR #982, the fix is running from `983638f`. Its context was 152,000 tokens before the fix.
+- `a485-idp-ranks` (#485, medium), session `b3ed25c0-d6a8-45fa-87e0-3459083b14e9`, branch `worktree-a485-idp-ranks`: PR #982, Green at `f6974a8`, waits for Ben's merge word; the builder is idle.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, ended; branch `worktree-a788-review` at `eec3371`, pushed. State-back on #788.
 - PR #563 (#556, Power BI): on Ben's hold.
 
@@ -45,7 +46,6 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Merge:** `main`'s newest `tests` run is read in a call of its own, then the merge in the next, with `--match-head-commit` and **without `--delete-branch`** (tools #389 issuecomment-8035645691). The Pages deploy takes about a minute; `data/meta.json` on the site names its commit.
 - **Closeout:** `git fetch origin`, stop the idle session by its short id, wait until its process is gone, the dry run, the apply, then `claude rm`. A builder of an earlier session is closed out on Ben's direct word, so the merge question asks for both.
 - **Dispatch:** the ticket's text and comments again, then the dry run. A builder is told to open its PR without `--draft`.
-- **PII check of a comment's text:** `scripts/check_pii.py` takes only files inside the repository until #977 is merged.
 - **This file:** enter its worktree first, copy the text in from the scratchpad, and push in a call of its own that does not name `main`.
 - **The builders' list:** `claude agents --json` with `jq` in Git Bash.
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
