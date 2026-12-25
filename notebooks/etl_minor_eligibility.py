@@ -10,6 +10,8 @@ One list, read by `02d`'s default contract, the commissioners' contract lists
   regular-season games.
 - A scorer nflverse cannot place keeps Fantrax's last verdict: one with no
   `gsis_id` in the crosswalk, or whose `gsis_id` is outside that capture's pool.
+  For a season with no Fantrax capture of its own, the last verdict is the last
+  entry of the season before, as `merge()` gives that season.
 
 Pure functions: tables in, a `MinorEligibility` out. Nothing here reads a store.
 """
@@ -111,17 +113,37 @@ def _nflverse_entries(nflverse: pd.DataFrame, pairs: pd.DataFrame, last_list: se
     return entries, past
 
 
+def _first_season(*frames):
+    """The oldest `season` any of the frames holds, or None when none has one."""
+    years = [int(y) for f in frames if f is not None and not f.empty and "season" in f.columns
+             for y in f["season"].dropna().unique()]
+    return min(years) if years else None
+
+
 def merge(fantrax, nflverse=None, crosswalk=None, links=None, season=None) -> MinorEligibility:
     """The merged eligibility. `fantrax` is fact_minor_eligibility, `nflverse`
     fact_nfl_minor_eligibility, `crosswalk` dim_fantrax_crosswalk and `links`
     dim_gsis_link. Without nflverse or the crosswalk the result is Fantrax's
-    lists alone. Without any Fantrax capture there is no last list to carry, so
-    the entries are nflverse's alone."""
+    lists alone.
+
+    The last list nflverse's entries start from is Fantrax's last capture of the
+    season. A `season` with no Fantrax capture of its own starts from the last
+    entry of the season before, as this function gives that season (rule 3 of
+    ADR-0019's amendment of 2026-12-23): a player nflverse cannot place there
+    keeps his last verdict, and one it can place is decided by its count alone.
+    With no `season` and no Fantrax capture there is nothing to carry, so the
+    entries are nflverse's alone."""
     captures = fantrax_captures(fantrax, season)
     through = captures[-1][0] if captures else None
     if nflverse is None or nflverse.empty or crosswalk is None:
         return MinorEligibility(captures, through, frozenset())
-    last_list = set(captures[-1][1]) if captures else set()
+    if captures:
+        last_list = set(captures[-1][1])
+    else:
+        oldest = _first_season(fantrax, nflverse) if season is not None else None
+        before = (merge(fantrax, nflverse, crosswalk, links, season - 1)
+                  if oldest is not None and season - 1 >= oldest else None)
+        last_list = set(before.newest_ids) if before is not None else set()
     entries, past = _nflverse_entries(nflverse, _scorer_gsis(crosswalk, links), last_list,
                                       through, season, links)
     return MinorEligibility(captures + entries, through, past)

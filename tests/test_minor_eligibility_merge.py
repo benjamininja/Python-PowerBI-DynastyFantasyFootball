@@ -156,6 +156,60 @@ class TestDaysAfter:
         assert me.merge(FANTRAX, empty, CROSSWALK).captures == me.fantrax_captures(FANTRAX)
 
 
+class TestTheFirstListOfANewSeason:
+    """A season with no Fantrax capture of its own starts from the last entry of
+    the season before, as merge() gives it (rule 3, ADR-0019 amendment of
+    2026-12-23): a player nflverse cannot place there keeps his last verdict."""
+    NEW_DAY = "2027-04-05"
+
+    def new_list(self, rows):
+        return pd.concat([nflverse({WEEK_LATER: [("g1", 5), ("g2", 25)]}),
+                          nflverse({self.NEW_DAY: rows}, season=2027)])
+
+    def merged(self, rows, **kw):
+        return me.merge(FANTRAX, self.new_list(rows), CROSSWALK, season=2027, **kw)
+
+    def test_the_old_season_s_last_entry_is_what_a_player_nflverse_cannot_place_keeps(self):
+        old = me.merge(FANTRAX, self.new_list([("g1", 5)]), CROSSWALK, season=YEAR)
+        assert "s2" not in old.newest_ids
+        got = self.merged([("g1", 5)])
+        # s2 left the 2026 list by nflverse's count; s3 has no row in the 2027
+        # capture, s4 has no gsis_id, s5 is outside its pool: all keep 2026's verdict.
+        assert [d for d, _ in got.captures] == [day(self.NEW_DAY)]
+        assert got.newest_ids == {"s1", "s3", "s4", "s5"} == old.newest_ids
+        assert got.fantrax_through is None
+
+    def test_a_player_the_new_list_places_is_decided_by_it_alone(self):
+        got = self.merged([("g1", 25), ("g3", 5), ("g6", 3)])
+        assert "s1" not in got.newest_ids and "s1" in got.nflverse_past
+        assert "s3" in got.newest_ids
+        assert "s6" in got.newest_ids        # off the 2026 list, counted eligible
+        assert {"s4", "s5"} <= got.newest_ids
+
+    def test_a_player_off_the_old_list_nflverse_cannot_place_stays_off(self):
+        assert "s6" not in self.merged([("g1", 5)]).newest_ids
+
+    def test_a_season_with_a_fantrax_capture_of_its_own_carries_nothing(self):
+        own = fantrax({"2027-03-20": ["s6"]}, season=2027)
+        got = me.merge(pd.concat([FANTRAX, own]), self.new_list([("g1", 5)]), CROSSWALK, season=2027)
+        assert got.captures[0] == (day("2027-03-20"), {"s6"})
+        # Its own list is what nflverse's entry starts from; the 2026 list is not read.
+        assert got.newest_ids == {"s1", "s6"} and got.fantrax_through == day("2027-03-20")
+
+    def test_with_no_nflverse_or_crosswalk_a_new_season_is_empty(self):
+        assert me.merge(FANTRAX, None, CROSSWALK, season=2027).captures == []
+        assert me.merge(FANTRAX, self.new_list([("g1", 5)]), None, season=2027).captures == []
+
+    def test_the_first_season_there_is_has_nothing_to_carry(self):
+        got = me.merge(None, nflverse({WEEK_LATER: [("g1", 5)]}), CROSSWALK, season=YEAR)
+        assert got.captures == [(day(WEEK_LATER), {"s1"})]
+
+    def test_a_call_with_no_season_reads_as_before(self):
+        got = me.merge(FANTRAX, self.new_list([("g1", 5)]), CROSSWALK)
+        assert [d for d, _ in got.captures] == [day("2026-11-12"), day(LAST), day(WEEK_LATER),
+                                                day(self.NEW_DAY)]
+
+
 CONTRACTS = pd.DataFrame({"contract_id": ["Minor", "1st", "FA"],
                           "contract_year": pd.array([pd.NA, 1, 1], dtype="Int64")})
 

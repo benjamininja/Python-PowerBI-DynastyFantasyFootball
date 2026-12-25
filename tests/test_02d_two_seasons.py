@@ -211,11 +211,44 @@ class TestAnInheritedMinorAfterMarchFirst:
         assert got["contract_source"] == rt.FROM_DEFAULT
 
     def test_off_the_last_2026_list_the_player_has_graduated_and_a_drop_is_charged(self):
-        # On the earlier list, off the last: the last one decides.
+        # On the earlier list, off the last: the last one decides. He passed
+        # game 20 in 2026-27, which was his year 1, so the 2027-28 leg is 2nd.
         got = self.drop(sources(elig=self.lists(in_2026=["p2"])))
         assert got["season_id"] == NEXT_SEASON
-        assert got["contract_id"] == rt.DRAFT_CONTRACT_ID
+        assert got["contract_id"] == rt.SECOND_CONTRACT_ID == "2nd"
         assert got["contract_source"] == rt.FROM_DEFAULT
+
+    def test_off_the_last_2026_list_a_2027_list_that_never_held_him_changes_nothing(self):
+        got = self.drop(sources(elig=self.lists(in_2026=["p2"], in_2027=["p2"])),
+                        when=pd.Timestamp("2027-07-01 10:00"))
+        assert got["contract_id"] == rt.SECOND_CONTRACT_ID
+
+    def test_a_trade_after_march_first_takes_the_same_label_as_a_drop(self):
+        def traded(elig, when):
+            rows = rows_of([leg(rt.TRADE_IN, "p1", "B01", team_from="A01", when=when, period=3)],
+                           sources(elig=elig), self.STARTUP)
+            return set(rows["contract_id"])
+        assert traded(self.lists(in_2026=["p2"]), self.APRIL_10) == {"2nd"}
+        assert traded(self.lists(in_2026=["p1"]), self.APRIL_10) == {"Minor"}
+        assert traded(self.lists(in_2026=["p1"], in_2027=["p2"]),
+                      pd.Timestamp("2027-07-01 10:00")) == {"1st"}
+
+    def test_on_the_last_2026_list_and_off_a_2027_list_he_passed_it_in_2027_28(self):
+        got = self.drop(sources(elig=self.lists(in_2026=["p1"], in_2027=["p2"])),
+                        when=pd.Timestamp("2027-07-01 10:00"))
+        assert got["contract_id"] == rt.DRAFT_CONTRACT_ID
+
+    def test_on_a_2027_list_from_before_the_move_he_was_eligible_in_2027_28(self):
+        # No 2026 list ever held him; a 2027 list did, and a later one does not.
+        elig = pd.concat([eligibility({"2026-12-20": ["p2"]}, season=2026),
+                          eligibility({"2027-05-01": ["p1"], "2027-06-01": ["p2"]}, season=2027)])
+        got = self.drop(sources(elig=elig), when=pd.Timestamp("2027-07-01 10:00"))
+        assert got["contract_id"] == rt.DRAFT_CONTRACT_ID
+
+    def test_a_graduate_of_a_2026_27_leg_is_still_1st(self):
+        got = self.drop(sources(elig=self.lists(in_2026=["p2"])),
+                        when=pd.Timestamp("2027-01-10 10:00"))
+        assert got["season_id"] == SEASON and got["contract_id"] == rt.DRAFT_CONTRACT_ID
 
     def test_a_2027_list_decides_with_no_2027_28_roster_state_or_preseason_row(self):
         rosters = state(("A01", "p1", 1, "1st"))
@@ -236,6 +269,53 @@ class TestAnInheritedMinorAfterMarchFirst:
         assert got["season_id"] == SEASON and got["contract_id"] == rt.MINOR_CONTRACT_ID
 
 
+class TestTheFirstListOf2027CannotPlaceAMinor:
+    """N1: p1 is on the last 2026-27 list, and the first 2027 list (nflverse's
+    alone, since 04v is retired) cannot place him: no row for his gsis_id. He
+    keeps his last verdict, whoever reads it."""
+    CROSSWALK = pd.DataFrame({"scorer_id": ["p1", "p2"], "gsis_id": ["g1", "g2"]})
+    FANTRAX = eligibility({"2026-09-17": ["p1"], "2026-11-22": ["p1"]}, season=2026)
+    NFLVERSE = pd.DataFrame([{"gsis_id": "g2", "season": 2027, "week": "PRE",
+                              "capture_date": "2027-04-05", "career_games": 3, "eligible": True}])
+    STARTUP = base(("A01", 1, rt.MINOR_CONTRACT_ID, 0.0))
+    APRIL_10 = pd.Timestamp("2027-04-10 10:00")
+
+    def src(self):
+        return rt.contract_sources(None, None, self.FANTRAX, CONTRACTS,
+                                   nflverse=self.NFLVERSE, crosswalk=self.CROSSWALK)
+
+    def test_he_is_dropped_on_april_10_as_a_minor_and_the_drop_is_free(self):
+        got = rows_of([leg(rt.DROP_EVENT, "p1", "A01", when=self.APRIL_10, period=3)],
+                      self.src(), self.STARTUP).iloc[0]
+        assert got["season_id"] == NEXT_SEASON
+        assert got["contract_id"] == rt.MINOR_CONTRACT_ID
+        assert got["contract_source"] == rt.FROM_DEFAULT
+
+    def test_02d_and_the_contract_lists_give_him_one_verdict(self):
+        import etl_contract_moves as cm
+        lists = cm.eligibility(self.FANTRAX, self.NFLVERSE, self.CROSSWALK)
+        own = self.src().of(NEXT_SEASON).elig
+        assert [d for d, _ in own] == [pd.Timestamp("2027-04-05")]
+        assert own[-1][1] == lists.newest_ids == {"p1", "p2"}
+        for scorer in ("p1", "p2", "p3"):
+            assert (rt.eligible_at(own, scorer, self.APRIL_10)
+                    == rt.eligible_at(lists.captures, scorer, self.APRIL_10))
+        assert rt.eligible_at(own, "p1", self.APRIL_10) == rt.ELIGIBLE_NEWEST
+        assert rt.eligible_at(own, "p3", self.APRIL_10) is None
+
+    def test_a_player_the_first_list_can_place_is_decided_by_it_alone(self):
+        nflverse = pd.DataFrame([{"gsis_id": "g1", "season": 2027, "week": "PRE",
+                                  "capture_date": "2027-04-05", "career_games": 25,
+                                  "eligible": False}])
+        src = rt.contract_sources(None, None, self.FANTRAX, CONTRACTS, nflverse=nflverse,
+                                  crosswalk=self.CROSSWALK)
+        got = rows_of([leg(rt.DROP_EVENT, "p1", "A01", when=self.APRIL_10 + pd.Timedelta(days=5),
+                           period=3)], src, self.STARTUP).iloc[0]
+        # Counted past game 20 by the 2027 list: on the last 2026 list, off this
+        # one, so he passed game 20 in 2027-28 (year 1): `1st`, not `Minor`.
+        assert got["contract_id"] == rt.DRAFT_CONTRACT_ID
+
+
 class TestTheSourcingReportNamesItsSeason:
     FLAGS = {"observed": 0, "preseason": 0, "after_newest": 2, "left_list": 1, "stale_capture": 1}
     LIST = [(pd.Timestamp("2027-09-17"), {"p1"})]
@@ -244,6 +324,11 @@ class TestTheSourcingReportNamesItsSeason:
         lines = rt.sourcing_report(self.LIST, [self.FLAGS], None, NEXT_SEASON)
         assert all(NEXT_SEASON in line for line in lines) and len(lines) == 2
         assert "every season" in lines[0]
+
+    def test_a_list_of_nflverse_alone_says_so_and_names_02j(self):
+        lines = rt.sourcing_report(self.LIST, [self.FLAGS], None, NEXT_SEASON, nflverse_alone=True)
+        assert "nflverse's, with no Fantrax list of its season" in lines[0]
+        assert lines[1].endswith("(run 02j)") and "04v" not in "".join(lines)
 
     def test_the_report_without_a_season_reads_as_before(self):
         lines = rt.sourcing_report(self.LIST, [self.FLAGS])

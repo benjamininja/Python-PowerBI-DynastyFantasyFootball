@@ -158,7 +158,8 @@ CLAIM_FREE_AGENT = "free_agent"   # the bid cell was empty
 
 MINOR_CONTRACT_ID = "Minor"   # the stage before 1st, held while minors-eligible
 DRAFT_CONTRACT_ID = "1st"     # a drafted player who is not minors-eligible
-FA_CONTRACT_ID    = "FA"      # a claim with no contract history this season
+SECOND_CONTRACT_ID = "2nd"    # a graduated Minor whose game 20 fell in the season before the move's
+FA_CONTRACT_ID   = "FA"      # a claim with no contract history this season
 DRAFT_PERIOD      = 1         # the Scoring Period a startup pick takes effect in
 STALE_ELIGIBILITY_DAYS = 8    # a capture lands weekly; a move further past the newest one is warned on
 
@@ -553,7 +554,11 @@ def finish_trade_log(parsed: pd.DataFrame, pick_ref: pd.Series, reasons: pd.Seri
 # 2026-27's rosters on file. Its eligibility lists are read whenever its season
 # has any, rosters or not; a season with lists only is not in season. While the
 # season has no list, the last list of the season before decides (ADR-0024
-# decision 6): a `Minor` on it stays `Minor`, one off it has graduated. A move
+# decision 6): a `Minor` on it stays `Minor`, one off it has graduated. Once the
+# season has one, it decides the players it can place, and a player it cannot
+# keeps his last verdict (etl_minor_eligibility.merge). A graduate's label
+# follows the season he passed game 20 in (ContractSources.passed_in_season_before):
+# `2nd` when that was the season before the move's, else `1st`. A move
 # of a season with rosters and no readable period stops the run
 # (legs_without_period): it cannot be placed in a stint, and its neighbours
 # would read another stint's row.
@@ -706,8 +711,10 @@ class ContractSources(NamedTuple):
         """The ContractSource a leg of `season_id` reads. Its eligibility is
         the season's own lists. While none exists, the last list of the season
         before decides (ADR-0024 decision 6, note of 2026-12-24): a `Minor` on
-        it stays `Minor`, one off it graduated. Once the season has a list, no
-        list of the season before is read."""
+        it stays `Minor`, one off it graduated. Once the season has a list, it
+        decides the players it can place; one it cannot place keeps his last
+        verdict, which `etl_minor_eligibility.merge` carries in from the
+        season before, so this reads no list of the season before itself."""
         own = self.exact(season_id)
         if own.elig or pd.isna(season_id):
             return own
@@ -719,6 +726,28 @@ class ContractSources(NamedTuple):
         if before is None or not before.elig:
             return own
         return own._replace(elig=before.elig[-1:], fantrax_through=before.fantrax_through)
+
+    def passed_in_season_before(self, season_id, scorer_id, event_dt) -> bool:
+        """Did the player pass game 20 in the season before `season_id`, so that
+        it was his year 1 (ADR-0024 decision 6)? Yes when the last list of the
+        season before does not name him and no list of `season_id` itself,
+        dated before the move, does (he was still eligible in it). A season with
+        no list before it cannot say, so no. Never for the startup season or an
+        earlier one: a leg of 2026-27 keeps `1st`."""
+        if pd.isna(season_id):
+            return False
+        try:
+            year = season_year(season_id)
+        except (TypeError, ValueError):
+            return False
+        if year <= season_year(STARTUP_SEASON_ID):
+            return False
+        before =self.by_season.get(f"{year - 1}-{year}")
+        if before is None or not before.elig or scorer_id in before.elig[-1][1]:
+            return False
+        day = _day(event_dt)
+        return not any(scorer_id in ids for captured, ids in self.exact(season_id).elig
+                       if day is None or captured < day)
 
     @property
     def newest_list(self) -> ContractSource:
@@ -834,7 +863,7 @@ def stale_capture(elig: list, event_dt) -> bool:
     return bool(elig) and day is not None and (day - elig[-1][0]).days > STALE_ELIGIBILITY_DAYS
 
 
-def default_contract(eligible: bool, kind: str, inherited=None):
+def default_contract(eligible: bool, kind: str, inherited=None, graduated=DRAFT_CONTRACT_ID):
     """The contract when no Roster State row covers the move.
 
     - minors-eligible draft pick -> `Minor` (a startup, rookie or auction pick);
@@ -848,8 +877,9 @@ def default_contract(eligible: bool, kind: str, inherited=None):
       drop or trade holding a non-`Minor` contract keeps it. That is the
       observation (decisions 4 and 6), so an eligible copy seen on `1st` is
       dropped on `1st` and charged 50%;
-    - an inherited `Minor` on a player who is no longer eligible is `1st`:
-      they graduated (decision 3);
+    - an inherited `Minor` on a player who is no longer eligible is `graduated`
+      (`1st`; `2nd` when resolve_legs finds he passed game 20 in the season
+      before the move's, ADR-0024 decision 6): they graduated (decision 3);
     - else `1st` for a draft pick, `FA` for a claim or drop with no history,
       and unknown (NA) for a trade with no source row."""
     held = inherited is not None and pd.notna(inherited)
@@ -857,13 +887,14 @@ def default_contract(eligible: bool, kind: str, inherited=None):
                      or (kind != CLAIM_EVENT and not held)):
         return MINOR_CONTRACT_ID
     if inherited is not None and pd.notna(inherited):
-        return DRAFT_CONTRACT_ID if inherited == MINOR_CONTRACT_ID else inherited
+        return graduated if inherited == MINOR_CONTRACT_ID else inherited
     return {EVENT_TYPE: DRAFT_CONTRACT_ID, CLAIM_EVENT: FA_CONTRACT_ID,
             DROP_EVENT: FA_CONTRACT_ID}.get(kind, pd.NA)
 
 
 def resolve_contract(src: ContractSource, kind, scorer_id, event_dt,
-                     inherited=None, seen=None, preseason=None) -> Sourced:
+                     inherited=None, seen=None, preseason=None,
+                     graduated=DRAFT_CONTRACT_ID) -> Sourced:
     """One Roster Move's contract: the Roster State row that covers the move
     (`seen`, from first_in_stint() or latest_before()); else, for a player who
     is not minors-eligible, the preseason capture's (`preseason`, the contract
@@ -875,7 +906,8 @@ def resolve_contract(src: ContractSource, kind, scorer_id, event_dt,
     # Eligibility wins over the capture: an eligible player's `Minor` is the
     # default rule's, whether or not the capture shows the stint.
     captured = basis is None and preseason is not None and pd.notna(preseason)
-    contract_id = preseason if captured else default_contract(basis is not None, kind, inherited)
+    contract_id = (preseason if captured
+                   else default_contract(basis is not None, kind, inherited, graduated))
     return Sourced(contract_id, preseason=captured,
                    after_newest=basis == ELIGIBLE_NEWEST,
                    left_list=basis == ELIGIBLE_PREVIOUS,
@@ -887,20 +919,23 @@ def tally_sourcing(sourced: list) -> dict:
     return {flag: sum(getattr(s, flag) for s in sourced) for flag in Sourced._fields[1:]}
 
 
-def sourcing_report(elig: list, tallies: list, fantrax_through=None, season=None) -> list:
+def sourcing_report(elig: list, tallies: list, fantrax_through=None, season=None,
+                    nflverse_alone=False) -> list:
     """The lines main() prints on how firm the eligibility reads behind the
     defaults are, summed over the draft and transaction tallies. The counters
     count moves that read an eligibility list, not moves that came out `Minor`:
     a pure free-agent claim reads one too and takes `FA`. `fantrax_through` is
     Fantrax's newest capture day: a newest capture after it is nflverse's.
     `season` names the season the newest list is of: the counts are those of
-    every season's moves, the newest capture is that season's."""
+    every season's moves, the newest capture is that season's. `nflverse_alone`:
+    the list's season has no Fantrax capture, so every capture is nflverse's."""
     if not elig:
         return []
     n = {flag: sum(t[flag] for t in tallies) for flag in Sourced._fields[1:]}
     newest = elig[-1][0].date()
-    from_nflverse = fantrax_through is not None and elig[-1][0] > fantrax_through
-    whose = (f", nflverse's, after Fantrax's last list of {fantrax_through.date()}" if from_nflverse
+    from_nflverse = nflverse_alone or (fantrax_through is not None and elig[-1][0] > fantrax_through)
+    whose = (", nflverse's, with no Fantrax list of its season" if nflverse_alone
+             else f", nflverse's, after Fantrax's last list of {fantrax_through.date()}" if from_nflverse
              else "")
     scope = (f"; counts over the moves of every season, the newest capture is of {season}"
              if season is not None else "")
@@ -1584,8 +1619,11 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
 
         # 2. Its contract: Roster State wins, then the preseason capture (a
         #    claim only), else the default.
+        graduated = (SECOND_CONTRACT_ID
+                     if src.passed_in_season_before(season, sid, l["event_dt"])
+                     else DRAFT_CONTRACT_ID)
         got = resolve_contract(own, kind, sid, l["event_dt"], inherited["contract_id"], seen,
-                               pre.contract_id if pre is not None else None)
+                               pre.contract_id if pre is not None else None, graduated)
         sourced.append(got)
         contract_id = got.contract_id
         #    Where it was read: a claim starts a stint, so it read its own. A
@@ -1986,7 +2024,8 @@ def main():
 
     # ---- Minors eligibility: how firm the defaults are -----------------------
     listed = src.newest_list
-    for line in sourcing_report(listed.elig, tallies, listed.fantrax_through, listed.season):
+    for line in sourcing_report(listed.elig, tallies, listed.fantrax_through, listed.season,
+                                nflverse_alone=listed.fantrax_through is None):
         print(line)
 
     # ---- Summary -------------------------------------------------------------
