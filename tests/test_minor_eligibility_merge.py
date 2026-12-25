@@ -204,10 +204,36 @@ class TestTheFirstListOfANewSeason:
         got = me.merge(None, nflverse({WEEK_LATER: [("g1", 5)]}), CROSSWALK, season=YEAR)
         assert got.captures == [(day(WEEK_LATER), {"s1"})]
 
-    def test_a_call_with_no_season_reads_as_before(self):
+    def test_a_call_with_no_season_reads_the_same_days_as_before(self):
         got = me.merge(FANTRAX, self.new_list([("g1", 5)]), CROSSWALK)
         assert [d for d, _ in got.captures] == [day("2026-11-12"), day(LAST), day(WEEK_LATER),
                                                 day(self.NEW_DAY)]
+        assert got.fantrax_through == day(LAST) and got.from_nflverse
+
+    def test_a_call_with_no_season_gives_each_season_its_own_entries(self):
+        nv = pd.concat([nflverse({WEEK_LATER: [("g1", 5), ("g3", 25), ("g6", 3)]}),
+                        nflverse({self.NEW_DAY: [("g1", 5)]}, season=2027)])
+        whole = me.merge(FANTRAX, nv, CROSSWALK)
+        by_season = [me.merge(FANTRAX, nv, CROSSWALK, season=y) for y in (YEAR, 2027)]
+        assert whole.captures == by_season[0].captures + by_season[1].captures
+        assert whole.fantrax_through == day(LAST)
+        assert whole.nflverse_past == by_season[1].nflverse_past
+        # s3 was counted past game 20 in 2026 and has no row in the first 2027
+        # capture: off, as in the season's own call. s6 was counted eligible in
+        # 2026 and is off Fantrax's list: on, the reverse case.
+        assert "s3" not in whole.newest_ids and "s6" in whole.newest_ids
+        assert whole.newest_ids == by_season[1].newest_ids
+
+    def test_with_one_season_on_file_a_call_with_no_season_changes_nothing(self):
+        one = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g1", 5), ("g2", 25)]}), CROSSWALK)
+        same = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g1", 5), ("g2", 25)]}), CROSSWALK,
+                        season=YEAR)
+        assert one == same
+
+    def test_tables_with_no_season_column_read_as_before(self):
+        plain = nflverse({WEEK_LATER: [("g1", 5)]}).drop(columns="season")
+        got = me.merge(FANTRAX, plain, CROSSWALK)
+        assert [d for d, _ in got.captures][-1] == day(WEEK_LATER) and len(got.captures) == 3
 
 
 CONTRACTS = pd.DataFrame({"contract_id": ["Minor", "1st", "FA"],

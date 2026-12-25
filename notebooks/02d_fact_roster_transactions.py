@@ -944,9 +944,11 @@ def sourcing_report(elig: list, tallies: list, fantrax_through=None, season=None
              f"{n['after_newest']} move(s) made after the newest capture ({newest}{whose}); "
              f"{n['left_list']} by a player off the next capture's list (graduated in between)"]
     if n["stale_capture"]:
+        dated = (f"the newest eligibility capture ({newest})" if season is None else
+                 f"the newest eligibility capture their own season read (the newest of all is "
+                 f"{newest}, {season})")
         lines.append(f"[warn] {n['stale_capture']} move(s) defaulted more than "
-                     f"{STALE_ELIGIBILITY_DAYS} days after the newest eligibility capture "
-                     f"({newest}{'' if season is None else f', {season}'}) -- their contract rests "
+                     f"{STALE_ELIGIBILITY_DAYS} days after {dated} -- their contract rests "
                      f"on an old list (run {'02j' if from_nflverse else '04v'})")
     return lines
 

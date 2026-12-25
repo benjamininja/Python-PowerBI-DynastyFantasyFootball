@@ -303,6 +303,25 @@ class TestTheFirstListOf2027CannotPlaceAMinor:
         assert rt.eligible_at(own, "p1", self.APRIL_10) == rt.ELIGIBLE_NEWEST
         assert rt.eligible_at(own, "p3", self.APRIL_10) is None
 
+    def test_a_player_counted_past_game_20_in_2026_stays_off_for_every_reader(self):
+        import etl_contract_moves as cm
+        # p1 is on Fantrax's last list, a 2026 nflverse capture counts him past
+        # game 20, and the first 2027 capture has no row for him. p2 is off
+        # Fantrax's list, a 2026 capture counts him eligible, and the 2027 one
+        # has no row for him either (R1 of the review, both ways).
+        crosswalk = pd.DataFrame({"scorer_id": ["p1", "p2", "p3"], "gsis_id": ["g1", "g2", "g3"]})
+        rows = [("g1", 2026, "2026-11-25", 25, False), ("g2", 2026, "2026-11-25", 3, True),
+                ("g3", 2027, "2027-04-05", 4, True)]
+        nflverse = pd.DataFrame([{"gsis_id": g, "season": s, "week": "01", "capture_date": d,
+                                  "career_games": n, "eligible": e} for g, s, d, n, e in rows])
+        own = rt.contract_sources(None, None, self.FANTRAX, CONTRACTS, nflverse=nflverse,
+                                  crosswalk=crosswalk).of(NEXT_SEASON).elig
+        lists = cm.eligibility(self.FANTRAX, nflverse, crosswalk)
+        assert own[-1][1] == lists.newest_ids == {"p2", "p3"}
+        for scorer in ("p1", "p2", "p3"):
+            assert (rt.eligible_at(own, scorer, self.APRIL_10)
+                    == rt.eligible_at(lists.captures, scorer, self.APRIL_10))
+
     def test_a_player_the_first_list_can_place_is_decided_by_it_alone(self):
         nflverse = pd.DataFrame([{"gsis_id": "g1", "season": 2027, "week": "PRE",
                                   "capture_date": "2027-04-05", "career_games": 25,
