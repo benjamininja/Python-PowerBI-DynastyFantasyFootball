@@ -149,7 +149,9 @@ def merge(fantrax, nflverse=None, crosswalk=None, links=None, season=None) -> Mi
     With no `season`, and more than one season on file, the result is each
     season's captures as this function gives them for that season, oldest
     first, so every reader has the one verdict `02d` has. `fantrax_through` is
-    Fantrax's newest capture day and `nflverse_past` the newest season's. With
+    Fantrax's newest capture day and `nflverse_past` the scorers of Fantrax's
+    newest capture that the newest entry leaves out, when that entry is
+    nflverse's (as with one season). With
     one season on file, or none named in the tables, nothing is carried: the
     entries are Fantrax's captures and nflverse's days after them."""
     if season is None and nflverse is not None and not nflverse.empty and crosswalk is not None:
@@ -158,8 +160,11 @@ def merge(fantrax, nflverse=None, crosswalk=None, links=None, season=None) -> Mi
             parts = [merge(fantrax, nflverse, crosswalk, links, year) for year in years]
             through = next((p.fantrax_through for p in reversed(parts)
                             if p.fantrax_through is not None), None)
-            return MinorEligibility([c for p in parts for c in p.captures], through,
-                                    parts[-1].nflverse_past)
+            joined = MinorEligibility([c for p in parts for c in p.captures], through, frozenset())
+            fantrax_newest = fantrax_captures(fantrax)[-1][1] if through is not None else set()
+            past = (frozenset(fantrax_newest - joined.newest_ids) if joined.from_nflverse
+                    else frozenset())
+            return joined._replace(nflverse_past=past)
     captures = fantrax_captures(fantrax, season)
     through = captures[-1][0] if captures else None
     if nflverse is None or nflverse.empty or crosswalk is None:

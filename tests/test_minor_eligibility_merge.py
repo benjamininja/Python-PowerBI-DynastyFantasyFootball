@@ -217,12 +217,20 @@ class TestTheFirstListOfANewSeason:
         by_season = [me.merge(FANTRAX, nv, CROSSWALK, season=y) for y in (YEAR, 2027)]
         assert whole.captures == by_season[0].captures + by_season[1].captures
         assert whole.fantrax_through == day(LAST)
-        assert whole.nflverse_past == by_season[1].nflverse_past
+        # Measured against Fantrax's newest list: s3 is on it and the newest entry
+        # leaves him out. The 2027 call alone measures against 2026's last entry.
+        assert whole.nflverse_past == frozenset({"s3"}) and not by_season[1].nflverse_past
         # s3 was counted past game 20 in 2026 and has no row in the first 2027
         # capture: off, as in the season's own call. s6 was counted eligible in
         # 2026 and is off Fantrax's list: on, the reverse case.
         assert "s3" not in whole.newest_ids and "s6" in whole.newest_ids
         assert whole.newest_ids == by_season[1].newest_ids
+
+    def test_a_player_off_fantrax_s_list_is_never_named_past_by_it(self):
+        nv = pd.concat([nflverse({WEEK_LATER: [("g1", 5), ("g6", 3)]}),
+                        nflverse({self.NEW_DAY: [("g1", 5), ("g6", 25)]}, season=2027)])
+        whole = me.merge(FANTRAX, nv, CROSSWALK)
+        assert "s6" not in whole.newest_ids and "s6" not in whole.nflverse_past
 
     def test_with_one_season_on_file_a_call_with_no_season_changes_nothing(self):
         one = me.merge(FANTRAX, nflverse({WEEK_LATER: [("g1", 5), ("g2", 25)]}), CROSSWALK)
