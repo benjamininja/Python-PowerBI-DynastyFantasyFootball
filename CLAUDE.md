@@ -36,8 +36,8 @@ Two memory stores, different scopes:
     `getPlayerStats` grid capture design
   - [startup-draft-board-05a.md](.claude/memory/startup-draft-board-05a.md) —
     the startup draft board CLI (`05a`)
-  - [RESUME.md](.claude/memory/RESUME.md) — where the managing build session
-    left off
+  - [MANAGER.md](.claude/memory/MANAGER.md) — where the builder manager left
+    off
   - [PLANNER.md](.claude/memory/PLANNER.md) — where the planner session
     left off: maps, milestones, sweeps, gaps
   - [GOAL-RUN.md](.claude/memory/GOAL-RUN.md) — runbook for the staged `/goal`

@@ -157,6 +157,11 @@ for a PR's paths counts as passed):
 Which PRs then merge without the owner's word is in
 `.claude/memory/GOAL-RUN.md`, "CI checks and what merges on Green".
 
+**A test can write into the real `data/`.** `etl.write_table` builds its path
+from `CFG.data_dir`, so a test that patches only a module's `*_PATH` still
+writes there. Patch `CFG.data_dir`, and run `git status data/` after a local
+test run. The guard in `tests/conftest.py` covers the database only.
+
 ## Session workflow
 
 ```bash
@@ -174,6 +179,10 @@ gh pr merge <n> --squash --delete-branch   # once the six checks pass
 
 Agent sessions that run side by side each work in their own git worktree,
 never in the main checkout.
+
+**On Windows a file can show as modified with an empty `git diff`:** a script
+wrote it with LF line endings where git expects CRLF. It holds no change, so
+leave it out of the commit; `git add` on it clears the mark.
 
 ## One-time environment setup
 
