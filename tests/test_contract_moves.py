@@ -377,9 +377,25 @@ class TestStatusWindows:
     def test_a_decision_row_is_absent_before_the_window(self):
         assert build([copy("s5", "FA")], day=date(2026, 11, 1)).empty
 
-    def test_a_decision_row_turns_due_now_after_the_deadline(self):
-        out = build([copy("s5", "FA")], day=date(2026, 11, 20))
-        assert out["status"].tolist() == [cm.DUE_NOW]
+    def test_the_deadline_day_has_decision_rows(self):
+        out = build([copy("s5", "FA"), copy("s4", "2nd")], day=RESIGN)
+        assert sorted(out["contract_now"]) == ["2nd", "FA"]
+        assert set(out["status"]) == {cm.DUE_SOON}
+
+    @pytest.mark.parametrize("day", [date(2026, 11, 20), date(2026, 12, 25), date(2027, 3, 1)])
+    def test_the_day_after_the_deadline_has_no_decision_row(self, day):
+        assert only(build([copy("s5", "FA"), copy("s4", "2nd")], day=day), cm.LIST_DECISION).empty
+
+    def test_the_other_two_lists_are_the_same_on_the_deadline_day_and_the_day_after(self):
+        rows = [copy("s1", "Minor"), copy("s2", "X"), copy("s5", "FA")]
+        for day, status in ((RESIGN, cm.DUE_SOON), (date(2026, 11, 20), cm.DUE_NOW)):
+            out = build(rows, fx=["s9"], day=day, final=RESIGN)
+            assert only(out, cm.LIST_MINOR)["status"].tolist() == [cm.DUE_NOW]
+            assert only(out, cm.LIST_EXPIRING)["status"].tolist() == [status]
+            assert len(only(out, cm.LIST_DECISION)) == (1 if day == RESIGN else 0)
+
+    def test_status_for_still_answers_due_now_after_a_deadline_for_the_expiring_list(self):
+        assert cm.status_for(date(2026, 11, 20), RESIGN) == cm.DUE_NOW
 
     def test_expiring_is_absent_until_a_week_before_the_final_period(self):
         assert only(build([copy("s1", "X")], day=date(2026, 11, 14)), cm.LIST_EXPIRING).empty
@@ -430,9 +446,14 @@ class TestChangeKey:
         assert cm.new_keys(after, before) == set()
 
     def test_a_status_change_is_a_new_key(self):
-        soon = build([copy("s5", "FA")], day=date(2026, 11, 18))
-        now = build([copy("s5", "FA")], day=date(2026, 11, 20))
-        assert cm.new_keys(now, soon) == {("decision", "A", "t1", "s5", cm.DUE_NOW)}
+        soon = build([copy("s1", "X")], day=date(2026, 12, 30))
+        now = build([copy("s1", "X")], day=date(2027, 1, 5))
+        assert cm.new_keys(now, soon) == {("expiring", "A", "t1", "s1", cm.DUE_NOW)}
+
+    def test_decision_rows_leaving_at_the_deadline_add_no_new_key(self):
+        soon = build([copy("s5", "FA")], day=RESIGN)
+        after = build([copy("s5", "FA")], day=date(2026, 11, 20))
+        assert after.empty and cm.new_keys(after, soon) == set()
 
     def test_a_player_new_on_the_list_is_a_new_key(self):
         before = build([copy("s5", "FA")])

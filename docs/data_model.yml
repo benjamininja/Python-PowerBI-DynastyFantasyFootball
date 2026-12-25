@@ -1525,14 +1525,16 @@ tables:
       directions: contract_now Minor to move_to 1st, or 1st or FA to Minor;
       ADR-0019 decision 4), expiring (X, 6th, Tag; bylaws 11.4.1) or decision
       (2nd, FA; bylaws 12.2-12.3 and 5.2). status is Due now or Due within 7
-      days; a row exists only inside its window, so the table holds only what
+      days; a row exists only inside its window (a decision row from 7 days
+      before the re-sign deadline up to the deadline day, none after it), so
+      the table holds only what
       is due, rewritten whole each run, and may hold zero rows
       (shrinks_by_design: the Shrink Gate does not apply, because every move
       made is the success state and a falling count is the goal). Windows: Minor to 1st, past 20 games (off Fantrax's
       last list, or nflverse's count after it, #524) is due now and 19 or 20
       nflverse games is due within 7 days;
-      decision rows run to LeagueConfig.resign_deadline, expiring rows to
-      LeagueConfig.final_period_end. nfl_games is nflverse's count, for
+      decision rows end at LeagueConfig.resign_deadline, expiring rows run
+      past LeagueConfig.final_period_end (due now). nfl_games is nflverse's count, for
       reference. team_key only; the team's name is joined from
       dim_fantasy_teams when a list is shown. The Review check minor_contract
       files the Minor to 1st rows that are due now. Read by the xlsx, the

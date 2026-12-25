@@ -343,7 +343,7 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02d_ledger"], "chain": "fantrax_core", "group": "regular_season"},
         # The owners' rosters (no network, no sign-in): built from the reply
         # 04r saved this run and the ledger as stored. It needs 04r, not 02d:
-        # the ledger steps (02d, 02f, 02k) stay retired, so the ledger stands
+        # the ledger steps (02d, 02f) stay retired, so the ledger stands
         # still until a hand load (#926). The list order, not `needs`, puts it
         # after 02d and 02f wherever they run.
         {"name": "02e_derive", "cmd": _script("02e_fact_fantasy_teams_derive.py"),
@@ -353,17 +353,21 @@ def build_steps(profile: str | None) -> list[dict]:
         # stored (02f stays retired, #926).
         {"name": "02h_team_cap", "cmd": _script("02h_fact_team_cap.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
-        # The commissioners' contract lists (no network; #545): Minor to 1st,
-        # Expiring and the re-sign Decision table off the current roster. It
-        # reads, so it needs the step of each table it reads inside its own
-        # Chain: the roster (02e), the ledger (02d) and 04v's eligibility
-        # capture. dim_nfl_players and dim_gsis_link (both 01e) and
+        # The commissioners' contract lists (no network; #545, #961): Minor to
+        # 1st, Expiring and the re-sign Decision table off the current roster.
+        # It needs the roster (02e) alone, as 02e needs 04r alone (#926): the
+        # ledger (02d) and 04v's eligibility capture sign in and stay retired,
+        # so it reads them as stored. The ledger is read only for the move
+        # back to Minor (a copy that came in as a Minor): a copy with no open
+        # stint there is left out, so a standing ledger can miss such a row
+        # and never makes one up; 04v's list stands until 02j's next capture.
+        # dim_nfl_players and dim_gsis_link (both 01e) and
         # fact_nfl_minor_eligibility (02j) are read as the run leaves them,
         # with no need, so an nflverse failure does not hold this Chain.
         # dim_fantasy_teams (01c, the team_manifest Chain) is read the same way.
         {"name": "02k_contract_moves", "cmd": _script("02k_fact_contract_move.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"},
-         "needs": ["02e_derive", "04v_minor_contracts", "02d_ledger"], "chain": "fantrax_core", "group": "regular_season"},
+         "needs": ["02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
         # Rookie chain (auto-safe scrapes only): 03b and 03d ingest expert
         # sources directly. Deliberately stops here — 03x (manual Excel), 03y/03z
         # (fuzzy-review + apply) need a human in the loop, per

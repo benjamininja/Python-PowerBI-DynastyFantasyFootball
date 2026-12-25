@@ -246,8 +246,11 @@ def expiring_rows(copies: pd.DataFrame, day: date, final_period_end: date) -> pd
 
 def decision_rows(copies: pd.DataFrame, day: date, resign_deadline: date) -> pd.DataFrame:
     """Every rostered copy on 2nd or FA: the Year-2 re-sign decision (bylaws
-    12.2-12.3) and the FA extension decision (5.2)."""
-    status = status_for(day, resign_deadline)
+    12.2-12.3) and the FA extension decision (5.2). Rows run from 7 days
+    before the re-sign deadline up to the deadline day, and none after it: a
+    decision past the deadline is locked and shown on the page, never due
+    (#961)."""
+    status = None if day > resign_deadline else status_for(day, resign_deadline)
     rows = copies[copies["contract_id"].isin(DECISION_CONTRACTS)]
     if status is None or rows.empty:
         return empty()

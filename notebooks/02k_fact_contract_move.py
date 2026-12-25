@@ -13,7 +13,9 @@
 # list is shown.
 #
 # **Dates:** `LeagueConfig.resign_deadline` and `final_period_end`; the day is
-# the league's Eastern day.
+# the league's Eastern day. Decision rows run from 7 days before the re-sign
+# deadline up to the deadline day and none after it (#961); Expiring rows run
+# from 7 days before the final period's end and stay due after it.
 #
 # **Eligibility (#524):** Fantrax's `fact_minor_eligibility` (04v) stands for the
 # days it covers; after its newest capture 02j's `fact_nfl_minor_eligibility` is
@@ -22,7 +24,8 @@
 # reads the same one.
 #
 # **Run:**  python notebooks/02k_fact_contract_move.py
-#   (after 02e; no network. It also reads 01e's player names and 02j's games as
+#   (after 02e, which it needs alone; no network. It reads the ledger and
+#   04v's eligibility as stored. It also reads 01e's player names and 02j's games as
 #   the run leaves them: with no nflverse table Fantrax's last list decides
 #   alone, so an nflverse failure does not hold this Chain.)
 
