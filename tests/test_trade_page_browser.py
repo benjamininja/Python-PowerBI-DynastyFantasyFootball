@@ -431,9 +431,17 @@ def test_a_dropped_other_team_takes_its_player_out_of_the_receive_basket(tab, si
     page.locator("#receiveAssets tr").first.click()
     assert _texts(page, "#receiveBasket .basket-item span:first-child") == ["Other Man (age 25.0) — $10 (40.0)"]
     assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $90 (-$10)"
+    page.wait_for_selector("#giveAssets tr")
+    page.locator("#giveAssets tr").first.click()
+    assert _texts(page, "#giveBasket .basket-item span:first-child") == [f"{PLAYER} (age 25.0) — $10 (40.0)"]
+    assert _texts(page, "#receiveLabel") == [f"{TEAM_ONE} receives (from {TEAM_TWO})"]
 
     page.select_option("#myTeam", value=new_my_team)
     assert page.locator("#cpTeam").input_value() == ""
+    assert _texts(page, "#giveLabel") == ["My team gives"]
+    assert _texts(page, "#receiveLabel") == ["My team receives (from counterparty)"]
+    assert _texts(page, "#giveBasketLabel") == ["Give basket"]
+    assert _texts(page, "#receiveBasketLabel") == ["Receive basket"]
     assert _texts(page, "#giveBasket") == ["empty"]
     assert _texts(page, "#receiveBasket") == ["empty"]
     assert _texts(page, "#giveTotal") == ["0"] and _texts(page, "#receiveTotal") == ["0"]
