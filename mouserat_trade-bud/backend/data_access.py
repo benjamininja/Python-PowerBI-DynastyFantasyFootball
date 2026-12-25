@@ -344,7 +344,7 @@ def draft_pick_inventory() -> pd.DataFrame:
     matched = [
         pd.notna(d) and (s, d) in drafted for s, d in zip(future["draft_season"], division)
     ]
-    future = future[~pd.Series(matched, index=future.index)]
+    future = future[~pd.Series(matched, index=future.index, dtype=bool)]
     future = future[~future["draft_season"].isin(_started_seasons(periods))]
 
     return pd.concat([real, future], ignore_index=True)

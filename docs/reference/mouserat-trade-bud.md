@@ -140,7 +140,9 @@ dual-eligible player counts toward every position he qualifies for in
   once its last slot is made, or once period 1 of its season has started; its
   unmade slots are dropped. The future picks of a season a division has already
   drafted are left out as soon as `fact_draft_pick` holds a grid for that season
-  and division, an open draft included, so no pick lists twice.
+  and division, an open draft included, so no pick lists twice. Once period 1 of
+  a season has started, none of that season's future picks is listed, grid or no
+  grid.
 
 **Pareto check** (`pareto.py`) sums the given and received values of the "my"
 side. `delta = receive - give`; `asymmetry_pct = |delta| / max(give, receive) x
