@@ -69,11 +69,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-25, about 15:56Z, session `74613460-777d-4062-87e0-675404edc714` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by Ben's clear and start line. Not prepared yet: the day's last pull is open. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, after that clear. **Accuracy pass** made at 15:55Z: each item below was read against its record on GitHub. Not checked: whether the clear moves this manager's queue role by itself. Current block: 43 lines, 4285 bytes. Read list: about 45,400 bytes (the count by file: #633 issuecomment-8070460157).
+**Saved:** 2026-12-25, about 16:15Z, session `74613460-777d-4062-87e0-675404edc714` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by Ben's clear and start line. **Prepared for its clear.** It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, after that clear. **Accuracy pass** made at 15:55Z, the open PRs and the queue again at 16:15Z: each item below was read against its record on GitHub. Not checked: whether the clear moves this manager's queue role by itself. Current block: 43 lines, 4267 bytes. Read list: about 45,400 bytes (the count by file: #633 issuecomment-8070460157).
 
 ### Next (in order)
 
-1. **Pull the main checkout** if a PR merged after `205877a`, and read `main`'s last finished `tests` run.
+1. **Pull the main checkout** if a PR merged after `2a9ad56`, and read `main`'s last finished `tests` run.
 2. **The queue entry for #953** (dff-etl-manager's, Ben's hands). If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
 3. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it.
 4. **#984** (`check_pii.py` on a file it did not scan): Ben's choice through dff-planner, then its tier. Then it is this manager's to dispatch.
@@ -87,12 +87,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - Builders: none. `b977-pii-outside` is closed out (PR #983).
-- Open PRs of this manager: none. The others belong elsewhere: #974 (etl lane), #982 and #901 (app lane), #865 (draft, planner, #673), #827 (draft, #473, parked), #563 (#556, backlog).
-- Background tasks: a watch on `main`'s `tests` run on `205877a`. No reviewer runs.
+- Open PRs of this manager: none. The others belong elsewhere: #985 (etl lane, #959), #901 (app lane), #865 (draft, planner, #673), #827 (draft, #473, parked), #563 (#556, backlog).
+- Background tasks: none. No reviewer runs.
 
 ### The ground
 
-- The main checkout is level with `main` at `205877a`. Its `tests` run had not finished at this save; `70b1adb` before it is green. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24; the run of 2026-12-25 had not started.
+- The main checkout is level with `main` at `2a9ad56`. Its `tests` run had not finished at this save; `3cf6777` before it is green. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24; the run of 2026-12-25 had not started.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875, owner-led).
 
 ### Peers
