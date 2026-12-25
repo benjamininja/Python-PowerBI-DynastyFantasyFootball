@@ -28,9 +28,11 @@ _PLAYERS_PATH = "data/dim_nfl_players.parquet"
 _OWNERSHIP_PATH = "data/fact_fantasy_teams.parquet"
 _TEAMS_PATH = "data/dim_fantasy_teams.parquet"
 
-# position_group → the format whose ranks make sense for that player. Defense is
-# only ranked in IDP; offense defaults to Superflex (the league's primary board).
+# position_group → the format whose ranks make sense for that player. Defense
+# reads DraftSharks' dynasty board in the league's format (TEPP); offense
+# defaults to Superflex.
 _DEFENSE = {"DL", "LB", "DB"}
+_DEFENSE_FORMAT = "TEPP"
 _DEFAULT_OFFENSE_FORMAT = "SF"
 
 # Source → (positional_rank key, overall_rank key, value key | None).
@@ -108,7 +110,7 @@ def build_player_embeds(cfg: Config, name: str) -> list[discord.Embed]:
     p = _resolve_player(players, name)
     gsis = p["gsis_id"]
     pos_group = render.safe_str(p["position_group"]) or "?"
-    fmt = "IDP" if pos_group in _DEFENSE else _DEFAULT_OFFENSE_FORMAT
+    fmt = _DEFENSE_FORMAT if pos_group in _DEFENSE else _DEFAULT_OFFENSE_FORMAT
 
     # Dynasty block — this player's rows for the chosen format, latest snapshot.
     eav = fetch_parquet(_METRICS_PATH, cfg)

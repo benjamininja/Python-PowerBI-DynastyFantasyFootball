@@ -1,9 +1,11 @@
 """The `rankings` command — a format-scoped, per-position dynasty board.
 
-Data grain reality (see the skill's data-model.md): no single format+source spans
-all positions. SF/TEPP hold offense (QB/RB/WR/TE); IDP has no ranking source
-yet. So the board is scoped to ONE format, and the source defaults to the
-primary one available for that format.
+Data grain reality (see the skill's data-model.md): a board is scoped to ONE
+format, and the source defaults to the primary one available for that format.
+DraftSharks' dynasty board holds offense (QB/RB/WR/TE) and IDP (DL/LB/DB) in
+both SF and TEPP, ranked within position; only its `ds_positional_rank` rows
+are read, so the redraft (`dsr_`) and rest-of-season (`dsros_`) boards that
+share TEPP never reach a reply.
 
 Layout/pagination and privacy delivery are shared (render.py / delivery.py); this
 module is just the query + column mapping.
@@ -40,10 +42,11 @@ _POSITION_ORDER = ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
 # Preferred source per format when the user doesn't specify one.
 _PREFERRED_SOURCE = {"SF": "DynastySharks", "TEPP": "DynastySharks"}
 
-_IDP_FORMAT = "IDP"
+_DEFENSE = {"DL", "LB", "DB"}
 _IDP_MESSAGE = "No IDP ranking source yet."
 
 _DEFAULT_FORMAT = "SF"
+_DEFENSE_FORMAT = "TEPP"
 _DEFAULT_LIMIT = 10
 _MAX_LIMIT = 25
 
@@ -80,30 +83,40 @@ def _format_field(rows: pd.DataFrame) -> str:
     return render.mono_block(lines)
 
 
+def _holds_defense(rank_rows: pd.DataFrame, players: pd.DataFrame) -> bool:
+    if rank_rows.empty:
+        return False
+    latest = rank_rows[rank_rows["snapshot_date"] == rank_rows["snapshot_date"].max()]
+    group = players.loc[players["gsis_id"].isin(latest["gsis_id"]), "position_group"]
+    return bool(group.isin(_DEFENSE).any())
+
+
 def build_rankings_embeds(
     cfg: Config,
-    fmt: str = _DEFAULT_FORMAT,
+    fmt: str | None = None,
     source: str | None = None,
     position: str | None = None,
     limit: int = _DEFAULT_LIMIT,
 ) -> list[discord.Embed]:
-    fmt = fmt.upper()
+    asks_defense = bool(position) and position.upper() in _DEFENSE
+    fmt = fmt.upper() if fmt else (_DEFENSE_FORMAT if asks_defense else _DEFAULT_FORMAT)
     limit = max(1, min(limit, _MAX_LIMIT))
 
     eav = fetch_parquet(_METRICS_PATH, cfg)
     players = fetch_parquet(_PLAYERS_PATH, cfg)
 
-    formats = sorted(set(eav["format"].dropna().unique()) | {_IDP_FORMAT})
+    formats = sorted(eav["format"].dropna().unique())
     if fmt not in formats:
         raise CommandError(f"Unknown format **{fmt}**. Available: {', '.join(formats)}.")
 
     # Pull just each source's positional-rank rows for this format — one row per
     # player per source. metric_num carries the rank.
     rank_keys = {f"{p}_positional_rank" for p in _SOURCE_PREFIX.values()}
-    ranks = eav[(eav["format"] == fmt) & (eav["metric_key"].isin(rank_keys))]
+    all_ranks = eav[eav["metric_key"].isin(rank_keys)]
+    if asks_defense and not _holds_defense(all_ranks, players):
+        raise CommandError(_IDP_MESSAGE)
+    ranks = all_ranks[all_ranks["format"] == fmt]
     if ranks.empty:
-        if fmt == _IDP_FORMAT:
-            raise CommandError(_IDP_MESSAGE)
         raise CommandError(f"No rankings found for **{fmt}** yet.")
 
     # Latest snapshot only — the fact is a manual-cadence time series.
@@ -186,7 +199,7 @@ class Rankings(commands.Cog):
         description="Per-position dynasty board (private to you unless you share).",
     )
     @discord.app_commands.describe(
-        fmt="League format: SF (default), TEPP, or IDP.",
+        fmt="League format: SF (default) or TEPP.",
         position="Filter to one position (e.g. QB, LB). Omit for all.",
         source="Ranking source override (DynastySharks).",
         limit="Players per position (default 10, max 25).",
@@ -195,7 +208,7 @@ class Rankings(commands.Cog):
     async def rankings(
         self,
         ctx: commands.Context,
-        fmt: str = _DEFAULT_FORMAT,
+        fmt: str | None = None,
         position: str | None = None,
         source: str | None = None,
         limit: int = _DEFAULT_LIMIT,
