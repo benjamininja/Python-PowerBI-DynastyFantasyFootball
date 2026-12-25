@@ -9,18 +9,18 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-25, about 13:25Z, session 644dfb87-f880-40ca-9c6f-6870bba3c855. Not compacted; not prepared, the day goes on. `main` stood at the merge of PR #958, this role's state PR. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 85 lines, 10,555 bytes, against 300 and 18,000.
+**Saved:** 2026-12-25, about 13:40Z, session 644dfb87-f880-40ca-9c6f-6870bba3c855. Not compacted; **prepared for a clear**, past 300,000 tokens. The day goes on. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 85 lines, 11,145 bytes, against 300 and 18,000. Read list: about 28,000 bytes on 2026-12-24, not counted again. No background command runs.
 
 ### Next (in order)
 
-**First turn:** as `session-rules` says. Mod 0.16.0 of tools loads at an app start: look whether a start line this role sends at a reset claims the role, and say so on tools #443 (2026-12-25: not tried, Ben restarted all three managers himself). Every hand-over ends with the lines Ben types.
+**First turn:** as `session-rules` says. Mod 0.16.0 of tools loads at an app start: look whether a start line this role sends at a reset claims the role, and say so on tools #443 (2026-12-25: not tried; all three managers were restarted without a reset by this role, dff-etl-manager twice). Every hand-over ends with the lines Ben types.
 
-1. **PR #956, the two role files** (#633): dff-builder-manager starts its one document review; answer the findings once, it rules them. Then Ben's merge word by button in this chat, at the head; it covers the worktree `p633-role-files` and the branch. After the merge give Ben the new start line in full.
-2. **PR #948** (`GOAL-RUN.md`): rule the findings of its document review when they come. Rule three old lines of `RESUME.md` too, 379, 1395 and 1465: a ticket or a no (#633 issuecomment-8043960992).
+1. **PR #956, the two role files** (#633): dff-builder-manager was asked for its one document review; none was posted by 13:36Z. Answer the findings once, it rules them. Then Ben's merge word by button in this chat, at the head; it covers the worktree `p633-role-files` and the branch. After the merge give Ben the new start line in full.
+2. **PR #948** (`GOAL-RUN.md`): the review is posted (issuecomment-8067572868): one blocking finding, F1, ten advisory. dff-builder-manager answers F1 and a fresh reviewer re-checks it; the planner rules it only if it is still open then, and answers what the manager asks on the wording. Rule three old lines of `RESUME.md` too, 379, 1395 and 1465: a ticket or a no (#633 issuecomment-8043960992).
 3. **Questions to Ben, by button, one at a time:**
    a. **The backlog, one pass:** its 21 tickets once, with advice per item (#918 issuecomment-8043277091). The list is made first.
    b. **One comment on #908,** keep or delete (issuecomment-8034135934): the reason is in the private record, never on GitHub.
-4. **The planner's own work, in order:**
+4. **The planner's own work, in order.** Ben was asked on 2026-12-25 what comes first, the briefs of 4a or the list of 3a; no answer yet. Advice: 4a, for its February date.
    a. **#868 and #559 into briefs** (#868 issuecomment-8066928749): the page with the lists and the rollover checklist is live by 2027-02-15, since Ben retires the Excel files with it. File the after-deadline copy of the choices (ADR-0025 decision 3) and the move of the decision date to `ops.choice_deadline`; look first whether one of them stands on #749 or #592. Then his go.
    b. **File three tickets,** each medium, `lane:etl`: F15, F14 and F17 of PR #928 (its issuecomment-8043795867), before the first real hand load. Reinvestment: bylaws 11.2 add a bought tier to the cap, the code subtracts it (`notebooks/etl_cap.py:114`, `02e` line 156, `_Measures.tmdl:241`; #864 issuecomment-7997771324); no team bought one. The age of each published table: no check gives it (#913); a Review check with a limit in days per table in `docs/data_model.yml`, named in the weekly digest.
    c. **#663's design pass** (held, its issuecomment-8004971749): the database half (`lane:etl`, high, it amends ADR-0026), then the page half (`lane:app`, medium). For Ben: who may read an item of an action, and whether the after-deadline copy (4a; #548 issuecomment-7104493151) comes first. Then #664: its split, its action in `ROLE_OWN_ACTIONS` (`tests/test_migrations_apply.py:1633`), and a body that knows #670, #675 and #682 are merged.
@@ -43,8 +43,8 @@ Read ticket by ticket on 2026-12-24, 21:00Z; the changes of 2026-12-25 are in. T
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
-| etl | #879 (PR #928 at `0f19dd0`: a fresh reviewer for N1, then Ben's word); #558 brief 2 (PR #938: the fix for N1 and N3 is pushed at `281e9c8`; no date holds it any more, Ben's word merges it); #947 (PR #952) | #953 (Ben's go; the run on the store needs his word), then #954; #521 (Ben's go of 2026-11-12; he runs the migrate workflow) | After PR #928: #857 (Ben's go); on `run_pipeline.py`, one at a time: #909, #789 (Ben's go; with PR #901), #558 brief 5, #683, #719 with #720 (Ben's go); #558 brief 3. #484 (after #909). #790 (4j). #391 after that chain, then #392 to #395 and #906 (held until #392). #522, #523 (4e). #551, #93 (4g). #559, #553, #566 (before 2027-03-01). #396 (February), #403 (July). Held: #111 (after #523 and #789), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473). No order yet: #116, #407, #430, #454 (the planner's C1 brief), #463, #475, #476, #491, #676 |
-| app | #945 (PR #949), #942 (PR #950), #935 (PR #951) | One at a time: #944, #946, #924, then #485 (goes given) | PR #901 (#788) with #789, after a new security read. #868 (4a). #663 (held, 4c), then #664, #665. #682 (a save needs an open window: the re-sign window of 2027-28, #913 issuecomment-8042820447). #869 (the folder move, after March 1). #398 (the #407 grill). #875 (February). #477 (held) |
+| etl | #879 (PR #928 at `0f19dd0`: a fresh reviewer for N1, then Ben's word); #558 brief 2 (PR #938: the fix for N1 and N3 is in, two cold reviews are next; no date holds it any more, Ben's word merges it); #947 (PR #952) | #953 (Ben's go; the run on the store needs his word), then #954; #521 (Ben's go of 2026-11-12; he runs the migrate workflow) | After PR #928: #857 (Ben's go); on `run_pipeline.py`, one at a time: #909, #789 (Ben's go; with PR #901), #558 brief 5, #683, #719 with #720 (Ben's go); #558 brief 3. #484 (after #909). #790 (4j). #391 after that chain, then #392 to #395 and #906 (held until #392). #522, #523 (4e). #551, #93 (4g). #559, #553, #566 (before 2027-03-01). #396 (February), #403 (July). Held: #111 (after #523 and #789), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473). No order yet: #116, #407, #430, #454 (the planner's C1 brief), #463, #475, #476, #491, #676 |
+| app | #945 (PR #949), #942 (PR #950), #935 (PR #951) | One at a time: #944 (PR #957), #946, #924, then #485 (goes given) | PR #901 (#788) with #789, after a new security read. #868 (4a). #663 (held, 4c), then #664, #665. #682 (a save needs an open window: the re-sign window of 2027-28, #913 issuecomment-8042820447). #869 (the folder move, after March 1). #398 (the #407 grill). #875 (February). #477 (held) |
 | docs | none | #633 part 2 (4i) | #864 (Ben takes it up) |
 | general | PR #948; PR #956 (1) | none | #814 (held on tools #366: restate it and name its five Featured again; until then no dynasty session writes a board). #673 (4l). #746. Standing: #237, #452, #564, #884, #913, #918 |
 
@@ -90,7 +90,7 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
-Nothing yet since PR #958 (2026-12-25).
+Since PR #958 (2026-12-25). The planner's: the third case of N3 on PR #938 is `1st` (#558, the comment of 2026-12-25 after its brief).
 
 ## Reference
 
