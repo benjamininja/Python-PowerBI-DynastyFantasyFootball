@@ -51,30 +51,28 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-25, about 14:45Z, session `1600daaa-0c2d-481c-85ce-a5780e9b48e5` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset at about 14:10Z. Current, not prepared for a clear. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, at about 12:45Z; the word was carried over by the reset. Current block: 58 lines, about 8,300 bytes. Read list: about 57,000 bytes before PR #948 and PR #956, not counted again. To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
+**Saved:** 2026-12-25, about 14:55Z, session `1600daaa-0c2d-481c-85ce-a5780e9b48e5` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset at about 14:10Z. Current, not prepared for a clear. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25, at about 12:45Z; the word was carried over by the reset. Current block: 51 lines, about 7,100 bytes. Read list: about 57,000 bytes before PR #948 and PR #956, not counted again. To write here, a session started in the main checkout first enters this worktree with `EnterWorktree` (a hook refuses it otherwise; Ben, by button, 2026-12-23) and leaves it with keep.
 
 ### Next (in order)
 
-1. **The state PR** carries this file alone, since `RESUME.md` is gone. Ben's word merges it, at its head. GitHub deletes this branch at the merge: take `main` in and push it again right after.
-2. **`main` at `01e7a18`:** read its `tests` run. PR #957 (app lane) and PR #969 merged four seconds apart, so neither waited for the other's run; that run is the first on both together. Red there means a revert PR and an Action for Ben.
-3. **Nothing is ready to dispatch** in `lane:general` or `lane:docs` (labels read 2026-12-25, 14:40Z): #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, had no open box at 12:47Z. When #633 part 2 is open as the planner's PR, it gets one document review here, and then Ben's word.
-4. **Lanes** (#884): dff-etl-manager and dff-app-manager are running, with builders out. This manager takes `lane:general` and `lane:docs` only. The order of all work: #884 issuecomment-8046088876.
+1. **Nothing is ready to dispatch** in `lane:general` or `lane:docs` (labels read 2026-12-25, 14:40Z): #895 and #620 are backlog, #814 is held, the rest are owner-led or have no build tier. #237, the standing cleanup ticket, had no open box at 12:47Z. When #633 part 2 is open as the planner's PR, it gets one document review here, and then Ben's word.
+2. **Lanes** (#884): dff-etl-manager and dff-app-manager are running, with builders out. This manager takes `lane:general` and `lane:docs` only. The order of all work: #884 issuecomment-8046088876.
 
 ### Waiting
 
-- **On Ben:** the merge word for the state PR (item 1). The owner's queue holds no entry.
+- **On Ben:** nothing. The owner's queue holds no entry.
 - **On dff-planner** (all but the last on #633 issuecomment-8068940517): the lines of the manager's role file and of the `mrp-dff-code-review` skill that still name `RESUME.md`; a ticket or a no for each of three faults (`check_pii.py` on an outside file, the claim and drop order in `02d`, unchecked `--steps` names); part 2 of #633, with F12, F15, F16 and F17 (#633 issuecomment-8040336136) and #895 after it. Last: `CLAUDE.md` line 133 and `CONTRIBUTING.md` lines 109 and 178 still name `--delete-branch` for a hand merge, against the merge line under Reads.
 - **On a builder:** nothing.
 
 ### In flight
 
 - Builders: none of this manager's.
-- Open PRs of this manager: the state PR, once it is open. The others belong elsewhere: #938 and #970 (etl lane); #901 (app lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, backlog, app lane). The lanes open and merge more through the day.
-- Background tasks: one, which waits for `main`'s `tests` run on `01e7a18` (item 2). No reviewer runs.
+- Open PRs of this manager: none. The others belong elsewhere: #938 and #970 (etl lane); #901 (app lane); #865 (draft, planner, #673); #827 (draft, #473, parked, etl lane); #563 (#556, backlog, app lane). The lanes open and merge more through the day.
+- Background tasks: none. No reviewer runs.
 
 ### The ground
 
-- The main checkout is level with `main` at `01e7a18`. `main` was green at `c491925`, two merges before it. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24; the run of 2026-12-25 had not started at 14:40Z. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
+- The main checkout is level with `main` at the merge of the state PR #971. `main`'s `tests` run was green at `01e7a18`, the commit before it. `etl-daily` was green on each day from 2026-12-21 to 2026-12-24; the run of 2026-12-25 had not started at 14:40Z. The go-word trial is in force to 2027-01-18 (low and haiku, not held).
 - `GOAL-RUN.md` is about 4,600 bytes over its budget of 20,000. A further cut takes rule text in force, so it needs a decision of Ben's, not a trim (PR #948).
 - The workflows and the main checkout's `.venv` are on Python 3.15 and install from the lock. In a light environment a notebook runs with `-m nbconvert`; `-m jupyter nbconvert` fails there.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875, owner-led).
@@ -99,11 +97,6 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - **A new worktree of this manager's own has no `.venv`,** and the commit hooks stop there. Make a throwaway one (`preferences-detail.md`, "Python and a commit hook inside an agent worktree"), never a junction.
 - **A `cd` in a shell call carries over,** and the app then bars the way back to the main checkout. Use `git -C`, `-Project` or an absolute path. Inside a worktree a git command for another folder is refused, and a worktree with a session in it cannot be closed out.
 
-### Decided since the last merged state PR (PR #896, 2026-12-23)
+### Decided since the last merged state PR (PR #971, 2026-12-25)
 
-- 2026-12-25: the plan for the end of `RESUME.md` (Ben, by button; #633 issuecomment-8068752196).
-- 2026-12-24: `GOAL-RUN.md` is trimmed now, in a PR of its own (Ben, by button; #633 issuecomment-8044778013).
-- 2026-12-24: the reference notes stay in `docs/reference/`, with a narrower ignore rule (Ben, by button; #633 issuecomment-8038653667).
-- 2026-12-24: the branch sweep runs at every closeout (Ben, by button; #237 issuecomment-8037268806).
-- 2026-12-23: the lane rules, all five (Ben, by button in the planner's chat; #884 issuecomment-8005577923).
-- Merged on Ben's word since then: PRs #888, #903, #910, #914, #922, #933, #948, #956 and #969. Each PR's own comment holds the word.
+Nothing yet.
