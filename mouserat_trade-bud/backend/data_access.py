@@ -68,6 +68,39 @@ def roster_with_cap_hit() -> pd.DataFrame:
     return read_parquet("fact_fantasy_teams").copy()
 
 
+# The league's clock: a league day is a day in this zone. The ETL's own value is
+# etl_cap.LEAGUE_TZ (the backend may not import it; a test holds the two equal).
+LEAGUE_TZ = "America/New_York"
+
+
+def dead_money_as_of() -> str | None:
+    """The day the Dead Money behind every cap room figure is from: the newest
+    `ledger_captured_at` of fact_fantasy_teams (the capture of the transaction
+    ledger that the charges are worked out from), as an ISO day on the league's
+    Eastern clock, so an evening capture is not shown as the next day. Read from
+    the table on each call, never typed. None when no row holds one: a blank date
+    is unknown, never a guess."""
+    captured = pd.to_datetime(read_parquet("fact_fantasy_teams")["ledger_captured_at"],
+                              utc=True, errors="coerce")
+    newest = captured.max()
+    return None if pd.isna(newest) else newest.tz_convert(LEAGUE_TZ).date().isoformat()
+
+
+MINOR_CONTRACT = "Minor"
+
+
+def carries_next_season(contract_ids: pd.Series) -> pd.Series:
+    """Does each contract have a following year? The rule of the ETL's
+    `carries_next_season` (the backend may not import it; a test holds the two
+    equal): `Minor`, or a termed contract with contract_year < total_years,
+    read from the published dim_contract. An unknown contract does not."""
+    terms = read_parquet("dim_contract").set_index("contract_id")
+    year = pd.to_numeric(contract_ids.map(terms["contract_year"]))
+    total = pd.to_numeric(contract_ids.map(terms["total_years"]))
+    termed = (year.notna() & total.notna() & (year < total)).fillna(False).astype(bool)
+    return (contract_ids.eq(MINOR_CONTRACT).fillna(False) | termed).astype(bool)
+
+
 STANCES = ("contending", "balanced", "future")
 
 # Stance primarily selects a ranking *source*: a contending team is buying this
@@ -237,6 +270,47 @@ def player_values(stance: str) -> pd.DataFrame:
     return out
 
 
+def _started_seasons(periods: pd.DataFrame | None) -> set:
+    """Seasons whose period 1 has started (start_at in dim_scoring_period)."""
+    if periods is None or periods.empty:
+        return set()
+    first = periods[periods["period"] == 1]
+    start = pd.to_datetime(first["start_at"], utc=True)
+    return set(first.loc[start <= pd.Timestamp.now(tz="UTC"), "season_id"])
+
+
+def _skipped_slots(grid: pd.DataFrame, periods: pd.DataFrame | None = None) -> pd.Series:
+    """True for each unmade slot of a draft that is over.
+
+    fact_draft_pick holds every slot of a draft, made or not, one grid per
+    (draft_season, division_id) with overall_slot running 1..N. No status
+    column says a draft is over, so it is read off the grid: the draft is over
+    for a division once its last slot is made. Every unmade slot before that
+    was skipped for good and is no longer a pick. While the last slot is
+    unmade the draft is open and nothing is dropped.
+
+    A second sign: once period 1 of the draft's season has started
+    (`periods`, dim_scoring_period) the draft is over whatever its last slot
+    says, so a draft whose last slot was itself skipped is no longer open.
+    With no such period the first rule stands alone.
+    """
+    key = [grid["draft_season"], grid["division_id"]]
+    last_slot = grid.groupby(key)["overall_slot"].transform("max")
+    last_made = (grid["overall_slot"] == last_slot) & grid["is_made"]
+    over = last_made.groupby(key).transform("any")
+    over = over | grid["draft_season"].isin(_started_seasons(periods))
+    return over & ~grid["is_made"]
+
+
+def _read_periods() -> pd.DataFrame:
+    return read_parquet("dim_scoring_period")
+
+
+def _holder_division(picks: pd.DataFrame, teams: pd.DataFrame) -> pd.Series:
+    """The division's name of the team that holds each pick (current_owner)."""
+    return picks["current_owner"].map(dict(zip(teams["team_key"], teams["division"])))
+
+
 def draft_pick_inventory() -> pd.DataFrame:
     """Real fact_draft_pick (completed 2026 startup draft, slotted) + real
     fact_draft_pick_future (2027-2028 rounds 1-5, unslotted -- pre-draft picks
@@ -245,11 +319,33 @@ def draft_pick_inventory() -> pd.DataFrame:
     future table's `current_owner` already reflects any pick-for-pick trades
     executed on-platform. `is_slotted` replaces the old `is_synthetic` flag
     now that nothing here is synthesized.
+
+    An unmade slot of a finished draft is not a pick (see _skipped_slots), so
+    it is dropped here, once, and every reader of the inventory agrees: the
+    listing, the pick values, the trade check and the export.
+
+    A future pick leaves the list when fact_draft_pick holds a grid of the
+    same draft_season and the same division, the division being the name read
+    through dim_fantasy_teams from the team that holds the pick (never
+    original_owner, which 02d works out from round 1, and never division_id,
+    which a renewed league may change). A blank division matches nothing.
+    Once period 1 of a season has started none of its future picks is listed.
     """
+    periods = _read_periods()
+    teams = read_parquet("dim_fantasy_teams")
+
     real = read_parquet("fact_draft_pick").copy()
+    drafted = set(zip(real["draft_season"], _holder_division(real, teams)))
+    real = real[~_skipped_slots(real, periods)].reset_index(drop=True)
     real["is_slotted"] = True
 
     future = read_parquet("fact_draft_pick_future").copy()
+    division = _holder_division(future, teams)
+    matched = [
+        pd.notna(d) and (s, d) in drafted for s, d in zip(future["draft_season"], division)
+    ]
+    future = future[~pd.Series(matched, index=future.index, dtype=bool)]
+    future = future[~future["draft_season"].isin(_started_seasons(periods))]
 
     return pd.concat([real, future], ignore_index=True)
 

@@ -75,6 +75,39 @@ def test_an_undeclared_table_is_refused_before_any_write(store):
     assert not etl.table_exists(TABLE)
 
 
+def test_a_clean_replace_makes_the_table_the_batch_whole(store):
+    etl.write_table_checked(TABLE, row("aaaaa", "G1"), reads=READS, check=lambda stored: [])
+    got = etl.write_table_checked(TABLE, row("bbbbb", "G2"), reads=READS, check=lambda stored: [],
+                                  mode="replace")
+    assert got == etl.Checked([], 1)
+    assert etl.read_table(TABLE)["scorer_id"].tolist() == ["bbbbb"]
+
+
+def test_a_replace_that_the_check_refuses_leaves_the_table_as_it_was(store):
+    etl.write_table_checked(TABLE, row("aaaaa", "G1"), reads=READS, check=lambda stored: [])
+    before = (store / f"{TABLE}.parquet").read_bytes()
+    got = etl.write_table_checked(TABLE, row("bbbbb", "G2"), reads=READS,
+                                  check=lambda stored: ["stop"], mode="replace")
+    assert got == etl.Checked(["stop"], None)
+    assert (store / f"{TABLE}.parquet").read_bytes() == before
+
+
+def test_the_check_of_a_replace_sees_the_stored_rows(store):
+    etl.write_table_checked(TABLE, row("aaaaa", "G1"), reads=READS, check=lambda stored: [])
+    seen = []
+    etl.write_table_checked(TABLE, row("bbbbb", "G2"), reads=READS, mode="replace",
+                            check=lambda stored: seen.append(stored[TABLE]["scorer_id"].tolist()) or [])
+    assert seen == [["aaaaa"]]
+
+
+@pytest.mark.parametrize("mode", ["replace_partition", "merge"])
+def test_a_mode_that_is_not_upsert_or_replace_is_refused_before_any_read(store, mode):
+    with pytest.raises(etl.StorageError, match="upsert or replace"):
+        etl.write_table_checked(TABLE, row(), reads={"not_a_table": None},
+                                check=lambda stored: [], mode=mode)
+    assert not etl.table_exists(TABLE)
+
+
 def test_capture_mode_writes_the_copy_and_not_the_store(store, tmp_path_factory):
     copy = tmp_path_factory.mktemp("capture")
     with etl.capturing(copy):

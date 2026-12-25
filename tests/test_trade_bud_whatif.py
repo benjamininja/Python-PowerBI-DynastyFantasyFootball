@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-INDEX = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "index.html"
+INDEX = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "trade.html"
 NODE = shutil.which("node")
 
 if NODE is None and os.environ.get("CI"):
@@ -79,3 +79,40 @@ def test_pick_counts_zero_both_ways():
 def test_mixed_swap():
     r = what_if(100, 50, [player(10, 10), PICK], [player(0, 12)])
     assert r == {"my": 98, "cp": 40}
+
+
+def next_rooms(my_room, cp_room, give, receive):
+    text = INDEX.read_text(encoding="utf-8")
+    start = text.index("function whatIfNextSeasonRooms(")
+    source = text[start:text.index("\n}\n", start) + 3]
+    script = source + "\nconst a = JSON.parse(process.argv[1]);\n" \
+        "console.log(JSON.stringify(whatIfNextSeasonRooms(a[0], a[1], a[2], a[3])));\n"
+    out = subprocess.run(
+        [NODE, "-e", script, json.dumps([my_room, cp_room, give, receive])],
+        capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def carrier(next_season_salary):
+    return {"asset_type": "player", "next_season_salary": next_season_salary}
+
+
+def test_next_season_player_given_frees_my_room_and_charges_theirs():
+    assert next_rooms(100, 50, [carrier(10)], []) == {"my": 110, "cp": 40}
+
+
+def test_next_season_player_received_charges_my_room_and_frees_theirs():
+    assert next_rooms(100, 50, [], [carrier(8)]) == {"my": 92, "cp": 58}
+
+
+def test_next_season_ended_contract_moves_nothing():
+    assert next_rooms(100, 50, [carrier(0.0)], [carrier(0.0)]) == {"my": 100, "cp": 50}
+
+
+def test_next_season_pick_and_missing_figure_count_zero():
+    assert next_rooms(100, 50, [PICK, carrier(None)], [PICK]) == {"my": 100, "cp": 50}
+
+
+def test_next_season_mixed_swap():
+    r = next_rooms(100, 50, [carrier(10), PICK, carrier(0.0)], [carrier(12)])
+    assert r == {"my": 98, "cp": 52}

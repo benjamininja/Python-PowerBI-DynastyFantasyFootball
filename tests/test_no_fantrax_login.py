@@ -29,9 +29,10 @@ PHASES = ("INSEASON", "PRESEASON", "OFFSEASON")
 PROFILES = (None, "dynasty")
 SIGNED_IN = {"04s_scoring", "04a_scrape", "04t_txn_history", "04a_backfill_gp",
              "04v_minor_contracts"}
-NEEDS_SIGNED_IN = {"04z_crosswalk", "02d_ledger", "02f_dead_money", "02e_derive",
-                   "02h_team_cap", "02k_contract_moves"}
+NEEDS_SIGNED_IN = {"04z_crosswalk", "02d_ledger", "02f_dead_money",
+                   "02k_contract_moves"}
 PUBLIC_FXEA = {"04p_league_info", "04r_roster_state"}
+PUBLIC_ROSTER = {"02e_derive", "02h_team_cap"}
 
 
 def _run(monkeypatch, steps, phase, only=None, groups=None):
@@ -95,6 +96,31 @@ def test_a_new_step_that_names_a_signed_in_script_is_retired_with_its_dependents
 def test_the_public_fxea_steps_still_run(monkeypatch, phase):
     results, _ = _run(monkeypatch, rp.build_steps(None), phase)
     assert {r["name"] for r in results if r["status"] == "ok"} >= PUBLIC_FXEA
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("profile", PROFILES)
+def test_the_roster_and_cap_run_after_04r_with_no_sign_in(monkeypatch, phase, profile):
+    """#926: 02e builds from the reply 04r saved, 02h from 02e: both run daily."""
+    steps = rp.build_steps(profile)
+    by_name = {s["name"]: s for s in steps}
+    assert by_name["02e_derive"]["needs"] == ["04r_roster_state"]
+    assert by_name["02h_team_cap"]["needs"] == ["02e_derive"]
+    for name in PUBLIC_ROSTER:
+        assert not by_name[name]["retired"] and not rp.signs_in(by_name[name])
+    results, started = _run(monkeypatch, steps, phase)
+    ran = [r["name"] for r in results if r["status"] == "ok"]
+    assert PUBLIC_ROSTER <= set(ran)
+    assert ran.index("04r_roster_state") < ran.index("02e_derive") < ran.index("02h_team_cap")
+    assert [c for c in started if _names_a_login_script(c)] == []
+
+
+@pytest.mark.parametrize("phase", PHASES)
+def test_the_dry_run_plans_the_roster_and_cap_after_04r(phase):
+    results = rp.run_steps(rp.build_steps(None), phase, None, dry_run=True)
+    planned = [r["name"] for r in results if r["status"] == "dry-run"]
+    assert planned.index("04r_roster_state") < planned.index("02e_derive") < planned.index("02h_team_cap")
+    assert not any(n in planned for n in SIGNED_IN | NEEDS_SIGNED_IN)
 
 
 @pytest.mark.parametrize("phase", PHASES)

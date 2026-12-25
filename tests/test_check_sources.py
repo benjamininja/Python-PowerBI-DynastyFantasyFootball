@@ -254,7 +254,7 @@ def test_real_manifest_starting_values():
     assert by_id["dynastysharks"]["status"] == "unresolved"
     assert by_id["dynastysharks"]["checked"] == date(2026, 11, 7)
     assert by_id["dynastysharks"]["checked_in"] == "#400"
-    assert by_id["dynastysharks"]["access"] == "manual_file"
+    assert by_id["dynastysharks"]["access"] == "public_get"
     assert by_id["dynastysharks"]["evidence"] == by_id["draftsharks"]["evidence"]
     assert cs.terms_due(cs.load_yaml()["sources"], date(2026, 11, 7))["never"] == [
         "google_sheet_team_manifest",
@@ -275,9 +275,9 @@ def test_real_manifest_advisory_counts():
         "never": ["google_sheet_team_manifest", "manual_excel_misc", "google_sheet_manifest_write"],
         "past": [],
     }
-    assert len(cs.recite_due(sources)) == 30
-    assert len(cs.security_due(sources, TODAY)) == 27
-    assert [ln.split()[1] for ln in cs.advisories(data, TODAY)] == ["3", "30", "27"]
+    assert len(cs.recite_due(sources)) == 27
+    assert len(cs.security_due(sources, TODAY)) == 25
+    assert [ln.split()[1] for ln in cs.advisories(data, TODAY)] == ["3", "27", "25"]
 
 
 def _bad(terms_changes, **kw):

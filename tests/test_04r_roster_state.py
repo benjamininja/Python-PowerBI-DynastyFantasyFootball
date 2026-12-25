@@ -328,6 +328,58 @@ class TestMain:
         assert not (data / "fact_roster_state.parquet").exists()
         assert [p.name for p in raw.iterdir()] == ["fantrax_public_rosters_2027_p03.json"]
 
+    def two_seasons(self, data):
+        """2026-27 closed in full on old dates, 2027-28 in period 3 now, and one
+        2026-27 Roster State row per period that a 2027 run must not touch."""
+        now = pd.Timestamp.now(tz="UTC").floor("s")
+        old_first = FIRST - 52 * WEEK
+        old = lg.parse_scoring_periods(league_info(old_first), now, checks_passed=set(range(1, 7)))
+        new = lg.parse_scoring_periods(
+            {**league_info(now - 2 * WEEK - pd.Timedelta(days=2)), "seasonYear": 2027}, now)
+        pd.concat([old, new], ignore_index=True).to_parquet(
+            data / "dim_scoring_period.parquet", index=False)
+        kept = pd.DataFrame({
+            "season_id": [SEASON] * 3, "period": [1, 2, 3], "team_key": ["A01"] * 3,
+            "scorer_id": ["old1", "old2", "old3"], "roster_slot": ["Bench"] * 3,
+            "salary": [1.0] * 3, "contract_id": ["FA"] * 3,
+            "capture_date": pd.Series([pd.Timestamp("2026-10-04")] * 3, dtype="datetime64[us]")})
+        kept.to_parquet(data / "fact_roster_state.parquet", index=False)
+        return kept
+
+    def test_a_2027_reply_writes_under_2027_28_and_never_under_2026_27(self, env):
+        data, raw, fantrax = env
+        kept = self.two_seasons(data)
+        self.season_year = 2027
+        assert rs.main() == 0
+        df = pd.read_parquet(data / "fact_roster_state.parquet")
+        new = df[df["season_id"] == "2027-2028"]
+        assert new.groupby("period").size().to_dict() == {1: 2, 2: 2, 3: 2}
+        old = df[df["season_id"] == SEASON].reset_index(drop=True)
+        pd.testing.assert_frame_equal(old, kept)
+        assert len(df) == len(kept) + len(new)
+        assert sorted(p.name for p in raw.iterdir()) == [
+            f"fantrax_public_rosters_2027_p0{n}.json" for n in (1, 2, 3)]
+        for p in raw.iterdir():
+            assert json.loads(p.read_text(encoding="utf-8"))["season_id"] == "2027-2028"
+
+    def test_a_2027_reply_reads_only_the_new_seasons_periods(self, env):
+        data, _, fantrax = env
+        self.two_seasons(data)
+        self.season_year = 2027
+        rs.main()
+        assert fantrax.asked == [None, 1, 2]      # period 3 reuses the no-period reply
+
+    def test_a_2027_reply_with_no_2027_28_periods_writes_no_roster_state(self, env):
+        data, _, fantrax = env
+        kept = self.two_seasons(data)
+        dim_path = data / "dim_scoring_period.parquet"
+        both = pd.read_parquet(dim_path)
+        both[both["season_id"] == SEASON].to_parquet(dim_path, index=False)
+        self.season_year = 2027
+        assert rs.main() == 0
+        assert fantrax.asked == [None]
+        pd.testing.assert_frame_equal(pd.read_parquet(data / "fact_roster_state.parquet"), kept)
+
     def test_every_saved_reply_is_stamped(self, env):
         _, raw, _ = env
         rs.main()

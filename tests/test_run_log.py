@@ -253,7 +253,7 @@ class TestEnvFileFallback:
                 return SimpleNamespace(fetchone=lambda: (0,))
         monkeypatch.setattr(rl, "_connect", Conn)
         assert pipe.run() == 0
-        assert seen == ["SET", "SELECT", "SET", "INSERT", "SET", "UPDATE"]
+        assert seen == ["SET", "SELECT", "SET", "INSERT", "SET", "UPDATE", "SET", "SELECT"]
         shown = capsys.readouterr()
         assert "hunter2-pw" not in shown.out + shown.err + "".join(pipe.notified)
 
@@ -344,7 +344,8 @@ class TestUnreachable:
                 return SimpleNamespace(fetchone=lambda: (0,))
         monkeypatch.setattr(rl, "_connect", Conn)
         assert pipe.run() == 0
-        assert [s.split()[0] for s in seen] == ["SET", "SELECT", "SET", "INSERT", "SET", "UPDATE"]
+        assert [s.split()[0] for s in seen] == ["SET", "SELECT", "SET", "INSERT", "SET", "UPDATE",
+                                                "SET", "SELECT"]
         assert seen[0] == f"SET LOCAL statement_timeout = {rl.STATEMENT_TIMEOUT_MS}"
         assert rl.STATEMENT_TIMEOUT_MS == 10000
         assert pipe.summary().startswith("⚠️ run log not written: server closed the connection")

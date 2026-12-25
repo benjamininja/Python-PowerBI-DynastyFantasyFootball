@@ -1197,7 +1197,8 @@ tables:
       at that rate; every row is a drop on the ledger that ends a stint; every
       such drop of a guaranteed contract has a row. Read by 02h, which sums
       each season's rows into fact_team_cap (ADR-0016's #97 amendment); the
-      bot and trade-bud read fact_team_cap, not this table. Power BI loads
+      bot and trade-bud's cap readers read fact_team_cap, and trade-bud's team
+      page (#867) also reads this table to list each charge. Power BI loads
       it as Fact_DeadMoney (#140): the three Dead Money - Active measures
       sum it by Dim_Season.relative_nfl_season_number.
 
@@ -1471,8 +1472,8 @@ tables:
       eligible is career_games <= 20. The pool is every dim_nfl_players row
       whose last_season is this NFL season or the one before and that no newer
       id replaced (dim_gsis_link), so a player with no game yet has 0 and is
-      eligible. week is the Scoring Period holding the run (two digits), or PRE
-      when none does; a run replaces its own (season, week), so there is one
+      eligible. week is the Scoring Period holding the run (two digits), PRE
+      before the season's first period, or POST after its last; a run replaces its own (season, week), so there is one
       capture per period. capture_date is the run's league day and is the same
       on every row of a run. After Fantrax's newest capture in
       fact_minor_eligibility (04v, last 2026-11-22) this table is the verdict

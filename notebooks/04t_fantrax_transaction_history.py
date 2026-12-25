@@ -4,8 +4,7 @@
 # **Purpose:** Capture Fantrax's trade transaction history for league
 # `v744203wmmvjqzv6` via the internal `fxpa/req` RPC `getTransactionDetailsHistory`
 # -- there is no public REST endpoint for this (confirmed: 6 method-name guesses
-# against the public `fxea/general` API all failed -- see
-# .claude/memory/mouserat-trade-bud.md Checkpoint 3.5/6). Same reverse-engineered
+# against the public `fxea/general` API all failed). Same reverse-engineered
 # JSON-RPC surface as `getDraftRanks` (04a), `getLiveScoringStats` (04s),
 # `getDraftResults` (04w).
 #
