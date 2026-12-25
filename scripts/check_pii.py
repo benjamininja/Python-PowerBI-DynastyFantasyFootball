@@ -92,27 +92,56 @@ def scan(rel: str) -> list[str]:
     return hits
 
 
+def scan_outside(path: Path) -> tuple[list[str], list[str]]:
+    name = path.name
+    if not path.is_file():
+        return [], [f"{name}: file not found"]
+    try:
+        if name.endswith(".parquet"):
+            return _scan_parquet(name, path), []
+        return _scan_text(name, path.read_bytes()), []
+    except Exception:
+        return [], [f"{name}: file cannot be read"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="*")
     ap.add_argument("--all", action="store_true", help="scan every tracked file")
     args = ap.parse_args()
 
+    inside: list[str] = []
+    outside: list[Path] = []
     if args.all:
         out = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, check=True,
                              capture_output=True).stdout
-        files = [f for f in out.decode().split("\0") if f]
+        inside = [f for f in out.decode().split("\0") if f]
     else:
-        files = [Path(f).resolve().relative_to(REPO).as_posix() for f in args.files]
+        for f in args.files:
+            p = Path(f).resolve()
+            try:
+                inside.append(p.relative_to(REPO).as_posix())
+            except ValueError:
+                outside.append(p)
 
-    hits = [h for f in files for h in scan(f)]
+    hits = [h for f in inside for h in scan(f)]
+    errors: list[str] = []
+    for p in outside:
+        h, e = scan_outside(p)
+        hits += h
+        errors += e
+    files = inside + outside
     for h in hits:
         print(f"PII: {h}")
+    for e in errors:
+        print(f"check_pii: error: {e}")
     if hits:
         print("\nOwner PII must not be committed to this public repo "
               "(it lives in Supabase shared.owner). Remove it, or extend "
               "ALLOW_EXACT / ALLOW_DOMAIN_SUFFIX in scripts/check_pii.py only "
               "for non-personal addresses.")
+        return 1
+    if errors:
         return 1
     print(f"check_pii: {len(files)} file(s) clean")
     return 0
