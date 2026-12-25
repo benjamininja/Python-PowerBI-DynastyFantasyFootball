@@ -6,17 +6,18 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-25, 14:34 UTC, session `eb8778b0-3325-4828-89f6-c034d140af47`, the lane's sixteenth. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-25, in this session. It carries over a reset by dff-planner and no other (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 53 lines, about 7,500 bytes. Read list: about 45,100 bytes, the queue file included, plus this block.
+**Saved:** 2026-12-25, 14:45 UTC, session `eb8778b0-3325-4828-89f6-c034d140af47`, the lane's sixteenth. **Prepared for its clear; no new work is taken.** Past 300,000 tokens. No background command or agent runs. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-25, in this session. It carries over a reset by dff-planner and no other (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 8,600 bytes. Read list: about 38,200 bytes, the queue file included, plus this block.
 
 ### Next (in order)
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #953 and #954 of today added, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
-1. **#558 brief 2, PR #938: R1 is closed, R7 is with its builder** (PR #938 issuecomment-8068800758). In order: (a) its answer on the PR; (b) a fresh `pr-code-reviewer` checks R7 only, on a packet that names `mrp-dff-code-review` and the cap-ledger-auditor's file; (c) the re-proof on the PR; (d) Ben's word by button, for the merge and for the close-out of `e558-leg-season`. The January 8 date is lifted (issuecomment-8066720328); that is no merge word.
-2. **#968** (`Tier: unset`), what PR #928 left open: it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
-3. **#953** (low): with its builder. Two files, so its PR merges on Green alone, after one review at low effort. The run of the script on the database is Ben's, or on his word by button: the dry run first. Then the table is looked for in the next data PR: 422 rows, none of the three names. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
+1. **#953, PR #970 at `826f037`: Green, merge it first.** The review and the re-proof are posted (PR #970 issuecomment-8068994814), no exception applies, so it needs no word of Ben's. It waited only for the `tests` run on `main`'s newest commit. Then the close-out of `e953-removed-sources` (stopped, its worktree clean; `claude rm cdaf2af4` after the script). **Ben's run of the script** (one question, by button: Ben runs it, or gives the word). It needs the main checkout pulled past the merge (dff-builder-manager pulls), and `03x` is not run by hand before #954 retires it. From the main checkout: `.\run.ps1 scripts\delete_rejected_sources.py`, the dry run, which must say that the counts match #953's; then the same line with `--apply`. After it, look for the table in the next data PR (422 rows, none of the three names) and post the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
+2. **#558 brief 2, PR #938 at `a4f43dd`: R7 is answered** (issuecomment-8068863893), every CI check passed, no conflict. In order: (a) a fresh `pr-code-reviewer` checks R7 only, on the diff `5b4d46f..a4f43dd`; the finding and what closes it: issuecomment-8068800758; the packet names `mrp-dff-code-review` and the cap-ledger-auditor's file; (b) the ruling and the re-proof on the PR; (c) Ben's word by button, for the merge and for the close-out of `e558-leg-season`: `docs/adr/` is in the PR. The January 8 date is lifted (issuecomment-8066720328); that is no merge word.
+3. **#961** (medium): with its builder. At re-proof: `pr-code-reviewer` with the cap-ledger-auditor's file, then Ben's word (`scripts/run_pipeline.py`). The ticket closes on the counts of the first daily run after the merge.
 4. **#959** (medium; Ben's go), on `main` by 2027-01-31. Tests only; it goes beside item 5, at the second free slot.
-5. **`scripts/run_pipeline.py`, one builder at a time; free since PR #928 merged:** **#961 is next, at the first free slot** (medium; Ben's go; the cap-ledger-auditor's rules at re-proof; it may change notes of `docs/data_model.yml`, then #967 rides with it only if PR #938 is merged), then #909 (low; its text is ready in #909 issuecomment-8067844595, and it may go under the low-tier trial), then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 (low), then #719 with #720 (medium; Ben's go is needed).
+   **#968** (low or medium, as dff-planner tiers it): what PR #928 left open; it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
+5. **`scripts/run_pipeline.py`, one builder at a time; #961 holds it now (item 3):** then #909 (low; its text is ready in #909 issuecomment-8067844595, and it may go under the low-tier trial), then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 (low), then #719 with #720 (medium; Ben's go is needed).
 6. **Beside that chain, sharing no file with it:**
    - **#857,** ready since PR #928 merged (medium; Ben's go: issuecomment-8036681896). Copy its text (issuecomment-8043417324) to a file. Its lines that say PR #928 is open are wrong now: correct them, and check the rest against `main`, before it is used. Then the dry run, Ben's button to start it now, the dispatch line, the apply. It removes a workflow file, so the planner reads the PR and Ben's word merges it.
    - **#521** (medium; Ben's go of 2026-11-12: issuecomment-6836267830), **after #857:** it changes `notebooks/04a_fantrax_weekly_scrape.py` as #857 does, and `docs/data_model.yml`. It drops a column by a migration, so it needs this lane's turn, and Ben runs the migrate workflow. Its own text lets nothing switch before 2027-01-07. #967 (low: two texts, the ADR line worded in its body) rides with it, or with the first ticket after PR #938 that changes `docs/data_model.yml`.
@@ -26,15 +27,16 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with #9
 
 ### Waiting
 
-- **On Ben:** nothing now. Coming: the word for PR #938 with its builder; the run of #953's script; the start of #857; the go for #719 with #720.
+- **On Ben:** nothing now. Coming: the word for PR #938 with its builder; the run of #953's script; the word for #961's PR; the start of #857; the go for #719 with #720.
 - **On dff-planner:** the tier of #968 and its form for F14; its no, if any, to the third case of N3 (#558 issuecomment-8066748682); the place of #551 and #553, which the order does not name.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
-- `e558-leg-season`, session `9ec659e2-3f62-45b7-bc41-381f3ed89147`, #558 brief 2, PR #938 at `5b4d46f`: medium, no profile, not heavy. Works on R7. It was at about 240,000 tokens before this round. Dispatched before Ben's clear of 2026-12-25, so its close-out needs his word.
-- `e953-removed-sources`, session `cdaf2af4-5b61-4aa7-a390-83cd8eb87d1e`, #953: low, no profile, not heavy, from `c491925`. Dispatched by this session.
-- No review runs. Both builder slots are in use.
+- `e558-leg-season`, session `9ec659e2-3f62-45b7-bc41-381f3ed89147`, #558 brief 2, PR #938 at `a4f43dd`: medium, no profile, not heavy. It has ended its turn, at more than 240,000 tokens: more work goes to a fresh builder. Dispatched before Ben's clear of 2026-12-25, so its close-out needs his word.
+- `e961-contract-lists`, session `47af01e2-fdfa-4033-b414-d4fc7d9fd115`, #961: medium, no profile, not heavy, from `01e7a18`. Holds the lane's turn for `docs/data_model.yml` (notes only). Dispatched by this session.
+- `e953-removed-sources`, #953, PR #970: stopped after its review; no session runs. Dispatched by this session.
+- No review runs. One builder slot is free once PR #938's review leaves nothing to fix.
 
 ### Peers
 
@@ -44,9 +46,9 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At this save it still ran at `c491925`, the merge of PR #928.
-- For the planner's count on #746 by 2027-01-18: this lane made 2 no-go dispatches, #900 (PR #916) and #947 (PR #952), both merged, and nothing went wrong.
-- count of worktrees, 2026-12-25 14:33 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: 0 in every bucket.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At this save the last green one was `c491925`, and `01e7a18` still ran.
+- For the planner's count on #746 by 2027-01-18: this lane made 2 no-go dispatches, #900 (PR #916) and #947 (PR #952), both merged, and nothing went wrong. #953 and #961 went on Ben's go.
+- count of worktrees, 2026-12-25 14:45 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 5; no readable HEAD 0; refused for another reason 3; outside the folder 0. count of loose branches: 0 in every bucket.
 
 ### Decided since the last merged state PR
 
