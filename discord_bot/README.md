@@ -22,8 +22,9 @@ publicly in one step.
 | `limit` | `10` | Players per position (max 25). |
 
 Why format-scoped: one board = one format. The SF and TEPP boards hold offense
-(`QB`/`RB`/`WR`/`TE`) and defense (`DL`/`LB`/`DB`), each ranked within its
-position from DraftSharks' dynasty ranks. Defense has no format of its own:
+(`QB`/`RB`/`WR`/`TE`) and defense (`DL`/`LB`/`DB`). A player stands on the board
+of the league's position, in the order of DraftSharks' overall dynasty rank,
+numbered from 1 within each position. Defense has no format of its own:
 ask for it with `position`, for example `/rankings position:LB`. Only the
 dynasty rank is shown; the redraft and rest-of-season ranks DraftSharks also
 publishes in TEPP are not. A defensive position asked when the latest snapshot
