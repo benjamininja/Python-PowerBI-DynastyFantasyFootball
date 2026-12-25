@@ -241,7 +241,7 @@ Up to four managers run side by side, on one role text
 | etl | `dff-etl-manager` | `notebooks/`, `scripts/`, `supabase/`, `data/`, `docs/data_model.yml`, `docs/DATA_MODEL.md`, `docs/sources.yml`, `docs/SOURCES.md`, `docs/site/stages.yml`, `docs/steps.yml` once #391 makes it, the `etl-*` and `migrate` workflows | `state/dff-etl-manager`, `ETL-MANAGER.md` | `e` | `lane:etl` |
 | app | `dff-app-manager` | `mouserat_trade-bud/`, `discord_bot/`, `pbi/` | `state/dff-app-manager`, `APP-MANAGER.md` | `a` | `lane:app` |
 | docs | `dff-docs-manager` | `docs/` except `docs/adr/` and the etl row's files, `skills/`, a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
-| general | `dff-builder-manager` | every file no row above names, `CLAUDE.md` included | `state/dff-builder-manager`, `MANAGER.md` and `RESUME.md` | `b` | `lane:general` |
+| general | `dff-builder-manager` | every file no row above names, `CLAUDE.md` included | `state/dff-builder-manager`, `MANAGER.md` | `b` | `lane:general` |
 
 - **The label decides who takes a ticket.** The planner sets it with the
   tier. A manager dispatches, re-proves, merges and closes out only

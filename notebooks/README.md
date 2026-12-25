@@ -50,6 +50,10 @@ Claude Code, scheduled jobs), not for interactive VS Code editing. If a
 notebook run fails on `ModuleNotFoundError`, add the package here rather than
 `pip install`-ing it ad hoc — this file is what keeps re-runs reproducible.
 
+`--inplace` also rewrites the notebook's metadata (run timestamps, cell ids).
+To run one without changing its file, leave `--inplace` out and pass
+`--output-dir <a folder outside the repo>` and `--output <name>`.
+
 ## Running the `.py` scripts
 
 Launch the `.py` scripts (`02d`, `02e`, `04p`, …) through the repo-root
