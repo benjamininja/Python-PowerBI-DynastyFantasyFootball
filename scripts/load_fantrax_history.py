@@ -28,21 +28,51 @@ storage seam. It makes no network request.
   guessed.
 - Every load is first built in a shadow (the seam's capture mode, into
   data/review/txn_history_shadow/, its pick-review files beside it), and the
-  run prints, as counts, how it agrees with the stored tables. `--write` then
-  writes the store, and refuses, writing nothing, when the shadow lost a
-  stored ledger move or trade-log row.
+  run prints, as counts, how it agrees with the stored tables. The shadow
+  holds one unit (#879): the ledger, the trade log and the asset table, and
+  the tables that follow them, which 02f, 02e, 02h and 02k build from the
+  shadow ledger (Dead Money, the current roster, the cap table, the contract
+  lists). The Gates of the fantrax_core Chain then run on those seven tables.
+  `--write` writes the store only when the shadow lost no stored ledger move
+  or trade-log row and every Gate passes, and then writes all seven, in one
+  transaction on Postgres (a refusal, a lost connection or an interrupt
+  commits nothing). On the checkout's parquet files (ETL_STORAGE not set) it
+  writes them one by one and puts the earlier ones back where one fails, and
+  says that this is not the store the Daily Run publishes from. A refusal
+  writes nothing. A shadow run reports the same and writes nothing.
+- A hand load publishes with the Chain: the seven tables are fantrax_core's,
+  so the next Daily Run publishes what `--write` stored on Postgres, as it
+  publishes any table of a passing Chain. The load changes no publish rule
+  and no Gate. If the Chain is held that day for any reason, the publish step
+  reloads all seven tables from the snapshot and the load is gone: read that
+  run, and load again.
+- 02e builds the roster from the newest saved getTeamRosters reply (04r
+  saves it, with no sign-in) in the raw folder, whatever its age, and the
+  Daily Run moves the stored roster every day. So the load stops, building
+  nothing, when that reply is older than the stored roster or there is none
+  while the store holds one: run 04r and load again. With no reply and no
+  stored roster, in season the load stops, and out of season the roster is
+  built from the ledger replay. Every run prints when the reply was read.
+- `ledger_captured_at` is the older download's `_hhmm` (the time the owner
+  types into the file name from the PC's clock), read as Central time (the
+  owner's ruling, #879) and stored in UTC. A download with a date and no time
+  sets none: the stored value stays (02e's default), never null.
 - Output is counts only: no name, scorer, team or pick (#761).
 
-Run from the repo root:
-    .venv/Scripts/python.exe scripts/load_fantrax_history.py [--write] [--raw-dir DIR]
+Run from the repo root, against the store (ETL_STORAGE=postgres and
+SUPABASE_DB_URL, which -Store gives that one run):
+    .\\run.ps1 -Store scripts\\load_fantrax_history.py [--write] [--raw-dir DIR]
 """
 import argparse
 import contextlib
 import csv
+import datetime
 import hashlib
 import importlib
 import io
+import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -50,10 +80,15 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "notebooks"))
+import etl_checks
 import etl_helpers as etl
 from etl_helpers import DATA, REVIEW
 
 rt = importlib.import_module("02d_fact_roster_transactions")
+dead_money = importlib.import_module("02f_fact_dead_money")
+derive = importlib.import_module("02e_fact_fantasy_teams_derive")
+team_cap = importlib.import_module("02h_fact_team_cap")
+contract_move = importlib.import_module("02k_fact_contract_move")
 
 FILE_LABEL = {"CLAIM_DROP": "Claims+Drops", "TRADE": "Trade"}
 HEADER = {"CLAIM_DROP": ["Player", "Team", "Position", "Type", "Team", "Bid", "Date (CST)", "Week"],
@@ -66,11 +101,21 @@ DATE_FORMAT = "%a %b %d, %Y, %I:%M%p"
 MINTED = "hand:"
 PICK = re.compile(r"^(\d{4}) Draft Pick, Round (\d+)(?: Pick (\d+))?(?: \((.*)\))?$")
 STAMP = re.compile(r"-(\d{8})(?:_(\d{4}))?\.csv$")
+TYPED_TIME = re.compile(r"-(\d{8})_(\d{4})\.csv$")
+DOWNLOAD_TZ = "America/Chicago"
 SHADOW_DIR = REVIEW / "txn_history_shadow"
 REVIEW_PATH = REVIEW / "review_txn_history.csv"
 TEAM_REVIEW_PATH = etl.TEAM_NAME_REVIEW_PATH
 REVIEW_COLS = ["view", "line", "player", "team", "reason"]
 SHADOW_TABLES = ("fact_roster_transactions", "fact_trade_log", "dim_roster_asset")
+# The unit (#879), in the order the store takes it: a table before the ones
+# that refer to it.
+UNIT_TABLES = ("dim_roster_asset", "fact_roster_transactions", "fact_trade_log", "fact_dead_money",
+               "fact_fantasy_teams", "fact_team_cap", "fact_contract_move")
+# What the Gates on the unit read besides the unit.
+GATE_INPUTS = ("dim_fantasy_teams", "dim_contract", "dim_season")
+GATE_VIEW = "gate_view"
+HEAD_ROWS = etl_checks.head_row_count
 
 
 # ---- Files ---------------------------------------------------------------------
@@ -497,6 +542,172 @@ def pick_gaps(shadow_dir, left_picks: list) -> dict:
     return {"explained": explained, "not_explained": len(gaps) - explained}
 
 
+# ---- The unit: the ledger and the tables that follow it (#879) -----------------
+class UnitRefused(Exception):
+    """The tables that follow the ledger could not be built; the text names the
+    step and the kind of error, never a value."""
+
+
+def ledger_stamp(paths: dict):
+    """When the ledger was captured: the older download's `YYYYMMDD_hhmm`, the
+    time the owner types into the name from the PC's clock, read as Central
+    time (the owner's ruling, #879) and returned in UTC. None when a download's
+    name carries no time (a date alone is no time): 02e then keeps the newest
+    value the store holds, so a load never blanks the ledger's age. The ledger
+    is complete only as of the older download."""
+    typed = [TYPED_TIME.search(Path(path).name) for path in paths.values()]
+    if not typed or None in typed:
+        return None
+    at = datetime.datetime.strptime(min(f"{m.group(1)}_{m.group(2)}" for m in typed), "%Y%m%d_%H%M")
+    return (pd.Timestamp(at).tz_localize(DOWNLOAD_TZ, ambiguous=True, nonexistent="shift_forward")
+            .tz_convert("UTC"))
+
+
+def roster_reply_at(raw_dir):
+    """When the newest saved getTeamRosters reply in `raw_dir` was read (what
+    02e builds the roster from), None when there is none."""
+    newest = derive.rs.newest_reply(raw_dir)
+    return None if newest is None else newest[2]
+
+
+def check_roster_reply(raw_dir) -> None:
+    """02e builds the roster from the newest saved reply whatever its age, and
+    since #926 the Daily Run moves the stored roster every day, so a reply on
+    this PC older than the stored roster (or none at all) would put an old
+    roster, and the contract lists built on it, over a newer one. Refuse
+    that: nothing is built."""
+    stored = _read("fact_fantasy_teams")
+    stored_at = pd.NaT if stored is None else stored["roster_captured_at"].max()
+    if pd.isna(stored_at):
+        return
+    reply_at = roster_reply_at(raw_dir)
+    if reply_at is None or reply_at < stored_at:
+        held = "none" if reply_at is None else f"read {reply_at.isoformat()}"
+        raise UnitRefused(f"02e: the saved getTeamRosters reply in the raw folder is {held}, older than "
+                          f"the roster in the store (read {stored_at.isoformat()}); run 04r with "
+                          f".\\run.ps1 -Store notebooks\\04r_fantrax_roster_state.py (a public call, no "
+                          f"sign-in; without -Store it rewrites the checkout's data/ files), into the "
+                          f"raw folder this load reads (04r saves to data/raw, so leave --raw-dir off), "
+                          f"and load again")
+
+
+def build_unit(raw_dir, ledger_at) -> dict:
+    """02f, 02e, 02h and 02k, in that order, through their own `main`, inside
+    capture mode: each reads the shadow ledger and what the one before wrote.
+    Returns each table's row count. Their own output holds team keys, so it is
+    held back; the loader prints counts. `ledger_at` None leaves 02e's own
+    default (the newest stored value when the raw folder holds no capture)."""
+    check_roster_reply(raw_dir)
+    steps = (("02f", lambda: dead_money.main()),
+             ("02e", lambda: derive.main(["--raw-dir", str(raw_dir)], ledger_at=ledger_at)),
+             ("02h", lambda: team_cap.main(["--raw-dir", str(raw_dir)])),
+             ("02k", lambda: contract_move.main()))
+    for name, step in steps:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                step()
+        except FileNotFoundError as exc:
+            if name == "02e" and "getTeamRosters" in str(exc):
+                raise UnitRefused("02e: no saved getTeamRosters reply in the raw folder during the "
+                                  "season -- 04r saves one (a public call, no sign-in)") from None
+            raise UnitRefused(f"{name}: {type(exc).__name__}") from None
+        except Exception as exc:
+            raise UnitRefused(f"{name}: {type(exc).__name__}") from None
+    return {name: len(etl.read_table(name)) for name in UNIT_TABLES[3:]}
+
+
+def gate_unit(shadow_dir) -> list:
+    """The fantrax_core Gates, unchanged, on the seven tables of the unit as the
+    shadow holds them. `run_suite` reads a folder, so the shadow's tables, the
+    stored ones the shadow left alone and what the Gates read beside them are
+    put in `gate_view` first. Returns one (check, table, findings) per Gate
+    that failed; a Gate that could not run counts as failed with 0 findings."""
+    view = Path(shadow_dir) / GATE_VIEW
+    shutil.rmtree(view, ignore_errors=True)
+    view.mkdir(parents=True)
+    stored = {}
+    for name in UNIT_TABLES + GATE_INPUTS:
+        held = etl.captured_path(name, shadow_dir)
+        if held.exists() and name in UNIT_TABLES:
+            shutil.copy(held, view / held.name)
+        elif etl.table_exists(name):
+            stored[name] = etl.read_table(name)
+    with etl.capturing(view):
+        for name, frame in stored.items():
+            etl.write_table(name, frame)
+    suite = etl_checks.run_suite(UNIT_TABLES, data_dir=view, head_rows=HEAD_ROWS)
+    return [(r.check, r.table, len(r.detail.split("; ")) if r.ran and r.detail else 0)
+            for r in suite if r.tier == "gate" and not r.ok]
+
+
+def write_unit(shadow_dir) -> int:
+    """Write the shadow's tables to the store, all or none. A table the shadow
+    did not write is the store's already. Returns how many were written.
+
+    On Postgres, the one transaction of `load_published` (the one the publish
+    step reloads a held Chain with): the foreign keys are deferred, the tables
+    replace what they hold, and a refusal, a lost connection or an interrupt
+    commits nothing; the same transaction locks the roster table and refuses
+    when the stored roster was read after the one the unit was built from
+    (a Daily Run that committed a newer one since the check of `build_unit`).
+    On the checkout's parquet files (the seam has no write of
+    several tables at once, `write_tables_once` being a first fill): each table
+    is written in the order of UNIT_TABLES, and where one write fails, even by
+    an interrupt, the earlier ones are put back."""
+    names = [n for n in UNIT_TABLES if etl.captured_path(n, shadow_dir).exists()]
+    backend = etl._backend()
+    if backend is not None:
+        url = os.environ.get(backend.URL_ENV)
+        if not url:
+            raise SystemExit(f"[error] --write: {backend.URL_ENV} is not set; nothing written to the store")
+        frames = {name: etl.read_captured(name, shadow_dir) for name in names}
+        built = (frames["fact_fantasy_teams"]["roster_captured_at"].max()
+                 if "fact_fantasy_teams" in frames else pd.NaT)
+        try:
+            loaded = backend.load_published(url, frames, replace=True,
+                                            built_roster_at=None if pd.isna(built) else built)
+        except Exception as exc:
+            raise SystemExit(f"[error] --write: the database load failed ({backend.describe(exc)}); "
+                             f"nothing written to the store") from None
+        if loaded.problems:
+            raise SystemExit(f"[error] --write: the database refused the unit "
+                             f"({len(loaded.problems)} problem(s); {backend.scrub(loaded.problems[0])}); "
+                             f"nothing written to the store")
+        return len(names)
+    before = {name: _read(name) for name in UNIT_TABLES}
+    done = []
+    for name in names:
+        try:
+            etl.write_table(name, etl.read_captured(name, shadow_dir))
+            done.append(name)
+        except BaseException as exc:
+            stuck = []
+            for back in reversed(done + [name]):
+                try:
+                    old = before[back]
+                    etl.write_table(back, old if old is not None else etl.empty_frame(etl._table_entry(back)))
+                except Exception:
+                    stuck.append(back)
+            if not isinstance(exc, Exception):
+                raise
+            raise SystemExit(f"[error] --write: {name} was refused ({type(exc).__name__}); "
+                             f"{len(done) + 1 - len(stuck)} table(s) put back"
+                             + (f", {len(stuck)} could not be: {stuck}" if stuck else
+                                "; the store is as it was"))
+    return len(done)
+
+
+def copy_review_files(shadow_dir) -> None:
+    """The pick-review files a written load leaves where 02d leaves them."""
+    for path in (rt.PICK_REVIEW_PATH, rt.PICK_OWNER_REVIEW_PATH):
+        held = Path(shadow_dir) / path.name
+        if held.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(held, path)
+        else:
+            path.unlink(missing_ok=True)
+
+
 # ---- Run -----------------------------------------------------------------------
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Load the hand-downloaded transaction history.")
@@ -579,14 +790,23 @@ def main(argv=None) -> dict:
     # Every load is built in the shadow first, its pick-review files beside
     # it; `--write` then writes the store only when nothing stored is lost.
     args.shadow_dir.mkdir(parents=True, exist_ok=True)
-    for name in SHADOW_TABLES:
+    for name in UNIT_TABLES:
         etl.captured_path(name, args.shadow_dir).unlink(missing_ok=True)
+    unit, refused = {}, None
     with etl.capturing(args.shadow_dir):
         new_ledger, new_log = build(review_dir=args.shadow_dir)
+        try:
+            unit = build_unit(args.raw_dir, ledger_stamp(paths))
+        except UnitRefused as exc:
+            refused = str(exc)
+    failed = [] if refused else gate_unit(args.shadow_dir)
 
+    reply_at = roster_reply_at(args.raw_dir)
     result = {"store_only": len(store_only), "review": len(review), **counts,
               "team_names": names.name_counts(),
-              "pick_gaps": pick_gaps(args.shadow_dir, left_picks)}
+              "pick_gaps": pick_gaps(args.shadow_dir, left_picks),
+              "unit": unit, "unit_refused": refused, "roster_reply_at": reply_at,
+              "gates_failed": [{"check": c, "table": t, "findings": n} for c, t, n in failed]}
     is_move = lambda f: None if f is None else f[f["event_type"].isin(rt.TXN_EVENT_TYPES)]
     if new_ledger is not None:
         result["ledger"] = agreement(is_move(ledger), is_move(new_ledger), rt.LEDGER_KEY, ("event_seq",))
@@ -597,6 +817,16 @@ def main(argv=None) -> dict:
               f"(explained = a left-out pick leg of the same draft year and round)")
     print(f"[ok] built in the shadow ({args.shadow_dir.name}); against the stored tables: "
           f"ledger moves {result.get('ledger')}, trade log {result.get('trade_log')}")
+    print(f"[info] the roster is built from the saved getTeamRosters reply read "
+          f"{'at ' + reply_at.isoformat() if reply_at is not None else 'never (none saved: the ledger replay)'}; "
+          f"the ledger stamp is {ledger_stamp(paths) or 'not set by this load (the stored one stays)'}")
+    if refused:
+        print(f"[warn] the tables that follow the ledger were not built: {refused}")
+    else:
+        print(f"[ok] the tables that follow the ledger, built in the shadow: rows {unit}; "
+              f"{len(failed)} fantrax_core Gate(s) failed on the seven tables of the unit")
+    for check, table, findings in failed:
+        print(f"[error] Gate {check} on {table}: {findings} message(s)")
     if args.write:
         if names.guessed():
             raise SystemExit(f"[error] --write: {names.guessed()} team name(s) resolve only by a "
@@ -607,9 +837,29 @@ def main(argv=None) -> dict:
         if lost or store_only:
             raise SystemExit(f"[error] --write would delete stored rows ({lost or 'ledger moves'}); "
                              f"nothing written to the store")
-        with contextlib.redirect_stdout(io.StringIO()):
-            build()
-        print("[ok] written to the store")
+        if refused:
+            raise SystemExit(f"[error] --write: {refused}; nothing written to the store")
+        if failed:
+            raise SystemExit(f"[error] --write: {len(failed)} fantrax_core Gate(s) failed on the "
+                             f"shadow result ({', '.join(f'{c} {t}' for c, t, _ in failed)}); "
+                             f"nothing written to the store")
+        written = write_unit(args.shadow_dir)
+        try:
+            copy_review_files(args.shadow_dir)
+        except OSError as exc:
+            print(f"[warn] the tables are written, but the pick-review files could not be copied "
+                  f"({type(exc).__name__}; is one open in another program?) -- copy them from the "
+                  f"shadow folder by hand")
+        if etl._backend() is None:
+            print(f"[warn] written to the checkout's data/ files: {written} table(s), the Gates passed "
+                  f"in the shadow. ETL_STORAGE is not postgres, so this is NOT the store the Daily Run "
+                  f"publishes from; run it again with .\\run.ps1 -Store scripts\\load_fantrax_history.py "
+                  f"--write")
+        else:
+            print(f"[ok] written to the Postgres store: {written} table(s) in one transaction, the Gates "
+                  f"passed in the shadow. The next Daily Run publishes them with the fantrax_core Chain, "
+                  f"unless that Chain is held that day (then the publish step reloads the seven tables "
+                  f"from the snapshot and the load is gone: read that run, and load again)")
     return result
 
 

@@ -51,7 +51,9 @@ write-side path (`04v --apply`) was removed under ADR-0011 and stays removed
 (ADR-0019: Fantrax sets the `Minor` contract itself). Nothing here signs in to
 Fantrax either (the owner's ruling of 2026-11-28, #760): a step that names a
 signed-in script, and every step that needs one, is retired by
-`retired_steps` and never runs; their tables keep their last published rows.
+`retired_steps` and never runs; their tables keep their last published rows,
+unless a hand load of the transaction history wrote them (it publishes with the
+fantrax_core Chain at the next Daily Run).
 
 Run:  .\\run_weekly.ps1            (Task Scheduler wrapper, logs console)
       .\\run.ps1 scripts\\run_pipeline.py --dry-run --phase OFFSEASON
@@ -202,7 +204,12 @@ def fantrax_blocked(folder: Path | None) -> list[str]:
 # The owner's ruling of 2026-11-28 (#760, #429 round 8): no scheduled run or
 # PC task signs in to Fantrax. A step whose command names one of these scripts
 # never runs from here, nor does any step that needs one (transitively); their
-# tables are not written, so they keep their last published rows.
+# tables are not written, so they keep their last published rows. A hand load
+# (scripts/load_fantrax_history.py --write, #879) writes the ledger and the
+# tables that follow it into the store after the Gates of this Chain passed on
+# them in a shadow. This Chain still runs every day (02e and 02h rebuild from
+# the stored ledger), so `plan_publish` publishes those tables with it at the
+# next Daily Run, and no retired step has to run.
 LOGIN_SCRIPTS = frozenset({
     "04a_fantrax_weekly_scrape.py", "04s_fantrax_inseason_capture.py",
     "04t_fantrax_transaction_history.py", "04v_minor_contracts.py",

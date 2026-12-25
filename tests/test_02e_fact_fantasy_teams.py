@@ -208,6 +208,18 @@ class TestLedgerCapturedAt:
                  (LEDGER_AT.timestamp() + 3600, LEDGER_AT.timestamp() + 3600))
         assert fe.ledger_captured_at(raw) == LEDGER_AT + pd.Timedelta(hours=1)
 
+    def test_an_older_capture_in_the_raw_folder_does_not_take_the_stored_value_back(self, env):
+        data, raw = env
+        run(raw)
+        old = (LEDGER_AT - pd.Timedelta(days=30)).timestamp()
+        os.utime(raw / "fantrax_txn_history_2026.json", (old, old))
+        stored = published(data).reset_index().assign(ledger_captured_at=self.STORED)
+        stored["ledger_captured_at"] = stored["ledger_captured_at"].astype("datetime64[us, UTC]")
+        stored.to_parquet(data / "fact_fantasy_teams.parquet", index=False)
+        assert fe.ledger_captured_at(raw) == self.STORED
+        run(raw)
+        assert (published(data)["ledger_captured_at"] == self.STORED).all()
+
     def test_with_no_capture_a_run_keeps_the_stored_value(self, env):
         data, raw = env
         run(raw)
@@ -243,6 +255,131 @@ class TestLedgerCapturedAt:
                                                  dtype="datetime64[us, UTC]")
         stored.to_parquet(data / "fact_fantasy_teams.parquet", index=False)
         assert pd.isna(fe.ledger_captured_at(raw))
+
+
+class TestTheLedgerDateMovesBeforeTheWrite:
+    """#879, N1: a hand load commits a later ledger_captured_at (and its ledger)
+    between 02e's read of the date and its write. The write is checked inside its
+    own transaction, refuses, and 02e builds once more; a second refusal in a row
+    stops the step."""
+    NEW = LEDGER_AT + pd.Timedelta(hours=2)
+    TRADED = ["startup_draft", "startup_draft", "trade", "startup_draft", "drop"]
+
+    def load_commits(self, raw, at):
+        """What the hand load has committed: its ledger, and the roster built from it."""
+        LEDGER.assign(event_type=self.TRADED).to_parquet(
+            Path(etl_helpers.CFG.data_dir) / "fact_roster_transactions.parquet", index=False)
+        fact, _, _ = fe.build(raw, pd.Timestamp.now(tz="UTC"), ledger_at=at)
+        etl_helpers.write_table(fe.TABLE, fact)
+
+    def movers(self, monkeypatch, raw, times):
+        real, state = fe.from_reply, {"built": 0, "loading": False}
+
+        def wrapped(*args, **kwargs):
+            out = real(*args, **kwargs)
+            if state["loading"]:
+                return out
+            state["built"] += 1
+            if state["built"] <= times:
+                state["loading"] = True
+                try:
+                    self.load_commits(raw, self.NEW + pd.Timedelta(hours=state["built"] - 1))
+                finally:
+                    state["loading"] = False
+            return out
+
+        monkeypatch.setattr(fe, "from_reply", wrapped)
+        return state
+
+    def test_the_new_date_and_the_new_ledgers_acquired_columns_stand(self, env, monkeypatch, capsys):
+        data, raw = env
+        state = self.movers(monkeypatch, raw, 1)
+        run(raw)
+        df = published(data)
+        assert state["built"] == 2
+        assert (df["ledger_captured_at"] == self.NEW).all()
+        assert df.loc[("A01", "p3"), "acquired_method"] == "trade"
+        assert "building once more" in capsys.readouterr().out
+
+    def test_a_load_between_the_date_and_the_ledger_read_leaves_no_old_ledger_under_the_new_date(
+            self, env, monkeypatch):
+        """N2: the load commits right after the first of the two reads (the date
+        is the first one). The build then holds the old date, the write's check
+        refuses it and the second build takes the new ledger and the new date."""
+        data, raw = env
+        real_date, real_read = fe.ledger_captured_at, etl_helpers.read_table
+        state = {"fired": False, "loading": False, "builds": 0}
+
+        def commit_once():
+            if state["fired"] or state["loading"]:
+                return
+            state["fired"], state["loading"] = True, True
+            try:
+                self.load_commits(raw, self.NEW)
+            finally:
+                state["loading"] = False
+
+        def date(*args, **kwargs):
+            out = real_date(*args, **kwargs)
+            commit_once()
+            return out
+
+        def read(name, *args, **kwargs):
+            out = real_read(name, *args, **kwargs)
+            if name == "fact_roster_transactions":
+                commit_once()
+            return out
+
+        real_from_reply = fe.from_reply
+
+        def counted(*args, **kwargs):
+            if not state["loading"]:
+                state["builds"] += 1
+            return real_from_reply(*args, **kwargs)
+
+        monkeypatch.setattr(fe, "ledger_captured_at", date)
+        monkeypatch.setattr(etl_helpers, "read_table", read)
+        monkeypatch.setattr(fe, "from_reply", counted)
+        run(raw)
+        df = published(data)
+        assert state["builds"] == 2
+        assert (df["ledger_captured_at"] == self.NEW).all()
+        assert df.loc[("A01", "p3"), "acquired_method"] == "trade"
+
+    def test_two_refusals_in_a_row_stop_the_step_and_leave_the_table_as_the_load_left_it(
+            self, env, monkeypatch):
+        data, raw = env
+        state = self.movers(monkeypatch, raw, 2)
+        with pytest.raises(fe.LedgerMoved, match="two builds in a row"):
+            fe.main(["--raw-dir", str(raw)])
+        df = published(data)
+        assert state["built"] == 2
+        assert (df["ledger_captured_at"] == self.NEW + pd.Timedelta(hours=1)).all()
+
+    def test_a_date_that_did_not_move_writes_on_the_first_build(self, env, monkeypatch):
+        data, raw = env
+        state = self.movers(monkeypatch, raw, 0)
+        run(raw)
+        assert state["built"] == 1
+        assert (published(data)["ledger_captured_at"] == LEDGER_AT).all()
+
+    def test_a_given_ledger_date_writes_as_before_with_no_check(self, env, monkeypatch):
+        data, raw = env
+        run(raw)
+        monkeypatch.setattr(etl_helpers, "write_table_checked",
+                            lambda *a, **k: pytest.fail("a given ledger_at is not checked"))
+        earlier = LEDGER_AT - pd.Timedelta(days=1)
+        assert fe.main(["--raw-dir", str(raw)], ledger_at=earlier) == 0
+        assert (published(data)["ledger_captured_at"] == earlier).all()
+
+    @pytest.mark.parametrize("built, held, problems", [
+        (LEDGER_AT, None, 0), (LEDGER_AT, pd.NaT, 0), (LEDGER_AT, LEDGER_AT, 0),
+        (LEDGER_AT, LEDGER_AT + pd.Timedelta(seconds=1), 1),
+        (pd.NaT, pd.NaT, 0), (pd.NaT, LEDGER_AT, 1)])
+    def test_the_check(self, built, held, problems):
+        stored = None if held is None else pd.DataFrame({
+            "ledger_captured_at": pd.Series([held], dtype="datetime64[us, UTC]")})
+        assert len(fe.ledger_not_moved(built)({fe.TABLE: stored})) == problems
 
 
 class TestCapSummary:

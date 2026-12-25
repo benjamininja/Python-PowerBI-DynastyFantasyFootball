@@ -335,21 +335,26 @@ def write(entry: dict, df: pd.DataFrame, mode: str, keys, partition) -> int:
     return int(count)
 
 
-def write_checked(entry: dict, df: pd.DataFrame, keys, reads: dict, check) -> tuple[list[str], int | None]:
-    """Upsert `df` on `keys` only if `check` finds no problem, all in ONE
-    transaction. The target is locked in SHARE ROW EXCLUSIVE MODE first, so a
-    second writer waits (LockTimeout past LOCK_TIMEOUT_MS) and then reads what
-    the first one committed. `reads` is `{name: (registry entry, columns)}`;
+def write_checked(entry: dict, df: pd.DataFrame, keys, reads: dict, check,
+                  mode: str = "upsert") -> tuple[list[str], int | None]:
+    """Write `df` only if `check` finds no problem, all in ONE transaction:
+    `mode` "upsert" (on `keys`) or "replace" (the whole table := df). The target
+    is locked in SHARE ROW EXCLUSIVE MODE first, so a second writer waits
+    (LockTimeout past LOCK_TIMEOUT_MS) and then reads what the first one
+    committed. `reads` is `{name: (registry entry, columns)}`;
     `check` gets `{name: raw frame or None}` read on this connection after the
     lock and returns the problems. Returns (problems, None) with nothing
     written, or ([], the table's row count after)."""
     _, sql = _psycopg()
+    if mode not in ("upsert", "replace"):
+        raise WriteRefused(f"{entry['name']}: a checked write takes upsert or replace, not {mode!r}")
     spec = _spec(entry)
     columns = _check_columns(entry, spec)
     missing = [k for k in keys if k not in columns]
     if missing:
         raise WriteRefused(f"{entry['name']}: keys not in the table: {missing}")
-    df = df.drop_duplicates(subset=keys, keep="last")
+    if mode == "upsert":
+        df = df.drop_duplicates(subset=keys, keep="last")
     where = f"{spec['schema']}.{spec['name']}"
     with _db_errors(where), _connect() as conn:
         with conn.transaction():
@@ -364,7 +369,11 @@ def write_checked(entry: dict, df: pd.DataFrame, keys, reads: dict, check) -> tu
             if problems:
                 return problems, None
             with conn.cursor() as cur:
-                if len(df):
+                if mode == "replace":
+                    batch = stage(cur, spec, columns, df)
+                    cur.execute(sql.SQL("DELETE FROM {}").format(_table(spec)))
+                    insert_staged(cur, spec, columns, batch)
+                elif len(df):
                     _keys_delete(cur, spec, columns, df, keys)
                 count = cur.execute(sql.SQL("SELECT count(*) FROM {}").format(_table(spec))).fetchone()[0]
     return [], int(count)
@@ -550,8 +559,11 @@ def differences(got, published: pd.DataFrame, entry: dict) -> list[str]:
     return lines
 
 
+ROSTER_TABLE = "fact_fantasy_teams"
+
+
 def load_published(url: str, frames: dict, *, replace: bool = False, verify: bool = False,
-                   empty_only: bool = False) -> Loaded:
+                   empty_only: bool = False, built_roster_at=None) -> Loaded:
     """Load every table of `frames` in one transaction, as the login in `url`.
     The foreign keys are deferred, so the load order does not matter. With
     `verify`, every table is read back inside the transaction and compared
@@ -560,7 +572,10 @@ def load_published(url: str, frames: dict, *, replace: bool = False, verify: boo
     database before the commit. `replace` empties each table first and is off
     unless a caller asks for it, since it deletes; without it a table that
     holds rows is a primary-key error. `empty_only` locks the tables and
-    refuses, in the same transaction, if any holds a row. A frame is a published
+    refuses, in the same transaction, if any holds a row. `built_roster_at`
+    (the read time of the roster the frames were built from) locks the roster
+    table first and refuses, before any delete, if the stored roster was read
+    later (a hand load against a Daily Run, #879). A frame is a published
     table: a column its table's `drops:` entry names is left out (#686), and
     every other column goes to `_check_batch` as it is."""
     import etl_helpers as etl
@@ -581,6 +596,17 @@ def load_published(url: str, frames: dict, *, replace: bool = False, verify: boo
                                 for name in nonempty(conn, sorted(frames)))
                 refused = bool(problems)
                 if refused:
+                    raise psycopg.Rollback(tx)
+            if built_roster_at is not None:
+                roster = sql.Identifier(SCHEMA, ROSTER_TABLE)
+                with _waiting_on(f"{SCHEMA}.{ROSTER_TABLE}"):
+                    conn.execute(sql.SQL("LOCK TABLE {} IN SHARE ROW EXCLUSIVE MODE").format(roster))
+                    held = conn.execute(sql.SQL("SELECT max(roster_captured_at) FROM {}")
+                                        .format(roster)).fetchone()[0]
+                if held is not None and pd.Timestamp(held) > pd.Timestamp(built_roster_at):
+                    problems.append(f"{ROSTER_TABLE}: the stored roster (read {pd.Timestamp(held).isoformat()}) "
+                                    f"is newer than the one this load was built from (read "
+                                    f"{pd.Timestamp(built_roster_at).isoformat()})")
                     raise psycopg.Rollback(tx)
             for name, frame in frames.items():
                 entry = etl._table_entry(name)
