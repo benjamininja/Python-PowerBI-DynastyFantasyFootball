@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-25, 14:07 UTC, by session `933ee478-0480-448b-9fa5-4e94158d0238`, working, **not prepared for a clear**. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 76 lines, 11,093 bytes.
+**Saved:** 2026-12-25, 14:14 UTC, by session `933ee478-0480-448b-9fa5-4e94158d0238`, **prepared for a clear**, at about 250,000 tokens. It has not compacted since its start. Ben typed `session-dispatch` in this chat on 2026-12-25. Current block: 77 lines, 11,518 bytes. Worktrees of this lane: `a944-front-page`, `a788-review` and the state worktree.
 
 **To save room at the start:** read this block before the rest of the list, not beside it. For the read list's #164 and #166, three comments hold the resolutions: #164 issuecomment-6127439903 with its amendment 6129008243, and #166 issuecomment-6129005307. Of #166 read only that one: the whole thread is 36 KB. The plugin's `references/dispatch.md` (21 KB) is read only before a dispatch. In Git Bash set `MSYS_NO_PATHCONV=1` for every `git show <ref>:<path>`, or the call fails, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -19,7 +19,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
    - The merge waits for a green `tests` run on `main`'s newest commit.
    - After the deploy: open the main address, follow the entry and the way back, post it on #944 with the links and close it.
 3. **#960, GM Desk grows toward the baseball league's decision engine:** Ben's direction of 2026-12-25, filed `Tier: unset`; dff-planner grills it with Ben. Ben asked to be checked with on where it goes and how. Nothing is built from it yet.
-4. **#946**, the labels that keep a dropped team's name (low, heavy): right after #944 merges, without a separate go. Its brief is ready on the ticket: #946 issuecomment-8067416139.
+4. **New in the lane, not read by this session:** #966 (the bot's `/contract-moves` answers with its table only, low) and #964 (GM Desk's Contracts page, medium). Read each with its comments first: #964 touches the direction of #960, and a medium ticket needs Ben's go. #868 has a new title too.
+   Then **#946**, the labels that keep a dropped team's name (low, heavy): right after #944 merges, without a separate go. Its brief is ready on the ticket: #946 issuecomment-8067416139.
 5. **#924**, the Team Overview: **held by Ben** for the design of #960 (#924 issuecomment-8068266917). No dispatch; dff-planner sets the label.
 6. **#485**, DraftSharks IDP ranks in the bot (medium): after #946. Ben's go is given (#485 issuecomment-8066776413) and was found in the planner's transcript, so it needs no second look. Its first step is a find-out, posted on the ticket.
 7. **Ben waits to be told when all updates are in the app** (#869 issuecomment-8042908990 lists the five). Live: the future picks fix (#932), the link to GM Desk (#936 issuecomment-8043622266) and the basket fix (#925 issuecomment-8066980547). "Salaries" is live too (#945 issuecomment-8068057185). Left: the front page (PR #957). Tell him with each page's link beside it: GM Desk https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/app.html, and at the same address the salary page `team.html`, the re-sign page `choices.html` and the trade tool `index.html`, which is `trade.html` once #944 is live.
@@ -31,7 +32,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** nothing yet. Next is the merge word for PR #957 with its closeout, once dff-planner's read is in.
+- **On Ben:** the clear of this chat. No button is open. Next is the merge word for PR #957 with its closeout, once dff-planner's read is in.
 - **On the planner:** the read of PR #957, the grill of #960, the `held` label of #924, the tier of #955, the briefs of #868, the design pass of #663. It may also want to see that `.claude/memory/mouserat-trade-bud.md` and four older ADRs name the trade page as `index.html` (#944 issuecomment-8067044771); #944 leaves them.
 - **On builders:** none is working. No reviewer and no background command runs.
 
