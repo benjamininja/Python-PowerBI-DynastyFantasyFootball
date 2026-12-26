@@ -189,10 +189,8 @@ class TestMain:
         TEAMS.to_parquet(data / "dim_fantasy_teams.parquet", index=False)
 
         self.season_year = 2026
-        self.captured = []
         monkeypatch.setattr(fs, "fantrax_public_get",
                             lambda method, league_id, expect=(): {"seasonYear": self.season_year})
-        monkeypatch.setattr(fs, "capture", self.captured.append)
         monkeypatch.setattr(fs, "DATA", data)
         monkeypatch.setattr(sys.modules["etl_helpers"].CFG, "data_dir", str(data))   # where the seam writes
         monkeypatch.setattr(fs, "SCORING_PATH", data / "fact_period_scoring.parquet")
@@ -231,14 +229,10 @@ class TestMain:
         assert (scores["season_id"] == SEASON).all()
         assert "[skip] period(s) [3]: games not final" in capsys.readouterr().out
 
-    def test_from_raw_opens_no_browser(self, env):
-        fs.main(["--from-raw"])
-        assert self.captured == []
-
-    def test_without_from_raw_the_due_periods_are_captured_first(self, env):
-        fs.main([])
-        assert self.captured == [[1, 2, 3]]
+    def test_the_saved_files_are_the_only_route_with_or_without_the_flag(self, env):
+        assert fs.main([]) == 0
         assert self.tables()[0]["period"].max() == 2
+        assert not hasattr(fs, "capture") and not hasattr(fs, "FantraxScraper")
 
     def test_capture_date_is_the_eastern_day_the_file_was_written(self, env):
         fs.main(["--from-raw"])

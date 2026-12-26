@@ -58,6 +58,7 @@ class LeagueConfig:
     fa_minimum_salary: int = 2_000_000
     data_dir: str = "data"
     review_dir: str = "data/review"
+    raw_dir: str = "data/raw"
     fuzzy_auto_threshold: int = 90
     fuzzy_review_threshold: int = 70
     # Optional extras used by specific notebooks:
@@ -67,7 +68,8 @@ class LeagueConfig:
     app_roles_sheet_gid: str = "1489461039"
     league_assoc_sheet_gid: str = "294450686"
     # The football league's Fantrax id: the one copy. 04a's LeagueConfig.league_id
-    # and 01c's league filter both read it from here.
+    # and 01c's league filter both read it from here, and so do 04m, 04p, 04r and
+    # 04u (with raw_dir above).
     fantrax_league_id: str = "v744203wmmvjqzv6"
     # The football league's key in shared.league (ADR-0026 decision 2 as amended
     # 2026-11-26, #675): the League Associations tab's Sport, lowercased, for the row
@@ -108,6 +110,8 @@ class LeagueConfig:
             self.data_dir = str(_ROOT / self.data_dir)
         if not Path(self.review_dir).is_absolute():
             self.review_dir = str(_ROOT / self.review_dir)
+        if not Path(self.raw_dir).is_absolute():
+            self.raw_dir = str(_ROOT / self.raw_dir)
 
     def path(self, name: str) -> str:
         # Absolute parquet path for a table name (data_dir is repo-root-anchored).
