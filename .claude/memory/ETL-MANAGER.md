@@ -6,15 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 18:37 UTC, session `f3f52988-ac99-41d6-b970-4ea75f8294e7`, the lane's twenty-sixth. **Prepared for the night**; no background run is left. No compact since the last clear. **The accuracy pass was made:** the live state of every ticket and PR this block names, and the comments since 17:00 UTC of the tickets that moved; not checked again: the comment behind each older link. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 71 lines, 11,769 bytes; read list about 48,800 bytes. `main`'s `tests` run at `5be7140` had not finished at the one read.
+**Saved:** 2026-12-26, 18:49 UTC, session `f3f52988-ac99-41d6-b970-4ea75f8294e7`, the lane's twenty-sixth. **Prepared for the night**; no background run is left. No compact since the last clear. **The accuracy pass was made:** the live state of every ticket and PR this block names, and the comments since 17:00 UTC of the tickets that moved; not checked again: the comment behind each older link. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 67 lines, 11,238 bytes; read list about 48,800 bytes. `main`'s `tests` run at `5be7140` is green.
 
 ### Next (in order)
 
-**First: PR #1037** (#521 with #967, head `e81fe4a`). All of dff-planner's route is in it (#521 issuecomment-8100231849; point 5 taken back, issuecomment-8100306679) but the published file. A builder's run of `scripts/drop_snapshot_column.py fact_fantrax_adp` was refused, so Ben runs it once in that builder's worktree (#521 issuecomment-8100386150). Ben had the command in this chat on 2026-12-26.
-
-1. Look whether it was done: `git status` of the worktree `e521-adp-out` shows `data/fact_fantrax_adp.parquet` changed. If not, send dff-docs-manager the ready Action for the queue, with the command in full.
-2. Then a fresh builder on the same branch and go, with `-NoSetup` (the present one stands at about 274,000 tokens): it commits the file and puts the row counts in the PR body.
-3. CI green, the supabase-auditor, the re-proof, then Ben's merge question. It names the published file and his run of the migrate workflow by hand.
+**First: PR #1037** (#521 with #967, head `b8733ec`). It is complete: Ben ran the script, and the published file without `adp` is committed and checked (#521 issuecomment-8100640143). Next: read CI at that head, start the supabase-auditor, post the re-proof, then Ben's merge question. It names the published file and his run of the migrate workflow by hand. A new builder starts only if the auditor or CI finds something.
 
 **Then PR #1036** (#789, head `0ad22e5`). The review is posted: 5 blocking, 7 advisory (PR #1036 issuecomment-8100358505). dff-planner's word on F2 to F5 and F8 is asked first (issuecomment-8100358911, label `waits:planner` on the PR). On it: a fresh builder on the same branch and go, with `-NoSetup`, answers the five findings once; a fresh `pr-code-reviewer` re-checks them; then the rulings and the re-proof. It merges together with PR #901 of the app lane (head `eec3371`, in conflict with `main`), on Ben's word: tell dff-app-manager when it is Green.
 
@@ -43,14 +39,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** the one command for PR #1037, see Next; it is in no queue yet. The entry of #1006 is dff-planner's.
+- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's.
 - **On dff-planner:** its word on the review of PR #1036 (`waits:planner`); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it. #1040, the follow-up of #789, is held for an answer of Ben that dff-planner asks for.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
 
 - `e789-review-apply`, #789 (medium, not heavy): session `18da4046-3de5-453a-bc05-c95155679f27`, idle at about 230,000 tokens, all pushed at `0ad22e5` on `worktree-e789-review-apply`; to be replaced, see Next. It holds the turn on `scripts/run_pipeline.py` until the merge.
-- `e521-adp-out`, #521 with #967 (medium, not heavy): session `84a3b67f-29de-4b3a-a0ae-c6254394a630`, idle at about 274,000 tokens, all pushed at `e81fe4a` on `worktree-e521-adp-out`; to be replaced, see Next. The merge question says that no reader uses the column and names the playoff line of #429; after Ben's run of the migrate workflow comes the short check of `schema-change-checks.md`.
+- `e521-adp-out`, #521 with #967 (medium, not heavy): session `84a3b67f-29de-4b3a-a0ae-c6254394a630`, idle at about 280,000 tokens, all pushed at `b8733ec` on `worktree-e521-adp-out`; more work goes to a fresh builder. The merge question says that no reader uses the column and names the playoff line of #429; after Ben's run of the migrate workflow comes the short check of `schema-change-checks.md`.
 - **The turns for `docs/data_model.yml` and for migrations** are #521's. Then #980. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it.
 
 ### Peers
