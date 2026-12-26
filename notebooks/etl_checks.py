@@ -904,7 +904,7 @@ def run_suite(tables: Iterable[str] | None = None,
             # A Review check that cannot run is reported, files nothing and
             # clears nothing (`ran` False); a Gate that cannot run blocks.
             results.append(Result(dc.name, dc.table, chain, dc.tier, False,
-                                  f"check raised: {e}", ran=False))
+                                  f"check raised: {describe_read_error(e)}", ran=False))
             continue
         if dc.tier == "review":
             results.append(Result(dc.name, dc.table, chain, dc.tier, not found,

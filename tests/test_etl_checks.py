@@ -668,6 +668,38 @@ class TestReviewDomainChecks:
         findings, ran = ec.review_findings(res)
         assert ("odd", "t") not in ran and not [f for f in findings if f["check_name"] == "odd"]
 
+    def test_a_check_that_raises_says_its_class(self, tmp_path, monkeypatch):
+        def boom(load):
+            raise ValueError("bad shape")
+        _, r = self._run(tmp_path, monkeypatch, boom, tier="gate")
+        assert r.detail == "check raised: ValueError: bad shape"
+        def missing(load):
+            raise KeyError("made_up_col")
+        _, r = self._run(tmp_path, monkeypatch, missing, tier="gate")
+        assert r.detail.startswith("check raised: KeyError")
+
+    def test_a_check_whose_read_fails_leaves_host_and_role_out(self, tmp_path, monkeypatch):
+        import etl_storage_pg as pg
+        psycopg, _ = pg._psycopg()
+        driver = psycopg.OperationalError(
+            'connection to server at "db.made-up.example" (10.9.8.7), port 5432 failed: '
+            'FATAL: password authentication failed for user "made_up_role"')
+        refused = pg.WriteRefused(str(driver).splitlines()[0])
+        refused.__cause__ = driver
+        wrapped = ec.etl.StorageError(f"t: {refused}")
+        wrapped.__cause__ = refused
+
+        def boom(name, data_dir=None):
+            raise wrapped
+        monkeypatch.setattr(ec, "read_stored", boom)
+        monkeypatch.setattr(ec, "DOMAIN_CHECKS",
+                            [ec.DomainCheck("odd", "gate", "t", lambda load: load("t") and [])])
+        res = ec.run_suite(["t"], registry=self.REG, data_dir=None, head_rows=lambda n: None)
+        details = [r.detail for r in res]
+        assert "check raised: OperationalError" in details
+        for secret in ("db.made-up.example", "10.9.8.7", "made_up_role"):
+            assert not any(secret in d for d in details)
+
     def test_a_gate_check_still_returns_error_strings(self, tmp_path, monkeypatch):
         _, r = self._run(tmp_path, monkeypatch, lambda load: ["bad", "worse"], tier="gate")
         assert (r.tier, r.ok, r.detail, r.findings) == ("gate", False, "bad; worse", [])
