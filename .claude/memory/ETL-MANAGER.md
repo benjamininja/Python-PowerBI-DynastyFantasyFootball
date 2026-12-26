@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 13:26 UTC, session `d1bf5948-9c27-42a0-811c-ba093a34b141`, the lane's twentieth, after dff-planner's reset of that day. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 47 lines, about 7,200 bytes.
+**Saved:** 2026-12-26, 13:28 UTC, session `d1bf5948-9c27-42a0-811c-ba093a34b141`, the lane's twentieth, after dff-planner's reset of that day. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 47 lines, about 7,200 bytes.
 
 ### Next (in order)
 
@@ -15,7 +15,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 1. **#953:** the script is merged (PR #970). Left: **Ben's run of it,** by his own hand, never an agent's. Two tries stopped before any read, since no `.env` holds `SUPABASE_DB_URL` any more (#953 issuecomment-8069381178); how Ben gets the `etl_writer` URL or a new password: #953 issuecomment-8069749398 (a new one also goes in the `etl` environment's secret, or the daily run fails). dff-planner reports that `run.ps1` works on Ben's PC again since 2026-12-25, 15:08 UTC; the entry calls Python directly, which works either way. Read the queue entry first: a tick may not reach this chat. Next: his dry-run output, `--apply`, the clearing of the variable; then the table in the next data PR (422 rows, none of the three names), with the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
 3. **#857** is merged (PR #993, `d94a0a7`, 2026-12-26, on Ben's word: #857 issuecomment-8094130364) and closed out; its left-overs are #996.
-   **#968** (medium; Ben's go): dispatched 2026-12-26 as `e968-hand-load` (In flight). It stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
+   **#968** (medium; Ben's go): PR #1002, head `5df9173`: CI green, reviewed with no blocking finding (the PR). It waits on dff-planner's answer (#968 issuecomment-8094158053, `waits:planner`): is the reply compared with the newer download or the older. Newer: `e968-hand-load` changes the PR and the changed lines are read again. Then re-proof. It is on the closed list (no workflow names the loader), so it merges on Green unless the answer is Ben's. It stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
 4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 is merged (PR #994, `c295fc6`, 2026-12-26, on Ben's word: #909 issuecomment-8093831769) and closed out. **Next: #962** (medium; Ben's go; by 2027-01-20; a migration, his). It takes this chain and the turn for `docs/data_model.yml`, before #980. Its first dry run on 2026-12-26 met the heavy hold (`a181-night-check` of the dugout project): dispatch it as `e962-choices` with `-Heavy` when that builder's row has left `claude agents` (idle still holds; seen 2026-12-26). The brief adds nothing to the ticket but the frame: `Refs #962`, both turns held, no live database. Then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
 5. **Beside that chain, sharing no file with it:**
    - **#521** (medium; Ben's go of 2026-11-12: issuecomment-6836267830), free since #857 merged, but behind #962 for the migration turn: it changes `notebooks/04a_fantrax_weekly_scrape.py` as #857 does, and `docs/data_model.yml`. It drops a column by a migration, so it needs this lane's turn, and Ben runs the migrate workflow. Its own text lets nothing switch before 2027-01-07. #967 (low: two texts, the ADR line worded in its body) rides with it, or with the first ticket that changes `docs/data_model.yml`.
@@ -26,12 +26,12 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: d1bf5948-9c27-42a0-811c-ba093a34b141`).
-- **On dff-planner:** the place of #551 and #553, which still need Ben's go.
+- **On dff-planner:** the answer on #968 (above); the place of #551 and #553, which still need Ben's go.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
-- `e968-hand-load`, session `31b9f41b-3b01-4cb8-999f-e2c91abfac94`, #968: medium, no profile, not heavy, from `beb9cbd`, on Ben's go. Two files: `scripts/load_fantrax_history.py` and its test.
+- `e968-hand-load`, session `31b9f41b-3b01-4cb8-999f-e2c91abfac94`, #968: medium, no profile, not heavy, from `beb9cbd`, on Ben's go. Two files: `scripts/load_fantrax_history.py` and its test. PR #1002 is open; the builder is idle.
 
 ### Peers
 
