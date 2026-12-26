@@ -69,51 +69,6 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 14:21Z, session `a62663c6-2a49-41c7-9fd9-819be5ac9d53` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset of 2026-12-26. Not prepared: a save between two steps. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25; the word carried over that reset (the sender's id is dff-planner's under Peers, and the skill's file was read whole). Current block: 50 lines, 6,391 bytes.
-
-### Next (in order)
-
-1. **The queue entries for #953 and #559** (both dff-etl-manager's, Ben's hands). If Ben pastes a run's output in this chat, it goes to dff-etl-manager word for word. An entry leaves the queue once its result is on the ticket. While Ben runs `--publish-manual` for #559, the main checkout stands on a data branch: no pull until it is back on `main`.
-2. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it.
-3. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word.
-4. **The docs lane folds into this one** (Ben, #884 issuecomment-8095196939). When dff-planner has proposed the text for `GOAL-RUN.md`, this manager opens the PR: a document review, then Ben's merge word. Until then it takes both labels, as before.
-5. **Nothing else is ready** in `lane:general` or `lane:docs`: #895 is backlog, #814 is held, #237 has no open box, and the rest are owner-led or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
-
-### Waiting
-
-- **On Ben:** this manager raised no queue entry. The queue holds two, dff-etl-manager's actions for #953 and #559 (`Session:` `d1bf5948-9c27-42a0-811c-ba093a34b141`).
-- **On dff-planner:** #633 part 2, with the lines on `RESUME.md` and `--delete-branch`; the four advisories of the review of PR #1000 (#633 issuecomment-8093710355); a new text for "Full test runs on the owner's PC", since the lock is in (#633 issuecomment-8094222690); the text, the role file and the labels for the end of the docs lane (#884 issuecomment-8095196939).
-
-### In flight
-
-- Builders: none.
-- Open PRs of this manager: none. The others belong elsewhere: #901 (app lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
-- Background tasks: none. No reviewer runs.
-
-### The ground
-
-- The main checkout is level with `main` at `20f4792` (PR #1003, etl lane); its `tests` run is dff-etl-manager's to read. PR #993 landed eight seconds before PR #1001, after this manager's last read: no breach, named on #620 (issuecomment-8094155800). `c295fc6`, `dac94cd`, `d94a0a7` and `25d6352` are green. **`etl-daily` of 2026-12-25 is red:** the `nflverse` Chain was held at the gsis re-key, and the other four Chains published (#719 issuecomment-8092445514; dff-etl-manager's, and PR #991 is its fix, #988). The run of 2026-12-26 was not looked for at this save.
-- `session-rules` has a new step file, `references/day.md` (the end of the day and the morning), and `save.md` names `scripts/state_refs.py` for the accuracy pass: benjamininja/skills-plugins-hooks-agents#476. This chat has it from its next clear. The same holds for the `owner-queue` mod 0.20.0 (benjamininja/skills-plugins-hooks-agents#483): a start line from another session gives a role only when no running session holds it, and Ben's `/owner role` answers a refused one. The tools checkouts are at `d899988` (benjamininja/skills-plugins-hooks-agents#480): before the next merge or dispatch, read `merge.md`, `lanes.md` and `session-dispatch` again from disk.
-- Worktrees at the closeout of #620: merged and still there 0, open PR 3, locked 1, refused for another reason 4 (the state branches). Loose branches: 0.
-- The Discord bot is in planned downtime; its host is chosen in February 2027 (#875, owner-led).
-
-### Peers
-
-dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`local_8fe6efef-9e47-4026-9cf5-86c94975fbf0`), dff-app-manager (`local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc`), tools-builder-manager (`local_16fb63ef-dbeb-445a-8e53-894900befbd4`), tools-owner-queue-manager (`local_cebbdac0-e37f-4974-91ef-046c7178ad30`), tools-planner (`local_067af4c2-4976-499b-9490-ff0135bdfd03`), dugout-standard-planner (`local_c7832ab2-0100-4f84-8ce1-b1984368d05a`).
-
-### Reads and checks due
-
-- **By 2027-01-18:** the go-word trial ends (low and haiku, not held). Each no-go dispatch of this manager gets a line on #746, below issuecomment-8070459777; the last is #984; #620 had his go.
-- **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974). No migration has merged since 2026-12-23.
-- **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-26, a dry run after PR #1001, nothing to delete.
-- **After a reset:** look at this manager's own queue entries and re-key them by hand; the mod may not have claimed the role (benjamininja/skills-plugins-hooks-agents#443).
-- **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525).
-
-### Decided since the last merged state PR (PR #971, 2026-12-25)
-
-- PR #983 merged on Ben's word (PR #983 issuecomment-8070417717).
-- PR #992 (#984) merged on Ben's word, 2026-12-26, as `32effcf`.
-- PR #1000 (#633, the split of `GOAL-RUN.md`) merged on Ben's word, 2026-12-26, as `dac94cd`. The merge and save rules are in `GOAL-RUN-MERGE.md` now: read it before each merge, merge question or save.
-- The merge wait stands, with no script for it (#884 issuecomment-8093189240).
-- PR #1001 (#620, the shared re-proof lock) merged on Ben's word, 2026-12-26, as `25d6352` (PR #1001 issuecomment-8094024942); its builder is closed out, and the tools side has its note (benjamininja/skills-plugins-hooks-agents#212 issuecomment-8094222185).
-- The docs lane folds into the general lane, and this session keeps its name (Ben, 2026-12-26, #884 issuecomment-8095196939).
+**Moved,** 2026-12-26, about 14:30Z. This session is `dff-docs-manager` now (Ben, #884 issuecomment-8095387734). Its state is
+`.claude/memory/DOCS-MANAGER.md` on the branch `state/dff-docs-manager`. Nothing is saved here any more;
+the last full block is in this file's git history.
