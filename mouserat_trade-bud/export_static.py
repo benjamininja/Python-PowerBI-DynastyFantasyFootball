@@ -149,6 +149,13 @@ def export(out_dir: Path) -> None:
     n_rows = sum(len(v) for v in league.values())
     print(f"[ok] positional-league.json     {n_rows} rows across {len(league)} stances")
 
+    # The same ranks on contract players only (#998): free agents leave the average,
+    # the rank, the label and the headcount. Same shape, one file beside the first.
+    league_contract = {s: positional_router.league_positional_strength(s, "contract") for s in da.STANCES}
+    total += _write_json(data_dir / "positional-league-contract.json", league_contract)
+    n_contract_rows = sum(len(v) for v in league_contract.values())
+    print(f"[ok] positional-league-contract.json {n_contract_rows} rows across {len(league_contract)} stances")
+
     # 28 teams x 2 modes, nested one level -- small enough that one file
     # beats 56 round trips.
     profiles = {

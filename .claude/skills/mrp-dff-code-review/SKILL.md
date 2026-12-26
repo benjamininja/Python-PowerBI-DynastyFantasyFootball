@@ -102,7 +102,8 @@ They come from tools #113's ruleset, its P10 and P2, which are not this
 skill's P2 and P10 in section 3.
 
 - **L1, contradiction:** text that contradicts or quietly loosens another
-  rule file. Compare against `CLAUDE.md`, `GOAL-RUN.md`, `CONTRIBUTING.md`,
+  rule file. Compare against `CLAUDE.md`, `GOAL-RUN.md`,
+  `GOAL-RUN-MERGE.md`, `schema-change-checks.md`, `CONTRIBUTING.md`,
   `docs/PRINCIPLES.md`, the role files in `.claude/agents/` and the
   `session-rules` skill. A deleted or softened Never or denied-call line
   is blocking, with the line it loosens as the trigger, unless the PR

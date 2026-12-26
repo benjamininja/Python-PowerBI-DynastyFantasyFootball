@@ -141,7 +141,7 @@ def exported_dir(tmp_path_factory):
         for name in ("read_parquet", "player_values", "draft_pick_inventory"):
             patch.setattr(da, name, getattr(da, name))
         patch.setattr(export_static.assets_router, "team_assets", lambda key: {"players": [], "picks": []})
-        patch.setattr(export_static.positional_router, "league_positional_strength", lambda stance: [])
+        patch.setattr(export_static.positional_router, "league_positional_strength", lambda stance, players="all": [])
         patch.setattr(export_static.teams_router, "team_profile", lambda key, mode: {})
         export_static.export(out)
     return out / "data"
