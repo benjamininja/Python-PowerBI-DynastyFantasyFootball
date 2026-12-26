@@ -69,15 +69,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 12:15Z, session `7c74cef2-aba1-4201-9d66-d2688aeccb88` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset of 2026-12-26. **Not prepared; at work.** It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25; the word carries over that reset (the sender's id is dff-planner's under Peers, and the skill's file was read whole). The accuracy pass is of 2026-12-25; the open PRs, the queue, the lane's tickets and `main`'s runs were read again on 2026-12-26.
+**Saved:** 2026-12-26, about 12:35Z, session `7c74cef2-aba1-4201-9d66-d2688aeccb88` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset of 2026-12-26. **Not prepared; at work.** It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25; the word carries over that reset (the sender's id is dff-planner's under Peers, and the skill's file was read whole). The accuracy pass is of 2026-12-25; the open PRs, the queue, the lane's tickets and `main`'s runs were read again on 2026-12-26.
 
 ### Next (in order)
 
-1. **Pull the main checkout** if a PR merged after `84393d0`, and read `main`'s last finished `tests` run.
+1. **Pull the main checkout** if a PR merged after `beb9cbd`, and read `main`'s last finished `tests` run.
 2. **The queue entry for #953** (dff-etl-manager's, Ben's hands). If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
 3. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it.
-4. **#984** (`check_pii.py` on a file it did not scan): its builder runs (In flight). When its PR is green by its own check: the code review, the re-proof, then Ben's merge word by button, since the script is a gate.
-5. **Nothing else is ready** in `lane:general` or `lane:docs`: #895 and #620 are backlog, #814 is held, #237 has no open box, and the rest are owner-led or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+4. **Nothing else is ready** in `lane:general` or `lane:docs`: #895 and #620 are backlog, #814 is held, #237 has no open box, and the rest are owner-led or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
@@ -86,13 +85,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builders: `b984-pii-unscanned` (#984, low, not heavy, no profile, `venv: light`), session `982dd643-61ab-4baa-9461-e5049562b611`, from `84393d0`, started 2026-12-26 under the low-tier trial (#984 issuecomment-8092607007).
+- Builders: none. `b984-pii-unscanned` is closed out (PR #992).
 - Open PRs of this manager: none. The others belong elsewhere: #901 (app lane), #865 (draft, planner, #673), #827 (draft, #473, parked), #563 (#556, backlog).
-- Background tasks: none. No reviewer runs.
+- Background tasks: one watch of the `tests` run on `beb9cbd`; nothing is lost if it stops. No reviewer runs.
 
 ### The ground
 
-- The main checkout is level with `main` at `84393d0` (PR #985); its `tests` run had not finished at this save, and `12ce42c` before it is green. **`etl-daily` of 2026-12-25 is red:** the `nflverse` Chain was held at the gsis re-key, and the other four Chains published (#719 issuecomment-8092445514, sent to dff-etl-manager, whose it is). The run of 2026-12-26 had not started at this save.
+- The main checkout is level with `main` at `beb9cbd` (PR #989). Its `tests` run and that of `32effcf` had not finished at this save; `e56491b` is green. PRs #991, #992 and #989 merged within 26 seconds, past the merge wait (the finding is on #884, 2026-12-26). **`etl-daily` of 2026-12-25 is red:** the `nflverse` Chain was held at the gsis re-key, and the other four Chains published (#719 issuecomment-8092445514, sent to dff-etl-manager, whose it is; PR #991 is its fix, #988). The run of 2026-12-26 had not started at this save.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875, owner-led).
 
 ### Peers
@@ -103,10 +102,11 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 - **By 2027-01-18:** the go-word trial ends (low and haiku, not held). Each no-go dispatch of this manager gets a line on #746, below issuecomment-8070459777; the last is #984.
 - **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974). No migration has merged since 2026-12-23.
-- **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-25, a dry run after PR #983, nothing to delete.
+- **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-26, a dry run after PR #992, nothing to delete.
 - **After a reset:** look at this manager's own queue entries and re-key them by hand; the mod may not have claimed the role (benjamininja/skills-plugins-hooks-agents#443).
 - **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525).
 
 ### Decided since the last merged state PR (PR #971, 2026-12-25)
 
 - PR #983 merged on Ben's word (PR #983 issuecomment-8070417717).
+- PR #992 (#984) merged on Ben's word, 2026-12-26, as `32effcf`.
