@@ -9,13 +9,13 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 18:37Z, session fa80ac3d-fe45-4015-a166-6c188be51b43. Not compacted; **prepared for a clear** at the size limit, and Ben has ended the day (his words are in this chat, 18:30Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). **Accuracy pass:** made at this save with `state_refs.py` for every ticket and PR named here; the lane board's waiting column was not re-read ticket by ticket. No background command runs. The look-back over Ben's 17 messages and 44 answers of the day is done; its three gaps are recorded (#560, #908, PR #1019). Current block: 112 lines, 16,633 bytes.
+**Saved:** 2026-12-26, 20:21Z, session fa80ac3d-fe45-4015-a166-6c188be51b43. Not compacted; **prepared for a clear** at the size limit, and Ben has ended the day (his words are in this chat, 18:30Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). **Accuracy pass:** made at this save with `state_refs.py` for every ticket and PR named here; the lane board's waiting column was not re-read ticket by ticket. No background command runs. The look-back over Ben's 17 messages and 44 answers of the day is done; its three gaps are recorded (#560, #908, PR #1019). Current block: 112 lines, 17,063 bytes.
 
 ### Next (in order)
 
 **The morning, first of all.** All three managers were told on 2026-12-26 at 18:33Z to start nothing new and to prepare. Reset each that is prepared and has work; look at the chat (`list_events`), not at Saved alone: Ben restarts one himself at times.
-- **dff-etl-manager** has work: the two review passes of PR #1036, then PR #1037 on the answer at #521 (issuecomment-8100231849, issuecomment-8100306679), and the reads of the Daily Run of 2026-12-27.
-- **dff-app-manager** has work: builder `a868-choices` on #868 brief 1c.
+- **dff-etl-manager** is prepared (`bef9770`) and has work. **Before its reset, answer PR #1036** (label `waits:planner`): the review found five blocking findings, and the planner's word on F2 to F5 and F8 comes before the builder's answer (its issuecomment-8100358911). Then PR #1037 at `b8733ec`: Ben's script run is done and its checks are reported green; the audit and Ben's merge question are the manager's. Then the reads of the Daily Run of 2026-12-27.
+- **dff-app-manager** is prepared (`87aa584`) and has work: builder `a868-choices` on #868 brief 1c, which leaves its result as the last comment on #868, with no message. Read that, and `main`'s `storage-pg` job at `5be7140`, before its reset.
 - **dff-docs-manager** is prepared (`ddaa072`). It has none until its text PR on the stale notes in `docs/reference/` is sized (its list: #884 issuecomment-8100355946; the planner files that ticket first, medium, beside item 1a), or Ben's go on a docs ticket.
 - A manager's process can end while its builders go on; their messages are then lost. On 2026-12-26 three finished builders waited so. Compare each builder's PR with its manager's last turn.
 
