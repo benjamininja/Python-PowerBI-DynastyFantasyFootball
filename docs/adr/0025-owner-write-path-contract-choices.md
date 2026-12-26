@@ -107,6 +107,7 @@
 
 9. **The page** (Q12).
    - A new `mouserat_trade-bud/frontend/choices.html`, with the root page pointing to it until rollover. `index.html` keeps no dependency and its single `api(path)`.
+   - *Noted 2026-12-26 (#944, PR #957): trade-bud's page is `trade.html` now, still with no dependency. The root page, `index.html`, only sends the visitor on to `app.html`, GM Desk's front page ([ADR-0026](0026-app-roles-commissioner-actions-and-phases.md) decision 8). Where this decision and the Q12 alternatives say `index.html`, read `trade.html`.*
    - The choices page loads one pinned `supabase-js` build from a CDN with an integrity hash. Its network layer is the one function for static files plus one Supabase client.
    - The publishable key is a committed constant. It is public by design and grants nothing without a signed-in user matched to a team (decision 2). The page holds no other key and no secret.
    - The candidates of each team (Year-2 copies and FA copies, with their published salary) are static JSON from `export_static.py`, computed by a router and only exported, as ADR-0012 requires. The choices themselves come live from the Data API.
