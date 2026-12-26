@@ -9,14 +9,14 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 15:35Z, session 0728455a-7d58-4144-b6ff-71b7bde6ddef. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 106 lines and 17722 bytes, against 300 and 18,000; the read list about 38 KB. No background command runs. **Accuracy:** the open PRs, the three managers' chats and the `waits:planner` tickets were read at 15:30Z; the lane board's waiting column was not re-read ticket by ticket.
+**Saved:** 2026-12-26, 15:35Z, session 0728455a-7d58-4144-b6ff-71b7bde6ddef. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 106 lines and 17588 bytes, against 300 and 18,000; the read list about 38 KB. No background command runs. **Accuracy:** the open PRs, the three managers' chats and the `waits:planner` tickets were read at 15:30Z; the lane board's waiting column was not re-read ticket by ticket.
 
 ### Next (in order)
 
-**Resets:** dff-app-manager was reset by this planner at 15:30Z, from its prepared state `19ad333`; look once that it runs. dff-etl-manager was reset at 15:03Z and is at work. dff-docs-manager is near its limit and was not prepared at 15:30Z. Its next reset uses the start line of `dff-lane-manager.md`. Look at the chat (`list_events`), not at Saved alone.
+**Resets:** **dff-docs-manager is prepared (`8c1a467`) and asked for its reset;** the app refused it at the save, since Ben had that chat open. Do it first, if Ben has not typed the lines there himself, with the start line of `dff-lane-manager.md`, `docs` in all three places. dff-app-manager (reset at 15:30Z) and dff-etl-manager (15:03Z) are at work. Look at the chat (`list_events`), not at Saved alone.
 
 1. **First, in this order:**
-   a. **The closeout of PR #1010** ("Docs manager first", merged as `e520570` on Ben's word): the worktree `p884-docs-first` and its branch, by the closeout script's checks; ask dff-docs-manager if it has not done it. This session's shell stood in it at the save. Advisory F1 of its review (issuecomment-8096271641) is right: the docs bullet of `dff-lane-manager.md` leaves out that a new lane needs Ben's yes. It goes in the PR of 4g.
+   a. **PR #1010 and PR #1013** ("Docs manager first") are merged on Ben's word. dff-docs-manager closes out the worktree `p884-docs-first`; this session has left it. The four points for the next role-file text, 4g, are on #884 issuecomment-8096578347.
    b. **#551, three questions to Ben by button, one at a time:** picks, the empty table, and the go for briefs 2 to 5 (its issuecomment-8096052455). His first answer and his idea of free agency as a team, checked, are in issuecomment-8096524209. Then: rewrite briefs 2 and 3 as it says, write brief 1, the decision record, as the planner's own PR, `waits:planner` off.
    c. **To Ben by button:** whether the labels `lane:general` and `backlog`, on no open ticket now, are deleted (#884 issuecomment-8096031844).
    d. **#1006** is one low script for Ben's PC now; it has his go. Once its PR is merged, his one-time login step goes in the queue, by this planner's hand: the text is its issuecomment-8096540609, and the folder of the two files is asked first (he named an address that did not come through).
