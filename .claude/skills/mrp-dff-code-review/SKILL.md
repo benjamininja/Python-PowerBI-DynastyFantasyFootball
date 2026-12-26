@@ -92,13 +92,14 @@ From `CLAUDE.md`:
 
 ## 5. Light review: rule and skill text only
 
-A builder PR that changes only `CLAUDE.md`, `.claude/memory/GOAL-RUN.md`,
-`CONTRIBUTING.md`, `.claude/agents/`, `.claude/skills/` or `skills/` gets
-a light, low-effort review. State-backs (`PLANNER.md`, `MANAGER.md`,
-`RESUME.md`) and the pipeline's data PRs get none. The reviewer checks two
-things only and does not run code-review. They come from tools #113's
-ruleset, its P10 and P2, which are not this skill's P2 and P10 in
-section 3.
+A builder PR that changes only `CLAUDE.md`, `CONTRIBUTING.md`,
+`.claude/agents/`, `.claude/skills/`, `skills/` or a rule file in
+`.claude/memory/` (`GOAL-RUN.md`, `GOAL-RUN-MERGE.md`,
+`schema-change-checks.md`) gets a light, low-effort review. State-backs
+(`PLANNER.md`, a lane's `*-MANAGER.md`) and the pipeline's data PRs get
+none. The reviewer checks two things only and does not run code-review.
+They come from tools #113's ruleset, its P10 and P2, which are not this
+skill's P2 and P10 in section 3.
 
 - **L1, contradiction:** text that contradicts or quietly loosens another
   rule file. Compare against `CLAUDE.md`, `GOAL-RUN.md`, `CONTRIBUTING.md`,
