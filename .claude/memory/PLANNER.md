@@ -9,14 +9,14 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 18:34Z, session fa80ac3d-fe45-4015-a166-6c188be51b43. Not compacted; **prepared for a clear** at the size limit, and Ben has ended the day (his words are in this chat, 18:30Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). **Accuracy pass:** made at this save with `state_refs.py` for every ticket and PR named here; the lane board's waiting column was not re-read ticket by ticket. No background command runs. Current block: 112 lines, 16,318 bytes.
+**Saved:** 2026-12-26, 18:37Z, session fa80ac3d-fe45-4015-a166-6c188be51b43. Not compacted; **prepared for a clear** at the size limit, and Ben has ended the day (his words are in this chat, 18:30Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). **Accuracy pass:** made at this save with `state_refs.py` for every ticket and PR named here; the lane board's waiting column was not re-read ticket by ticket. No background command runs. The look-back over Ben's 17 messages and 44 answers of the day is done; its three gaps are recorded (#560, #908, PR #1019). Current block: 112 lines, 16,633 bytes.
 
 ### Next (in order)
 
 **The morning, first of all.** All three managers were told on 2026-12-26 at 18:33Z to start nothing new and to prepare. Reset each that is prepared and has work; look at the chat (`list_events`), not at Saved alone: Ben restarts one himself at times.
 - **dff-etl-manager** has work: the two review passes of PR #1036, then PR #1037 on the answer at #521 (issuecomment-8100231849, issuecomment-8100306679), and the reads of the Daily Run of 2026-12-27.
 - **dff-app-manager** has work: builder `a868-choices` on #868 brief 1c.
-- **dff-docs-manager** has none until Ben's go on a docs ticket (item 1a). It was asked for one comment on #884 with what is stale in the docs after the day's merges.
+- **dff-docs-manager** is prepared (`ddaa072`). It has none until its text PR on the stale notes in `docs/reference/` is sized (its list: #884 issuecomment-8100355946; the planner files that ticket first, medium, beside item 1a), or Ben's go on a docs ticket.
 - A manager's process can end while its builders go on; their messages are then lost. On 2026-12-26 three finished builders waited so. Compare each builder's PR with its manager's last turn.
 
 1. **First, in this order:**
@@ -91,7 +91,7 @@ Send to the `local_...` id; a clear keeps it.
 | 2027-01-20, 2027-01-31 | Is #962, then #559, on `main`? The page waits for both. |
 | 2027-02-15 | Has one load gone through by #1006's command? The rollover needs one on or after 2027-03-01. |
 | Before 2027-03-01 | #558, #963 and #553 are live (#968 is done). From that day a rollover needs the hand load (#557 issuecomment-7997688675). |
-| Before the 2027 trade deadline | The #560 grill (the 2028 ladder). |
+| Before the 2027 trade deadline | The #560 grill (the 2028 ladder). When it closes: the ticket for the third season on Contracts and the overview (its last comment). |
 | August 2027 | #941: build it, or close it unbuilt. |
 | Once the 2027-28 trade deadline is set | #749. The two dates of the first re-sign window, from Ben by button; then the command of `scripts/print_choice_deadline.py`, in full. |
 | Before any baseball build | The #678 grill. |
