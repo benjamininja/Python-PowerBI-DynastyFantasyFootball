@@ -11,6 +11,8 @@ const LEAGUE = "league";
 const MINOR_LIST = "minor-to-1st";
 const EXPIRING_LIST = "expiring";
 const MINOR_CONTRACT = "Minor";
+const NOTHING_ON_MINOR_LIST = "Nothing is due on the Minor to 1st list.";
+const NOTHING_ON_EXPIRING_LIST = "Nothing is due on the Expiring list.";
 const PRICE_ABOVE = "Above the highest salary now";
 const PRICE_BELOW = "Below the lowest salary now";
 const NOT_AVAILABLE = "Not available";
@@ -512,17 +514,23 @@ function nameMatches(player) {
   return term === "" || (player.name || "").toLocaleLowerCase().includes(term);
 }
 
+function isPlain() {
+  return activeFilter().key === "all" && searchTerm() === "";
+}
+
 function shownCards(team) {
+  if (isPlain()) {
+    return baseCards(team);
+  }
   const filter = activeFilter();
-  return baseCards(team).filter((player) => filter.test(team, player) && nameMatches(player));
+  return listOf(team.players).filter((player) => filter.test(team, player) && nameMatches(player));
 }
 
 function countOf(spec) {
-  return viewTeams().reduce((sum, team) => sum + baseCards(team).filter((player) => spec.test(team, player)).length, 0);
-}
-
-function isPlain() {
-  return activeFilter().key === "all" && searchTerm() === "";
+  return viewTeams().reduce((sum, team) => {
+    const pool = spec.key === "all" ? baseCards(team) : listOf(team.players);
+    return sum + pool.filter((player) => spec.test(team, player)).length;
+  }, 0);
 }
 
 function plainDay(day) {
@@ -535,14 +543,25 @@ function beforeExpiring() {
   if (typeof opens !== "string" || !DAY_PATTERN.test(opens)) {
     return false;
   }
-  return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) < opens;
+  const today = {};
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  for (const part of clock.formatToParts(new Date())) {
+    today[part.type] = part.value;
+  }
+  return `${today.year}-${today.month}-${today.day}` < opens;
 }
 
 function noHitText() {
   const filter = activeFilter();
   const term = state.search.trim();
-  if (filter.key === "expiring" && term === "" && beforeExpiring()) {
+  if (filter.key === "expiring" && beforeExpiring()) {
     return `The Expiring list opens on ${plainDay(state.file.expiring_opens_on)}.`;
+  }
+  if (term === "" && filter.key === "minor_to_1st") {
+    return NOTHING_ON_MINOR_LIST;
+  }
+  if (term === "" && filter.key === "expiring") {
+    return NOTHING_ON_EXPIRING_LIST;
   }
   const parts = [];
   if (filter.key !== "all") {
@@ -569,14 +588,14 @@ function cardsSection(team, title) {
   }
   if (shown.length > 0) {
     const list = node("ul", null, "cards");
-    list.dataset.list = expanded ? "roster" : "due";
+    list.dataset.list = expanded || !isPlain() ? "roster" : "due";
     for (const player of shown) {
       list.appendChild(card(team, player));
     }
     section.appendChild(list);
   }
   const rest = players.length - due.length;
-  if (rest > 0) {
+  if (rest > 0 && isPlain()) {
     const button = node("button", expanded ? "Show only what is due" : `Show the rest of the roster (${rest})`, "show-rest");
     button.type = "button";
     button.setAttribute("aria-expanded", String(expanded));

@@ -603,16 +603,59 @@ def test_each_filter_shows_the_cards_its_count_says_and_only_those(tab, key, exp
     assert backend.writes == []
 
 
-def test_the_rest_of_the_roster_widens_what_the_filters_count_and_a_filter_never_exceeds_all(tab):
+NOT_DUE_MINOR = player("s-108", "Nan Notdue", "WR", "QQQ", 21, "Minor", 500000.0)
+
+
+def test_a_filter_and_a_search_each_find_a_player_who_is_not_due_while_the_rest_of_the_roster_is_closed(tab):
     _, open_page, _ = tab
-    page, _ = open_page("owner")
-    cards(page, "T1").locator("button.show-rest").click()
-    assert counts(page) == {"all": 7, "to_decide": 2, "minor_to_1st": 1, "free_agents": 2, "all_minor": 1, "expiring": 1}
+    page, backend = open_page("owner", file=with_players({"T1": [NOT_DUE_MINOR]}))
+    assert order(page, "T1") == ["s-102", "s-103", "s-104", "s-101"]
+    assert counts(page) == {"all": 4, "to_decide": 2, "minor_to_1st": 1, "free_agents": 2, "all_minor": 2, "expiring": 1}
     apply_filter(page, "all_minor")
-    assert order(page, "T1") == ["s-103"]
-    assert cards(page, "T1").locator("button.show-rest").count() == 1
+    assert sorted(order(page, "T1")) == ["s-103", "s-108"]
+    assert card(page, "s-108").get_attribute("class") == "card not-due"
+    assert cards(page, "T1").locator("button.show-rest").count() == 0
     apply_filter(page, "all")
-    assert order(page, "T1") == ["s-102", "s-103", "s-100", "s-104", "s-101", "s-105", "s-106"]
+    assert order(page, "T1") == ["s-102", "s-103", "s-104", "s-101"]
+
+    search(page, "nan notdue")
+    assert order(page, "T1") == ["s-108"]
+    assert counts(page)["all"] == 4 and counts(page)["all_minor"] == 2
+    assert page.locator(".no-hit").count() == 0
+    assert backend.writes == []
+
+
+def test_a_filter_that_is_on_and_then_all_gives_the_show_the_rest_button_back_as_it_was(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", file=with_players({"T1": [NOT_DUE_MINOR]}))
+    button = cards(page, "T1").locator("button.show-rest")
+    assert button.text_content() == "Show the rest of the roster (4)"
+    apply_filter(page, "free_agents")
+    assert button.count() == 0
+    apply_filter(page, "all")
+    assert button.text_content() == "Show the rest of the roster (4)"
+    assert button.get_attribute("aria-expanded") == "false"
+    button.click()
+    assert cards(page, "T1").locator("li.card").count() == 8
+    apply_filter(page, "expiring")
+    assert order(page, "T1") == ["s-104"] and button.count() == 0
+    apply_filter(page, "all")
+    assert button.text_content() == "Show only what is due" and button.get_attribute("aria-expanded") == "true"
+    assert cards(page, "T1").locator("li.card").count() == 8
+
+
+def test_the_search_typed_under_all_hides_the_show_the_rest_button_and_clearing_it_brings_it_back(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", file=with_players({"T1": [NOT_DUE_MINOR]}))
+    button = cards(page, "T1").locator("button.show-rest")
+    assert button.count() == 1
+    search(page, "robin")
+    assert button.count() == 0 and order(page, "T1") == ["s-102"]
+    search(page, "")
+    assert button.text_content() == "Show the rest of the roster (4)"
+    assert order(page, "T1") == ["s-102", "s-103", "s-104", "s-101"]
+    search(page, "   ")
+    assert button.count() == 1
 
 
 def test_to_decide_counts_only_free_agents_with_no_saved_choice_and_a_saved_choice_leaves_it(tab):
@@ -702,18 +745,18 @@ def test_a_filter_with_no_hit_says_so_and_so_does_a_search_and_both_together(tab
     assert backend.writes == []
 
 
-def test_a_search_is_case_insensitive_runs_over_the_cards_in_view_and_leaves_the_counts_alone(tab):
+def test_a_search_is_case_insensitive_reads_the_whole_roster_of_the_teams_in_view_and_leaves_the_counts_alone(tab):
     _, open_page, _ = tab
     page, _ = open_page("owner")
     search(page, "rObIn")
     assert order(page, "T1") == ["s-102"]
     assert counts(page)["all"] == 4
     search(page, "pat placeholder")
-    assert page.locator("li.card").count() == 0
-    cards(page, "T1").locator("button.show-rest").click()
     assert order(page, "T1") == ["s-100"]
+    assert counts(page)["all"] == 4
+    assert "Test Team Two" not in page.locator("#cards").inner_text()
     search(page, "  ")
-    assert page.locator("li.card").count() == 7
+    assert page.locator("li.card").count() == 4
     search(page, "r")
     assert page.input_value("#search") == "r"
     apply_filter(page, "expiring")
@@ -734,15 +777,47 @@ def test_a_new_view_puts_the_filter_back_on_all_and_empties_the_search(tab):
 
 @pytest.mark.parametrize("opens_on, expected", [
     ("2999-01-01", "The Expiring list opens on Jan 1, 2999."),
-    ("2000-01-01", "No player matches the filter Expiring."),
-    (None, "No player matches the filter Expiring.")], ids=["not-yet", "already-open", "no-day"])
-def test_expiring_with_no_row_before_it_opens_says_the_day_from_the_file(tab, opens_on, expected):
+    ("2000-01-01", "Nothing is due on the Expiring list."),
+    (None, "Nothing is due on the Expiring list.")], ids=["not-yet", "already-open", "no-day"])
+def test_expiring_with_no_row_says_the_day_it_opens_before_it_does_and_that_nothing_is_due_after(tab, opens_on, expected):
     _, open_page, _ = tab
     page, _ = open_page("owner", file={**CONTRACTS, "expiring_opens_on": opens_on})
     pick(page, "T3")
     assert counts(page)["expiring"] == 0
     apply_filter(page, "expiring")
     assert cards(page, "T3").locator(".no-hit").text_content() == expected
+
+
+def test_before_the_expiring_list_opens_the_filter_says_the_day_with_a_search_too(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", file={**CONTRACTS, "expiring_opens_on": "2999-01-01"})
+    pick(page, "T3")
+    apply_filter(page, "expiring")
+    search(page, "uma")
+    assert cards(page, "T3").locator(".no-hit").text_content() == "The Expiring list opens on Jan 1, 2999."
+
+
+def test_a_list_of_moves_with_no_row_says_nothing_is_due_and_a_search_or_another_filter_says_no_player_matches(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", file={**CONTRACTS, "expiring_opens_on": "2000-01-01"})
+    pick(page, "T3")
+    apply_filter(page, "minor_to_1st")
+    assert cards(page, "T3").locator(".no-hit").text_content() == "Nothing is due on the Minor to 1st list."
+    search(page, "uma")
+    assert cards(page, "T3").locator(".no-hit").text_content() == (
+        'No player matches the filter Minor to 1st and the search "uma".')
+    search(page, "")
+    apply_filter(page, "all_minor")
+    assert cards(page, "T3").locator(".no-hit").text_content() == "No player matches the filter All Minor."
+    apply_filter(page, "free_agents")
+    assert cards(page, "T3").locator(".no-hit").text_content() == "No player matches the filter Free agents."
+    apply_filter(page, "expiring")
+    search(page, "uma")
+    assert cards(page, "T3").locator(".no-hit").text_content() == 'No player matches the filter Expiring and the search "uma".'
+    pick_league(page)
+    apply_filter(page, "all")
+    search(page, "")
+    assert page.locator("tr.league-row").count() == 10
 
 
 def test_a_list_with_no_row_says_nothing_is_due_in_the_league_too(tab):
