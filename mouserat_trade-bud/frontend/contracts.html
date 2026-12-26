@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src 'self' https://vulbdywraotfodcmlawy.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>GM Desk: Contracts</title>
+<style>
+  :root {
+    --bg: #14161c; --panel: #1c1f28; --border: #333846;
+    --text: #e6e8ee; --muted: #8a90a2; --accent: #5b8cff; --bad: #ff5c7a; --good: #4cc38a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 0; padding: 16px 12px 24px; line-height: 1.4;
+  }
+  main { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  h3 { font-size: 15px; margin: 0 0 6px; }
+  a { color: var(--accent); }
+  header.head {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px;
+    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  header.head nav { display: flex; gap: 14px; flex: 1 1 auto; }
+  header.head nav a[aria-current="page"] { color: var(--text); font-weight: 600; text-decoration: none; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; margin-bottom: 14px;
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+  .error { color: var(--bad); }
+  .picker label { margin-right: 8px; }
+  select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 8px; font-size: 14px; max-width: 100%;
+  }
+  button {
+    background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 14px; cursor: pointer;
+  }
+  button.help {
+    padding: 0 6px; margin-left: 6px; font-size: 12px; line-height: 18px; border-radius: 10px; color: var(--muted);
+  }
+  button.help[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .help-text {
+    display: block; margin: 6px 0; padding: 8px 10px; font-size: 13px; font-weight: 400;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  }
+  .window-line p { margin: 0 0 4px; }
+  .blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .block { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .block dl { margin: 0 0 8px; }
+  .block dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 2px 0; }
+  .block dt { color: var(--muted); }
+  .block dd { margin: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 8px; text-align: right; border-top: 1px solid var(--border); font-size: 14px; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { border-top: none; color: var(--muted); font-weight: 600; }
+  tr.not-counted td { color: var(--muted); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  .team-cards { margin-bottom: 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 8px 0; }
+  li.card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--panel); min-width: 0; }
+  li.card { overflow-wrap: anywhere; }
+  li.card.not-due { opacity: 0.85; }
+  .card-head .label-wrap { min-width: 0; max-width: 100%; }
+  ul.moves li { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+  ul.moves li .commissioners { flex: 1 1 100%; }
+  .card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 4px; }
+  .card .name { font-weight: 600; }
+  .card .row { margin: 4px 0; font-size: 14px; }
+  .card .label { border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+  .bar { position: relative; margin: 8px 0 2px; }
+  .bar-track { height: 6px; background: var(--border); border-radius: 3px; }
+  .bar .tick, .bar .mark { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--muted); }
+  .bar .mark { width: 4px; margin-left: -2px; top: -4px; height: 14px; background: var(--accent); border-radius: 2px; }
+  .bar-scale { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--muted); }
+  ul.moves li { padding: 4px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  ul.moves .move-to { font-weight: 600; }
+  .move-status, .commissioners, .private { color: var(--muted); font-size: 13px; }
+  .choice-shown { font-weight: 600; }
+  details { margin-bottom: 14px; }
+  summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+  li.drop { padding: 8px 0; border-top: 1px solid var(--border); }
+  .assumed { color: var(--bad); font-size: 13px; }
+  footer.source-credit { font-size: 12px; color: var(--muted); margin-top: 24px; }
+  [hidden] { display: none !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha256-/anWf4DM5AdPeNY3O7E26Ew0yyNbipHF5ChAaNpt3EI=" crossorigin="anonymous" defer></script>
+<script src="contracts.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="head">
+    <h1>GM Desk</h1>
+    <nav id="menu" aria-label="GM Desk">
+      <a href="contracts.html" aria-current="page">Contracts</a>
+      <a href="trade.html">Trade-Bud</a>
+    </nav>
+    <span class="muted" id="who" hidden>Signed in</span>
+    <a href="app.html" id="sign-out">Sign out</a>
+  </header>
+
+  <section class="panel" id="loading">
+    <p class="muted">Loading…</p>
+  </section>
+
+  <section class="panel" id="read-error" hidden>
+    <p class="error">The contracts could not be read. Try again later.</p>
+  </section>
+
+  <section class="panel" id="no-team" hidden>
+    <p>You own no team in GM Desk, so there are no contracts for you to see.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section class="panel picker">
+      <label for="picker">Show</label>
+      <select id="picker"></select>
+    </section>
+    <section class="panel window-line" id="window-line"></section>
+    <section class="panel" id="overview"></section>
+    <div id="cards"></div>
+    <div id="dead-money"></div>
+  </div>
+
+  <footer class="source-credit">
+    Data: <a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0), Fantrax.
+    How we use these sites' data: <a href="https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/docs/DATA-USE.md" rel="noopener noreferrer">data-use page</a>.
+  </footer>
+</main>
+</body>
+</html>
