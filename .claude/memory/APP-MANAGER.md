@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-26, 15:06 UTC, by session `0a497f58-733f-4002-9010-3a41ac6004e6`, working, not prepared. This chat was cleared on 2026-12-26 and Ben typed `session-dispatch` in it the same day. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. One background command runs: a dry-run loop that ends when the heavy slot is free. Worktrees of this lane: `a788-review`, `a998-player-set` and the state worktree. The role file is `.claude/agents/dff-lane-manager.md` since 2026-12-26 (PR #1007); the start line names it.
+**Saved:** 2026-12-26, 15:10 UTC, by session `0a497f58-733f-4002-9010-3a41ac6004e6`, working, not prepared. This chat was cleared on 2026-12-26 and Ben typed `session-dispatch` in it the same day. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. No background command is running. Worktrees of this lane: `a788-review`, `a868-page`, `a998-player-set` and the state worktree. The role file is `.claude/agents/dff-lane-manager.md` since 2026-12-26 (PR #1007); the start line names it.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#868, the Contracts page** (five PRs): the final briefs and their tiers are the planner's, #868 issuecomment-8093024527, each dispatched from its text there on Ben's go (#868 issuecomment-8069683894, read in dff-planner's chat). **1a is done:** PR #995, `586943b`, live and compared. **Next: dispatch 1b-1** (medium, heavy: `-Heavy`), name `a868-page`, from `origin/main`. **Held on 2026-12-26:** the machine's one heavy slot was with a builder of the dugout repo (first `a203-plan-tests`, then `a186-leftovers`). At a dry run that passes, `-Apply` goes at once: the slot is taken within seconds. The brief is the planner's text plus the working lines in #868 issuecomment-8094648758; that comment gets its start line once the builder runs. Then **1b-2** and **1c** (medium, heavy), each after the one before has merged, all on `main` by 2027-01-24; then **2** (low), only after Ben says that he has looked at 1c live. Each merge needs Ben's word.
+1. **#868, the Contracts page** (five PRs): the final briefs and their tiers are the planner's, #868 issuecomment-8093024527, each dispatched from its text there on Ben's go (#868 issuecomment-8069683894, read in dff-planner's chat). **1a is done:** PR #995, `586943b`, live and compared. **1b-1 is dispatched** (medium, heavy), builder `a868-page`; the brief is the planner's text plus the working lines in #868 issuecomment-8094648758: re-prove it at its PR, then ask Ben for the merge word. It and #998's backend half both change `export_static.py`: whichever merges second takes `main` in. At a heavy hold, `-Apply` goes at once when a dry run passes: another repository's builder can take the slot within seconds (tools #472 issuecomment-8094903848). Then **1b-2** and **1c** (medium, heavy), each after the one before has merged, all on `main` by 2027-01-24; then **2** (low), only after Ben says that he has looked at 1c live. Each merge needs Ben's word.
 2. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
 3. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's.
 4. **#788**, PR #901 at `eec3371`: both reviews are closed (issuecomment-8005606926, issuecomment-8033896415). It conflicts with `main`. When #789 (etl lane) is near, it takes `main` in once; then the export, a new security read and Green at the new head. The two merge together, on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
@@ -28,6 +28,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
+- `a868-page` (#868 brief 1b-1, medium, heavy), session `2ef6ef75-be0f-4363-89d0-92b7c39dff02`, started 2026-12-26 from `282857d`.
 - `a998-player-set` (#998 PR 1, medium, not heavy), session `a0e97c88-be07-416d-bc60-8ac6b8847b89`, started 2026-12-26 from `282857d`; the dispatch is #998 issuecomment-8096090561.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, ended; branch `worktree-a788-review` at `eec3371`, pushed. State-back on #788.
 - PR #563 (#556, Power BI): on Ben's hold.
