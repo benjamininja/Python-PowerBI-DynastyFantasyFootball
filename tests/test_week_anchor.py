@@ -508,12 +508,13 @@ class TestCompositeFreezesPastWeeks:
         store = CompositeStore(tmp_path, monkeypatch, date(2026, 10, 1))
         assert store.run()["REBUILD_HISTORY"] is False
 
-    def test_a_week_with_no_adp_rows_fails_loudly_and_writes_nothing(self, tmp_path, monkeypatch):
+    def test_a_week_with_no_adp_rows_passes_warns_and_writes_nothing(self, tmp_path, monkeypatch, capsys):
         monkeypatch.delenv("COMPOSITE_REBUILD_HISTORY", raising=False)
         store = CompositeStore(tmp_path, monkeypatch, date(2026, 10, 8))
         before = store.rows()
-        with pytest.raises(RuntimeError, match="no ADP rows at the current week's snapshot_date 2026-10-08"):
-            store.run()
+        store.run()
+        out = capsys.readouterr().out
+        assert "[warn] no ADP rows at the current week's snapshot_date 2026-10-08" in out
         pd.testing.assert_frame_equal(before, store.rows())
 
 

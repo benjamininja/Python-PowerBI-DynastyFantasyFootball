@@ -390,10 +390,10 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
     ]
     if profile == "dynasty":
-        # After the user refreshes the 04x manual Excel.
+        # Runs after 04h of the same run, which writes the ds_adp rows it reads.
         steps += [
             {"name": "04y_composite", "cmd": _nbconvert("04y_composite_dynasty_metrics.ipynb"),
-             "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
+             "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric", "04h_draftsharks_boards"], "chain": "dynasty_profile", "group": "pre_season"},
         ]
     retired = retired_steps(steps)
     for s in steps:

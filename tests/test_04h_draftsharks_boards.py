@@ -526,6 +526,63 @@ class TestCrosswalkMerge:
         assert nb["merge_crosswalk"](fresh.iloc[0:0], fresh).equals(fresh)
 
 
+class TestReviewHandoff:
+    def run_load(self, nb, monkeypatch, existing):
+        rows = nb["parse_rows"](ROW.format(key=1) + ROW.format(key=2))
+        kept, _ = nb["board_frame"](rows, DIM_POSITION)
+        seen = {}
+
+        def resolve(identities, overrides=None):
+            out = identities.copy()
+            hit = out["source_player_id"] == "fake-player-1"
+            out["gsis_id"] = hit.map({True: "g-1", False: None})
+            out["match_method"] = hit.map({True: "exact", False: "unmatched"})
+            out["source_position"] = out["position_raw"]
+            return out
+
+        def read_table(name, columns=None):
+            if name == "dim_dynasty_crosswalk":
+                return existing
+            return pd.DataFrame(columns=["source_name", "metric_key"])
+
+        def review(crosswalk, path):
+            seen["crosswalk"], seen["path"] = crosswalk, Path(path)
+            return int(crosswalk["match_method"].isin(["review", "unmatched"]).sum())
+
+        monkeypatch.setattr(etl, "resolve_dynasty_crosswalk", resolve)
+        monkeypatch.setattr(etl, "read_table", read_table)
+        monkeypatch.setattr(etl, "table_exists", lambda name: True)
+        monkeypatch.setattr(etl, "write_table", lambda *a, **k: 0)
+        monkeypatch.setattr(etl, "write_dynasty_review", review)
+        monkeypatch.setattr(etl, "week_anchor", lambda *a, **k: pd.Timestamp("2026-10-01"))
+        ns = dict(nb)
+        ns["frames"] = {b["name"]: kept for b in ns["BOARDS"]}
+        ns["dim_position"] = DIM_POSITION
+        exec(compile(cell_source("load-04h"), "load-04h", "exec"), ns)
+        return seen, ns
+
+    def existing(self):
+        return pd.DataFrame([
+            ("DynastySharks", "gone-player", "Gone Player", "WR", None, "unmatched"),
+            ("OtherSource", "z", "Z", "WR", None, "unmatched"),
+        ], columns=["source", "source_player_id", "player_name", "source_position", "gsis_id", "match_method"])
+
+    def test_an_unmatched_player_of_the_day_reaches_the_review_call(self, nb, monkeypatch):
+        seen, ns = self.run_load(nb, monkeypatch, self.existing())
+        got = seen["crosswalk"].set_index("source_player_id")
+        assert got.loc["fake-player-2", "match_method"] == "unmatched"
+        assert seen["path"].name == "review_dynasty_crosswalk.csv"
+        assert seen["path"].parent.name == "review"
+
+    def test_an_open_row_of_a_player_not_listed_today_is_still_in_what_the_call_gets(self, nb, monkeypatch):
+        seen, ns = self.run_load(nb, monkeypatch, self.existing())
+        assert seen["crosswalk"] is ns["merged_xwalk"]
+        ids = set(seen["crosswalk"]["source_player_id"])
+        assert "gone-player" in ids
+        kept = seen["crosswalk"].set_index("source_player_id").loc["gone-player"]
+        assert kept["match_method"] == "unmatched"
+
+
 def test_the_step_holds_no_network_call_outside_fetch_board():
     code = "\n".join(cell_source(c) for c in ("boot-04h", "parse-04h", "frame-04h"))
     assert "session.get" not in code and "requests" not in code
