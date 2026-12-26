@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 13:15 UTC, session `d1bf5948-9c27-42a0-811c-ba093a34b141`, the lane's twentieth, after dff-planner's reset of that day. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 47 lines, about 7,200 bytes.
+**Saved:** 2026-12-26, 13:26 UTC, session `d1bf5948-9c27-42a0-811c-ba093a34b141`, the lane's twentieth, after dff-planner's reset of that day. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 47 lines, about 7,200 bytes.
 
 ### Next (in order)
 
@@ -14,25 +14,23 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 1. **#953:** the script is merged (PR #970). Left: **Ben's run of it,** by his own hand, never an agent's. Two tries stopped before any read, since no `.env` holds `SUPABASE_DB_URL` any more (#953 issuecomment-8069381178); how Ben gets the `etl_writer` URL or a new password: #953 issuecomment-8069749398 (a new one also goes in the `etl` environment's secret, or the daily run fails). dff-planner reports that `run.ps1` works on Ben's PC again since 2026-12-25, 15:08 UTC; the entry calls Python directly, which works either way. Read the queue entry first: a tick may not reach this chat. Next: his dry-run output, `--apply`, the clearing of the variable; then the table in the next data PR (422 rows, none of the three names), with the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
-3. **#857:** PR #993, head `89e9fe1`: Green, two review passes with no blocking finding, dff-planner's read says no breach (re-proof on the PR, 2026-12-26). It removes a workflow file: **ask Ben for the merge word by button**, then merge, closeout. It frees `notebooks/04a_fantrax_weekly_scrape.py` for #521. Its left-overs and the six advisories are on #996 (medium).
+3. **#857** is merged (PR #993, `d94a0a7`, 2026-12-26, on Ben's word: #857 issuecomment-8094130364) and closed out; its left-overs are #996.
    **#968** (medium; Ben's go): dispatched 2026-12-26 as `e968-hand-load` (In flight). It stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
-4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 (low, trial): PR #994 is Green at `2683837`, no blocking finding (re-proof on the PR); it waits on Ben's merge word, asked by button on 2026-12-26 with no answer yet: ask again. Then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
+4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 is merged (PR #994, `c295fc6`, 2026-12-26, on Ben's word: #909 issuecomment-8093831769) and closed out. **Next: #962** (medium; Ben's go; by 2027-01-20; a migration, his). It takes this chain and the turn for `docs/data_model.yml`, before #980. Its first dry run on 2026-12-26 met the heavy hold (`a181-night-check` of the dugout project): dispatch it as `e962-choices` with `-Heavy` when that builder's row has left `claude agents` (idle still holds; seen 2026-12-26). The brief adds nothing to the ticket but the frame: `Refs #962`, both turns held, no live database. Then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
 5. **Beside that chain, sharing no file with it:**
-   - **#521** (medium; Ben's go of 2026-11-12: issuecomment-6836267830), **after #857:** it changes `notebooks/04a_fantrax_weekly_scrape.py` as #857 does, and `docs/data_model.yml`. It drops a column by a migration, so it needs this lane's turn, and Ben runs the migrate workflow. Its own text lets nothing switch before 2027-01-07. #967 (low: two texts, the ADR line worded in its body) rides with it, or with the first ticket that changes `docs/data_model.yml`.
-6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` (free), in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low) after #909, with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium) after #789, and Ben's go is asked again.
+   - **#521** (medium; Ben's go of 2026-11-12: issuecomment-6836267830), free since #857 merged, but behind #962 for the migration turn: it changes `notebooks/04a_fantrax_weekly_scrape.py` as #857 does, and `docs/data_model.yml`. It drops a column by a migration, so it needs this lane's turn, and Ben runs the migrate workflow. Its own text lets nothing switch before 2027-01-07. #967 (low: two texts, the ADR line worded in its body) rides with it, or with the first ticket that changes `docs/data_model.yml`.
+6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` after #962, in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low) after #909, with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium) after #789, and Ben's go is asked again.
 7. **#559** (Ben's go) after #962, by 2027-01-31, its PR 1 at any time; then **#963** after #559's PR 2 and #558 brief 4, by 2027-02-28.
 8. **#391** (medium) after the chain of item 4, then #392, #393 to #395, and #906 (held until #392 has split `01a`).
 
 ### Waiting
 
-- **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: d1bf5948-9c27-42a0-811c-ba093a34b141`). The merge words for PR #994 (#909) and PR #993 (#857), by button in this chat; neither is a queue entry.
+- **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: d1bf5948-9c27-42a0-811c-ba093a34b141`).
 - **On dff-planner:** the place of #551 and #553, which still need Ben's go.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
-- `e909-adp-order`, session `a49af952-1a87-479b-bd2e-23fa14bb010f`, #909: low, no profile, not heavy, from `beb9cbd`. A no-go dispatch under the trial. Done; closeout after the merge.
-- `e857-signin-out`, session `b6a0dd11-5444-43a8-bba2-e741bfb5b2c2`, #857: done and idle; closeout after the merge of PR #993.
 - `e968-hand-load`, session `31b9f41b-3b01-4cb8-999f-e2c91abfac94`, #968: medium, no profile, not heavy, from `beb9cbd`, on Ben's go. Two files: `scripts/load_fantrax_history.py` and its test.
 
 ### Peers
@@ -43,9 +41,9 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run of `beb9cbd` is green.
-- For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952) and #988 (PR #991), all merged with nothing wrong, and #909, in flight. #953 and #961 went on Ben's go.
-- 2026-12-26 12:55 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: merged 0; open PR 0; tip differs from its merged PR's head 0; PR closed without a merge 0; no PR 0; could not be checked 0.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). `dac94cd` is green; the run of `25d6352` (it holds PR #993 and the general lane's PR #1001, merged in the same seconds) was running at this save.
+- For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
+- 2026-12-26, 13:26 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: all 0.
 
 ### Decided since the last merged state PR
 
@@ -54,14 +52,14 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ## Reference
 
-- The order of every lane: #884 issuecomment-8046088876. Lane rules: `GOAL-RUN.md`, "Lanes".
+- The order of every lane: #884 issuecomment-8046088876. Lane rules: `GOAL-RUN.md`, "Lanes". Before a merge or a save: `GOAL-RUN-MERGE.md` (split off by PR #1000).
 - Memory: the dispatch script holds the floor itself, 7,168 MB at every count (its default; `.claude/dispatch.json` sets none). One builder holds about 450 MB. Two builders at once at most.
 - Start-up, measured on #633 (issuecomment-8039778634, issuecomment-8040382382): about 90,000 tokens before any read, and the limit at the first dispatch or before it, in the seventh to the thirteenth session. In the fifteenth it came with three reviews started and no dispatch made. So read a reference only when a step needs it: `dispatch.md` for a dispatch, `code-review.md` for a review, `parking.md` for a park, `manager.md` for a merge. Ask `gh issue list` for number, tier and title only: the full form is 46 KB.
 - Dispatch and closeout scripts: the session-dispatch plugin's `scripts/` folder.
 - A comment whose text names a push command is written with the Write tool and posted in a call of its own: the git guard reads the words in a heredoc as a push.
-- `check_pii.py` refuses a file outside its repository. Check a comment's text before it is posted, never in the same batch.
+- The main checkout's `check_pii.py` reads a scratchpad file too (since #984); a missing file inside the repository counts as clean. Check a comment's text before it is posted, never in the same batch.
 - Never `cd` into a builder's worktree: it moves this session there.
-- **State saves:** on 2026-12-25 the eighteenth session wrote, committed and pushed from the branch's own worktree with no refusal, hooks included. If the write guard refuses a write there after a clear, as it did before, use a small sparse clone of `state/dff-etl-manager` in the session's scratchpad (`.claude/memory` and `scripts`) and run its `scripts/check_pii.py` on each file by hand, since the clone has no commit hook.
+- **State saves:** on 2026-12-25 the eighteenth session wrote, committed and pushed from the branch's own worktree with no refusal, hooks included. The write guard refused it again on 2026-12-26 after a clear: use a small sparse clone of `state/dff-etl-manager` in the session's scratchpad (`.claude/memory` and `scripts`) and run its `scripts/check_pii.py` on each file by hand, since the clone has no commit hook.
 - A builder's push form: `git push -u origin <branch>`. `git push origin HEAD` is refused by the builders' settings (#879 issuecomment-8040381383).
 - A reviewer packet also allows `git cat-file -p` and `git status`: Git Bash rewrites `origin/main:<path>` for a reviewer (PR #938 issuecomment-8042844408).
 - `claude agents --json` in PowerShell 5.1: put the parsed list in a variable and loop over it. Piped straight to `Select-Object` it prints one empty row.
