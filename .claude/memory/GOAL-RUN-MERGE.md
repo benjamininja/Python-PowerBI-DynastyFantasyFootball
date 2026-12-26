@@ -1,6 +1,6 @@
 # GOAL-RUN-MERGE — read before a merge or a save
 
-A manager reads this file right before a merge, a merge question, a change to a gate or a CI check, or a save; it is changed as `GOAL-RUN.md` is, on Ben's word.
+A manager, and the planner for its own PRs and state, reads this file right before a merge, a merge question, a change to a gate or a CI check, or a save; it is changed as `GOAL-RUN.md` is, on Ben's word. "Lanes" is a section of `GOAL-RUN.md`.
 
 ## CI checks and what merges on Green
 
@@ -71,8 +71,8 @@ branch again from `main`. A rule or role-file change keeps its own PR.
 **Who merges what (owner, 2026-10-31; #731, 2026-11-27).** The manager
 merges a builder's PR after its re-proof: on Green alone for a PR on the
 closed list under "CI checks and what merges on Green" above, and on the
-owner's word for every other PR. The general manager pulls. The merging
-manager wakes a builder that has more of its brief to work. The manager merges its own PR after the owner's approval.
+owner's word for every other PR. dff-docs-manager pulls the main
+checkout. The merging manager wakes a builder that has more of its brief to work. The manager merges its own PR after the owner's approval.
 The planner merges its own PRs, and a rule change the owner approved in
 the planner's chat or by a pane answer, and cleans up after each as "One
 merge word" (below) says.
@@ -85,7 +85,5 @@ manager's own PR included (`session-rules`, "Four merge points", 4, and
 covers its worktree and branch, removed by the closeout script's checks,
 never a `state/` branch or its worktree (owner, 2026-12-24, tools #436).
 
-**This file is the general manager's.** The planner proposes its text on
-a ticket; the owner or the general manager puts it in. A role file in
-`.claude/agents/` is the planner's PR. The planner tells the manager
-when it opens a PR, and when a tier or a brief changes.
+A role file in `.claude/agents/` is the planner's PR. The planner tells
+the manager when it opens a PR, and when a tier or a brief changes.
