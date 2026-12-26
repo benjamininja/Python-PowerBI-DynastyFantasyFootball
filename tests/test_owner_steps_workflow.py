@@ -23,7 +23,10 @@ SHA = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 COUNT = "count-removed-sources"
 DELETE = "delete-removed-sources"
 PUBLISH = "publish-contract-table"
-OPTIONS = [COUNT, DELETE, PUBLISH]
+PICKS = "publish-pick-owners"
+OPTIONS = [COUNT, DELETE, PUBLISH, PICKS]
+KEY = "FANTRAX_API_KEY_FOOTBALL"
+TOKEN_IF = f"inputs.step == '{PUBLISH}' || inputs.step == '{PICKS}'"
 
 
 def _load() -> dict:
@@ -47,6 +50,10 @@ def _guarded(option: str) -> list[dict]:
     return [s for s in _steps() if s.get("if") == f"inputs.step == '{option}'"]
 
 
+def _guard_of(step: dict) -> list[str]:
+    return re.findall(r"inputs\.step == '([a-z-]+)'", step.get("if", ""))
+
+
 def _unguarded() -> list[dict]:
     return [s for s in _steps() if "if" not in s]
 
@@ -67,7 +74,7 @@ def test_it_starts_by_hand_and_nothing_else():
     assert "pull_request_target" not in WORKFLOW.read_text(encoding="utf-8")
 
 
-def test_the_one_input_is_a_choice_of_the_three_steps_in_order():
+def test_the_one_input_is_a_choice_of_the_four_steps_in_order():
     inputs = _on(_load())["workflow_dispatch"]["inputs"]
     assert set(inputs) == {"step"}
     step = inputs["step"]
@@ -143,8 +150,9 @@ def test_each_option_has_a_guarded_step_and_every_other_step_is_shared_setup():
     for option in OPTIONS:
         assert _guarded(option), option
     guarded = [s for s in _steps() if "if" in s]
+    one = r"inputs\.step == '(%s)'" % "|".join(OPTIONS)
     for step in guarded:
-        assert re.fullmatch(r"inputs\.step == '(%s)'" % "|".join(OPTIONS), step["if"]), step["if"]
+        assert re.fullmatch(one, step["if"]) or step["if"] == TOKEN_IF, step["if"]
     shared = {s.get("name") or s.get("run") or s["uses"].split("@")[0] for s in _unguarded()}
     assert shared == {
         "actions/checkout", "Stop when a Daily Run is not finished",
@@ -208,13 +216,17 @@ def test_the_token_is_minted_only_for_the_publish():
     for step in _steps():
         blob = yaml.safe_dump(step)
         if "app-token" in blob or "ETL_APP" in blob or "x-access-token" in blob:
-            assert step.get("if") == f"inputs.step == '{PUBLISH}'", step
+            assert set(_guard_of(step)) <= {PUBLISH, PICKS} and _guard_of(step), step
+            assert step["if"] in (TOKEN_IF, f"inputs.step == '{PUBLISH}'", f"inputs.step == '{PICKS}'"), step
+    mint = next(s for s in _steps() if s.get("id") == "app-token")
+    ident = next(s for s in _steps() if s.get("name") == "Set the git identity and the push URL")
+    assert mint["if"] == TOKEN_IF and ident["if"] == TOKEN_IF
     assert text.count("create-github-app-token@") == 1
     assert not [s for s in _guarded(COUNT) + _guarded(DELETE) if "GH_TOKEN" in s.get("env", {})]
 
 
 def test_the_database_login_goes_only_to_the_steps_that_open_the_database():
-    opens = {"delete_rejected_sources.py", "nbconvert", "run_pipeline.py"}
+    opens = {"delete_rejected_sources.py", "nbconvert", "run_pipeline.py", "04u_fantrax_public_api.py"}
     for step in _steps():
         has_login = "SUPABASE_DB_URL" in step.get("env", {})
         if has_login:
@@ -225,17 +237,59 @@ def test_the_database_login_goes_only_to_the_steps_that_open_the_database():
             raise AssertionError(f"a database step without the login: {step}")
 
 
-def test_it_names_no_secret_but_the_database_url_and_the_app_key():
+def test_it_names_no_secret_but_the_database_url_the_app_key_and_the_fantrax_key():
     text = WORKFLOW.read_text(encoding="utf-8")
-    assert set(re.findall(r"secrets\.(\w+)", text)) == {"SUPABASE_DB_URL", "ETL_APP_PRIVATE_KEY"}
+    assert set(re.findall(r"secrets\.(\w+)", text)) == {
+        "SUPABASE_DB_URL", "ETL_APP_PRIVATE_KEY", KEY}
     assert set(re.findall(r"vars\.(\w+)", text)) == {"ETL_APP_CLIENT_ID"}
 
 
-def test_it_has_no_schedule_no_browser_and_no_fantrax_secret():
+def test_it_has_no_schedule_no_browser_and_no_fantrax_sign_in():
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "schedule" not in _on(_load())
     assert "playwright" not in text.lower()
-    assert "fantrax" not in text.lower()
+    assert set(re.findall(r"FANTRAX_\w+", text)) == {KEY}
+    for word in ("EMAIL", "PASSWORD", "TOTP"):
+        assert word not in text
+
+
+def test_the_fantrax_key_goes_to_the_one_step_that_reads_the_owners_and_to_no_other():
+    holders = [s for s in _steps() if KEY in yaml.safe_dump(s)]
+    assert len(holders) == 1
+    step = holders[0]
+    assert step["if"] == f"inputs.step == '{PICKS}'"
+    assert step["env"] == {
+        "ETL_STORAGE": "postgres",
+        "SUPABASE_DB_URL": "${{ secrets.SUPABASE_DB_URL }}",
+        KEY: "${{ secrets.FANTRAX_API_KEY_FOOTBALL }}"}
+    assert _run_of(step) == "python notebooks/04u_fantrax_public_api.py"
+    assert [s["name"] for s in _steps() if "FANTRAX" in yaml.safe_dump(s)] == [step["name"]]
+
+
+def test_the_pick_owners_are_read_before_the_token_is_minted_and_before_the_publish():
+    steps = _steps()
+    read = next(i for i, s in enumerate(steps) if KEY in yaml.safe_dump(s))
+    mint = next(i for i, s in enumerate(steps) if s.get("id") == "app-token")
+    ident = next(i for i, s in enumerate(steps) if s.get("name") == "Set the git identity and the push URL")
+    publish = next(i for i, s in enumerate(steps)
+                   if s.get("if") == f"inputs.step == '{PICKS}'" and "run_pipeline.py" in _run_of(s))
+    assert read < mint < ident < publish
+
+
+def test_the_pick_publish_names_the_one_table_and_has_the_token_and_the_store():
+    publish = next(s for s in _guarded(PICKS) if "run_pipeline.py" in _run_of(s))
+    assert _run_of(publish) == "python scripts/run_pipeline.py --publish-manual fact_draft_pick_future"
+    assert publish["env"] == {
+        "ETL_STORAGE": "postgres",
+        "SUPABASE_DB_URL": "${{ secrets.SUPABASE_DB_URL }}",
+        "GH_TOKEN": "${{ steps.app-token.outputs.token }}"}
+
+
+def test_the_pick_steps_stand_in_no_other_option():
+    mine = [s for s in _steps() if PICKS in s.get("if", "")]
+    assert len(mine) == 4
+    assert [s for s in _steps() if PUBLISH in s.get("if", "")
+            and PICKS not in s["if"] and KEY in yaml.safe_dump(s)] == []
 
 
 def test_the_head_comment_says_what_it_is_for_and_when_an_option_goes():
@@ -243,13 +297,19 @@ def test_the_head_comment_says_what_it_is_for_and_when_an_option_goes():
     assert "#1005" in head
     assert "workflow_dispatch only" in head
     assert "the owner" in head
-    assert "#953" in head and "#954" in head and "#559" in head
+    assert "#953" in head and "#954" in head and "#559" in head and "#394" in head
 
 
 def test_dim_contract_may_go_by_publish_manual_and_its_snapshot_is_tracked():
     tracked = rp.tracked_at_head(["dim_contract"], REPO)
     assert tracked == {"data/dim_contract.parquet"}
     assert rp.manual_refusals(["dim_contract"], etl_checks.load_registry(), tracked) == []
+
+
+def test_the_pick_table_may_go_by_publish_manual_and_its_snapshot_is_tracked():
+    tracked = rp.tracked_at_head(["fact_draft_pick_future"], REPO)
+    assert tracked == {"data/fact_draft_pick_future.parquet"}
+    assert rp.manual_refusals(["fact_draft_pick_future"], etl_checks.load_registry(), tracked) == []
 
 
 def test_the_publish_names_the_one_table_the_allowlist_passes():
