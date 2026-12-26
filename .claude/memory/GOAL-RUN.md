@@ -196,9 +196,11 @@ Three managers run side by side, on one role text
 - **The label decides who takes a ticket.** The planner sets it with the
   tier. A manager dispatches, re-proves, merges and closes out only
   tickets with its own label. No label, no dispatch.
-- **No fallback.** A file no row names, or a ticket of a lane with no
-  manager running, goes to the planner. It names the lane on the ticket
-  before any dispatch, and gives the file a row in its next text.
+- **No fallback.** dff-docs-manager reads what no row names first and
+  drafts a proposal on the ticket: a lane, or a new one with its text. The
+  planner decides and names the lane before any dispatch; a new lane needs
+  Ben's yes. Then dff-docs-manager adds the row. A ticket of a lane with
+  no manager running goes to the planner.
 - **Before a dispatch** the manager posts one line on the ticket that
   names its lane and the builder, after it has read the comments for an
   earlier one.
