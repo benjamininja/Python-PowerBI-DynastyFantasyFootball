@@ -15,6 +15,8 @@ League details: [README.md](README.md). Branch/PR/commit conventions:
 > "Contributor agreement", and the code standards in this file. Commit under
 > the contributor's own noreply address, never the owner's.
 
+> Collaboration terms: before copying code between the league projects, read and follow https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/CONTRIBUTORS.md
+
 ## Memory layout
 
 Two memory stores, different scopes:
