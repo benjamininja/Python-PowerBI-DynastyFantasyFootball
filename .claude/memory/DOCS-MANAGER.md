@@ -76,14 +76,15 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Next (in order)
 
-1. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it. It also takes the line on `--delete-branch` in `CLAUDE.md` (#884 issuecomment-8095985838, point 5).
-2. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word.
-3. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for #633 and for the open PRs #901 and #865, which change `CLAUDE.md` too; then it needs Ben's go. #814 is held, #237 has no open box, and the rest are Ben's, maps, or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+1. **The bullet "No fallback" of `GOAL-RUN.md` changes again:** what no lane covers goes to this manager first, which drafts a proposal; dff-planner decides (Ben, #884 issuecomment-8096013682, which crossed with the merges). dff-planner words it and changes the two role files; then one small PR here, one document review, and one merge question for both (#884 issuecomment-8096030017).
+2. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it. It also takes the line on `--delete-branch` in `CLAUDE.md` (#884 issuecomment-8095985838, point 5).
+3. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word.
+4. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for #633 and for the open PRs #901 and #865, which change `CLAUDE.md` too; then it needs Ben's go. #814 is held, #237 has no open box, and the rest are Ben's, maps, or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
 - **On Ben:** nothing. The queue is empty. dff-etl-manager sends new entries once #1005 is merged.
-- **On dff-planner** (prepared for its clear at this save): `held` on #907 first (#907 issuecomment-8095846103), then the label clean-up, the managers' new start lines and the open wording (#884 issuecomment-8095985838); #633 part 2, with advisory 4 of the review of PR #1000 (#633 issuecomment-8093710355). Its PR #1007 already took that advisory's file names.
+- **On dff-planner** (prepared for its clear at this save): `held` on #907 first (#907 issuecomment-8095846103), then the wording of Next 1, the label clean-up, the managers' new start lines and the open wording (#884 issuecomment-8095985838); #633 part 2, with advisory 4 of the review of PR #1000 (#633 issuecomment-8093710355). Its PR #1007 already took that advisory's file names.
 
 ### In flight
 
