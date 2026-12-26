@@ -2678,11 +2678,6 @@
           "sql_type": "double precision"
         },
         {
-          "name": "adp",
-          "not_null": false,
-          "sql_type": "double precision"
-        },
-        {
           "name": "salary",
           "not_null": false,
           "sql_type": "double precision"

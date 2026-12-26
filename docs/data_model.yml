@@ -1110,7 +1110,10 @@ tables:
       never changes a row's key. event_seq is sort order only: it renumbers
       whenever a capture adds or removes a move, and 02e's replay sorts by it.
       period is the Scoring Period the move takes effect in (Fantrax's own
-      stamp; 1 on a draft pick; null on a move of another season).
+      stamp; 1 on a draft pick; null on a move of a season that holds no
+      Roster State or preseason rows yet: 02d reads no stint there and the
+      move takes the default contract. The startup season always counts as
+      held; any other is held from the run that finds its first row).
       contract_id is observed, never derived (ADR-0019 decision 6): 02d reads
       it off fact_roster_state, by the Scoring Period Fantrax says the move
       takes effect in. A draft pick (period 1) and a claim read the first
@@ -1124,6 +1127,13 @@ tables:
       capture on either side of the move (Fantrax's fact_minor_eligibility
       through its newest capture, nflverse's count after it, #524), else the
       contract the copy already held, else `1st` (draft) or `FA` (claim).
+      Until a season has an eligibility list of its own, the last list of
+      the season before decides the default (ADR-0024 decision 6). Once it
+      has one, that list decides every player it can place, and a player it
+      cannot place keeps his last verdict, which can be nflverse's (ADR-0019,
+      amendment of 2026-12-25). A `Minor` that graduated in the season before
+      the move's is on `2nd` in the new season; one that graduates in the
+      move's own season is on `1st`, and a move of 2026-27 keeps `1st`.
       contract_source says where the contract was read: roster_state,
       preseason or default. An eligible player's `Minor` is default, whether
       or not the capture shows the stint. A trade or a drop with no Roster
@@ -1655,7 +1665,6 @@ tables:
       - { name: nfl_team, dtype: str, sql_type: text }
       - { name: is_rookie, dtype: bool, sql_type: boolean }
       - { name: overall_rank, dtype: float64, sql_type: "double precision" }
-      - { name: adp, dtype: float64, sql_type: "double precision" }
       - { name: salary, dtype: float64, sql_type: "double precision" }
       - { name: percent_drafted, dtype: float64, sql_type: "double precision" }
       - { name: fpts, dtype: float64, sql_type: "double precision" }
@@ -1664,6 +1673,8 @@ tables:
       - { name: age, dtype: float64, sql_type: "double precision" }
       - { name: gsis_id, dtype: str, sql_type: text }
       - { name: player_key, dtype: str, sql_type: text }
+    drops:
+      - { column: adp, ticket: 521 }
     edges:
       - { to: dim_fantrax_crosswalk, via: direct, on: scorer_id }
       - { to: dim_nfl_players, via: dim_fantrax_crosswalk, on: scorer_id }

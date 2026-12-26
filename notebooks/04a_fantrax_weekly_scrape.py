@@ -329,7 +329,6 @@ def board_to_frame(raw: dict, cfg: LeagueConfig = CFG) -> pd.DataFrame:
             "nfl_team":        s.get("teamShortName"),
             "is_rookie":       bool(s.get("rookie")),
             "overall_rank":    rank_map.get(sid),         # Fantrax "Rk" (by FPts, all players)
-            "adp":             stats[4],
             "salary":          r.get("salary"),
             "percent_drafted": r.get("percentDrafted"),
             "fpts":            stats[2],                  # total fantasy points
@@ -405,7 +404,6 @@ def player_stats_to_frame(responses: list, cfg: LeagueConfig,
                 "nfl_team":        s.get("teamShortName"),
                 "is_rookie":       bool(s.get("rookie")),
                 "overall_rank":    s.get("rank"),
-                "adp":             _cell_num(col("ADP")),
                 "salary":          _cell_num(col("Sal")),
                 "percent_drafted": _cell_num(col("%D")),
                 "fpts":            fpts,
