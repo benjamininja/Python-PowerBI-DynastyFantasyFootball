@@ -205,8 +205,7 @@ def test_a_free_agent_card_shows_its_parts_the_price_and_the_bar_with_the_price_
     assert fa.locator(".choice-shown").text_content() == "No choice saved yet"
     assert fa.locator(".choice").text_content() == "Keep or let go: No choice saved yet"
     assert fa.locator(".choice").inner_text() == "Keep or let go: No choice saved yet"
-    title, shown = fa.locator(".choice-title").bounding_box(), fa.locator(".choice-shown").bounding_box()
-    assert shown["x"] >= title["x"] + title["width"] + 2 or shown["y"] >= title["y"] + title["height"]
+    assert fa.locator(".choice-title").evaluate("e => getComputedStyle(e).marginRight") == "6px"
     assert fa.locator("button:not(.help)").count() == 0
 
     no_price = card(page, "s-101")
