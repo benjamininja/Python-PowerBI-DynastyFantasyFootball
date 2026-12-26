@@ -83,7 +83,8 @@ def test_the_trade_bud_page_keeps_no_dependency_and_its_one_api_function():
 def test_the_export_publishes_the_page_beside_index():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
     assert (
-        '("index.html", "trade.html", "app.html", "app.js", "choices.html", "choices.js", "team.html", "team.js")'
+        '("index.html", "trade.html", "app.html", "app.js", "choices.html", "choices.js",\n'
+        '                 "contracts.html", "contracts.js", "team.html", "team.js")'
     ) in export
 
 

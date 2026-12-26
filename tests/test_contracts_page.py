@@ -1,0 +1,200 @@
+"""Static checks of GM Desk's Contracts page, contracts.html and contracts.js (#868, PR 1b-1;
+ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those of choices.html:
+no rule is loosened. This PR's page reads only. What it moved from choices.js and team.js is
+held equal to the source by text."""
+import re
+from pathlib import Path
+
+FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
+SHELL_HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
+SHELL_JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
+CHOICES_HTML = (FRONTEND / "choices.html").read_text(encoding="utf-8")
+CHOICES_JS = (FRONTEND / "choices.js").read_text(encoding="utf-8")
+TEAM_JS = (FRONTEND / "team.js").read_text(encoding="utf-8")
+HTML = (FRONTEND / "contracts.html").read_text(encoding="utf-8")
+JS = (FRONTEND / "contracts.js").read_text(encoding="utf-8")
+
+BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
+CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
+TABLES = ["choice_windows", "contract_choices", "my_teams", "team_choice_sharing"]
+
+
+def _csp(html):
+    (content,) = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html)
+    return {d.split()[0]: d.split()[1:] for d in (p.strip() for p in content.split(";")) if d}
+
+
+def _scripts(html):
+    return re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.S)
+
+
+def _const(name, js=JS):
+    (value,) = re.findall(rf'^const {name} = "([^"]*)";$', js, flags=re.M)
+    return value
+
+
+def _function(name, js):
+    start = re.search(rf"^(async )?function {name}\(", js, flags=re.M)
+    assert start, f"{name} is not in the file"
+    return js[start.start(): js.index("\n}\n", start.start()) + 3]
+
+
+def _block(name, js):
+    start = re.search(rf"^const {name} = ", js, flags=re.M)
+    assert start, f"{name} is not in the file"
+    return js[start.start(): js.index("\n", js.index(";\n", start.start()))]
+
+
+def test_the_policy_is_the_one_of_the_choices_page():
+    csp = _csp(HTML)
+    assert csp == _csp(CHOICES_HTML)
+    assert csp["default-src"] == ["'none'"]
+    assert csp["connect-src"] == ["'self'", BACKEND]
+    assert csp["script-src"] == ["'self'", CDN_BUILD]
+    assert csp["style-src"] == ["'unsafe-inline'"]
+    assert csp["base-uri"] == ["'none'"] and csp["form-action"] == ["'none'"]
+    assert _const("BACKEND_URL") == BACKEND
+
+
+def test_the_page_loads_its_own_file_and_the_same_pinned_build_with_the_same_hash_and_no_inline_script():
+    scripts = _scripts(HTML)
+    assert all(body.strip() == "" for _, body in scripts), "no inline script"
+    assert [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts] == [CDN_BUILD, "contracts.js"]
+    shell_cdn = _scripts(SHELL_HTML)[0][0]
+    cdn = scripts[0][0]
+    assert re.search(r'integrity="([^"]+)"', cdn).group(1) == re.search(r'integrity="([^"]+)"', shell_cdn).group(1)
+    assert 'crossorigin="anonymous"' in cdn
+    assert not re.search(r"\son[a-z]+=", HTML), "no inline handler"
+
+
+def test_the_page_holds_the_shells_constants_and_the_tab_only_session():
+    for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY"):
+        assert _const(name) == _const(name, SHELL_JS), name
+    assert _const("PUBLISHABLE_KEY").startswith("sb_publishable_")
+    assert _block("client", JS) == _block("client", CHOICES_JS)
+    assert "storage: window.sessionStorage" in JS
+    assert "persistSession: true" in JS and 'flowType: "pkce"' in JS and "detectSessionInUrl: false" in JS
+    assert "localStorage" not in JS and "document.cookie" not in JS
+    assert "sb_secret_" not in JS and "service_role" not in JS
+
+
+def test_sign_in_and_sign_out_stay_in_the_shell():
+    assert _const("SHELL_URL") == "app.html"
+    assert "window.location.replace(SHELL_URL)" in JS
+    for needle in ("signInWithOAuth", "signOut", "redirectTo", "provider:"):
+        assert needle not in JS, needle
+    assert '<a href="app.html" id="sign-out">Sign out</a>' in HTML
+    assert '<a href="contracts.html" aria-current="page">Contracts</a>' in HTML
+    assert '<a href="trade.html">Trade-Bud</a>' in HTML
+    assert "<span" in HTML and ">Signed in</span>" in HTML
+
+
+def test_the_page_reads_only_the_four_app_tables_and_writes_nothing():
+    assert 'db: { schema: "app" }' in JS
+    assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', JS))) == TABLES
+    for needle in (".insert(", ".update(", ".upsert(", ").delete(", ".rpc(", ".schema(", "changed_by", "origin:"):
+        assert needle not in JS, needle
+
+
+def test_no_discord_id_or_profile_is_read_and_nothing_is_logged():
+    for needle in ("user_metadata", "identities", "provider_id", "getUser", "console.", "session.user"):
+        assert needle not in JS, needle
+    assert "Signed in" in HTML and "@" not in re.search(r'<header class="head">.*?</header>', HTML, flags=re.S).group(0)
+
+
+def test_every_value_is_written_as_text_never_as_markup():
+    for needle in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+        assert needle not in JS, needle
+    assert "textContent" in JS
+
+
+def test_the_network_layer_is_one_static_function_and_one_client():
+    assert len(re.findall(r"\bfunction api\(", JS)) == 1
+    assert len(re.findall(r"\bfetch\(", JS)) == 1
+    assert len(re.findall(r"\bcreateClient\(", JS)) == 1
+    for needle in ("XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "import("):
+        assert needle not in JS, needle
+    assert _const("CONTRACTS_URL") == "data/contracts.json"
+    assert "http://" not in JS and "http://" not in HTML
+
+
+def test_the_read_order_is_the_choices_pages():
+    load = _function("load", JS)
+    read = [m for m in re.findall(r'client\.auth\.getSession|from\("([a-z_]+)"\)|api\(([A-Z_]+)\)', load)]
+    assert [a or b or "getSession" for a, b in read] == [
+        "getSession", "my_teams", "choice_windows", "CONTRACTS_URL", "contract_choices", "team_choice_sharing"]
+    assert 'filter((w) => w.season_id === state.seasonId)' in load
+    assert load.count('.eq("season_id", state.seasonId)') == 2
+    assert load.index("window.location.replace(SHELL_URL)") < load.index('from("my_teams")')
+
+
+def test_what_was_moved_is_moved_as_it_was():
+    for name in ("node", "api", "when", "show"):
+        assert _function(name, JS) == _function(name, CHOICES_JS), name
+    for name in ("money", "rate", "seasonTitle", "capTable", "dayNote", "deadMoneyLine", "dropRow", "dropList"):
+        assert _function(name, JS) == _function(name, TEAM_JS), name
+    for name in ("CAP_ROWS", "DOLLARS", "MONTHS", "DAY_PATTERN"):
+        assert _block(name, JS) == _block(name, TEAM_JS), name
+    assert _const("NOT_AVAILABLE") == _const("NOT_AVAILABLE", TEAM_JS)
+    assert _const("NOT_APPLICABLE") == _const("NOT_APPLICABLE", TEAM_JS)
+
+
+def test_the_page_never_sorts_the_players_and_reads_only_the_range_of_the_cards_own_position():
+    assert JS.count(".sort(") == 1
+    assert JS.index(".sort(") > JS.index("function fillPicker") and JS.index(".sort(") < JS.index("async function load")
+    assert not re.search(r"Object\.(keys|values|entries)\([^)]*salary_range", JS)
+    assert not re.search(r"for \(const \w+ in ", JS)
+    assert "ranges[player.position]" in JS
+
+
+def test_the_four_window_lines_and_the_card_words_are_the_briefs():
+    for text in ("Open until ${at}.", "A choice saves when you click it. It stays private until the deadline, unless you show it to the league.",
+                 "Locked since ${at}.", "Commissioners can still correct a mistake until ${last}.",
+                 "Final since ${at}.", "No deadline set yet.",
+                 "The commissioners make this move. The owner has nothing to do.",
+                 "Private until the deadline", "Choices are being published",
+                 "Nothing is due for this team.", "left to make.", "Dead money by drop"):
+        assert text in JS, text
+    assert 'Kept' in JS and '["Let go", "Let go"]' in JS
+    assert "The contracts could not be read." in HTML
+    assert "You own no team in GM Desk" in HTML
+
+
+def test_this_page_has_no_decision_button_and_none_of_the_later_prs_controls():
+    for needle in ('"Keep"', "Choose now", "Whole league", "search", "filter-", 'type = "checkbox"', "writeChoice", "writeShared"):
+        assert needle not in JS.replace('["Keep", "Kept"]', ""), needle
+    assert "<input" not in HTML and "<form" not in HTML
+
+
+def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
+    help_fn = _function("help", JS)
+    assert 'node("button", "?", "help")' in help_fn
+    assert 'setAttribute("aria-expanded", "false")' in help_fn and 'setAttribute("aria-controls", id)' in help_fn
+    assert "mouseover" not in JS and "mouseenter" not in JS and ".title =" not in JS
+    assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money", "label", "price", "bar"}
+
+
+def test_the_cap_room_help_names_the_reinvestment_charge_as_the_ledger_subtracts_it():
+    (text,) = re.findall(r'cap_room: \{\s+name: "cap room",\s+text: "([^"]+)"', JS)
+    assert "salaries counted, the dead money and any reinvestment charge" in text
+
+
+def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():
+    line = _function("choiceLine", JS)
+    assert line.index('"Keep or let go:", "choice-title"') < line.index('document.createTextNode(" ")') < line.index('"choice-shown"')
+    assert ".choice-title { margin-right:" in HTML
+
+
+def test_the_page_is_named_gm_desk_and_credits_its_sources():
+    assert re.search(r"<title>GM Desk\b", HTML)
+    assert re.search(r"<h1>GM Desk</h1>", HTML)
+    (footer,) = re.findall(r'<footer class="source-credit">(.*?)</footer>', HTML, flags=re.S)
+    assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
+    assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
+    assert "/docs/DATA-USE.md" in footer
+
+
+def test_the_export_publishes_the_page_and_its_script():
+    export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
+    assert '"contracts.html", "contracts.js"' in export
+    assert 'contracts_router.contracts()' in export and '"contracts.json"' in export
