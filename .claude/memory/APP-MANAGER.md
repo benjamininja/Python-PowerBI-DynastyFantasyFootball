@@ -6,31 +6,30 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-26, 12:10 UTC, by session `57135546-7e29-410a-b3ae-2ab2385356e7`, **at work, not prepared for a clear**. dff-planner reset this chat on 2026-12-26; Ben typed `session-dispatch` in it on 2026-12-25, and that word carries over the reset. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. Worktrees of this lane: the three builders under In flight, `a788-review` and the state worktree.
+**Saved:** 2026-12-26, 12:21 UTC, by session `57135546-7e29-410a-b3ae-2ab2385356e7`, **at work, not prepared for a clear**. dff-planner reset this chat on 2026-12-26; Ben typed `session-dispatch` in it on 2026-12-25, and that word carries over the reset. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. tools PR #469 changes the context-alarm hook (notice of 2026-12-26): a clear is due at the end of the work in hand. Worktrees of this lane: the two builders under In flight, `a788-review` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#975**, the Build a Trade labels when a team is set back to the empty choice (low, heavy): with builder `a975-empty-choice` (#975 issuecomment-8092465424). Its PR needs Ben's word (`mouserat_trade-bud/`).
+1. **#975**, the Build a Trade labels: PR #989 is Green at `92eb24f`, reviewed with no finding (PR #989 issuecomment-8092833326), and **waits for Ben's word** on the merge. After it: closeout, then the live look, then #975 is closed.
 2. **#868, the Contracts page** (high, heavy, two PRs): scoped (#868 issuecomment-8092594526) and with dff-planner since 2026-12-26 (#868 issuecomment-8092610027). Ben's go: #868 issuecomment-8069683894, read in dff-planner's chat. dff-planner checks the four briefs (1a, 1b, 1c, 2), answers the seven open questions and sets the tiers; then 1a is dispatched. PR 1 on `main` by 2027-01-24; PR 2 waits until Ben has looked at the live page.
 3. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's.
 5. **#788**, PR #901 at `eec3371`: both reviews are closed (issuecomment-8005606926, issuecomment-8033896415). It conflicts with `main`. When #789 (etl lane) is near, it takes `main` in once; then the export, a new security read and Green at the new head. The two merge together, on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
 6. **#682** stays open for Ben's smoke test of a save on the choices page, in the first open window: the re-sign window of season 2027-2028 (#913 issuecomment-8042820447).
-7. **#986**, the card takes the position from the row that holds the rank (low, not heavy): with builder `a986-card-position` (#986 issuecomment-8092465463). Its paths are on the closed list, so its PR merges on Green.
+7. **#986** is done: PR #990 merged on Green as `e56491b` on 2026-12-26 and its builder closed out. Its one look in Discord goes with #485's, after #875.
 8. **Held or later:** #663 for a design pass (#663 issuecomment-8004971749), then #664, then #665; #924 for the overview page of #960; the folder move of #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). #485 is merged (PR #982, `2a9ad56`) and stays open for one look in Discord after #875 (#485 issuecomment-8070843223). Power BI tickets are on Ben's hold (PR #563).
 
 ### Waiting
 
-- **On Ben:** nothing.
+- **On Ben:** the merge word for PR #989 at `92eb24f`.
 - **On the planner:** #868's briefs and open questions (above); the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
 - **On the etl lane:** nothing. The daily run of 2026-12-25 ran `02k_contract_moves` and published its table (data PR #987); the run was red for the `nflverse` Chain alone, which was held. That is dff-etl-manager's.
 
 ### In flight
 
-- `a975-empty-choice` (#975, low, heavy), session `6cb0b18e-76f1-408d-b76e-e4e564ebf425`, dispatched 2026-12-26; branch `worktree-a975-empty-choice`.
-- `a986-card-position` (#986, low), session `f941c841-fd0f-4dee-891e-642c257f5856`, dispatched 2026-12-26; branch `worktree-a986-card-position`; its proof is CI's `bot-tests` (#986 issuecomment-8092511441).
+- `a975-empty-choice` (#975, low, heavy), session `6cb0b18e-76f1-408d-b76e-e4e564ebf425`, dispatched 2026-12-26; stopped, its worktree and branch stand until the merge.
 - `a868-scope` (#868, high, turn cap 40, no code and no PR), session `885c1a5d-fa10-4018-a198-a0e5ef4386fc`, dispatched 2026-12-26; branch `worktree-a868-scope`; done and idle, no commit. It is closed out once the planner has no question for it.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, ended; branch `worktree-a788-review` at `eec3371`, pushed. State-back on #788.
 - PR #563 (#556, Power BI): on Ben's hold.
