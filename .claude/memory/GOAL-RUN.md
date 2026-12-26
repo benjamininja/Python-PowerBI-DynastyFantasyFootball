@@ -149,59 +149,7 @@ changed.
 
 ## CI checks and what merges on Green
 
-The six checks marked yes are required on `main`, and Windows is not run
-(owner, #731, 2026-11-27). Times are whole-job times, read 2026-11-26.
-
-| Check | What it protects | Which PRs run it | Time | Required |
-|---|---|---|---|---|
-| `pii-scan` | no owner's personal data in a tracked file. Once published it cannot be taken back | every PR, each push to `main` | 0.2 min | yes |
-| `tests` | the whole test suite outside the database and browser marks: the helpers, the pipeline, the cap math, trade-bud, the Power BI reference tests | every PR except one whose changed paths all end in `.md` or sit under `.claude/memory/`; each push to `main` | 2.4 min | yes |
-| `bot-tests` | the Discord bot's own tests | the same PRs as `tests` | 0.4 min | yes |
-| `checks` | the data model file agrees with the generator and the registry, the sources file is valid, and no Gate fails on the published tables | every PR, each push to `main` | 0.6 min | yes |
-| `storage-pg` | the storage seam and every migration, applied on a throwaway database with the real roles. It stops a migration that cannot apply, and a merged migration is applied, not reverted | every PR except one whose changed paths all make `tests` skip or sit under `pbi/`, `mouserat_trade-bud/`, `discord_bot/` or `docs/site/`; each push to `main` | 6.3 min | yes |
-| `validate` | a new migration sorts after the newest one on `main`, and the role, grant and policy tests pass on a throwaway database (`tests/test_migrations_apply.py`, which no other job runs) | a PR that changes a migration path (the list in `migrate.yml`; why a list: `schema-change-checks.md`); it also runs when its scope job fails. On a push to `main` that touches the migration paths, the `stale-prs` job marks an open PR whose own migration now sorts too early | 1.2 min | yes |
-| `docs-build` | the docs site and the trade-bud export still build | a PR that changes the site, trade-bud, or the two files the site reads | not measured | no: a broken site build is undone by a revert |
-| `app-browser` | the app's pages in a real browser: the sign-in, the tab-only session and what each role sees, against a fake of the one backend | a PR that changes trade-bud, a browser test or its helper files (`tests/app_page_*.py`), or the workflow file | 1.0 min | no: #665 decides, with measured times |
-| Windows | nothing runs on Windows in CI | none | none | not run: every job that publishes, applies or schedules runs on `ubuntu-latest`, and a fault on the owner's machine publishes nothing |
-
-- **The three harms, here.** A merge that adds a migration applies it.
-  The scheduled run publishes data by its own PR, which waits for the
-  same six checks (`REQUIRED_CHECKS` in `scripts/run_pipeline.py`).
-  `pii-scan` reads every tracked file for personal data; nothing scans
-  for a secret.
-
-**What merges on Green alone.** A closed list. A builder's PR merges on
-Green with no owner's word when every changed path is under one of:
-
-- `notebooks/`
-- `scripts/`, except `reproof.py` (below) and a script that a file under
-  `.github/workflows/` or the hook configuration names (owner, 2026-11-29,
-  #805). After a fetch, `git grep -l <script> origin/main --
-  .github/workflows .pre-commit-config.yaml` prints a file for such a script
-- `tests/`
-- `discord_bot/`
-
-and every required check the table names for its changed paths ran, not
-skipped, at its head.
-
-**The owner's word stays for** everything else, and by name for:
-
-- a PR that adds or changes a migration, `docs/data_model.yml` or
-  `supabase/registry_state.json`: the merge applies it to the live
-  database;
-- a PR that changes a file under `data/`: that is published data. The
-  scheduled run's own data PR keeps its own rule;
-- a PR that changes `.github/`, `.claude/`, `CLAUDE.md`,
-  `CONTRIBUTING.md` or a file under `docs/adr/`: a gate or a recorded
-  decision;
-- a PR that changes `scripts/reproof.py`: the manager's own re-proof is a
-  gate;
-- a PR that changes `pbi/` or `mouserat_trade-bud/`: no required check
-  proves a report or the published site;
-- a script a workflow or a hook names: it is a judge inside a check, or
-  it runs with the live database, the published data or a secret;
-- anything the shared rule already keeps: a parked item, a planner's or
-  a manager's own PR.
+The text of this section is in [GOAL-RUN-MERGE.md](GOAL-RUN-MERGE.md), read right before that step.
 
 ## Dispatch without the owner's go (trial, to 2027-01-18)
 
@@ -274,6 +222,9 @@ Up to four managers run side by side, on one role text
 - **The merge wait.** While two or more managers run, none merges until
   the `tests` run on `main`'s newest commit has finished green. Only the
   fix or the revert of a red `main` goes before that.
+  The manager reads `main`'s head and its run as the last call before the
+  merge; a merge of another lane that lands in those seconds is no breach,
+  and the next report names it.
 - **The general manager alone** writes the owner's queue (until tools
   #401 merges; the others send it a ready entry, with their own id on
   its `Session:` line; the planner keeps its own entries), pulls the main
@@ -325,35 +276,7 @@ the review applies.
 
 ## State saves and who merges what
 
-**State saves (owner, 2026-11-29, #711)** follow `session-rules`, "A role's
-state branch". `state/dff-planner` carries `PLANNER.md`; each manager's
-branch and files stand in its row under "Lanes". The push is
-`git push origin HEAD:<branch>`, and a pushed commit is enough before a
-compact or a clear. The repository deletes a PR's head branch on merge
-(owner, 2026-11-29, #794): after each state PR merges, the role pushes its
-branch again from `main`. A rule or role-file change keeps its own PR.
-
-**Who merges what (owner, 2026-10-31; #731, 2026-11-27).** The manager
-merges a builder's PR after its re-proof: on Green alone for a PR on the
-closed list under "CI checks and what merges on Green" above, and on the
-owner's word for every other PR. The general manager pulls. The merging
-manager wakes a builder that has more of its brief to work. The manager merges its own PR after the owner's approval.
-The planner merges its own PRs, and a rule change the owner approved in
-the planner's chat or by a pane answer, and cleans up after each as "One
-merge word" (below) says.
-`gh pr merge` runs as one call, nothing chained.
-
-**One merge word (owner, 2026-11-25).** One line from the owner in the
-manager's chat may name several PRs, each at its head, a planner's or the
-manager's own PR included (`session-rules`, "Four merge points", 4, and
-"Merging on Green"). The word for a planner's or a manager's own PR also
-covers its worktree and branch, removed by the closeout script's checks,
-never a `state/` branch or its worktree (owner, 2026-12-24, tools #436).
-
-**This file is the general manager's.** The planner proposes its text on
-a ticket; the owner or the general manager puts it in. A role file in
-`.claude/agents/` is the planner's PR. The planner tells the manager
-when it opens a PR, and when a tier or a brief changes.
+The text of this section is in [GOAL-RUN-MERGE.md](GOAL-RUN-MERGE.md), read right before that step.
 
 ## The planner's work
 
