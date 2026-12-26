@@ -161,7 +161,11 @@ class TestTimestamptzUnderAnotherZone:
             assert conn.execute("SHOW TimeZone").fetchone()[0] == ZONE
             for name in tables:
                 entry = etl._table_entry(name)
-                got = etl._coerce(pg.read_on(conn, entry), entry)
+                read = pg.read_on(conn, entry)
+                if frames[name].empty:
+                    assert read is None, name
+                    continue
+                got = etl._coerce(read, entry)
                 assert pg.differences(got, frames[name], entry) == [], name
 
     def test_every_ops_timestamptz_column_round_trips_under_a_non_utc_session(self):

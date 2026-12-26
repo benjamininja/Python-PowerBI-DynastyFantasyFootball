@@ -2471,3 +2471,156 @@ def test_etl_writer_reads_every_decision_and_writes_none_and_etl_reader_and_anon
     for role in ("etl_reader", "anon", "public"):
         assert not conn.execute("SELECT has_table_privilege(%s, 'app.review_decision', "
                                 "'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')", (role,)).fetchone()[0], role
+
+
+# ---------------------------------------------------------------------------
+# The owners' choices published (#962, ADR-0025 decision 3): step 02l reads
+# app.contract_choices and ops.choice_deadline as etl_writer through the seam and
+# writes football.fact_contract_choices and football.dim_choice_window. The seam's
+# connection is the test's own transaction, as etl_writer inside each seam call and
+# the owner outside, so each case rolls back and a corrected row is made as the owner.
+# ---------------------------------------------------------------------------
+
+import importlib  # noqa: E402
+
+sys.path.insert(0, str(REPO / "notebooks"))
+import etl_helpers as etl  # noqa: E402
+import etl_storage_pg as pg  # noqa: E402
+
+CHOICE_STEP = importlib.import_module("02l_contract_choices")
+CHOICE_TABLES = ("football.fact_contract_choices", "football.dim_choice_window")
+
+
+class _AsWriter:
+    """What `etl_storage_pg._connect()` returns in these cases: the test's transaction,
+    with the role etl_writer for the length of one seam call."""
+
+    def __init__(self, conn):
+        self.conn = conn
+
+    def __enter__(self):
+        self.conn.execute("SET LOCAL ROLE etl_writer")
+        return self.conn
+
+    def __exit__(self, kind, *_):
+        if kind is None:
+            self.conn.execute("RESET ROLE")
+        return False
+
+
+@pytest.fixture()
+def choices(conn, monkeypatch):
+    """One window passed ('resign', 3 rows) and one open ('fa_keep', 2 rows)."""
+    monkeypatch.setenv("ETL_STORAGE", "postgres")
+    monkeypatch.setenv(pg.URL_ENV, "postgresql://unused")
+    monkeypatch.setattr(pg, "_connect", lambda: _AsWriter(conn))
+    conn.execute("INSERT INTO ops.choice_deadline (season_id, choice_kind, deadline_at, final_at) VALUES "
+                 "('S962', 'resign', now() - interval '2 days', now() + interval '60 days'), "
+                 "('S962', 'fa_keep', now() + interval '1 day', now() + interval '60 days')")
+    conn.execute("INSERT INTO app.contract_choices (season_id, team_key, scorer_id, choice_kind, choice, "
+                 "locked_value, origin) VALUES "
+                 "('S962', 'T1', 'a', 'resign', 'resign', 7.5, 'app'), "
+                 "('S962', 'T1', 'b', 'resign', 'decline', 3.0, 'app'), "
+                 "('S962', 'T2', 'a', 'resign', 'resign', 9.0, 'loader'), "
+                 "('S962', 'T1', 'c', 'fa_keep', 'keep', 4.0, 'loader'), "
+                 "('S962', 'T2', 'd', 'fa_keep', 'let_go', 2.0, 'loader')")
+    return conn
+
+
+def _count(conn, table):
+    return conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+
+
+def _choice_rows(conn, table):
+    return conn.execute(f"SELECT * FROM {table} ORDER BY 1, 2, 3, 4").fetchall()
+
+
+def test_the_seam_shows_etl_writer_only_the_choices_whose_deadline_passed(choices):
+    shown = etl.read_source("app", "contract_choices", CHOICE_STEP.FACT_COLUMNS)
+    assert list(shown.columns) == CHOICE_STEP.FACT_COLUMNS
+    assert sorted(shown["choice_kind"].unique()) == ["resign"] and len(shown) == 3
+    deadlines = etl.read_source("ops", "choice_deadline", CHOICE_STEP.WINDOW_COLUMNS)
+    assert len(deadlines) == 2
+    assert str(shown["changed_at"].dtype) == "datetime64[us, UTC]"
+    assert str(deadlines["deadline_at"].dtype) == str(deadlines["final_at"].dtype) == "datetime64[us, UTC]"
+    assert str(shown["scorer_id"].dtype) in ("str", "object")
+
+
+def test_read_source_refuses_a_table_or_a_column_the_registry_does_not_declare(choices):
+    with pytest.raises(etl.StorageError):
+        etl.read_source("app", "no_such_table")
+    with pytest.raises(etl.StorageError):
+        etl.read_source("app", "contract_choices", ["no_such_column"])
+    with pytest.raises(etl.StorageError):
+        etl.read_source("football", "dim_season")
+
+
+def test_the_step_publishes_exactly_the_passed_choices_and_both_deadlines(choices, capsys):
+    assert CHOICE_STEP.run() == 0
+    out = capsys.readouterr().out
+    assert "fact_contract_choices: read 3, new 3" in out
+    assert _count(choices, "football.fact_contract_choices") == 3
+    assert choices.execute("SELECT DISTINCT choice_kind FROM football.fact_contract_choices").fetchall() == [("resign",)]
+    assert _count(choices, "football.dim_choice_window") == 2
+    assert choices.execute("SELECT count(*) FROM football.fact_contract_choices f JOIN app.contract_choices s "
+                           "USING (season_id, team_key, scorer_id, choice_kind) "
+                           "WHERE f.choice = s.choice AND f.origin = s.origin AND f.changed_at = s.changed_at"
+                           ).fetchone()[0] == 3
+
+
+def test_a_second_run_changes_nothing(choices, capsys):
+    assert CHOICE_STEP.run() == 0
+    before = {t: choices.execute(f"SELECT ctid::text, * FROM {t} ORDER BY 2, 3").fetchall() for t in CHOICE_TABLES}
+    capsys.readouterr()
+    assert CHOICE_STEP.run() == 0
+    out = capsys.readouterr().out
+    assert "fact_contract_choices: nothing to write" in out and "dim_choice_window: nothing to write" in out
+    assert {t: choices.execute(f"SELECT ctid::text, * FROM {t} ORDER BY 2, 3").fetchall()
+            for t in CHOICE_TABLES} == before
+
+
+def test_a_correction_after_the_deadline_is_carried_with_its_commissioner_origin(choices, capsys):
+    assert CHOICE_STEP.run() == 0
+    choices.execute("UPDATE app.contract_choices SET choice = 'decline', origin = 'commissioner' "
+                    "WHERE season_id = 'S962' AND team_key = 'T1' AND scorer_id = 'a' AND choice_kind = 'resign'")
+    capsys.readouterr()
+    assert CHOICE_STEP.run() == 0
+    assert "fact_contract_choices: wrote 1 row(s)" in capsys.readouterr().out
+    assert choices.execute("SELECT choice, origin FROM football.fact_contract_choices "
+                           "WHERE team_key = 'T1' AND scorer_id = 'a'").fetchall() == [("decline", "commissioner")]
+    assert _count(choices, "football.fact_contract_choices") == 3
+
+
+def test_a_window_that_passes_publishes_its_choices_on_the_next_run(choices):
+    assert CHOICE_STEP.run() == 0
+    choices.execute("UPDATE ops.choice_deadline SET deadline_at = now() - interval '1 minute' "
+                    "WHERE season_id = 'S962' AND choice_kind = 'fa_keep'")
+    assert CHOICE_STEP.run() == 0
+    assert choices.execute("SELECT choice_kind, count(*) FROM football.fact_contract_choices "
+                           "GROUP BY 1 ORDER BY 1").fetchall() == [("fa_keep", 2), ("resign", 3)]
+
+
+def test_the_step_fails_and_writes_nothing_when_a_published_choice_has_vanished(choices, capsys):
+    assert CHOICE_STEP.run() == 0
+    choices.execute("DELETE FROM app.contract_choices WHERE team_key = 'T1' AND scorer_id = 'b'")
+    before = {t: _choice_rows(choices, t) for t in CHOICE_TABLES}
+    capsys.readouterr()
+    assert CHOICE_STEP.run() == 1
+    assert "FAILED: fact_contract_choices: 1 published choice(s) are not in the source" in capsys.readouterr().out
+    assert {t: _choice_rows(choices, t) for t in CHOICE_TABLES} == before
+
+
+def test_no_published_column_holds_who_changed_a_choice_its_locked_price_or_a_note(choices):
+    for table in ("fact_contract_choices", "dim_choice_window"):
+        columns = {r[0] for r in choices.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'football' "
+            "AND table_name = %s", (table,)).fetchall()}
+        assert columns == {c["name"] for c in etl._table_entry(table)["columns"]}
+        assert not columns & {"changed_by", "locked_value", "action_id", "note", "reason"}
+
+
+def test_etl_writer_still_reads_nothing_of_a_choice_before_its_deadline(choices):
+    choices.execute("SET LOCAL ROLE etl_writer")
+    assert choices.execute("SELECT count(*) FROM app.contract_choices WHERE choice_kind = 'fa_keep'").fetchone()[0] == 0
+    assert choices.execute("SELECT count(*) FROM app.contract_choices WHERE choice_kind = 'resign'").fetchone()[0] == 3
+    choices.execute("RESET ROLE")

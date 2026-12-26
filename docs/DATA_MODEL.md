@@ -59,6 +59,8 @@ graph LR
     fact_rookie_rankings[(fact_rookie_rankings)]
     fact_fantrax_adp[(fact_fantrax_adp)]
     fact_dynasty_ranking_metrics[(fact_dynasty_ranking_metrics)]
+    fact_contract_choices[(fact_contract_choices)]
+    dim_choice_window[dim_choice_window]
     dim_nfl_players --> dim_nfl_teams
     dim_gsis_link --> dim_nfl_players
     dim_rookie_prospect --> dim_school
@@ -142,6 +144,9 @@ graph LR
     fact_dynasty_ranking_metrics --> dim_nfl_players
     fact_dynasty_ranking_metrics -.via dim_dynasty_crosswalk.-> dim_rookie_prospect
     fact_dynasty_ranking_metrics --> dim_dynasty_metric
+    fact_contract_choices --> dim_season
+    fact_contract_choices --> dim_fantasy_teams
+    dim_choice_window --> dim_season
 
     classDef resolver fill:#3b2f4f,stroke:#a78bfa,stroke-width:2px;
     classDef fact fill:#1e3a5f,stroke:#60a5fa,stroke-width:1px;
@@ -195,6 +200,8 @@ graph LR
     class fact_rookie_rankings fact;
     class fact_fantrax_adp fact;
     class fact_dynasty_ranking_metrics fact;
+    class fact_contract_choices fact;
+    class dim_choice_window dim;
 ```
 <!-- END GENERATED data-model-graph -->
 

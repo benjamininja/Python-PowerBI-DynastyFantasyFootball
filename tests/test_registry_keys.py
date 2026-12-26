@@ -174,7 +174,7 @@ class TestTheRegistry:
         assert errs == []
 
     def test_every_table_has_a_pk_equal_to_its_grain(self):
-        assert len(PUBLISHED) == 41 and len(PRIVATE) == 8
+        assert len(PUBLISHED) == 43 and len(PRIVATE) == 8
         assert {t["name"] for t in PRIVATE} == {"dim_fantrax_crosswalk_override", "fact_startup_draft_slot",
                                                 "dim_startup_draft_scorer", "dim_fantasy_team_alias",
                                                 "review_fantrax_crosswalk", "review_dynasty_crosswalk",
@@ -225,7 +225,7 @@ class TestTheRegistry:
         for dirty in ("player_key", "position_raw", "scorer_id", "school_raw", "team_abbr"):
             assert not any(dirty in cols for _, cols, _ in edges), dirty
         assert not any(len(cols) > 1 for _, cols, _ in edges)
-        assert len(edges) == 52
+        assert len(edges) == 55
 
     def test_the_zone_aware_columns_are_timestamptz(self):
         aware = {(t["name"], c["name"]) for t in TABLES for c in t["columns"]
@@ -244,7 +244,9 @@ class TestTheRegistry:
                          ("review_dynasty_crosswalk", "created_at"), ("review_dynasty_crosswalk", "resolved_at"),
                          ("review_fuzzy_matches", "created_at"), ("review_fuzzy_matches", "resolved_at"),
                          ("review_check", "created_at"), ("review_check", "last_seen_at"),
-                         ("review_check", "resolved_at")}
+                         ("review_check", "resolved_at"),
+                         ("fact_contract_choices", "changed_at"),
+                         ("dim_choice_window", "deadline_at"), ("dim_choice_window", "final_at")}
         for t in TABLES:
             for c in t["columns"]:
                 if (t["name"], c["name"]) in aware:
