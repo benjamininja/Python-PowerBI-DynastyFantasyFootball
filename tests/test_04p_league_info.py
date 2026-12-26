@@ -323,13 +323,16 @@ class TestMainSecondSeason:
         pd.DataFrame({"season_id": ["2026-2027", "2027-2028"]}).to_parquet(
             tmp_path / "data" / "dim_season.parquet", index=False)
         teams.to_parquet(tmp_path / "data" / "dim_fantasy_teams.parquet", index=False)
+        positions = pd.DataFrame({"position_raw": list(lg.LEAGUE_POSITIONS),
+                                  "side_of_ball": ["Offense"] * 4 + ["Defense"] * 3})
+        positions.to_parquet(tmp_path / "data" / "dim_position.parquet", index=False)
         now = pd.Timestamp.now(tz="UTC")
         old = {
             "dim_scoring_period": lg.parse_scoring_periods(raw, now),
             "dim_division": lg.parse_divisions(raw, teams, "2026-2027").assign(
                 division_name=lambda d: "Old " + d["division_name"]),
             "dim_fantrax_scoring_rule": lg.parse_scoring_rules(
-                raw, "2026-2027", now).assign(points=lambda d: d["points"] + 0.25),
+                raw, "2026-2027", now, positions).assign(points=lambda d: d["points"] + 0.25),
         }
         for name, df in old.items():
             etl.write_table(name, df)
