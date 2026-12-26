@@ -308,7 +308,8 @@ Today's list:
 - `.\run.ps1 -Store scripts\hand_load.py --from FOLDER` is the monthly load of
   the league's transaction history (#1006). `FOLDER` holds the two files saved
   from Fantrax's Transactions history page. It prints counts and stores no
-  transaction, though it does refresh the current rosters in the database. Add
+  transaction, though it does refresh the current rosters in the database, and
+  it stores the owner's filled-in list of team names when there is one. Add
   `--write` to store the transactions.
 - `.\run.ps1 scripts\export_tables.py TABLE [TABLE ...] [--out DIR]` writes the
   named published tables from the database to `DIR` (an existing folder,
