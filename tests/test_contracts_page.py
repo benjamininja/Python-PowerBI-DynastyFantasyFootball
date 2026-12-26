@@ -1,8 +1,9 @@
-"""Static checks of GM Desk's Contracts page, contracts.html and contracts.js (#868, PRs 1b-1
-and 1b-2; ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those of
-choices.html: no rule is loosened. The page reads only. What it moved from choices.js and
-team.js is held equal to the source by text. The filters, the search and the whole league of
-1b-2 add no request, no sort and no markup: every value is still written as text."""
+"""Static checks of GM Desk's Contracts page, contracts.html and contracts.js (#868, PRs 1b-1,
+1b-2 and 1c; ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those of
+choices.html: no rule is loosened. Since 1c the page writes, in two functions only, moved from
+choices.js and held equal to it by text; what it moved from team.js is held the same way. The
+filters, the search and the whole league of 1b-2 add no request, no sort and no markup: every
+value is still written as text."""
 import re
 from pathlib import Path
 
@@ -90,16 +91,30 @@ def test_sign_in_and_sign_out_stay_in_the_shell():
     assert "<span" in HTML and ">Signed in</span>" in HTML
 
 
-def test_the_page_reads_only_the_four_app_tables_and_writes_nothing():
+def _without_writes(js):
+    for name in ("writeChoice", "writeShared"):
+        js = js.replace(_function(name, js), "")
+    return js
+
+
+def test_the_page_uses_only_the_four_app_tables_and_writes_in_the_two_moved_functions_only():
     assert 'db: { schema: "app" }' in JS
     assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', JS))) == TABLES
-    for needle in (".insert(", ".update(", ".upsert(", ").delete(", ".rpc(", ".schema(", "changed_by", "origin:"):
+    for needle in (".upsert(", ").delete(", ".rpc(", ".schema("):
         assert needle not in JS, needle
+    assert not re.search(r'from\("[a-z_]+"\)\s*\.delete\(', JS) and "table.delete(" not in JS
+    rest = _without_writes(JS)
+    for needle in (".insert(", ".update(", "changed_by", "origin:"):
+        assert needle in JS and needle not in rest, needle
+    assert JS.count(".insert(") == 2 and JS.count(".update(") == 2
+    assert 'const body = { choice, origin: "app", changed_by: state.userId };' in _function("writeChoice", JS)
+    assert "const body = { shared, changed_by: state.userId };" in _function("writeShared", JS)
 
 
 def test_no_discord_id_or_profile_is_read_and_nothing_is_logged():
-    for needle in ("user_metadata", "identities", "provider_id", "getUser", "console.", "session.user"):
+    for needle in ("user_metadata", "identities", "provider_id", "getUser", "console."):
         assert needle not in JS, needle
+    assert JS.count("session.user") == 1 and "state.userId = session.user.id;" in _function("load", JS)
     assert "Signed in" in HTML and "@" not in re.search(r'<header class="head">.*?</header>', HTML, flags=re.S).group(0)
 
 
@@ -140,6 +155,23 @@ def test_what_was_moved_is_moved_as_it_was():
     assert _const("NOT_APPLICABLE") == _const("NOT_APPLICABLE", TEAM_JS)
 
 
+def test_the_writes_and_the_share_switch_are_moved_from_the_choices_page_as_they_were():
+    for name in ("writeChoice", "writeShared", "shareToggle", "say"):
+        assert _function(name, JS) == _function(name, CHOICES_JS), name
+    assert _const("DUPLICATE_KEY") == _const("DUPLICATE_KEY", CHOICES_JS) == "23505"
+    write = _function("writeChoice", JS)
+    assert write.index("table.insert(") < write.index("made.error.code !== DUPLICATE_KEY") < write.index("table.update(")
+    assert write.count("data.length === 1") == 2
+    shared = _function("writeShared", JS)
+    assert shared.index("table.insert(") < shared.index("made.error.code !== DUPLICATE_KEY") < shared.index("table.update(")
+    assert shared.count("data.length === 1") == 2
+    toggle = _function("shareToggle", JS)
+    for words in ("Share this team's choices with the league", '"Shared." : "Not shared."',
+                  "Not saved. The window may be closed or the save was refused."):
+        assert words in toggle, words
+    assert "box.disabled = !anyOpen();" in toggle
+
+
 def test_the_page_never_sorts_the_players_and_reads_only_the_range_of_the_cards_own_position():
     assert JS.count(".sort(") == 1
     assert JS.index(".sort(") > JS.index("function fillPicker") and JS.index(".sort(") < JS.index("async function load")
@@ -161,11 +193,67 @@ def test_the_four_window_lines_and_the_card_words_are_the_briefs():
     assert "You own no team in GM Desk" in HTML
 
 
-def test_this_page_has_no_decision_button_and_none_of_the_later_prs_controls():
-    for needle in ('"Keep"', 'type = "checkbox"', "writeChoice", "writeShared"):
-        assert needle not in JS.replace('["Keep", "Kept"]', ""), needle
+def test_the_only_controls_are_the_buttons_the_search_and_the_one_share_checkbox_of_the_moved_function():
     assert "<input" not in HTML and "<form" not in HTML
-    assert 'type = "search"' in JS and JS.count('node("input")') == 1, "the one control besides buttons is the search"
+    assert 'type = "search"' in JS and JS.count('node("input")') == 1, "the one node-made control is the search"
+    assert JS.count('document.createElement("input")') == 1 and 'box.type = "checkbox";' in _function("shareToggle", JS)
+    assert JS.count('type = "checkbox"') == 1
+
+
+def test_keep_and_let_go_stand_only_on_the_readers_own_free_agent_copies_while_the_window_is_open():
+    actions = _function("choiceActions", JS)
+    assert "state.mine.has(team.team_key)" in actions and "isFreeAgent(player)" in actions
+    assert 'windowState() !== "open"' in actions
+    assert actions.index("return null") < actions.index('node("button"')
+    assert "due" not in actions and "isClosedForGood" not in actions
+    assert '["keep", "Keep"], ["let_go", "Let go"]' in actions
+    assert "choiceActions(team, player)" in _function("dueBlock", JS)
+    assert JS.count("choiceActions(") == 2
+
+
+def test_a_choice_is_saved_at_the_click_and_the_stored_choice_changes_only_after_a_confirmed_write():
+    save = _function("saveChoice", JS)
+    assert save.index("await writeChoice(team.team_key, player, value)") < save.index("if (ok) {")
+    assert save.count("state.choices.set(") == 1 and save.index("state.choices.set(") > save.index("if (ok) {")
+    assert "state.pinned.add(" in save and 'text: "Saved."' in save
+    assert "NOT_SAVED" in save and "const NOT_SAVED = " in JS and "was not saved" in JS
+    assert "catch (failure)" in save
+
+
+def test_a_saved_card_stays_in_to_decide_until_the_list_is_changed():
+    to_decide = re.search(r'key: "to_decide".*', JS).group(0)
+    assert "undecided(team, player) || state.pinned.has(faKey(team, player))" in to_decide
+    undecided = _function("undecided", JS)
+    assert "isFreeAgent(player)" in undecided and "state.mine.has(team.team_key)" in undecided
+    assert "!state.choices.has(" in undecided
+    assert "undecided(team, player)" in _function("choicesLeft", JS)
+    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("renderFilterButtons", JS)):
+        assert "state.pinned.clear();" in place
+    assert "state.pinned.clear()" not in _function("repaintChoices", JS)
+
+
+def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_the_published_figure():
+    room = _function("nextRoom", JS)
+    assert "cap_room" in room and "- player.price" in room
+    assert room.count(" - ") == 1 and "reduce(" in room
+    assert "nextSeason(team)" in room and "is_current_season" in _function("nextSeason", JS)
+    assert 'savedChoice(team, player) === "keep"' in _function("keptCopies", JS)
+    assert "state.mine.has(team.team_key)" in _function("keptCopies", JS)
+    text = _function("nextRoomText", JS)
+    assert "not known" in text and "No price yet for ${" in text and "money(" in text
+    assert text.index("not known") < text.index("money(")
+    assert "const NEXT_ROOM = \"Next season's cap room with the kept players\";" in JS
+    for name in ("overviewBlock", "teamOverview", "dueBlock"):
+        assert "nextRoomLine(team" in _function(name, JS), name
+    assert "+ player.price" not in JS and "+= player.price" not in JS
+
+
+def test_the_share_switch_stands_on_each_own_teams_block_and_one_team_view_and_nowhere_else():
+    assert "shareToggle(team)" in _function("overviewBlock", JS)
+    one = _function("teamOverview", JS)
+    assert "shareToggle(team)" in one and "state.mine.has(team.team_key)" in one
+    assert JS.count("shareToggle(") == 3
+    assert "state.windows.values()" in _block("anyOpen", JS) and 'state === "open"' in _block("anyOpen", JS)
 
 
 def test_the_search_field_is_made_by_the_script_once_so_no_failed_or_teamless_page_has_one():
@@ -189,9 +277,10 @@ def test_the_filters_are_the_briefs_in_its_order_and_kept_and_let_go_replace_to_
 
 
 def test_to_decide_counts_only_the_readers_own_teams():
-    to_decide = re.search(r'key: "to_decide".*', JS).group(0)
-    assert "state.mine.has(team.team_key)" in to_decide and "isFreeAgent(player)" in to_decide
-    assert "state.choices.has(" in to_decide
+    undecided = _function("undecided", JS)
+    assert "state.mine.has(team.team_key)" in undecided and "isFreeAgent(player)" in undecided
+    assert "state.choices.has(" in undecided
+    assert "undecided(team, player)" in re.search(r'key: "to_decide".*', JS).group(0)
 
 
 def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_files_order():
