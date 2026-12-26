@@ -69,14 +69,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 13:25Z, session `7c74cef2-aba1-4201-9d66-d2688aeccb88` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset of 2026-12-26. **Prepared for its clear,** at the 300K alarm. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25; the word carried over that reset (the sender's id is dff-planner's under Peers, and the skill's file was read whole). Each ticket, PR and queue entry named below was read on GitHub or in the queue at 13:20Z; the older comment links were not opened again. Current block: 46 lines, 5,774 bytes. Read list: about 40,700 bytes.
+**Saved:** 2026-12-26, about 13:27Z, session `a62663c6-2a49-41c7-9fd9-819be5ac9d53` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset of 2026-12-26. Not prepared: a save between two steps. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25; the word carried over that reset (the sender's id is dff-planner's under Peers, and the skill's file was read whole). Current block: 49 lines, 5,353 bytes.
 
 ### Next (in order)
 
-1. **#620, first of all: ask Ben for the merge word on PR #1001** at `e8ebe5d5d5f0a224f33d7f5a53b556c359c37c77`, by button (the machine lock in `scripts/reproof.py`, a gate). The review and Green are posted (PR #1001 issuecomment-8093923038 and issuecomment-8093923955). Say in the question what the lock is worth today: the tools script no longer runs pytest (its docstring), and `GOAL-RUN.md` asks for no local run at a merge, so two heavy runs at once are rarer than when #620 was filed. After the word: `GOAL-RUN-MERGE.md`, the last read of `main`, the merge, the closeout of `b620-reproof-lock`, then one line to tools-builder-manager: the message rule for full runs can go.
-2. **Pull the main checkout** if a PR merged after `dac94cd`. **Read the `tests` runs of `c295fc6` (PR #994) and `dac94cd` (PR #1000):** neither had finished at this save. A red one means a revert PR and an Action for Ben.
-3. **The queue entry for #953** (dff-etl-manager's, Ben's hands). If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
-4. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it.
+1. **Read the `tests` runs of `d94a0a7` (PR #993, etl lane) and `25d6352` (PR #1001):** both were going at this save. A red one means a revert PR and an Action for Ben.
+2. **The queue entry for #953** (dff-etl-manager's, Ben's hands). If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
+3. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it.
+4. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word.
 5. **Nothing else is ready** in `lane:general` or `lane:docs`: #895 is backlog, #814 is held, #237 has no open box, and the rest are owner-led or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
@@ -86,13 +86,15 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builders: `b620-reproof-lock` (#620, medium, not heavy, no profile, `venv: light`), session `550f4bea-f272-4f93-a026-6ed0c3b7ed03`, short id `550f4bea`, idle and done; its PR waits only for the merge word, so no fresh builder is started.
-- Open PRs of this manager: none. PR #1001 is its builder's, at the gate of Ben's word. The others belong elsewhere: #995 and #901 (app lane), #993 (etl lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
-- Background tasks: none. No reviewer runs.
+- Builders: none.
+- Open PRs of this manager: none. The others belong elsewhere: #995 and #901 (app lane), #1002 (etl lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
+- Background tasks: one wait for the two `tests` runs of Next 1; a clear may drop it. No reviewer runs.
 
 ### The ground
 
-- The main checkout is level with `main` at `dac94cd` (PR #1000). Its `tests` run and that of `c295fc6` (PR #994, etl lane) had not finished at this save; `beb9cbd` is green. PR #994 landed eight seconds before PR #1000, after this manager's last read: no breach by the sentence PR #1000 adds, named here and in the report. **`etl-daily` of 2026-12-25 is red:** the `nflverse` Chain was held at the gsis re-key, and the other four Chains published (#719 issuecomment-8092445514, sent to dff-etl-manager, whose it is; PR #991 is its fix, #988). The run of 2026-12-26 had not started at this save.
+- The main checkout is level with `main` at `25d6352` (PR #1001). PR #993 landed eight seconds before it, after this manager's last read: no breach, named on #620 (issuecomment-8094155800). `c295fc6` and `dac94cd` are green. **`etl-daily` of 2026-12-25 is red:** the `nflverse` Chain was held at the gsis re-key, and the other four Chains published (#719 issuecomment-8092445514; dff-etl-manager's, and PR #991 is its fix, #988). The run of 2026-12-26 was not looked for at this save.
+- `session-rules` has a new step file, `references/day.md` (the end of the day and the morning), and `save.md` names `scripts/state_refs.py` for the accuracy pass: benjamininja/skills-plugins-hooks-agents#476. This chat has it from its next clear.
+- Worktrees at the closeout of #620: merged and still there 0, open PR 3, locked 1, refused for another reason 4 (the state branches). Loose branches: 0.
 - The Discord bot is in planned downtime; its host is chosen in February 2027 (#875, owner-led).
 
 ### Peers
@@ -103,7 +105,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 - **By 2027-01-18:** the go-word trial ends (low and haiku, not held). Each no-go dispatch of this manager gets a line on #746, below issuecomment-8070459777; the last is #984; #620 had his go.
 - **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974). No migration has merged since 2026-12-23.
-- **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-26, a dry run after PR #1000, nothing to delete.
+- **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-26, a dry run after PR #1001, nothing to delete.
 - **After a reset:** look at this manager's own queue entries and re-key them by hand; the mod may not have claimed the role (benjamininja/skills-plugins-hooks-agents#443).
 - **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525).
 
@@ -113,3 +115,4 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - PR #992 (#984) merged on Ben's word, 2026-12-26, as `32effcf`.
 - PR #1000 (#633, the split of `GOAL-RUN.md`) merged on Ben's word, 2026-12-26, as `dac94cd`. The merge and save rules are in `GOAL-RUN-MERGE.md` now: read it before each merge, merge question or save.
 - The merge wait stands, with no script for it (#884 issuecomment-8093189240).
+- PR #1001 (#620, the shared re-proof lock) merged on Ben's word, 2026-12-26, as `25d6352` (PR #1001 issuecomment-8094024942); its builder is closed out, and tools-builder-manager was told.
