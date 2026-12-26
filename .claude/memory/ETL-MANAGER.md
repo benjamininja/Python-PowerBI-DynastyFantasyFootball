@@ -6,11 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 16:52 UTC, session `b5b3ccce-097f-46bc-bd13-7519e9139ccd`, the lane's twenty-third. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,000 bytes; read list about 45,500 bytes.
+**Saved:** 2026-12-26, 16:57 UTC, session `b5b3ccce-097f-46bc-bd13-7519e9139ccd`, the lane's twenty-third. **Prepared** at the 300K limit; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 60 lines, about 12,600 bytes; read list about 47,600 bytes.
 
 ### Next (in order)
 
-**First:** watch the two running builders, `e962-choices` and `e1012-read-error`; their next steps stand under In flight. No third builder starts beside them. The next free place is for #473 brief 4a.
+**First of all: Ben asked in this chat on 2026-12-26 for help with his three queue entries** ("kind of dense", "I just fully don't understand"). Walk him through them one step at a time in plain words, each click or command in full, and read each run's log for him after he starts it. The order given to him: (a) the four buttons of the Owner steps page, one at a time, once that day's Daily Run has ended: `count-removed-sources`, `delete-removed-sources`, `publish-contract-table`, `publish-pick-owners`; (b) the PC's login and the first count of #1006, in a sitting of its own. His two downloads of 2026-12-26 are in his folder and are used only by (b). No session starts a workflow, sees a password or runs the count.
+
+**Then** watch the two running builders, `e962-choices` and `e1012-read-error`; their next steps stand under In flight. No third builder starts beside them. The next free place is for #473 brief 4a.
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
@@ -32,16 +34,18 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** the queue entry "Start the pick owners step from the GitHub button" (#394, added by dff-docs-manager), and the queue entry "Start the three owner steps from the GitHub button" (#953), `Session: b5b3ccce-097f-46bc-bd13-7519e9139ccd`. Both name this session. No run of the workflow yet at 16:39 UTC.
+- **On Ben:** the queue entry "Start the pick owners step from the GitHub button" (#394, added by dff-docs-manager), and the queue entry "Start the three owner steps from the GitHub button" (#953), `Session: b5b3ccce-097f-46bc-bd13-7519e9139ccd`. Both name this session. No run of the workflow yet at 16:57 UTC. A third entry, the PC's login and the first count (#1006), is dff-planner's.
 - **On dff-planner:** three stale texts named on #559 (issuecomment-8095090045).
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
 
-- `e1012-read-error`, #1012 (low, not heavy): session `042d2b3a-6a5c-4766-85d6-e61bd9aa46fe`, dispatched 2026-12-26 from `4b6c848` (issuecomment-8098266385), a no-go dispatch under the trial. It may change `notebooks/etl_storage_pg.py`, which PR #1016 changes too: the second to merge takes `main` in. A script a workflow names is not among its files; read the closed list before the merge.
+- `e1012-read-error`, #1012 (low, not heavy): session `042d2b3a-6a5c-4766-85d6-e61bd9aa46fe`, dispatched 2026-12-26 from `4b6c848` (issuecomment-8098266385), a no-go dispatch under the trial. It may change `notebooks/etl_storage_pg.py`, which PR #1016 changes too: the second to merge takes `main` in. A script a workflow names is not among its files; read the closed list before the merge. **PR #1022** is open, its CI was running at 16:57 UTC. Next: at its green word one review pass at effort low (`pr-code-reviewer`), then the re-proof.
 - `e962-choices`, #962 (medium, heavy): session `334354e9-dff8-4027-bada-33b646bf4e96`, a fresh builder since 2026-12-26 (issuecomment-8097797181); **PR #1016** is green at `f30555f`, reviewed in two passes: **F1 is blocking** (issuecomment-8098113204) and with the builder since 16:47 UTC, with dff-planner's ruling (issuecomment-8098134893). It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) the builder's answer; (2) a fresh `pr-code-reviewer` re-checks F1 only, with the answer and the new head; (3) the ruling and the re-proof on the PR; dff-planner lands the ADR-0008 line itself after the merge, in its new words; (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
 
 - **The turn for `docs/data_model.yml` after PR #1016** is dff-planner's PR for #633 part 2 (a comment line and two links): PR #1020; the order stands there (PR #1020 issuecomment-8098243337), and the line that PR #1016 is merged goes there too. Then #473 brief 4a and #980. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it.
+
+- **The Daily Run of 2026-12-26** (51978101042, started 16:50 UTC) was in progress at 16:57 UTC, its data PR #1021 open. Read how it ended, and whether `nflverse` published: then post it on #988 (item 2).
 
 ### Peers
 
