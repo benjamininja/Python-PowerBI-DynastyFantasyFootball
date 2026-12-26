@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 17:40 UTC, session `b74354d1-4afb-49b7-8e25-59013c647ee1`, the lane's twenty-fifth. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26, twice, the last time at the start of this session; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
+**Saved:** 2026-12-26, 17:44 UTC, session `b74354d1-4afb-49b7-8e25-59013c647ee1`, the lane's twenty-fifth. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26, twice, the last time at the start of this session; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
 
 ### Next (in order)
 
-**First of all: what is running** (In flight): `e473-rules-zero`, `e789-review-apply`, and Ben's answer on the dynasty step of #789. No third builder of this lane starts beside the two.
+**First of all: what is running** (In flight): `e473-rules-zero` and `e789-review-apply`. No third builder of this lane starts beside the two.
 
-**Ben's hand steps:** the three owner steps are done and right (#953 issuecomment-8098659552, #559 issuecomment-8098975545). `publish-pick-owners` runs since 17:27 UTC (run 51982474427, data PR #1032). The PR's table is checked and right: 280 picks, only the owner column differs, 23 picks have a new owner, all 17 of #394 among them. Left: read how the run ended and post it on #394. Left with Ben: the PC's login and the first count of #1006, in a sitting of its own; Ben's two downloads are used only there. No session starts a workflow, sees a password or runs the count. A finished entry leaves the queue through dff-docs-manager.
+**Ben's hand steps:** all four starts of the Owner steps page are done and right (#953 issuecomment-8098659552, #559 issuecomment-8098975545, #394 issuecomment-8099249960). Left with Ben: the PC's login and the first count of #1006, in a sitting of its own; Ben's two downloads are used only there. No session starts a workflow, sees a password or runs the count. A finished entry leaves the queue through dff-docs-manager.
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
@@ -33,13 +33,13 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** the Decision "Where should a player match that Ben decides on the review page be kept?" (#789), with this session's id; "Start the pick owners step from the GitHub button" (#394) leaves the queue once its run has ended green. The entry of #1006 is dff-planner's.
-- **On dff-planner:** three stale texts named on #559 (issuecomment-8095090045); the ADR-0008 line of #962 (PR #1027); `close_checks` of `04p` as a rider on #473 brief 4a (PR #1022 issuecomment-8098760604); the reading of "says why" in #789 (issuecomment-8098834505).
+- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. dff-docs-manager was asked on 2026-12-26 to take out the entries of #394 and #789, both done.
+- **On dff-planner:** three stale texts named on #559 (issuecomment-8095090045); the ADR-0008 line of #962 (PR #1027); `close_checks` of `04p` as a rider on #473 brief 4a (PR #1022 issuecomment-8098760604).
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
 
-- `e789-review-apply`, #789 (medium, not heavy): session `11889f56-ff0a-4f13-9b60-4458212fa5fd`, a fresh builder since 17:31 UTC on the same branch and go (issuecomment-8099062689); the first one ended at its save, pushed at `41e8b84` (state-back: issuecomment-8099021223). It holds the turn on `scripts/run_pipeline.py`. The dynasty step (point 4 there) waits for Ben's Decision in the queue: relay the answer word for word. One review pass at effort high at its green word (two from 600 lines), with the supabase-auditor's file named, since `notebooks/etl_helpers.py` and `notebooks/etl_storage_pg.py` change. The PR merges together with PR #901, on Ben's word.
+- `e789-review-apply`, #789 (medium, not heavy): session `11889f56-ff0a-4f13-9b60-4458212fa5fd`, a fresh builder since 17:31 UTC on the same branch and go (issuecomment-8099062689); the first one ended at its save, pushed at `41e8b84` (state-back: issuecomment-8099021223). It holds the turn on `scripts/run_pipeline.py`. All but the dynasty step is built and pushed (`fcd1f53`, issuecomment-8099246076). Ben's answer on that step, option (a), is recorded and relayed (issuecomment-8099305248); the PR comes next. One review pass at effort high at its green word (two from 600 lines), with the supabase-auditor's file named, since `notebooks/etl_helpers.py` and `notebooks/etl_storage_pg.py` change. The PR merges together with PR #901, on Ben's word.
 - `e473-rules-zero`, #473 brief 4a (low, not heavy): session `1c9d3a94-5422-4d1d-948b-924033edcf69`, dispatched 2026-12-26 from `7d88b4c` (issuecomment-8099118750). `close_checks` of `04p` is not in its brief; dff-planner has not answered on that rider.
 - **The turn for `docs/data_model.yml`** is #473 brief 4a's (notes of one table, no migration; PR #1020 is merged). Then #980. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it.
 
