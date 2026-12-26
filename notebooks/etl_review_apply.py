@@ -204,7 +204,9 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
 def report_lines(name: str, report: dict) -> list[str]:
     """The run log's lines for one queue: the counts, then each refusal with
     its reason. The first line is the one the run's digest keeps."""
-    lines = [f"[review-apply] {name}: applied {report['applied']}, refused {len(report['refused'])}, "
+    refused = len(report["refused"])
+    where = " (reasons in the step's log)" if refused else ""
+    lines = [f"[review-apply] {name}: applied {report['applied']}, refused {refused}{where}, "
              f"not sure {report['not_sure']}, decision on a closed row {report['closed']}"]
     lines += [f"[review-apply]   refused {key}: {why}" for key, why in report["refused"]]
     return lines

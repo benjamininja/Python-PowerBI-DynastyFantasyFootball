@@ -1087,6 +1087,9 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
         position_raw, nfl_team.
     overrides:  optional {source_player_id: gsis_id} manual fixes (nickname vets,
         e.g. KTC 'Gabriel Davis' -> Gabe Davis). source_player_id compared as str.
+        The value "new" (OVERRIDE_NEW) says the player is in no registry: no
+        gsis_id, match_method "new". `stored_manual_overrides` reads the
+        decisions kept on the stored crosswalk's own rows back into this form.
 
     Returns a crosswalk DataFrame keyed (source, source_player_id):
         source, source_player_id, source_player_name, source_position, source_team,
@@ -1135,7 +1138,10 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
         pos = re.sub(r"\d+", "", str(r.position_raw)).upper().strip()  # 'QB1' -> 'QB'
         gsis, method, score = None, "unmatched", 0
         if spid in overrides:
-            gsis, method, score = overrides[spid], "manual", 100
+            if overrides[spid] == OVERRIDE_NEW:
+                method, score = "new", 100
+            else:
+                gsis, method, score = overrides[spid], "manual", 100
         elif cn in npl_by_name:
             cands = npl_by_name[cn]
             pick = cands.iloc[0] if len(cands) == 1 else _disambig(cands, pos)
@@ -1164,6 +1170,30 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
     out = pd.DataFrame.from_records(recs)
     if len(out):
         out["gsis_id"] = current_gsis(out["gsis_id"])
+    return out
+
+
+def stored_manual_overrides(crosswalk, source=None) -> dict:
+    """The decisions kept on the stored `dim_dynasty_crosswalk`'s own rows, as
+    the `overrides` of `resolve_dynasty_crosswalk` (#789): `{source_player_id:
+    gsis_id}` for every row whose `match_method` is `manual` and has an id, and
+    `{source_player_id: "new"}` for every `new` row. A run reads these first, so
+    a decision the review apply wrote survives the rebuild. `source` limits it to
+    one source (04h and 04x each rebuild their own). A notebook's own
+    `MANUAL_OVERRIDES` is merged over this result by the caller (`{**stored,
+    **notebook}`): it can only be the later fix. None or an empty frame gives {}."""
+    if crosswalk is None or not len(crosswalk):
+        return {}
+    rows = crosswalk
+    if source is not None:
+        rows = rows[rows["source"] == source]
+    out = {}
+    for r in rows.itertuples(index=False):
+        spid = str(r.source_player_id)
+        if r.match_method == "new":
+            out[spid] = OVERRIDE_NEW
+        elif r.match_method == "manual" and not pd.isna(r.gsis_id) and str(r.gsis_id).strip():
+            out[spid] = str(r.gsis_id).strip()
     return out
 
 

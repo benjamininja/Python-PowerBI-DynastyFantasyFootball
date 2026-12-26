@@ -36,14 +36,16 @@ class TestTheSteps:
 
 
 class TestTheNoticeKeepsTheCounts:
-    OUT = ("[review-apply] review_fantrax_crosswalk: applied 1, refused 1, not sure 0, decision on a closed row 0\n"
+    OUT = ("[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the step's log), "
+           "not sure 0, decision on a closed row 0\n"
            "[review-apply]   refused abcde: gsis_id 00-1 is already claimed by scorer_id fghij in dim_fantrax_crosswalk\n"
            "other chatter\n"
            "[shadow] a shadow count\n")
 
     def test_a_count_line_is_kept_and_a_refusal_line_naming_a_row_is_not(self):
         assert rp.shadow_lines(self.OUT) == [
-            "[review-apply] review_fantrax_crosswalk: applied 1, refused 1, not sure 0, decision on a closed row 0",
+            "[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the step's log), "
+            "not sure 0, decision on a closed row 0",
             "[shadow] a shadow count"]
 
     def test_the_lines_the_apply_prints_are_the_ones_kept(self):

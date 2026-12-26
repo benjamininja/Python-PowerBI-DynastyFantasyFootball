@@ -181,7 +181,8 @@ class TestFuzzy:
         apply.apply_fuzzy(decisions=decisions(decision(self.NAME, ("A One", "src1"), T1, "another_candidate",
                                                        pkey="nope")), now=RUN, out=lines.append)
         assert lines == [
-            "[review-apply] review_fuzzy_matches: applied 0, refused 1, not sure 0, decision on a closed row 0",
+            "[review-apply] review_fuzzy_matches: applied 0, refused 1 (reasons in the step's log), "
+            "not sure 0, decision on a closed row 0",
             "[review-apply]   refused A One|src1: the chosen player_key is not in dim_rookie_prospect"]
 
     def test_with_no_database_and_no_decisions_it_applies_nothing(self, fuzzy_store):
@@ -244,7 +245,7 @@ class TestFantrax:
                                                "in dim_fantrax_crosswalk")]
         assert not etl.table_exists("dim_fantrax_crosswalk_override")
         assert stored(self.NAME).iloc[0].isna()["resolved_at"]
-        assert lines[0].startswith("[review-apply] review_fantrax_crosswalk: applied 0, refused 1")
+        assert lines[0].startswith("[review-apply] review_fantrax_crosswalk: applied 0, refused 1 (reasons in the step's log)")
 
     def test_a_guess_with_no_gsis_id_and_an_id_not_in_the_registry_are_refused(self, fantrax_store):
         self.file(gsis=None)
