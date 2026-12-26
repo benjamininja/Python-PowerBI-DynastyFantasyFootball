@@ -1,5 +1,9 @@
 # Fantasy Football Data Model
 
+> Moved here from `.claude/memory/` on 2026-12-26 (#633). Parts of this note are
+> history and were not checked again in the move. Where it and the code disagree,
+> the code is right: correct the note in the PR that changes the code.
+
 ## Storage Standard
 
 All dimension and fact tables: **local Parquet** (`data/{table}.parquet`).
@@ -70,7 +74,7 @@ Two-table player system bridged by `pfr_id`:
 | `fact_period_scoring` | `season_id + period + team_key + scorer_id` | **BUILT 2026-10-04 (#118 PR 2), ADR-0016 amendment d1, d5, d15.** Written by `04s` from the logged-in `getLiveScoringStats {period, playerViewType:'2'}`. One row per rostered player with an entry (no zero-fill): `is_starter` (listed under `ACTIVE`), `fpts` as served, `fpts_offense` / `fpts_defense` / `fpts_special_teams` (stat id = `<group>#<category>#<pos>`; group `1010` Offense, `1020` Defense; categories `3218` and `256g` are Special Teams in either group), `capture_date`. A team's score is the sum of its Starter rows. Loads once `allEventsFinished`; replace-by-`(season_id, period)` until the period is closed. `fantrax_core` Chain; pipeline step `04s_scoring` after `04r_roster_state`, INSEASON only (#118 PR 3). Gates: `unit_sum`, `starter_slot` (against `fact_roster_state`), `coverage` (28 teams in every period held; every period from 1 to the last closed one). First load: periods 1–3, 3,226 rows |
 | `fact_matchup` | `season_id + period + team_key` | **BUILT 2026-10-04 (#118 PR 2), ADR-0016 amendment d9.** Written by `04s` from `getStandings {view:'SCHEDULE'}`: `opponent_team_key`, `is_home`, `fpts_for`, `fpts_against`, `capture_date`. Two mirrored rows per matchup; W/L/T derived. Loaded periods only. `fantrax_core` Chain. Gate: `mirror`. First load: 84 rows. **Standings are derived from this table, not stored** (ADR-0016 amendment d11, owner 2026-10-04): teams ordered as of a period by win %, then points for, across both Conferences. The rule gave Fantrax's own rank for 28 of 28 teams in periods 1–3; no two teams have tied on both, so deeper tiebreaks are unobserved |
 | ~~`fact_roster_placement`~~ | — | **Retired 2026-10-04 (#117 PR 3)**; parquet and registry entry removed. Replaced by `fact_roster_state` (Roster Slot, salary and contract per Scoring Period, `04r`) and the frozen `fact_preseason_salary`. `04v` writes `fact_minor_eligibility` only. **How a move reads Roster State** (`02d`, owner's ruling 2026-10-04): by the Scoring Period Fantrax stamps on the move (the `week` cell), not by day. A period's roster is the roster at its lineup lock; replaying the draft and every move by that stamp reproduces periods 1–4 row for row. A pick (period 1) or a claim reads the first row with `move period <= p < the period the copy next leaves`, captured after the move day; a trade or a drop reads the latest row with `stint-start period <= p < move period`, and takes its salary off that row too when the ledger never saw the copy join. An in-season move with no readable period fails the step (`legs_without_period`); a departure of another season does not bound a stint by its period number. The index holds the startup-draft season only (`SEASON_ID`): a later season's moves read no Roster State until the index is keyed by season |
-| `fact_minor_eligibility` | `scorer_id + season + week` | Weekly Yo-Yo Rule eligibility snapshot (Fantrax's own minors-eligibility verdict — GP ≤ 19 career+current, both rostered and FA), built by `04v`. Durable week-over-week history of the eligible population (the raw JSON alone can't answer "when did this player cross 20 GP"). **Three separate concepts** (ADR-0019, 2026-10-02; its headline supersedes ADR-0011): (1) **eligibility**: GP ≤ 19, Fantrax-computed, league-wide, rostered or FA; (2) **the `Minor` contract**: the pre-`1st` stage held while eligible, however the player was acquired, with 0% dead money and NULL years (off the clock), moving to `1st` the period after GP > 19 with the same salary; (3) **placement**: which squad section a copy occupies, the team's lever and the only cap exemption. ADR-0011's 2026-07-18 data had zero `Minor` contracts; in-season, Fantrax reports `Minor` on about 350 rows, 349 of 351 of them eligible, and only 138 in the Minors slot. Contracts are **observed** from Roster State, never derived. Mismatches between eligibility and contract go to a #88 drift check. `dim_contract` gains the `Minor` row in a build issue. Eligibility permits placement; it doesn't compel it. **ETL-only** — no PBI model value |
+| `fact_minor_eligibility` | `scorer_id + season + week` | Weekly Yo-Yo Rule eligibility snapshot (Fantrax's own minors-eligibility verdict — career+current games, both rostered and FA; its list used GP ≤ 19), built by `04v`, which last ran 2026-11-22; since then `02j` counts nflverse games against the limit of 20. Durable week-over-week history of the eligible population (the raw JSON alone can't answer "when did this player cross 20 GP"). **Three separate concepts** (ADR-0019, 2026-10-02; its headline supersedes ADR-0011): (1) **eligibility**: 20 or fewer career+current regular-season games (ADR-0019, amended 2026-11-14), counted from nflverse since Fantrax's last list (#524), league-wide, rostered or FA; (2) **the `Minor` contract**: the pre-`1st` stage held while eligible by a player acquired through a startup, rookie or auction draft (a pure free-agent claim stays `FA`), with 0% dead money and NULL years (off the clock), moving to `1st` the period after GP > 20 with the same salary; (3) **placement**: which squad section a copy occupies, the team's lever and the only cap exemption. ADR-0011's 2026-07-18 data had zero `Minor` contracts; in-season, Fantrax reports `Minor` on about 350 rows, 349 of 351 of them eligible, and only 138 in the Minors slot. Contracts are **observed** from Roster State, never derived. Mismatches between eligibility and contract go to a #88 drift check. `dim_contract` gains the `Minor` row in a build issue. Eligibility permits placement; it doesn't compel it. **ETL-only** — no PBI model value |
 | `fact_rookie_rankings` | `player_key + source + phase + draft_year` | Rookie-class expert ranks; pipeline 02c + 03a–03x |
 | `fact_fantrax_adp` | `scorer_id + season + week` | Fantrax projection board + season-actuals; notebook 04a |
 | `fact_dynasty_ranking_metrics` | `snapshot_date + source_name + source_player_id + format + metric_key` | **Single dynasty fact** (long/EAV): all source metrics + folded `*_overall/positional_rank` + `composite_adp`; carries `gsis_id`; notebooks 04b/04x/04y. `fact_dynasty_rankings` backbone **retired 2026-06-12**. |
@@ -107,7 +111,7 @@ phase           -- pre_combine | post_combine | post_draft
 draft_year
 global_rank     -- null for WalterFootball (no cross-position board)
 positional_rank -- rank within position page
-grade           -- rank_ave for FantasyPros; Avg for DLF; global_rank for others; null for WalterFootball
+grade           -- rank_ave for FantasyPros; global_rank for others; null for WalterFootball
 capture_date    -- date ETL ran
 rank_date       -- date ranking was published by source
 ```
@@ -126,8 +130,8 @@ Stored with `source="composite"` and appropriate phase.
 - **FantasyPros IDP** (03x, manual): `dynasty-rookies-idp.php` raw HTML returns veteran draft board — defensive rookies render client-side only. Manually extracted to Excel.
 - **WalterFootball** (03b, scraped): `grade = None`, `global_rank = None` — positional rank only. `_POS_NORM = {"3-4DE": "DE", "3-4OLB": "OLB"}`
 - **KeepTradeCut** (03c), **DraftSharks** (03d): scraped
-- **RotoBaller, mystery_iono, DynastyLeagueFootball, FantasyCalc** (03x, manual): from `RookieRankings_2026_ManualExtraction.xlsx`
-- **DynastyLeagueFootball**: phase=`pre_combine` (Rank_Date 2025-12-31); `grade = Avg` (consensus across 6 named experts)
+- **RotoBaller, mystery_iono, FantasyCalc** (03x, manual): from `RookieRankings_2026_ManualExtraction.xlsx`
+- **DynastyLeagueFootball**: not read since 2026-12-23 (`626dc86`); a rejected source in `docs/sources.yml` (#589)
 
 ## fact_fantrax_adp Pipeline (notebook 04a)
 
@@ -295,7 +299,7 @@ SSOT; the roster fact is a projection.
   tables. `contract_value` ← Fantrax salary; `cap_hit` DERIVED by contract type
   (`dim_contract.cap_hit_pct` × value by `contract_year`, never stored twice);
   `dead_money` = guaranteed residual; Yo-Yo cap-exempt while `ml_games_left > 0`
-  (see [[startup-draft-board-05a]]). gsis via `dim_fantrax_crosswalk`.
+  (see [startup-draft-board-05a.md](startup-draft-board-05a.md)). gsis via `dim_fantrax_crosswalk`.
 - **`fact_fantasy_teams`** = replay the ledger → latest active contract per
   rostered player. Derivable from startup data alone → enables running the
   scraper **live between picks** during the startup draft to refresh 05a

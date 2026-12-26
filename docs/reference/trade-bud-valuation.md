@@ -1,20 +1,18 @@
----
-name: trade-bud-valuation
-description: mouserat_trade-bud asset valuation = position ceiling x within-position percentile, stance-selected board + age/pick knobs (ADR-0013, all 5 decisions built as of 2026-08-01, #49) — quantile-mapped picks, age-tilt-folded-into-rank players, both invariant-tested in tests/test_pick_commensuration.py
-metadata:
-  type: project
----
-
 # Asset valuation redesign (2026-07-31) — ADR-0013
+
+> Moved here from `.claude/memory/` on 2026-12-26 (#633). Parts of this note are
+> history and were not checked again in the move. Where it and the code disagree,
+> the code is right: correct the note in the PR that changes the code.
 
 **Locked formula.** `value = position_ceiling(pos) x within_position_percentile`,
 where the percentile comes from the ranking board the *stance* selects.
 
-Five decisions, locked in [ADR-0013](docs/adr/0013-trade-bud-valuation-model.md):
+Five decisions, locked in [ADR-0013](../adr/0013-trade-bud-valuation-model.md):
 
 1. **Stance selects a ranking SOURCE.** Contending reads the DraftSharks
-   *redraft* tree (`dsr_*`); Balanced/Future read the *dynasty* boards (`ds_*`
-   + KTC + FantasyPros). Same rule for offense and defense.
+   *redraft* tree (`dsr_overall_rank`); Balanced and Future read its *dynasty*
+   board alone (`ds_overall_rank`; `_STANCE_RANK_KEYS` in `data_access.py`). KTC
+   and FantasyPros are not read. Same rule for offense and defense.
    **AMENDED 2026-07-31** — the original form of this decision ("a source,
    *never* a tuned weight") was reversed by Ben after the browser click-through
    proved Balanced and Future produced byte-identical values on both tabs (2
@@ -120,7 +118,7 @@ survived on active-roster alone (~1374). Offense was truncated 3-5x. See
 
 ## Commensuration + player-scale fix — BUILT 2026-08-01 (#49)
 
-Full design detail lives in [ADR-0013](../../docs/adr/0013-trade-bud-valuation-model.md)
+Full design detail lives in [ADR-0013](../adr/0013-trade-bud-valuation-model.md)
 decisions 4-5 (quantile mapping for picks, age-tilt re-rank for players) — see
 locked decisions 5-6 above for the summary. Probe data and rejected
 alternatives (linear rescale, raw value-matched lookup, post-hoc clamp,
@@ -149,4 +147,4 @@ unranked QB at 1.000 — ahead of every QB the experts actually rated — becaus
 his pool was only the leftovers. This bug was caught and fixed; do not
 reintroduce it.
 
-Related: [[mouserat-trade-bud]], [[data-model]], [[fantrax-players-grid]].
+Related: [mouserat-trade-bud.md](mouserat-trade-bud.md), [data-model.md](data-model.md), [fantrax-players-grid.md](fantrax-players-grid.md).

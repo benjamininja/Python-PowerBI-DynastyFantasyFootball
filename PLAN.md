@@ -50,8 +50,9 @@ on the maps, not here.
 Season is live; no in-season league data ingested yet, and storage is moving
 parquet-in-git → Supabase. Decided (2026-09-26): 3 parallel maps joined by a
 **storage seam** (`etl.read_table`/`write_table`, parquet backend first);
-maps carry to *change landed*; `docs/reference/` (James's HoD baseball
-Supabase stack) = pattern reference only, **kept out of git** (embeds keys).
+maps carry to *change landed*; James's HoD baseball Supabase stack, kept under
+`docs/reference/` = pattern reference only, **out of git** (embeds keys; git
+takes only the `.md` notes at the top of that folder, #633).
 User direction: **daily run, weekly update-set**, tested; minimal
 player-week snapshot (roster status, contract, FPts YTD, age) — football is
 raw points, not categories.
@@ -106,7 +107,7 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   [ADR-0019](docs/adr/0019-minor-is-a-pre-1st-contract-stage.md)**: `Minor` is
   the pre-`1st` contract stage. Any eligible player holds it, however they
   were acquired. A drop costs 0% dead money, the contract is off the clock,
-  and the player moves to `1st` mid-season the period after GP > 19, same
+  and the player moves to `1st` mid-season the period after GP > 20, same
   salary.
   - Contracts are observed from Roster State, with a #88 drift check for
     mismatches.
@@ -248,7 +249,7 @@ is now due. It needs a live Fantrax session until #92 lands.
 closed. All 5 ADR-0013 decisions built and doc-truthed; #49 (implementation)
 and #50 (doc truth-up) both closed. Full design detail:
 [ADR-0013](docs/adr/0013-trade-bud-valuation-model.md),
-[trade-bud-valuation.md](.claude/memory/trade-bud-valuation.md).
+[trade-bud-valuation.md](docs/reference/trade-bud-valuation.md).
 
 Shipped via PR [#52](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/52),
 squash-merged to `main` as `d51a47e` (2026-08-03). Stale branches
@@ -264,7 +265,7 @@ correct) — fixed by rebuilding + restarting the `:8500` server, not a code
 change. Shipped via PR [#53](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/53),
 squash-merged to `main`. Live at
 <https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>.
-Full detail: [mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md).
+Full detail: [mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md).
 
 **Flagged, not fixed (Ben chose "leave as-is for now")**: 29 rostered rows
 have both `gsis_id` and `player_key` null. 17 are an older `acquired_method=
@@ -287,7 +288,7 @@ have both `gsis_id` and `player_key` null. 17 are an older `acquired_method=
    ADP-ranked/draft-boarded has no crosswalk row. 9 of 12 known-null rows
    are likely just stale output (crosswalk already resolved them,
    `dim_roster_asset` wasn't rebuilt since). Full detail in
-   [mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md). #56 is the
+   [mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md). #56 is the
    frontier's first takeable item.
 2. **2nd live-test bug found post-PR #53, fixed and shipped**: stale
    Give/Receive totals after a team swap that empties both baskets —
@@ -304,7 +305,7 @@ Shipped via PR [#60](https://github.com/benjamininja/Python-PowerBI-DynastyFanta
 squash-merged to `main` as `7336606`. Verified: `04cc5` → `gsis_id
 00-0033897`/`exact`; `dim_roster_asset` null-identity rows 0 (was 1);
 `pytest tests/` 33 passed. Full detail:
-[mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md).
+[mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md).
 
 ## [ ] ACTIVE — backlog triage from #55: #64/#61 closed, #62/#63 → grilled wayfinder maps (2026-08-04)
 
@@ -343,7 +344,7 @@ not:
   `profiles.py`, exact mirror of `infer_trade_activity`.
 
 Full decision detail in
-[mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md).
+[mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md).
 
 ### ➡ NEXT ACTION
 
@@ -351,7 +352,7 @@ Full decision detail in
 (see memory). Re-check the tier cut points against in-season claim/drop
 counts when building; the grilled figures are preseason. #67 shipped
 2026-09-26 via PR #90 (detail in
-[mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md)).
+[mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md)).
 
 ## [x] Dead money (ADR-0016; shipped by #96, PR 2 on 2026-10-11)
 
@@ -401,12 +402,11 @@ Design closed:
   writer of `fact_roster_placement`.
 - [ADR-0019](docs/adr/0019-minor-is-a-pre-1st-contract-stage.md)
   (2026-10-02) replaces that headline. **`Minor` is the contract** held
-  while eligible (GP ≤ 19, Fantrax-computed): 0% dead money, off the clock,
-  and `1st` the period after GP > 19. Full build detail in
-`.claude/memory/project-fantasy-football.md`.
+  while eligible (20 or fewer games, as amended 2026-11-14): 0% dead money, off
+  the clock, and `1st` the period after GP > 20. Full build detail in
+`docs/reference/project-fantasy-football.md`.
 
-**Open, user-owned:** site eligibility condition 20 → 19 (pending
-co-commissioner OK); locate the Fantrax commissioner CSV-import tool and report
+**Open, user-owned:** locate the Fantrax commissioner CSV-import tool and report
 its exact columns (`--export-fa-csv` writes the 5,341-row candidate file);
 `dim_nfl_players` career-GP column (nflverse) as a cross-check on Fantrax's
 count.

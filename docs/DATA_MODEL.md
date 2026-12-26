@@ -200,5 +200,5 @@ graph LR
 
 ## Full prose detail
 
-See [.claude/memory/data-model.md](../.claude/memory/data-model.md) for grain,
+See [data-model.md](reference/data-model.md) for grain,
 column-level notes, and pipeline history — this file is the graph shape only.
