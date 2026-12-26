@@ -1,4 +1,4 @@
-"""#789: the daily run's two review apply steps and how the notice keeps their counts."""
+"""#789: the daily run's three review apply steps and how the notice keeps their counts."""
 import subprocess
 import sys
 from pathlib import Path
@@ -31,6 +31,19 @@ class TestTheSteps:
         assert not step["retired"] and not rp.signs_in(step)
         assert ORDER.index("04z_apply_review") < ORDER.index("04z_crosswalk")
 
+    def test_the_dynasty_apply_runs_daily_before_the_pull_that_rebuilds_the_crosswalk(self):
+        step = STEPS["04h_apply_review"]
+        assert (step["chain"], step["needs"], step["cadence"]) == ("dynasty_profile", [], "daily")
+        assert Path(step["cmd"][1]).name == "apply_dynasty_crosswalk_review.py"
+        assert not step["retired"] and not rp.signs_in(step)
+        assert ORDER.index("04h_apply_review") < ORDER.index("04c_dim_dynasty_metric") \
+            < ORDER.index("04h_draftsharks_boards")
+
+    def test_every_queue_is_applied_by_a_step_it_names(self):
+        for queue, step in (("review_fuzzy_matches", "03z"), ("review_fantrax_crosswalk", "04z_apply_review"),
+                            ("review_dynasty_crosswalk", "04h_apply_review")):
+            assert step in rp.REVIEW_QUEUES[queue]
+
     def test_the_queues_name_the_page_as_the_way_to_decide(self):
         assert all("review page" in action for action in rp.REVIEW_QUEUES.values())
 
@@ -55,7 +68,8 @@ class TestTheNoticeKeepsTheCounts:
         assert rp.shadow_lines("\n".join(lines)) == [lines[0]]
 
 
-@pytest.mark.parametrize("script", ["apply_fuzzy_review.py", "apply_fantrax_crosswalk_review.py"])
+@pytest.mark.parametrize("script", ["apply_fuzzy_review.py", "apply_fantrax_crosswalk_review.py",
+                                    "apply_dynasty_crosswalk_review.py"])
 def test_a_step_without_a_database_applies_nothing_and_passes(script, monkeypatch):
     monkeypatch.delenv("ETL_STORAGE", raising=False)
     result = subprocess.run([sys.executable, str(REPO / "scripts" / script)], capture_output=True, text=True)

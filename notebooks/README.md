@@ -179,12 +179,19 @@ status) against the list the previous good run published (#545).
   `03z` notebook is the same call by hand; it runs before `03b`) writes
   `dim_rookie_prospect` and `dim_player_alias`, and `04z_apply_review`
   (`scripts/apply_fantrax_crosswalk_review.py`) writes
-  `dim_fantrax_crosswalk_override`, which `04z` reads first. A decision the checks
-  refuse leaves its row open; the run log names the row and the reason, and the
-  digest carries the counts (applied, refused, not sure, on a closed row). A
-  withdrawn decision, and one on a row a changed guess closed, is never applied. Both
-  apply steps print "nothing applied" without a database. The dynasty queue's
-  apply step is not built yet. No run files `review_fantrax_crosswalk` today (04z needs
+  `dim_fantrax_crosswalk_override`, which `04z` reads first. `04h_apply_review`
+  (`scripts/apply_dynasty_crosswalk_review.py`, before `04c` and `04h`) keeps a
+  decision on the player's own row of `dim_dynasty_crosswalk` (`match_method`
+  `manual`, or `new` for a player in no registry); `04h` and `04x` read those rows
+  first (`etl.stored_manual_overrides`), a name in their own `MANUAL_OVERRIDES` winning
+  over a stored row, so the next rebuild keeps the decision. A dynasty row has no guess
+  id, so `same_player` is refused there: the page's decision names a candidate. A
+  decision the checks refuse leaves its row open; the run log names the row and the
+  reason, and the digest carries the counts (applied, refused with where the reasons
+  stand, not sure, on a closed row). A withdrawn decision, and one on a row a changed
+  guess closed, is never applied. The apply steps print "nothing applied" without a
+  database. `fact_dynasty_ranking_metrics` rows already loaded take a new id at the
+  source's next `04h` load. No run files `review_fantrax_crosswalk` today (04z needs
   the retired Fantrax pulls); its stored open rows stay decidable.
 - **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files) and the
   manual-Excel rookie steps (`03x`, `03y`).

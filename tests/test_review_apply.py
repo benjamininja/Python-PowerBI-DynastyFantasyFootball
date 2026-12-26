@@ -18,7 +18,7 @@ import etl_review_apply as apply
 
 T1, T2, T3 = (pd.Timestamp(f"2026-12-{d} 11:17:00", tz="UTC") for d in (10, 11, 12))
 RUN = pd.Timestamp("2026-12-26 09:00:00", tz="UTC")
-KEYS = {apply.FUZZY: apply.FUZZY_KEY, apply.FANTRAX: apply.FANTRAX_KEY}
+KEYS = {apply.FUZZY: apply.FUZZY_KEY, apply.FANTRAX: apply.FANTRAX_KEY, apply.DYNASTY: apply.DYNASTY_KEY}
 
 
 @pytest.fixture
@@ -301,3 +301,200 @@ class TestFantrax:
         got = stored(self.NAME)
         assert list(got["resolution"].fillna("")) == [etl.GUESS_CHANGED, ""]
         assert not etl.table_exists("dim_fantrax_crosswalk_override")
+
+
+def dyn(uid, gsis=None, method="review", score=80, key=None, source="DS"):
+    spid = uid.split("|", 1)[1]
+    return pd.DataFrame([{"source": source, "source_player_id": spid, "source_player_name": f"Made Up {spid}",
+                          "source_position": "WR", "source_team": "AAA", "gsis_id": gsis, "player_key": key,
+                          "match_method": method, "match_score": score, "resolved_date": "2026-12-10",
+                          "source_uid": uid, "action": ""}])
+
+
+@pytest.fixture
+def dynasty_store(store):
+    seed("dim_nfl_players", [{"gsis_id": g, "display_name": f"Made Up {g}", "position": "WR", "status": "ACT",
+                              "entry_year": 2020, "last_season": 2026} for g in ("G1", "G2", "G3")])
+    seed("dim_dynasty_crosswalk", [
+        dict(dyn("DS|aaa").iloc[0]),
+        dict(dyn("DS|bbb").iloc[0]),
+        dict(dyn("DS|ccc", gsis="G2", method="exact", score=100).iloc[0]),
+        dict(dyn("KTC|ccc", gsis="G3", method="exact", score=100, source="KTC").iloc[0])])
+    return store
+
+
+def run_dynasty(rows):
+    lines = []
+    report = apply.apply_dynasty(decisions=decisions(*rows), now=RUN, out=lines.append)
+    return report, lines
+
+
+def crosswalk_row(uid):
+    got = etl.read_table("dim_dynasty_crosswalk")
+    return got[got["source_uid"] == uid].iloc[0]
+
+
+class TestDynasty:
+    NAME = apply.DYNASTY
+
+    def file(self, uid="DS|aaa", key=None, score=80, now=T1):
+        etl.file_queue(self.NAME, dyn(uid, key=key, score=score), apply.DYNASTY_KEY, now=now)
+
+    def test_another_candidate_is_kept_on_the_players_row_and_the_review_row_stamped(self, dynasty_store):
+        self.file()
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")])
+        assert report["applied"] == 1
+        row = crosswalk_row("DS|aaa")
+        assert (row.gsis_id, row.match_method, row.match_score) == ("G1", "manual", 100)
+        assert row.source_player_name == "Made Up aaa"
+        assert len(etl.read_table("dim_dynasty_crosswalk")) == 4
+        got = stored(self.NAME).iloc[0]
+        assert (got.resolved_at, got.resolution) == (RUN, "applied:another_candidate")
+
+    def test_new_player_is_kept_as_new_with_no_id(self, dynasty_store):
+        self.file()
+        run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "new_player")])
+        row = crosswalk_row("DS|aaa")
+        assert (row.match_method, row.match_score) == ("new", 100) and pd.isna(row.gsis_id)
+        assert stored(self.NAME).iloc[0].resolution == "applied:new_player"
+
+    def test_the_chosen_id_is_stored_as_its_newest_id(self, dynasty_store):
+        seed(etl.GSIS_LINK_TABLE, [{"old_gsis_id": "OLD1", "new_gsis_id": "G1", "method": "smart_id",
+                                    "decided_date": "2026-12-01"}])
+        self.file()
+        run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="OLD1")])
+        assert crosswalk_row("DS|aaa").gsis_id == "G1"
+
+    def test_same_player_is_refused_because_the_row_has_no_guess(self, dynasty_store):
+        self.file()
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "same_player")])
+        assert report["applied"] == 0 and report["refused"][0][0] == "DS|aaa"
+        assert "no gsis_id to record" in report["refused"][0][1]
+        assert stored(self.NAME).iloc[0].isna()["resolved_at"]
+        assert crosswalk_row("DS|aaa").match_method == "review"
+
+    def test_a_player_key_alone_and_an_id_not_in_the_registry_are_refused(self, dynasty_store):
+        etl.file_queue(self.NAME, pd.concat([dyn("DS|aaa"), dyn("DS|bbb")]), apply.DYNASTY_KEY, now=T1)
+        report, _ = run_dynasty([
+            decision(self.NAME, ("DS|aaa",), T1, "another_candidate", pkey="pk1", did="a"),
+            decision(self.NAME, ("DS|bbb",), T1, "another_candidate", gsis="G9", did="b")])
+        assert report["refused"] == [("DS|aaa", "no gsis_id to record"),
+                                     ("DS|bbb", "gsis_id G9 is not in dim_nfl_players")]
+        assert stored(self.NAME)["resolved_at"].isna().all()
+
+    def test_an_id_held_by_another_row_of_the_source_is_refused_but_another_source_may_hold_it(self, dynasty_store):
+        self.file()
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G2")])
+        assert report["refused"] == [("DS|aaa", "gsis_id G2 is already held by source_uid DS|ccc "
+                                                "in dim_dynasty_crosswalk")]
+        self.file("DS|bbb")
+        report, _ = run_dynasty([decision(self.NAME, ("DS|bbb",), T1, "another_candidate", gsis="G3")])
+        assert report["applied"] == 1
+
+    def test_two_decisions_in_one_run_cannot_claim_one_id(self, dynasty_store):
+        etl.file_queue(self.NAME, pd.concat([dyn("DS|aaa"), dyn("DS|bbb")]), apply.DYNASTY_KEY, now=T1)
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1", did="a"),
+                                 decision(self.NAME, ("DS|bbb",), T1, "another_candidate", gsis="G1", did="b")])
+        assert report["applied"] == 1 and len(report["refused"]) == 1
+        assert "already held by source_uid DS|aaa" in report["refused"][0][1]
+
+    def test_a_withdrawn_decision_is_ignored(self, dynasty_store):
+        self.file()
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1",
+                                          withdrawn=True)])
+        assert report["applied"] == 0 and crosswalk_row("DS|aaa").match_method == "review"
+
+    def test_not_sure_leaves_the_row_open(self, dynasty_store):
+        self.file()
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "not_sure")])
+        assert (report["applied"], report["not_sure"]) == (0, 1)
+        assert stored(self.NAME).iloc[0].isna()["resolved_at"]
+
+    def test_a_second_run_applies_nothing_twice(self, dynasty_store):
+        self.file()
+        rows = [decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")]
+        run_dynasty(rows)
+        before = (etl.read_table("dim_dynasty_crosswalk"), stored(self.NAME))
+        report, _ = run_dynasty(rows)
+        assert (report["applied"], report["closed"], report["refused"]) == (0, 0, [])
+        pd.testing.assert_frame_equal(before[0], etl.read_table("dim_dynasty_crosswalk"))
+        pd.testing.assert_frame_equal(before[1], stored(self.NAME))
+
+    def test_a_decision_made_before_the_guess_changed_is_never_applied_to_the_new_guess(self, dynasty_store):
+        self.file(key="pk1")
+        self.file(key="pk2", now=T2)
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")])
+        assert (report["applied"], report["closed"]) == (0, 1)
+        assert list(stored(self.NAME)["resolution"].fillna("")) == [etl.GUESS_CHANGED, ""]
+        assert crosswalk_row("DS|aaa").match_method == "review"
+
+    def test_the_same_ids_with_a_new_score_keep_the_row_and_its_decision_stands(self, dynasty_store):
+        self.file(score=75)
+        self.file(score=82, now=T3)
+        got = stored(self.NAME)
+        assert len(got) == 1 and got.iloc[0].created_at == T1 and got.iloc[0].match_score == 82
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "new_player")])
+        assert report["applied"] == 1
+
+    def test_a_decision_on_a_closed_row_is_counted_not_applied(self, dynasty_store):
+        self.file()
+        etl.file_queue(self.NAME, dyn("DS|aaa").iloc[0:0], apply.DYNASTY_KEY, now=T2)
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "new_player")])
+        assert (report["applied"], report["closed"]) == (0, 1)
+        assert crosswalk_row("DS|aaa").match_method == "review"
+
+    def test_the_counts_say_where_the_reasons_are(self, dynasty_store):
+        self.file()
+        _, lines = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "same_player")])
+        assert lines[0] == ("[review-apply] review_dynasty_crosswalk: applied 0, refused 1 "
+                            "(reasons in the step's log), not sure 0, decision on a closed row 0")
+
+
+@pytest.fixture
+def resolver_store(store):
+    seed("dim_nfl_players", [{"gsis_id": g, "display_name": n, "position": "WR", "position_group": "WR",
+                              "status": "ACT", "entry_year": 2020, "last_season": 2026}
+                             for g, n in (("G1", "Alpha Alpha"), ("G2", "Bravo Bravo"))])
+    seed("dim_rookie_prospect", [{"player_key": "pk9", "player_name": "Zed Zed", "position_raw": "WR",
+                                  "fantasy_relevant": True, "school_raw": "Made Up U", "draft_year": 2027,
+                                  "source": "seed", "added_date": "2026-12-01"}])
+    return store
+
+
+def idents(*names):
+    return pd.DataFrame([{"source": "DS", "source_player_id": n.lower().replace(" ", "-"), "player_name": n,
+                          "position_raw": "WR", "nfl_team": "AAA"} for n in names])
+
+
+class TestTheRebuildKeepsADecision:
+    def test_an_override_of_new_gives_no_id_and_the_method_new(self, resolver_store):
+        got = etl.resolve_dynasty_crosswalk(idents("Qqq Rrr"), overrides={"qqq-rrr": etl.OVERRIDE_NEW})
+        row = got.iloc[0]
+        assert (row.match_method, row.match_score) == ("new", 100) and pd.isna(row.gsis_id)
+
+    def test_a_named_override_is_still_manual(self, resolver_store):
+        got = etl.resolve_dynasty_crosswalk(idents("Qqq Rrr"), overrides={"qqq-rrr": "G2"})
+        assert (got.iloc[0].gsis_id, got.iloc[0].match_method) == ("G2", "manual")
+
+    def test_stored_manual_overrides_reads_manual_and_new_rows_of_one_source(self):
+        xw = pd.concat([dyn("DS|a", "G1", "manual"), dyn("DS|b", None, "new"), dyn("DS|c", None, "manual"),
+                        dyn("DS|d", "G2", "exact"), dyn("DS|e", None, "review"),
+                        dyn("KTC|a", "G3", "manual", source="KTC")], ignore_index=True)
+        assert etl.stored_manual_overrides(xw, "DS") == {"a": "G1", "b": "new"}
+        assert etl.stored_manual_overrides(None) == {} and etl.stored_manual_overrides(xw.iloc[0:0]) == {}
+
+    def test_the_notebooks_own_entry_wins_over_a_stored_row(self):
+        xw = dyn("DS|a", "G1", "manual")
+        assert {**etl.stored_manual_overrides(xw, "DS"), **{"a": "G2"}} == {"a": "G2"}
+
+    def test_a_rebuild_through_the_resolver_keeps_a_decided_row(self, resolver_store):
+        who = idents("Qqq Rrr", "Sss Ttt", "Zed Zed")
+        stored_rows = pd.concat([dyn("DS|qqq-rrr", "G2", "manual"), dyn("DS|sss-ttt", None, "new")],
+                                ignore_index=True)
+        first = etl.resolve_dynasty_crosswalk(who).set_index("source_player_id")
+        assert first.loc[["qqq-rrr", "sss-ttt"], "match_method"].isin(["review", "unmatched"]).all()
+        rebuilt = etl.resolve_dynasty_crosswalk(
+            who, overrides=etl.stored_manual_overrides(stored_rows, "DS")).set_index("source_player_id")
+        assert (rebuilt.loc["qqq-rrr", "gsis_id"], rebuilt.loc["qqq-rrr", "match_method"]) == ("G2", "manual")
+        assert rebuilt.loc["sss-ttt", "match_method"] == "new" and pd.isna(rebuilt.loc["sss-ttt", "gsis_id"])
+        assert rebuilt.loc["zed-zed", "match_method"] == "rookie"

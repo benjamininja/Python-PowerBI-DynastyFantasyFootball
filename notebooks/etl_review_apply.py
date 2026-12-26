@@ -1,7 +1,6 @@
 """The runs apply the decisions the review queue page wrote (#789).
 
-One planner per queue, each pure: `plan_fuzzy`, `plan_fantrax` (the dynasty
-queue's comes with its design choice). A planner takes the whole review table,
+One planner per queue, each pure: `plan_fuzzy`, `plan_fantrax`, `plan_dynasty`. A planner takes the whole review table,
 the stored `app.review_decision` and the tables it checks against, and returns
 what to write and which review rows to stamp (`etl_helpers.Applied`). The
 transaction is `etl_helpers.apply_review`: the open rows are locked FOR UPDATE
@@ -26,8 +25,10 @@ import etl_helpers as etl
 
 FUZZY = "review_fuzzy_matches"
 FANTRAX = "review_fantrax_crosswalk"
+DYNASTY = "review_dynasty_crosswalk"
 FUZZY_KEY = ["new_name", "source"]
 FANTRAX_KEY = ["scorer_id"]
+DYNASTY_KEY = ["source_uid"]
 APPLIED = "applied:"
 GSIS_SHAPE = re.compile(r"[0-9A-Za-z-]{1,24}")
 OVERRIDE_COLUMNS = ["scorer_id", "gsis_id", "note", "recorded_at", "origin"]
@@ -37,6 +38,7 @@ FUZZY_READS = {"dim_rookie_prospect": None, "dim_position": None, "dim_school": 
                "dim_player_alias": ["name_clean", "position_raw"]}
 FANTRAX_READS = {"dim_fantrax_crosswalk": ["scorer_id", "gsis_id"], "dim_nfl_players": ["gsis_id"],
                  "dim_fantrax_crosswalk_override": ["scorer_id", "gsis_id"], etl.GSIS_LINK_TABLE: None}
+DYNASTY_READS = {"dim_dynasty_crosswalk": None, "dim_nfl_players": ["gsis_id"], etl.GSIS_LINK_TABLE: None}
 
 
 def blank_report() -> dict:
@@ -201,6 +203,79 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
     return etl.Applied(writes, _stamps(stamped, FANTRAX), report)
 
 
+def plan_dynasty(rows, live, stored, now) -> etl.Applied:
+    """A dynasty decision is kept on the player's own row of
+    `dim_dynasty_crosswalk`, marked `manual` (`new` for a player in no registry),
+    and 04h and 04x read those rows first (`etl.stored_manual_overrides`), so the
+    next rebuild keeps it. A review row carries no guess id (the resolver leaves
+    `gsis_id` empty for `review` and `unmatched`), so `same_player` has nothing to
+    record and is refused; `another_candidate` records the chosen `gsis_id`
+    (a `chosen_player_key` alone is refused: this table is keyed on gsis_id).
+    The id must be in `dim_nfl_players` (as its newest id, `etl.current_gsis`)
+    and no other source_uid of the same source may hold it; the decisions of one
+    run claim ids in turn."""
+    report = blank_report()
+    crosswalk, players = stored["dim_dynasty_crosswalk"], stored["dim_nfl_players"]
+    if crosswalk is None or players is None:
+        missing = [t for t, f in (("dim_dynasty_crosswalk", crosswalk), ("dim_nfl_players", players)) if f is None]
+        raise etl.TableNotFound(f"{', '.join(missing)}: no data")
+    links = stored[etl.GSIS_LINK_TABLE]
+    registry = set(players["gsis_id"])
+    known = registry | (set(links["old_gsis_id"]) if links is not None else set())
+    held = {}
+    for r in crosswalk.itertuples(index=False):
+        if not pd.isna(r.gsis_id):
+            held[r.source_uid] = (r.source, r.gsis_id)
+    columns = [c["name"] for c in etl._table_entry("dim_dynasty_crosswalk")["columns"]]
+    written, stamped = [], []
+    for row, d in _pairs(DYNASTY, DYNASTY_KEY, rows, live, report):
+        if d is None:
+            continue
+        kind = d["decision"]
+        if kind == "not_sure":
+            report["not_sure"] += 1
+            continue
+        uid, source = _text(row["source_uid"]), _text(row["source"])
+        if kind == "new_player":
+            gsis, method = None, "new"
+        elif kind == "same_player":
+            _refuse(report, row, DYNASTY_KEY, "no gsis_id to record: the row has no guess, choose a candidate")
+            continue
+        else:
+            target = _text(d["chosen_gsis_id"])
+            if not target:
+                _refuse(report, row, DYNASTY_KEY, "no gsis_id to record")
+                continue
+            if not GSIS_SHAPE.fullmatch(target):
+                _refuse(report, row, DYNASTY_KEY, "the gsis_id is not shaped like a registry id")
+                continue
+            if target not in known:
+                _refuse(report, row, DYNASTY_KEY, f"gsis_id {target} is not in dim_nfl_players")
+                continue
+            gsis = etl.current_gsis(pd.Series([target]), links).iat[0]
+            if gsis not in registry:
+                _refuse(report, row, DYNASTY_KEY, f"gsis_id {target} (now {gsis}) is not in dim_nfl_players")
+                continue
+            rivals = sorted(u for u, (s, g) in held.items() if s == source and u != uid
+                            and etl.current_gsis(pd.Series([g]), links).iat[0] == gsis)
+            if rivals:
+                _refuse(report, row, DYNASTY_KEY,
+                        f"gsis_id {target} is already held by source_uid {rivals[0]} in dim_dynasty_crosswalk")
+                continue
+            method = "manual"
+        if gsis is None:
+            held.pop(uid, None)
+        else:
+            held[uid] = (source, gsis)
+        written.append({**{c: row.get(c) for c in columns}, "gsis_id": gsis, "match_method": method,
+                        "match_score": 100, "resolved_date": etl.TODAY})
+        stamped.append(_stamp(row, kind, now))
+        report["applied"] += 1
+    writes = [(etl._table_entry("dim_dynasty_crosswalk"), pd.DataFrame(written, columns=columns),
+               "upsert", None)] if written else []
+    return etl.Applied(writes, _stamps(stamped, DYNASTY), report)
+
+
 def report_lines(name: str, report: dict) -> list[str]:
     """The run log's lines for one queue: the counts, then each refusal with
     its reason. The first line is the one the run's digest keeps."""
@@ -246,3 +321,7 @@ def apply_fuzzy(**kw) -> dict | None:
 
 def apply_fantrax(**kw) -> dict | None:
     return run(FANTRAX, plan_fantrax, FANTRAX_READS, **kw)
+
+
+def apply_dynasty(**kw) -> dict | None:
+    return run(DYNASTY, plan_dynasty, DYNASTY_READS, **kw)

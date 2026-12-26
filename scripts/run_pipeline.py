@@ -46,8 +46,9 @@ in ops.etl_run_log; `--cadence all` runs every step. The week is
 
 NOT scheduled, by design: live-draft chain (04w -> 02d -> 02e -> 05a) and the
 manual-Excel rookie steps (03x, 03y). The review applies are scheduled (#789):
-03z (fuzzy matches) and 04z_apply_review (the Fantrax crosswalk) each read the
-decisions the review queue page wrote and apply them, with no sign-in. Nothing here writes to Fantrax: the one
+03z (fuzzy matches), 04z_apply_review (the Fantrax crosswalk) and 04h_apply_review
+(the dynasty crosswalk) each read the decisions the review queue page wrote and
+apply them, with no sign-in. Nothing here writes to Fantrax: the one
 write-side path (`04v --apply`) was removed under ADR-0011 and stays removed
 (ADR-0019: Fantrax sets the `Minor` contract itself). Nothing here signs in to
 Fantrax either (the owner's ruling of 2026-11-28, #760): a step that names a
@@ -116,7 +117,7 @@ CADENCES = ("due", "all")
 REVIEW_QUEUES = {
     "review_fuzzy_matches": "decide on the review page; the daily run applies it (03z)",
     "review_fantrax_crosswalk": "decide on the review page; the daily run applies it (04z_apply_review)",
-    "review_dynasty_crosswalk": "decide on the review page; its apply step is not built yet (#789)",
+    "review_dynasty_crosswalk": "decide on the review page; the daily run applies it (04h_apply_review)",
 }
 
 
@@ -405,6 +406,12 @@ def build_steps(profile: str | None) -> list[dict]:
         # each Close Day; one Chain verdict covers both. 04y stays under the profile.
         # 04h also reads tables of 01e and 04p (the nflverse and fantrax_core
         # Chains) as an earlier run left them, so only 04c is named in needs.
+        # The decisions of the review queue page on the dynasty crosswalk (no
+        # sign-in; #789), kept on the player's own row of dim_dynasty_crosswalk,
+        # which 04h and 04x read first. It runs daily and before them, so a
+        # decision lands before the next rebuild; it needs nothing.
+        {"name": "04h_apply_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_dynasty_crosswalk_review.py")],
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
         {"name": "04c_dim_dynasty_metric", "cmd": _nbconvert("04c_dim_dynasty_metric.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
         {"name": "04h_draftsharks_boards", "cmd": _nbconvert("04h_draftsharks_boards.ipynb"),

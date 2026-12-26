@@ -126,9 +126,11 @@ stages:
       next to each player, defensive players included. Average draft position
       shows only while the site publishes one, so out of season the Composite
       has none. If any board fails, none of them lands, and the last complete
-      week stays published. These steps run on each Close Day.
+      week stays published. The two pulls run on each Close Day; the step
+      that applies the review page's decisions runs every day, ahead of them.
     tables: [dim_dynasty_metric, fact_dynasty_ranking_metrics, dim_dynasty_crosswalk]
     steps:
+      - {name: 04h_apply_review, summary: "Applies the decisions made on the review page for dynasty players the match could not settle."}
       - {name: 04c_dim_dynasty_metric, summary: "Rebuilds the list of dynasty ranking measures and their order."}
       - {name: 04h_draftsharks_boards, summary: "Reads every DraftSharks board: dynasty, redraft and rest of season."}
 
