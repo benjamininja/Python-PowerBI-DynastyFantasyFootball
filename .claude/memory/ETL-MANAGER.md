@@ -6,9 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 16:00 UTC, session `7179059c-1a2a-44fc-a86e-82672ad6c08a`, the lane's twenty-second. At the 300K limit: it closes out `e1006-hand-load` after the pull, takes no new work, and then prepares. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carried over dff-planner's resets of that day (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 53 lines, about 10,160 bytes.
+**Saved:** 2026-12-26, 16:06 UTC, session `7179059c-1a2a-44fc-a86e-82672ad6c08a`, the lane's twenty-second. **Prepared** on Ben's word, past the 300K limit; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,590 bytes; read list about 45,500 bytes.
 
 ### Next (in order)
+
+**First at the start:** (a) close out `e1006-hand-load` once dff-docs-manager has pulled `6c6a7dc` or later; (b) replace the builder of PR #1016; (c) dispatch #394 PR 1 in the other place. Both are written out below.
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
@@ -34,8 +36,8 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e1006-hand-load`, #1006: session `530f1326-1da5-48cd-a327-194ecd1a70d8`, idle; its PR #1015 is merged. Close it out once dff-docs-manager has pulled.
-- `e962-choices`, #962 (medium, heavy): session `e74b81da-4b01-404f-9865-e1331fb1fd3c`, **ended at its 300K save**; **PR #1016** is open at `faa0efb`: `validate` and `storage-pg` are red, the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) Replace the builder: its first job is the two red checks, where nine new database cases ran for the first time. Do it on the same go: `claude stop` its short id `e74b81da`, check that it has left the list, then `dispatch.ps1` with the same name, tier medium, `-Heavy` and `-NoSetup`; its text says to go on from the ticket's last state-back, and to put no closing word before any ticket number. (2) When it is green, dff-planner's read (label `waits:planner`): the sixth Chain `contract_choices`, the open deadlines in `dim_choice_window`, the proposed ADR-0008 line (issuecomment-8097015269), and settled point 8, since the first Daily Run after the merge publishes both tables (issuecomment-8096989674). (3) The review by the supabase-auditor's list, two passes over 600 lines. (4) Ben's merge question names that publication: what becomes public, how many rows, when.
+- `e1006-hand-load`, #1006: session `530f1326-1da5-48cd-a327-194ecd1a70d8`, idle; its PR #1015 is merged (`6c6a7dc`), its worktree clean. dff-docs-manager was asked for the pull; at 16:05 UTC the main checkout was still at `7880c5a`. Then: `claude stop 530f1326`, `closeout.py` with `--apply`, `claude rm`.
+- `e962-choices`, #962 (medium, heavy): session `e74b81da-4b01-404f-9865-e1331fb1fd3c`, **ended at its 300K save**; **PR #1016** is open at `faa0efb`, the worktree clean and pushed; `validate` and `storage-pg` are red (logs not read), the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) Replace the builder on the same go: `claude stop e74b81da`, check that it has left the list, then `dispatch.ps1` with the same name, tier medium, `-Heavy` and `-NoSetup`. Its text: go on from the state-back of issuecomment-8097019390; the first job is the two red checks, where nine new database cases ran for the first time; no closing word before any ticket number; plain spaces only in a command (tools PR #484 changes the git hook). (2) dff-planner's read is done, no breach (issuecomment-8097271955); it lands the ADR-0008 line itself after the merge. (3) When green: the review by the supabase-auditor's list, two passes (over 600 lines). (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
 
 ### Peers
 
@@ -48,9 +50,9 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `6c6a7dc` (PR #1015) was queued at the last look: read it first.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `6c6a7dc` (PR #1015) was in progress at 16:05 UTC, and PR #1014 and PR #1017 of the other lanes have Ben's word and merge next.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-26, 15:20 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-26, 16:05 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
