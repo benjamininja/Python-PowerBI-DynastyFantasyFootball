@@ -423,6 +423,42 @@ class TestRunSuite:
         res = ec.run_suite(["t"], registry=self.REG, data_dir=tmp_path, head_rows=lambda n: None)
         assert [(r.check, r.ok) for r in res] == [("schema", False)]
 
+    def _failing(self, monkeypatch, exc, data_dir):
+        def boom(name, data_dir=None):
+            raise exc
+        monkeypatch.setattr(ec, "read_stored", boom)
+        res = ec.run_suite(["t"], registry=self.REG, data_dir=data_dir, head_rows=lambda n: None)
+        assert [(r.check, r.tier, r.ok) for r in res] == [("schema", "gate", False)]
+        return res[0].detail
+
+    def test_missing_snapshot_names_table_and_snapshot(self, tmp_path):
+        res = ec.run_suite(["t"], registry=self.REG, data_dir=tmp_path, head_rows=lambda n: None)
+        assert res[0].detail.startswith("cannot read snapshot table t: TableNotFound")
+
+    def test_driver_error_leaves_host_and_role_out(self, monkeypatch):
+        import etl_storage_pg as pg
+        psycopg, _ = pg._psycopg()
+        driver = psycopg.OperationalError(
+            'connection to server at "db.made-up.example" (10.9.8.7), port 5432 failed: '
+            'FATAL: password authentication failed for user "made_up_role"')
+        try:
+            try:
+                raise driver
+            except psycopg.Error as exc:
+                raise pg.WriteRefused(str(exc).splitlines()[0]) from exc
+        except pg.WriteRefused as refused:
+            try:
+                raise ec.etl.StorageError(f"t: {refused}") from refused
+            except ec.etl.StorageError as wrapped:
+                detail = self._failing(monkeypatch, wrapped, None)
+        assert detail == "cannot read store table t: OperationalError"
+        for secret in ("db.made-up.example", "10.9.8.7", "made_up_role"):
+            assert secret not in detail
+
+    def test_other_error_goes_through_describe(self, monkeypatch):
+        detail = self._failing(monkeypatch, ValueError("bad value 'made_up_cell' in row"), Path("x"))
+        assert detail == "cannot read snapshot table t: ValueError: bad value <quoted> in row"
+
 
 def _moves(*rows):
     """Ledger rows: (transaction_id, event_type, team_key, scorer_id,

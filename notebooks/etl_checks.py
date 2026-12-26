@@ -820,10 +820,29 @@ class Result:
     ran: bool = True               # False: the check raised before it could look
 
 
+def describe_read_error(exc: BaseException) -> str:
+    """A failed read in the words every other database error uses
+    (`etl_storage_pg.describe`): the driver's own error is found down the
+    `__cause__` chain, because the seam re-raises it as a StorageError holding
+    its first line, which can name a host or a login role."""
+    try:
+        import etl_storage_pg as pg
+        psycopg, _ = pg._psycopg()
+    except ImportError:
+        return type(exc).__name__
+    seen, err = set(), exc
+    while err is not None and id(err) not in seen:
+        if isinstance(err, psycopg.Error):
+            return pg.describe(err)
+        seen.add(id(err))
+        err = err.__cause__
+    return pg.describe(exc)
+
+
 def run_suite(tables: Iterable[str] | None = None,
               accepted_shrink: Iterable[str] = (),
               registry: dict[str, dict] | None = None,
-              data_dir: Path = DATA,
+              data_dir: Path | None = DATA,
               head_rows: Callable[[str], int | None] = head_row_count) -> list[Result]:
     """Run every Table Gate and domain check for `tables` (default: every
     registered table). Never raises on bad data — failures come back as
@@ -851,7 +870,8 @@ def run_suite(tables: Iterable[str] | None = None,
         try:
             df = load(name)
         except Exception as e:   # missing or unreadable parquet blocks the Chain
-            add("schema", "gate", [f"cannot read data/{name}.parquet: {e}"])
+            where = "store" if data_dir is None else "snapshot"
+            add("schema", "gate", [f"cannot read {where} table {name}: {describe_read_error(e)}"])
             continue
 
         add("schema", "gate", schema_errors(entry, {c: str(d) for c, d in df.dtypes.items()}))
