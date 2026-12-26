@@ -25,7 +25,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: e76bad16-1767-4e83-9532-6e311ef8ad9c`). The delete of the scratch file of `e959-two-seasons` (entry sent to dff-builder-manager on 2026-12-26). The merge word for PR #994 (#909), asked by button in this chat; it is no queue entry. Coming: the merge word for PR #993 (#857).
+- **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: e76bad16-1767-4e83-9532-6e311ef8ad9c`). The merge word for PR #994 (#909), asked by button in this chat; it is no queue entry. Coming: the merge word for PR #993 (#857).
 - **On dff-planner:** its read of PR #993; the tier and place of #997; the place of #551 and #553, which still need Ben's go.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
@@ -33,7 +33,6 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 - `e909-adp-order`, session `a49af952-1a87-479b-bd2e-23fa14bb010f`, #909: low, no profile, not heavy, from `beb9cbd`. A no-go dispatch under the trial. Done; closeout after the merge.
 - `e857-signin-out`, session `b6a0dd11-5444-43a8-bba2-e741bfb5b2c2`, #857: medium, no profile, not heavy. PR #993 is open; it is idle and waits for the review.
-- `e959-two-seasons`, session `1e70d2c2-0ce5-4cee-97c3-1cee445381f2`, #959: merged (PR #985, `84393d0`). Closeout is left: its own scratch file `two_season_plugin.py` makes the script refuse, and its delete was refused to the builder (stopped since). Ben deletes it by the queue entry; then the closeout script, dry run and `--apply`.
 
 ### Peers
 
