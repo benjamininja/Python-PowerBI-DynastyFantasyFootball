@@ -187,6 +187,8 @@ def _series(values: list, sql_type: str, declared: str) -> pd.Series:
     if declared in _TEXT_DTYPES:
         if sql_type == "date":
             values = [None if v is None else v.isoformat() for v in values]
+        elif sql_type == "uuid":
+            values = [None if v is None else str(v) for v in values]
         return pd.Series(values)
     return pd.Series(values, dtype=object)
 
@@ -223,6 +225,47 @@ def read_on(conn, entry: dict, columns=None):
     by_column = list(zip(*rows))
     return pd.DataFrame({name: _series(list(by_column[i]), sql_types[name], declared[name])
                          for i, name in enumerate(wanted)})
+
+
+_SOURCE_DTYPES = {"text": "str", "uuid": "str", "date": "str", "jsonb": "str",
+                  "timestamptz": "datetime64[us, UTC]", "timestamp": "datetime64[us]",
+                  "double precision": "float64", "integer": "float64", "boolean": "bool"}
+
+
+def read_source(schema: str, name: str, columns=None):
+    """`read_source_on` on a connection of its own."""
+    with _db_errors(f"{schema}.{name}"), _connect() as conn:
+        return read_source_on(conn, schema, name, columns)
+
+
+def read_source_on(conn, schema: str, name: str, columns=None):
+    """A table that another writer owns and the seam never writes (the `app`
+    and `ops` tables of `other_tables`, #962), read as the connection's role, so
+    its row-level security decides which rows come back. Its columns carry no
+    dtype in the registry, so each takes the one its `sql_type` names
+    (`_SOURCE_DTYPES`); the table is found by schema and name in
+    registry_state.json. Rows by primary key, None when there are none. A uuid
+    comes back as text; an integer as float64, so a null stays a null."""
+    spec = _state().get(name)
+    if spec is None or spec["schema"] != schema:
+        raise WriteRefused(f"{schema}.{name}: not in {Path(STATE_PATH).name}")
+    sql_types = {c["name"]: c["sql_type"] for c in spec["columns"]}
+    asked = sql_types if columns is None else list(columns)
+    untyped = sorted({sql_types[c] for c in asked if c in sql_types} - set(_SOURCE_DTYPES))
+    if untyped:
+        raise WriteRefused(f"{schema}.{name}: no dtype for sql type {untyped}")
+    declared = {c: _SOURCE_DTYPES.get(t, "object") for c, t in sql_types.items()}
+    entry = {"name": name, "columns": [{"name": c, "dtype": d} for c, d in declared.items()]}
+    frame = read_on(conn, entry, columns)
+    if frame is None:
+        return None
+    for c in frame.columns:
+        dtype = declared[c]
+        if dtype == "float64":
+            frame[c] = pd.to_numeric(frame[c]).astype("float64")
+        elif dtype == "bool":
+            frame[c] = frame[c].astype("boolean" if frame[c].isna().any() else "bool")
+    return frame
 
 
 def _python(value, sql_type: str, where: str):

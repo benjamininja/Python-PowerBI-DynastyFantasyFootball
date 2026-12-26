@@ -130,7 +130,9 @@
 # notebooks/etl_checks.py):
 #   chain         : the publish unit that writes this table — fantrax_core |
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
-#                   dim_fantasy_teams alone, #614). Absent = manual-only
+#                   dim_fantasy_teams alone, #614) | contract_choices (02l,
+#                   fact_contract_choices and dim_choice_window, #962).
+#                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
 #                   the same tag.
@@ -1701,10 +1703,72 @@ tables:
       - { to: dim_rookie_prospect, via: dim_dynasty_crosswalk, on: source_uid }
       - { to: dim_dynasty_metric, via: direct, on: metric_key }
 
+  # The owners' contract choices and their deadlines, published once a deadline
+  # has passed (ADR-0025 decision 3, #962). Step 02l reads app.contract_choices
+  # and ops.choice_deadline as etl_writer, whose policy shows a choice only after
+  # its deadline, and copies what it sees. Never published: changed_by,
+  # locked_value (the price stands in fact_salary_price_list, ADR-0026 decision 9)
+  # and anything of a commissioner's action but the `origin` value.
+  - name: fact_contract_choices
+    type: fact
+    grain: "(season_id, team_key, scorer_id, choice_kind)"
+    pk: [season_id, team_key, scorer_id, choice_kind]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "origin IN ('loader', 'app', 'commissioner')"
+      - "(choice_kind = 'resign' AND choice IN ('resign', 'decline')) OR (choice_kind = 'fa_keep' AND choice IN ('keep', 'let_go'))"
+    chain: contract_choices
+    required_keys: [season_id, team_key, scorer_id, choice_kind, choice, origin, changed_at]
+    columns:
+      - { name: season_id, dtype: str, sql_type: text }
+      - { name: team_key, dtype: str, sql_type: text }
+      - { name: scorer_id, dtype: str, sql_type: text }
+      - { name: choice_kind, dtype: str, sql_type: text }
+      - { name: choice, dtype: str, sql_type: text }
+      - { name: origin, dtype: str, sql_type: text }
+      - { name: changed_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges:
+      - { to: dim_season, via: direct, on: season_id }
+      - { to: dim_fantasy_teams, via: direct, on: team_key }
+    notes: >
+      One row per owner choice whose deadline has passed (#962): a re-sign
+      decision (`resign`: resign or decline) or an FA keep (`fa_keep`: keep or
+      let_go). `origin` is loader, app or commissioner. `changed_at` is the
+      instant of the last change, in UTC. A published choice is never
+      unpublished; a commissioner's correction after the deadline carries to the
+      next run. No row means no choice made.
+
+  - name: dim_choice_window
+    type: dim
+    grain: "(season_id, choice_kind)"
+    pk: [season_id, choice_kind]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "final_at > deadline_at"
+    chain: contract_choices
+    required_keys: [season_id, choice_kind, deadline_at, final_at]
+    columns:
+      - { name: season_id, dtype: str, sql_type: text }
+      - { name: choice_kind, dtype: str, sql_type: text }
+      - { name: deadline_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: final_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges:
+      - { to: dim_season, via: direct, on: season_id }
+    notes: >
+      The published copy of ops.choice_deadline (#962): when each choice window
+      closes to owners (`deadline_at`) and when it is final (`final_at`), both in
+      UTC. A deadline is public. ops.choice_deadline stays the one source.
+
 # Tables with no parquet file (ADR-0018 decisions 10 and 11, #108). Only the
-# migration generator reads this section: the seam, the publish gate and the
-# drift check read `tables` alone, so nothing here is writable through the
-# seam or checked against a snapshot. An entry has name, schema, columns
+# migration generator reads this section: the publish gate and the drift check
+# read `tables` alone, and the seam writes `tables` alone; a source table here
+# is read through `etl.read_source` (#962), as etl_writer, and never written.
+# An entry has name, schema, columns
 # (name + sql_type, no dtype), pk, and optionally required_keys, fk, checks
 # and indexes. A column is nullable unless it is in the pk or required_keys.
 other_tables:

@@ -611,6 +611,53 @@
         }
       ]
     },
+    "football.dim_choice_window": {
+      "checks": [
+        "choice_kind IN ('resign', 'fa_keep')",
+        "final_at > deadline_at"
+      ],
+      "columns": [
+        {
+          "name": "season_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "choice_kind",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "deadline_at",
+          "not_null": true,
+          "sql_type": "timestamptz"
+        },
+        {
+          "name": "final_at",
+          "not_null": true,
+          "sql_type": "timestamptz"
+        }
+      ],
+      "fks": [
+        {
+          "columns": [
+            "season_id"
+          ],
+          "name": "dim_choice_window_season_id_fkey",
+          "ref": [
+            "season_id"
+          ],
+          "to": "football.dim_season"
+        }
+      ],
+      "indexes": [],
+      "name": "dim_choice_window",
+      "pk": [
+        "season_id",
+        "choice_kind"
+      ],
+      "schema": "football"
+    },
     "football.dim_contract": {
       "checks": [],
       "columns": [
@@ -1875,6 +1922,81 @@
       "name": "dim_season",
       "pk": [
         "season_id"
+      ],
+      "schema": "football"
+    },
+    "football.fact_contract_choices": {
+      "checks": [
+        "choice_kind IN ('resign', 'fa_keep')",
+        "origin IN ('loader', 'app', 'commissioner')",
+        "(choice_kind = 'resign' AND choice IN ('resign', 'decline')) OR (choice_kind = 'fa_keep' AND choice IN ('keep', 'let_go'))"
+      ],
+      "columns": [
+        {
+          "name": "season_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "team_key",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "scorer_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "choice_kind",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "choice",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "origin",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "changed_at",
+          "not_null": true,
+          "sql_type": "timestamptz"
+        }
+      ],
+      "fks": [
+        {
+          "columns": [
+            "season_id"
+          ],
+          "name": "fact_contract_choices_season_id_fkey",
+          "ref": [
+            "season_id"
+          ],
+          "to": "football.dim_season"
+        },
+        {
+          "columns": [
+            "team_key"
+          ],
+          "name": "fact_contract_choices_team_key_fkey",
+          "ref": [
+            "team_key"
+          ],
+          "to": "football.dim_fantasy_teams"
+        }
+      ],
+      "indexes": [],
+      "name": "fact_contract_choices",
+      "pk": [
+        "season_id",
+        "team_key",
+        "scorer_id",
+        "choice_kind"
       ],
       "schema": "football"
     },

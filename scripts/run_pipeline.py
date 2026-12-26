@@ -371,6 +371,13 @@ def build_steps(profile: str | None) -> list[dict]:
         {"name": "02k_contract_moves", "cmd": _script("02k_fact_contract_move.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"},
          "needs": ["02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
+        # The owners' contract choices and their deadlines (no sign-in; #962, ADR-0025
+        # decision 3): reads app.contract_choices and ops.choice_deadline as
+        # etl_writer, whose policy shows a choice once its deadline has passed. A
+        # Chain of its own, so a failure of this step (a published choice gone from
+        # the source) holds only its two tables, never the rosters. Needs nothing.
+        {"name": "02l_contract_choices", "cmd": _script("02l_contract_choices.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "contract_choices", "group": "pre_season"},
         # Rookie chain (auto-safe scrapes only): 03b and 03d ingest expert
         # sources directly. Deliberately stops here — 03x (manual Excel), 03y/03z
         # (fuzzy-review + apply) need a human in the loop, per
