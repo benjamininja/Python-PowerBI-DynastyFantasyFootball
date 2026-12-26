@@ -926,6 +926,12 @@ def ingest_ranking_source(
 # ── Review queues in the store (#784) ────────────────────────────────
 
 QUEUE_STAMPS = ("created_at", "resolved_at", "resolution")
+GUESS_CHANGED = "guess_changed"
+QUEUE_GUESS = {
+    "review_fuzzy_matches": ("best_match_key",),
+    "review_fantrax_crosswalk": ("gsis_id", "player_key"),
+    "review_dynasty_crosswalk": ("gsis_id", "player_key"),
+}
 
 
 def review_stamp(when=None) -> pd.Timestamp:
@@ -967,14 +973,20 @@ def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
     """File the rows a review queue raised this run into its table `name`
     (ADR-0015 decision 5; the lifecycle of ADR-0008 decision 8).
 
-    One open row per `key`. A row raised again keeps its created_at and takes
-    the new fields, except a filled `action`, which an empty one never wipes.
-    An open row not raised again is stamped resolved_at, resolution
-    'cleared', but only inside `within` ({column: values}; default the whole
-    table), so a source that did not run clears nothing. An empty string is
-    stored as null. Writes only the rows it touched, and only if the open rows
-    are still those it read (`upsert_if_open_unchanged`); else it reads again,
-    up to REVIEW_WRITE_TRIES times. Returns {opened, repeated, cleared, open}."""
+    One open row per `key`. A row raised again with the same guess (the ids of
+    QUEUE_GUESS) keeps its created_at and takes the new fields, score and
+    method included, except a filled `action`, which an empty one never wipes.
+    A row raised again with a different guess is stamped resolved_at,
+    resolution GUESS_CHANGED and filed anew with a new created_at (ADR-0015
+    decision 5), so a decision made on `(key, created_at)` never reaches
+    another guess. An open row not raised again is stamped resolved_at,
+    resolution 'cleared', but only inside `within` ({column: values}; default
+    the whole table), so a source that did not run clears nothing. An empty
+    string is stored as null. Writes only the rows it touched, and only if the
+    open rows are still those it read (`upsert_if_open_unchanged`); else it
+    reads again, up to REVIEW_WRITE_TRIES times. Returns
+    {opened, repeated, cleared, changed, open}; a changed guess counts in both
+    `changed` and `opened`."""
     now = review_stamp(now)
     for _ in range(REVIEW_WRITE_TRIES):
         stored = read_table(name) if table_exists(name) else empty_frame(_table_entry(name))
@@ -991,31 +1003,49 @@ def _queue_batch(name, stored, rows, key, within, now):
     columns = [c["name"] for c in _table_entry(name)["columns"]]
     fields = [c for c in columns if c not in QUEUE_STAMPS]
     held = stored[stored["resolved_at"].isna()]
+    guess = [c for c in QUEUE_GUESS.get(name, ()) if c in fields]
 
     def keys(df):
         return [tuple(map(str, k)) for k in df[list(key)].itertuples(index=False, name=None)]
 
+    def ids(df):
+        return [tuple("" if pd.isna(v) else str(v) for v in r)
+                for r in df[guess].itertuples(index=False, name=None)]
+
     rows = rows.reindex(columns=fields).astype(object)
     rows = rows.mask(rows.eq("")).drop_duplicates(subset=list(key), keep="first").reset_index(drop=True)
     raised = keys(rows)
-    first = dict(zip(keys(held), held["created_at"]))
+    held_keys = keys(held)
+    first = dict(zip(held_keys, held["created_at"]))
+    held_ids = dict(zip(held_keys, ids(held))) if guess else {}
+    moved = {k for k, g in zip(raised, ids(rows) if guess else []) if k in held_ids and held_ids[k] != g}
     if "action" in fields:
-        decided = dict(zip(keys(held), held["action"]))
-        rows["action"] = [decided.get(k) if pd.isna(a) else a for a, k in zip(rows["action"], raised)]
-    rows["created_at"] = pd.Series([first.get(k, now) for k in raised], dtype="datetime64[us, UTC]")
+        decided = dict(zip(held_keys, held["action"]))
+        rows["action"] = [None if k in moved else (decided.get(k) if pd.isna(a) else a)
+                          for a, k in zip(rows["action"], raised)]
+
+    def filed_at(k):
+        if k in moved:
+            return max(now, first[k] + pd.Timedelta(seconds=1))
+        return first.get(k, now)
+
+    rows["created_at"] = pd.Series([filed_at(k) for k in raised], dtype="datetime64[us, UTC]")
     rows["resolved_at"] = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[us, UTC]")
     rows["resolution"] = None
 
     seen = set(raised)
-    gone = held[pd.Series([k not in seen for k in keys(held)], index=held.index, dtype=bool)]
+    gone = held[pd.Series([k not in seen for k in held_keys], index=held.index, dtype=bool)]
     for col, values in (within or {}).items():
         gone = gone[gone[col].isin(list(values))]
     gone = gone.assign(resolved_at=now, resolution="cleared")
+    reopened = held[pd.Series([k in moved for k in held_keys], index=held.index, dtype=bool)]
+    reopened = reopened.assign(resolved_at=now, resolution=GUESS_CHANGED)
 
-    touched = [f[columns] for f in (rows, gone) if len(f)]
-    opened = sum(k not in first for k in raised)
-    stats = {"opened": opened, "repeated": len(raised) - opened,
-             "cleared": len(gone), "open": len(held) - len(gone) + opened}
+    touched = [f[columns] for f in (rows, gone, reopened) if len(f)]
+    opened = sum(k not in first or k in moved for k in raised)
+    stats = {"opened": opened, "repeated": len(raised) - opened, "cleared": len(gone),
+             "changed": len(reopened),
+             "open": len(held) - len(gone) - len(reopened) + opened}
     return (pd.concat(touched, ignore_index=True) if touched else None), stats
 
 
@@ -1029,16 +1059,12 @@ def open_queue_rows(name: str) -> int:
 
 # ── Review file writer ───────────────────────────────────────────────
 
-def append_review(reviews: list, path: Path | None = None,
-                  sources: Collection[str] | None = None) -> None:
-    """Merge per-source review frames into the review CSV, preserving any
-    already-filled `action` values (keep='first' on [new_name, source]), and
-    file them into ops.review_fuzzy_matches (#784). Only the rows of
-    `sources` (default: the sources the frames hold) can clear there, so pass
-    every source that was matched this run, flagged or not."""
-    if path is None:
-        path = REVIEW / "review_fuzzy_matches.csv"
-    path = Path(path)
+def append_review(reviews: list, sources: Collection[str] | None = None) -> None:
+    """File per-source review frames into ops.review_fuzzy_matches (#784).
+    Decisions come from the review queue page and are applied by 03z (#789);
+    no CSV is written or read. Only the rows of `sources` (default: the sources
+    the frames hold) can clear there, so pass every source that was matched
+    this run, flagged or not."""
     raised = (pd.concat(reviews, ignore_index=True) if reviews
               else pd.DataFrame(columns=["new_name", "source"]))
     scope = set(raised["source"]) if sources is None else set(sources)
@@ -1046,20 +1072,9 @@ def append_review(reviews: list, path: Path | None = None,
         filed = file_queue("review_fuzzy_matches", raised, ["new_name", "source"],
                            within={"source": scope})
         print(f"Review table ops.review_fuzzy_matches: {filed['open']} open "
-              f"({filed['opened']} new, {filed['cleared']} cleared)")
+              f"({filed['opened']} new, {filed['cleared']} cleared, {filed['changed']} guess changed)")
     if not reviews:
         print("No fuzzy review items — all players matched cleanly.")
-        return
-    new = raised
-    if path.exists():
-        existing = pd.read_csv(path)
-        new = pd.concat([existing, new], ignore_index=True)
-        new = new.drop_duplicates(subset=["new_name", "source"], keep="first")
-        new.to_csv(path, index=False)
-        print(f"Review file updated: {len(new)} total rows -> {path}")
-    else:
-        new.to_csv(path, index=False)
-        print(f"Review file created: {path} ({len(new)} rows)")
 
 
 def resolve_dynasty_crosswalk(identities, overrides=None,
@@ -1660,6 +1675,96 @@ def write_table_checked(name: str, df: pd.DataFrame, *,
     return Checked(problems, total)
 
 
+class Applied(NamedTuple):
+    """What a review planner returns: the writes to make (`(registry entry or
+    table name, frame, mode, keys)`), the review rows to stamp, and its report."""
+    writes: list
+    stamps: pd.DataFrame
+    report: dict
+
+
+DECISION_SOURCE = ("app", "review_decision")
+
+
+def apply_review(name: str, planner: Callable, reads: Mapping[str, Sequence[str] | None], *,
+                 decisions: pd.DataFrame | None = None, now=None) -> Applied:
+    """Apply the decisions on the review table `name` (#789).
+
+    `planner(rows, live, stored, now)` is pure: `rows` is the whole review
+    table, `live` the table `app.review_decision` as stored (withdrawn rows
+    included), `stored` the tables of `reads` (`{table: columns or None}`),
+    each None when it holds no rows. It returns `Applied`. Under Postgres the
+    whole thing is ONE transaction (`etl_storage_pg.apply_decided`): the open
+    rows are locked FOR UPDATE, then the decisions and `stored` are read, then
+    the planner's writes and the review rows' stamps are made, so a decision
+    withdrawn before the lock is not applied and one withdrawn after it is
+    refused by the database. Under parquet the decisions are in no file:
+    pass `decisions` (a test or a local look) or StorageError is raised."""
+    review = _table_entry(name)
+    when = review_stamp(now)
+    entries = {t: (_table_entry(t), None if cols is None else list(cols)) for t, cols in reads.items()}
+
+    def plan(rows, live, stored) -> Applied:
+        rows = empty_frame(review) if rows is None else _coerce(rows, review)
+        stored = {t: None if f is None else _coerce(f, entries[t][0]) for t, f in stored.items()}
+        made = planner(rows, live, stored, when)
+        writes = [(e, _check_batch(f, e), m, k or table_grain(e)) for e, f, m, k in made.writes]
+        return Applied(writes, _check_batch(made.stamps, review), made.report)
+
+    pg = None if _capture_dir is not None else _backend()
+    if pg is None:
+        if decisions is None:
+            raise StorageError(f"{name}: the decisions are in the database only; ETL_STORAGE is not postgres")
+        rows = read_table(name) if table_exists(name) else None
+        stored = {t: (read_table(t, c) if table_exists(t) else None) for t, (_, c) in entries.items()}
+        made = plan(rows, decisions, stored)
+        for entry, frame, mode, keys in made.writes:
+            write_table(entry["name"], frame, mode=mode, keys=keys)
+        if len(made.stamps):
+            write_table(name, made.stamps, mode="upsert")
+        return made
+
+    try:
+        return pg.apply_decided(review, entries, plan, DECISION_SOURCE)
+    except pg.LockTimeout as exc:
+        raise LockWaitTimeout(f"{name}: {exc}") from exc
+    except pg.WriteRefused as exc:
+        raise StorageError(f"{name}: {exc}") from exc
+
+
+OVERRIDE_NEW = "new"
+
+
+def crosswalk_override_problems(scorer_id: str, gsis_id: str, replace: bool, crosswalk: pd.DataFrame,
+                                players: pd.DataFrame, overrides: pd.DataFrame,
+                                links: pd.DataFrame | None = None) -> list[str]:
+    """The problems with recording `gsis_id` (or "new") for the Fantrax
+    `scorer_id`, given the stored tables; empty when the override row may be
+    written. The one check of the Record a crosswalk override workflow and of
+    the apply step of the review queue (#789). The ids must already have
+    passed their shape check, so a message may name them."""
+    def newest(ids: pd.Series) -> pd.Series:
+        return ids.copy() if links is None else current_gsis(ids, links)
+
+    problems = []
+    if scorer_id not in set(crosswalk["scorer_id"]):
+        problems.append(f"scorer_id {scorer_id} is not in dim_fantrax_crosswalk")
+    if gsis_id != OVERRIDE_NEW:
+        known = set(players["gsis_id"]) | (set(links["old_gsis_id"]) if links is not None else set())
+        if gsis_id not in known:
+            problems.append(f"gsis_id {gsis_id} is not in dim_nfl_players and is not {OVERRIDE_NEW}")
+        else:
+            target = newest(pd.Series([gsis_id])).iat[0]
+            for table, frame in (("dim_fantrax_crosswalk", crosswalk), ("dim_fantrax_crosswalk_override", overrides)):
+                other = frame[(frame["scorer_id"] != scorer_id) & frame["gsis_id"].notna()]
+                mine = newest(other["gsis_id"]) == target
+                for sid in sorted(set(other.loc[mine, "scorer_id"])):
+                    problems.append(f"gsis_id {gsis_id} is already claimed by scorer_id {sid} in {table}")
+    if scorer_id in set(overrides["scorer_id"]) and not replace:
+        problems.append(f"scorer_id {scorer_id} already has an override; tick replace to change it")
+    return problems
+
+
 def write_tables_once(frames: Mapping[str, pd.DataFrame]) -> dict[str, int]:
     """First fill of several empty tables, all or nothing (#93, the one-time
     loader). Each batch is checked against the registry first. Under Postgres
@@ -2248,19 +2353,12 @@ def expand_snake_draft_order(round1_order: pd.DataFrame, total_rounds: int) -> p
     ]
 
 
-def write_dynasty_review(crosswalk, path):
-    """Rebuild the dynasty crosswalk review CSV as a projection of ALL unresolved
-    rows across the full crosswalk (not an accumulator, and source-agnostic so no
-    notebook clobbers another's rows). Removes the file when nothing is unresolved.
-    Files the same rows into ops.review_dynasty_crosswalk (#784), where a row no
-    longer unresolved clears. Returns the unresolved count."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def write_dynasty_review(crosswalk):
+    """File ALL unresolved rows across the full crosswalk (source-agnostic, so no
+    notebook clobbers another's rows) into ops.review_dynasty_crosswalk (#784),
+    where a row no longer unresolved clears and one whose guess changed opens
+    anew. The decisions come from the review queue page (#789); no CSV is
+    written. Returns the unresolved count."""
     unresolved = crosswalk[crosswalk["match_method"].isin(["review", "unmatched"])].copy()
     file_queue("review_dynasty_crosswalk", unresolved, ["source_uid"])
-    if len(unresolved):
-        unresolved["action"] = ""          # user fills: a gsis_id, or "new"
-        unresolved.to_csv(path, index=False)
-    elif path.exists():
-        path.unlink()
     return len(unresolved)
