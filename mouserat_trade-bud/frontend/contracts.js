@@ -1113,6 +1113,7 @@ function ensureSearch() {
   input.addEventListener("input", () => {
     state.pinned.clear();
     state.search = input.value;
+    renderFilterButtons();
     repaintCards();
   });
   el("search-wrap").appendChild(label);

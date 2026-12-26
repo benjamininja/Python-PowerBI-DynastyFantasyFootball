@@ -230,6 +230,8 @@ def test_a_saved_card_stays_in_to_decide_until_the_list_is_changed():
     for place in (_function("setView", JS), _function("ensureSearch", JS), _function("renderFilterButtons", JS)):
         assert "state.pinned.clear();" in place
     assert "state.pinned.clear()" not in _function("repaintChoices", JS)
+    search = _function("ensureSearch", JS)
+    assert search.index("state.pinned.clear();") < search.index("renderFilterButtons();") < search.index("repaintCards();")
 
 
 def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_the_published_figure():
