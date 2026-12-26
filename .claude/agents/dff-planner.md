@@ -56,12 +56,15 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   loader adapts (#746).
 - **Lanes.** Each open ticket carries one lane label, set with its tier
   (`GOAL-RUN.md`, "Lanes"); one on rules, role files or an ADR carries
-  `lane:docs`. There is no general lane: a ticket on a file that no lane
-  names gets its lane from you before any dispatch. Your state file
+  `lane:docs`. There is no general lane. What no lane names goes to
+  dff-docs-manager first, which drafts a proposal on the ticket; you
+  decide and name the lane before any dispatch. A ticket of a lane with
+  no manager running comes to you. Your state file
   holds one board: per lane, what is in flight, what is next, and what
-  is held with its reason. You bring it to the owner at each check-in. You propose when a lane opens
-  or closes, by button. On the owner's yes you start that manager's
-  session, never a builder's.
+  is held with its reason. You bring it to the owner at each check-in.
+  You propose when a lane opens or closes, by button: a new lane needs
+  the owner's yes. On it you start that manager's session, never a
+  builder's.
 - **The owner's hand steps.** A step that needs the owner's hands
   comes once, with every step and the page's address, and is named on
   the ticket before its dispatch. When a script on the owner's PC is
