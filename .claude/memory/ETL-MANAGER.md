@@ -6,13 +6,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 18:32 UTC, session `f3f52988-ac99-41d6-b970-4ea75f8294e7`, the lane's twenty-sixth. Not prepared: at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
+**Saved:** 2026-12-26, 18:37 UTC, session `f3f52988-ac99-41d6-b970-4ea75f8294e7`, the lane's twenty-sixth. **Prepared for the night**; no background run is left. No compact since the last clear. **The accuracy pass was made:** the live state of every ticket and PR this block names, and the comments since 17:00 UTC of the tickets that moved; not checked again: the comment behind each older link. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 71 lines, 11,769 bytes; read list about 48,800 bytes. `main`'s `tests` run at `5be7140` had not finished at the one read.
 
 ### Next (in order)
 
-**First of all: the review of PR #1036** (#789, head `0ad22e5`, every check green). Both cold passes of `pr-code-reviewer` were started on 2026-12-26 by the twenty-sixth session, and nothing of them is posted yet; a session that starts after a clear starts both again. The packet: effort high, ruleset `mrp-dff-code-review` with `.claude/agents/supabase-auditor.md` named; the brief's comments are issuecomment-8098811586, issuecomment-8099305248 and issuecomment-8099101632 on #789. Then one list, the rulings, the re-proof. It merges together with PR #901 of the app lane (head `eec3371`, in conflict with `main`; PR #887 before it is merged), on Ben's word: tell dff-app-manager when it is Green.
+**First: PR #1037** (#521 with #967, head `e81fe4a`). All of dff-planner's route is in it (#521 issuecomment-8100231849; point 5 taken back, issuecomment-8100306679) but the published file. A builder's run of `scripts/drop_snapshot_column.py fact_fantrax_adp` was refused, so Ben runs it once in that builder's worktree (#521 issuecomment-8100386150). Ben had the command in this chat on 2026-12-26.
 
-**Then PR #1037** (#521 with #967, head `1a254bd`, red until the published file is in it). dff-planner chose option 1 (#521 issuecomment-8100231849), and `e521-adp-out` has it and works on. When it is green: the supabase-auditor reads it, then Ben's merge question. It names the published file, the sentence in `CONTRIBUTING.md` and his run of the migrate workflow by hand.
+1. Look whether it was done: `git status` of the worktree `e521-adp-out` shows `data/fact_fantrax_adp.parquet` changed. If not, send dff-docs-manager the ready Action for the queue, with the command in full.
+2. Then a fresh builder on the same branch and go, with `-NoSetup` (the present one stands at about 274,000 tokens): it commits the file and puts the row counts in the PR body.
+3. CI green, the supabase-auditor, the re-proof, then Ben's merge question. It names the published file and his run of the migrate workflow by hand.
+
+**Then PR #1036** (#789, head `0ad22e5`). The review is posted: 5 blocking, 7 advisory (PR #1036 issuecomment-8100358505). dff-planner's word on F2 to F5 and F8 is asked first (issuecomment-8100358911, label `waits:planner` on the PR). On it: a fresh builder on the same branch and go, with `-NoSetup`, answers the five findings once; a fresh `pr-code-reviewer` re-checks them; then the rulings and the re-proof. It merges together with PR #901 of the app lane (head `eec3371`, in conflict with `main`), on Ben's word: tell dff-app-manager when it is Green.
 
 No third builder of this lane starts beside the two.
 
@@ -39,14 +43,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's.
-- **On dff-planner:** three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it. It gives #1040, the follow-up of #789, its tier.
+- **On Ben:** the one command for PR #1037, see Next; it is in no queue yet. The entry of #1006 is dff-planner's.
+- **On dff-planner:** its word on the review of PR #1036 (`waits:planner`); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it. #1040, the follow-up of #789, is held for an answer of Ben that dff-planner asks for.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
 
-- `e789-review-apply`, #789 (medium, not heavy): session `18da4046-3de5-453a-bc05-c95155679f27`, idle; its work is PR #1036, see Next. It holds the turn on `scripts/run_pipeline.py` until the merge. If the review has a blocking finding it answers once; look at its size first, since two builders before it ended at 300K.
-- `e521-adp-out`, #521 with #967 (medium, not heavy): session `84a3b67f-29de-4b3a-a0ae-c6254394a630`, at work on PR #1037 by the planner's route, see Next; about 229,000 tokens at the relay. Then the supabase-auditor reads the PR, and Ben's word merges it (the question says that no reader uses the column, names the playoff line of #429, and names the published file if the PR holds it); then Ben runs the migrate workflow by hand; then the short check of `schema-change-checks.md`.
+- `e789-review-apply`, #789 (medium, not heavy): session `18da4046-3de5-453a-bc05-c95155679f27`, idle at about 230,000 tokens, all pushed at `0ad22e5` on `worktree-e789-review-apply`; to be replaced, see Next. It holds the turn on `scripts/run_pipeline.py` until the merge.
+- `e521-adp-out`, #521 with #967 (medium, not heavy): session `84a3b67f-29de-4b3a-a0ae-c6254394a630`, idle at about 274,000 tokens, all pushed at `e81fe4a` on `worktree-e521-adp-out`; to be replaced, see Next. The merge question says that no reader uses the column and names the playoff line of #429; after Ben's run of the migrate workflow comes the short check of `schema-change-checks.md`.
 - **The turns for `docs/data_model.yml` and for migrations** are #521's. Then #980. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it.
 
 ### Peers
@@ -62,7 +66,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule).
 - For the planner's count on #746 by 2027-01-18: this lane made 5 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-26, 18:25 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-26, 18:37 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
