@@ -6,14 +6,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-26, 16:05 UTC, by session `a91fd55d-da1f-40a4-ac18-d3988be2745b`, at work, not prepared. dff-planner reset this chat on 2026-12-26 from `19ad333`; Ben typed `session-dispatch` in this chat on 2026-12-26 and that word carried over. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. Worktrees of this lane: `a788-review`, `a868-page` and the state worktree.
+**Saved:** 2026-12-26, 16:20 UTC, by session `a91fd55d-da1f-40a4-ac18-d3988be2745b`, at work, not prepared. dff-planner reset this chat on 2026-12-26 from `19ad333`; Ben typed `session-dispatch` in this chat on 2026-12-26 and that word carried over. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. Worktrees of this lane: `a788-review` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **#998:** the backend half is done: merged, live and closed out (PR #1011, `7880c5a`; the live check: #998 issuecomment-8096786335). The page half waits for #868's 1b-1, 1b-2 and 1c, and goes before #999; its brief comes when 1c is near its merge.
-2. **#868, the Contracts page** (five PRs): the final briefs and their tiers are the planner's, #868 issuecomment-8093024527, on Ben's go (#868 issuecomment-8069683894). 1a is done (PR #995). **1b-1 is PR #1014** at `0a8a12b`, builder `a868-page`: both reviews done, no blocking finding (issuecomment-8096638604), Green (issuecomment-8097194633). **Next: dff-planner's read of three small choices, on the PR (it carries `waits:planner`); then ask Ben, by button, for the merge word at that head and the closeout of `a868-page`.** Then **1b-2** (medium, heavy) goes as builder `a868-filters`: its text in issuecomment-8093024527 holds the planner's points 5 and 6 of 2026-12-26 (issuecomment-8096900556); add the working lines of #868 issuecomment-8094648758, with PR #1014's merge commit, and that a browser test checks text or a style, not the places of boxes. Then **1c** (medium, heavy), all on `main` by 2027-01-24. `session-dispatch` 0.9.28: an idle heavy builder no longer holds the heavy slot. Then **2** (low), only after Ben says that he has looked at 1c live.
+2. **#868, the Contracts page** (five PRs): the final briefs and their tiers are the planner's, #868 issuecomment-8093024527, on Ben's go (#868 issuecomment-8069683894). 1a (PR #995) and 1b-1 (PR #1014, `f61ae4c`) are done and live (#868 issuecomment-8097545566). **Next: dispatch 1b-2** (medium, `venv: light`, `-Heavy`) as builder `a868-filters`, as soon as the heavy slot is free; on 2026-12-26 another repository's builder, `a204-demo-address`, held it. The prompt is the brief's text with its points 5 and 6 (issuecomment-8096900556), then the working lines of #868 issuecomment-8094648758 with `f61ae4c` as 1b-1's commit, and one more: a browser test checks text or a style, not the places of boxes. One line on #868 at the dispatch. Then **1c** (medium, heavy), after 1b-2 has merged; all on `main` by 2027-01-24. Then **2** (low), only after Ben says that he has looked at 1c live.
 3. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 5. **#788**, PR #901 at `eec3371`: both reviews are closed (issuecomment-8005606926, issuecomment-8033896415). It conflicts with `main`. When #789 (etl lane) is near, it takes `main` in once; then the export, a new security read and Green at the new head. The two merge together, on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
@@ -23,13 +23,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** nothing now. The merge word for PR #1014 is asked by button once the planner has read it.
-- **On the planner:** the read of three choices on PR #1014 (issuecomment-8097194633), which it answers first after its own clear; the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
+- **On Ben:** nothing now. The live Contracts page was not looked at with a real sign-in; his look is asked at 1c.
+- **On the planner:** the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
 - **On the other lanes:** nothing. The `nflverse` Chain that was held on 2026-12-25 is dff-etl-manager's.
 
 ### In flight
 
-- `a868-page` (#868 brief 1b-1, medium, heavy), session `2ef6ef75-be0f-4363-89d0-92b7c39dff02`, done and idle. PR #1014 at `0a8a12bb01fe82a199529458447afe626271d1d0` waits for the planner's read, then Ben's merge word.
+- No builder is running. `a868-filters` (#868 brief 1b-2) is next, held by the heavy slot.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, ended; branch `worktree-a788-review` at `eec3371`, pushed. State-back on #788.
 - PR #563 (#556, Power BI): on Ben's hold.
 
@@ -57,7 +57,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Decided since the last merged state PR
 
 - Ben, 2026-12-26: #998 is split and its backend half goes ahead of the Contracts page (#998 issuecomment-8095380368); the proposal of a waiting line for the heavy slot is posted for the Tools planner, with no go for a build (tools #472 issuecomment-8094903848).
-- Ben, 2026-12-26: his words for the merges and closeouts of PR #989 (#975, issuecomment-8092920357), PR #995 (#868 1a, issuecomment-8094127945) and PR #1011 (#998, issuecomment-8096748355). PR #990 (#986) merged on Green as `e56491b`; its one look in Discord goes with #485's, after #875.
+- Ben, 2026-12-26: his words for the merges and closeouts of PR #989 (#975, issuecomment-8092920357), PR #995 (#868 1a, issuecomment-8094127945), PR #1011 (#998, issuecomment-8096748355) and PR #1014 (#868 1b-1, issuecomment-8097319615). PR #990 (#986) merged on Green as `e56491b`; its one look in Discord goes with #485's, after #875.
 - Ben, 2026-12-25: the bot's defensive boards keep the league's position and are ordered by DraftSharks' overall rank (PR #982 issuecomment-8070215440). His word for its merge and closeout: PR #982 issuecomment-8070646003; done.
 - Ben, 2026-12-25: the trade page is named "GM Desk: Trade-Bud" (#944 issuecomment-8066708740); three answers on the commissioners' page (#868 issuecomment-8066928749); #924 is held for #960.
 - Ben, 2026-12-24: GM Desk is the front page, and only the folder move waits for March 1 (#869 issuecomment-8042829588); the January 8 date is lifted for the GM Desk pages (#682 issuecomment-8034899717).
