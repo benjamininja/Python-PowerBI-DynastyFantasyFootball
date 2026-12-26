@@ -91,14 +91,15 @@ stages:
   - id: contract_choices
     name: Contract choices
     description: >-
-      Publishes each owner's re-sign and FA keep choices, and the deadline of
-      each choice window, once a deadline has passed. A choice is public from
-      its deadline on, and a published choice is never taken back. It publishes
+      Publishes each owner's re-sign and FA keep choices once their deadline
+      has passed, and the deadline of every choice window, open ones too. A
+      choice is public from its deadline on, and a published choice is never
+      taken back. It publishes
       on its own, so a problem here never holds back the rosters. Owners see it
       as the choices every team made, and the dates the windows close.
     tables: [fact_contract_choices, dim_choice_window]
     steps:
-      - {name: 02l_contract_choices, summary: "Copies the owners' choices and the window deadlines once a deadline has passed."}
+      - {name: 02l_contract_choices, summary: "Copies the owners' choices once their deadline has passed, and every window's deadline."}
 
   - id: rookie
     name: Rookie rankings

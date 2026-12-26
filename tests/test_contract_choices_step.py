@@ -19,7 +19,6 @@ import etl_helpers as etl
 step = importlib.import_module("02l_contract_choices")
 
 STAMP = "datetime64[us, UTC]"
-NOW = pd.Timestamp("2026-12-01T00:00:00Z")
 PASSED = pd.Timestamp("2026-11-19T17:00:00Z")
 LATER = pd.Timestamp("2027-02-15T17:00:00Z")
 FINAL = pd.Timestamp("2027-03-01T04:59:59Z")
@@ -108,14 +107,14 @@ def test_with_no_database_it_says_so_writes_nothing_and_succeeds(monkeypatch, ca
     monkeypatch.setattr(etl, "source_available", lambda: False)
     monkeypatch.setattr(etl, "write_table", lambda *a, **k: pytest.fail("wrote"))
     monkeypatch.setattr(etl, "write_table_checked", lambda *a, **k: pytest.fail("wrote"))
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     assert step.NO_DATABASE in capsys.readouterr().out
 
 
 def test_the_first_run_publishes_what_the_role_sees(store, capsys):
     store.source[step.SOURCE_FACT] = first_choices()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     assert len(store.published[step.FACT]) == 3
     assert len(store.published[step.WINDOW]) == 2
     assert capsys.readouterr().out.count("new 3") == 1
@@ -124,10 +123,10 @@ def test_the_first_run_publishes_what_the_role_sees(store, capsys):
 def test_a_second_run_with_nothing_changed_writes_nothing(store, capsys):
     store.source[step.SOURCE_FACT] = first_choices()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     done = list(store.writes)
     capsys.readouterr()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     assert store.writes == done
     out = capsys.readouterr().out
     assert f"{step.FACT}: nothing to write" in out and f"{step.WINDOW}: nothing to write" in out
@@ -136,13 +135,13 @@ def test_a_second_run_with_nothing_changed_writes_nothing(store, capsys):
 def test_a_corrected_row_is_carried_and_keeps_its_commissioner_origin(store):
     store.source[step.SOURCE_FACT] = first_choices()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     fixed = first_choices()
     fixed.loc[1, ["choice", "origin", "changed_at"]] = ["keep", "commissioner", pd.Timestamp("2026-11-25T09:00:00Z")]
     fixed["changed_at"] = fixed["changed_at"].astype(STAMP)
     store.source[step.SOURCE_FACT] = fixed
     before = len(store.writes)
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     assert store.writes[before:] == [(step.FACT, "upsert", 1)]
     row = store.published[step.FACT].set_index(step.FACT_KEY).loc[("S1", "T1", "b", "fa_keep")]
     assert (row["choice"], row["origin"]) == ("keep", "commissioner")
@@ -152,11 +151,11 @@ def test_a_corrected_row_is_carried_and_keeps_its_commissioner_origin(store):
 def test_a_published_choice_that_is_gone_fails_and_writes_nothing(store, capsys):
     store.source[step.SOURCE_FACT] = first_choices()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     done, kept = list(store.writes), store.published[step.FACT].copy()
     store.source[step.SOURCE_FACT] = first_choices().iloc[:2]
     store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL))
-    assert step.run(now=NOW) == 1
+    assert step.run() == 1
     assert store.writes == done
     pd.testing.assert_frame_equal(store.published[step.FACT], kept)
     assert "FAILED: fact_contract_choices: 1 published choice(s) are not in the source" in capsys.readouterr().out
@@ -165,43 +164,127 @@ def test_a_published_choice_that_is_gone_fails_and_writes_nothing(store, capsys)
 def test_no_visible_choice_at_all_fails_when_one_was_published(store):
     store.source[step.SOURCE_FACT] = first_choices()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     store.source[step.SOURCE_FACT] = step.empty(step.FACT)
-    assert step.run(now=NOW) == 1
+    assert step.run() == 1
 
 
-def test_a_passed_deadline_that_is_gone_or_moved_fails_and_writes_nothing(store, capsys):
-    store.source[step.SOURCE_FACT] = first_choices()
+def resign_choice():
+    row = choices(("T1", "a", "resign", "app", PASSED))
+    row["choice_kind"] = "resign"
+    return row
+
+
+def test_a_window_with_published_choices_whose_deadline_is_gone_from_the_source_fails_and_writes_nothing(store, capsys):
+    store.source[step.SOURCE_FACT] = resign_choice()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
-    done = list(store.writes)
+    assert step.run() == 0
+    done, kept = list(store.writes), store.published[step.WINDOW].copy()
     store.source[step.SOURCE_WINDOW] = windows(("fa_keep", LATER, FINAL))
-    assert step.run(now=NOW) == 1
-    store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED + pd.Timedelta(days=1), FINAL),
-                                               ("fa_keep", LATER, FINAL))
-    assert step.run(now=NOW) == 1
+    assert step.run() == 1
     assert store.writes == done
-    assert "had passed" in capsys.readouterr().out
+    pd.testing.assert_frame_equal(store.published[step.WINDOW], kept)
+    assert "FAILED: dim_choice_window: 1 window(s) with published choices have no deadline in the source" \
+        in capsys.readouterr().out
+
+
+def test_a_source_that_shows_no_deadline_at_all_fails_and_writes_nothing(store, capsys):
+    store.source[step.SOURCE_FACT] = resign_choice()
+    store.source[step.SOURCE_WINDOW] = step.empty(step.WINDOW)
+    assert step.run() == 1
+    assert store.writes == []
+    assert "FAILED: dim_choice_window: the source shows no deadline at all" in capsys.readouterr().out
+
+
+def test_a_source_that_shows_no_deadline_fails_after_a_publication_too(store):
+    store.source[step.SOURCE_FACT] = resign_choice()
+    store.source[step.SOURCE_WINDOW] = two_windows()
+    assert step.run() == 0
+    done = list(store.writes)
+    store.source[step.SOURCE_WINDOW] = step.empty(step.WINDOW)
+    assert step.run() == 1
+    assert store.writes == done
+    assert len(store.published[step.WINDOW]) == 2
+
+
+def test_a_deadline_is_copied_as_it_stands_a_passed_one_included(store):
+    store.source[step.SOURCE_FACT] = resign_choice()
+    store.source[step.SOURCE_WINDOW] = two_windows()
+    assert step.run() == 0
+    moved = PASSED + pd.Timedelta(days=1)
+    store.source[step.SOURCE_WINDOW] = windows(("resign", moved, FINAL), ("fa_keep", LATER, FINAL))
+    assert step.run() == 0
+    assert store.published[step.WINDOW].set_index("choice_kind").loc["resign", "deadline_at"] == moved
+
+
+MOVED = pd.Timestamp("2027-02-17T17:00:00Z")
+
+
+def published_with_an_open_window(store):
+    """The first run: `resign` passed with its choice, `fa_keep` open (2027-02-15 17:00)."""
+    store.source[step.SOURCE_FACT] = resign_choice()
+    store.source[step.SOURCE_WINDOW] = two_windows()
+    assert step.run() == 0
+    assert store.published[step.WINDOW].set_index("choice_kind").loc["fa_keep", "deadline_at"] == LATER
+
+
+def test_a_deadline_moved_on_its_last_day_is_followed_by_the_next_run_and_every_one_after(store):
+    published_with_an_open_window(store)
+    store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL), ("fa_keep", MOVED, FINAL))
+    for _ in range(2):
+        assert step.run() == 0
+        assert store.published[step.WINDOW].set_index("choice_kind").loc["fa_keep", "deadline_at"] == MOVED
+    assert len(store.published[step.FACT]) == 1
+
+
+def test_a_deadline_removed_on_its_last_day_is_followed_by_the_next_run(store):
+    published_with_an_open_window(store)
+    store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL))
+    assert step.run() == 0
+    assert list(store.published[step.WINDOW]["choice_kind"]) == ["resign"]
+
+
+def test_the_choices_of_the_moved_window_are_published_once_it_passes_and_then_hold_it(store, capsys):
+    published_with_an_open_window(store)
+    store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL), ("fa_keep", MOVED, FINAL))
+    store.source[step.SOURCE_FACT] = pd.concat(
+        [resign_choice(), choices(("T1", "a", "keep", "app", MOVED))], ignore_index=True)
+    assert step.run() == 0
+    assert len(store.published[step.FACT]) == 2
+    store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL))
+    done = list(store.writes)
+    assert step.run() == 1
+    assert store.writes == done
+    assert "1 window(s) with published choices have no deadline" in capsys.readouterr().out
+
+
+def test_a_published_choice_is_still_never_unpublished_when_a_deadline_was_moved(store):
+    published_with_an_open_window(store)
+    store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL), ("fa_keep", MOVED, FINAL))
+    store.source[step.SOURCE_FACT] = step.empty(step.FACT)
+    done = list(store.writes)
+    assert step.run() == 1
+    assert store.writes == done
 
 
 def test_an_open_deadline_follows_the_source(store):
-    store.source[step.SOURCE_FACT] = first_choices()
+    store.source[step.SOURCE_FACT] = resign_choice()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     moved = LATER + pd.Timedelta(days=3)
     store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL), ("fa_keep", moved, FINAL))
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     shown = store.published[step.WINDOW].set_index("choice_kind")
     assert shown.loc["fa_keep", "deadline_at"] == moved
     store.source[step.SOURCE_WINDOW] = windows(("resign", PASSED, FINAL))
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     assert list(store.published[step.WINDOW]["choice_kind"]) == ["resign"]
 
 
 def test_the_step_asks_for_no_column_the_tables_do_not_publish(store):
     store.source[step.SOURCE_FACT] = first_choices()
     store.source[step.SOURCE_WINDOW] = two_windows()
-    assert step.run(now=NOW) == 0
+    assert step.run() == 0
     asked = {(s, n): c for s, n, c in store.asked}
     assert asked[step.SOURCE_FACT] == step.FACT_COLUMNS
     assert asked[step.SOURCE_WINDOW] == step.WINDOW_COLUMNS

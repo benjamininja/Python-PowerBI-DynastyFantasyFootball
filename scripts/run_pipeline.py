@@ -14,7 +14,7 @@ on or after CFG.digest_weekday when none has posted since, counting from the las
 summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
-(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest — each step
+(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices — each step
 and each registry table carries one). After the steps, notebooks/etl_checks.py runs
 the Gate checks on every table of each Chain that ran. A Chain with a failed
 or skipped step or a failed Gate is held: its tracked parquet is restored

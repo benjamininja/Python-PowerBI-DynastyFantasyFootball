@@ -21,12 +21,13 @@
 # - `dim_choice_window`, the whole table, only when it differs from the source.
 #
 # **A published choice is never unpublished.** If a choice it published is no
-# longer in the source, or a published deadline that had passed is gone or
-# changed (the database freezes a passed deadline), the step fails before it
-# writes anything, to either table. A deadline still open follows the source. A
-# deadline within ten minutes of the runner's clock counts as open, since the
-# database's clock decides. The window is written first, then the choices, each in
-# one transaction, so a failure of the second leaves the first as the source has it.
+# longer in the source, if the source no longer shows a deadline for a window
+# whose choices are published, or if it shows no deadline at all (a lost read gives
+# no row and no error), the step fails before it writes anything, to either table.
+# A deadline is otherwise copied as it stands: the database refuses to move or
+# delete one that has passed, and one still open may move or go. The window is
+# written first, then the choices, each in one transaction, so a failure of the
+# second leaves the first as the source has it.
 #
 # **No database** (`ETL_STORAGE` is not postgres): it says so, writes nothing and
 # exits 0; the tables keep their last published rows.
@@ -54,7 +55,6 @@ FACT_KEY = ["season_id", "team_key", "scorer_id", "choice_kind"]
 WINDOW_KEY = ["season_id", "choice_kind"]
 FACT_COLUMNS = FACT_KEY + ["choice", "origin", "changed_at"]
 WINDOW_COLUMNS = WINDOW_KEY + ["deadline_at", "final_at"]
-CLOCK_SKEW = pd.Timedelta(minutes=10)
 NO_DATABASE = ("02l_contract_choices: ETL_STORAGE is not postgres; the choices are read "
                "from the database only, nothing published")
 
@@ -101,21 +101,15 @@ def compare(source: pd.DataFrame, published: pd.DataFrame, key: list[str]) -> di
             "rows": merged.loc[~seen | differs, list(source.columns)].reset_index(drop=True)}
 
 
-def frozen_problems(source: pd.DataFrame, published: pd.DataFrame, now) -> list[str]:
-    """A published deadline that had passed and is gone from the source or differs
-    from it. A deadline still open may move or go, so it is left to the source."""
-    passed = published[published["deadline_at"] < now - CLOCK_SKEW]
-    both = passed.merge(source, how="left", on=WINDOW_KEY, suffixes=("_pub", ""), indicator=True)
-    seen = both["_merge"].eq("both")
-    gone = int((~seen).sum())
-    moved = int((seen & ((both["deadline_at_pub"] != both["deadline_at"])
-                         | (both["final_at_pub"] != both["final_at"]))).sum())
-    problems = []
-    if gone:
-        problems.append(f"{WINDOW}: {gone} published deadline(s) that had passed are not in the source")
-    if moved:
-        problems.append(f"{WINDOW}: {moved} published deadline(s) that had passed differ from the source")
-    return problems
+def window_problems(source: pd.DataFrame, published_choices: pd.DataFrame) -> list[str]:
+    """The source shows no deadline at all (a lost read, such as a missing policy,
+    gives no row and no error), or no deadline for a window whose choices are
+    published. A deadline is otherwise copied as it stands: the database refuses to
+    move or delete one that has passed, and one still open may move or go."""
+    if source.empty:
+        return [f"{WINDOW}: the source shows no deadline at all"]
+    lost = len(keys_of(published_choices, WINDOW_KEY) - keys_of(source, WINDOW_KEY))
+    return [f"{WINDOW}: {lost} window(s) with published choices have no deadline in the source"] if lost else []
 
 
 def vanished_problems(published: pd.DataFrame, source: pd.DataFrame) -> list[str]:
@@ -123,16 +117,15 @@ def vanished_problems(published: pd.DataFrame, source: pd.DataFrame) -> list[str
     return [f"{FACT}: {gone} published choice(s) are not in the source"] if gone else []
 
 
-def run(now=None) -> int:
+def run() -> int:
     if not etl.source_available():
         print(NO_DATABASE)
         return 0
-    now = pd.Timestamp.now(tz="UTC") if now is None else now
     src_fact = source_frame(SOURCE_FACT, FACT)
     src_window = source_frame(SOURCE_WINDOW, WINDOW)
     pub_fact = published_frame(FACT)
     pub_window = published_frame(WINDOW)
-    problems = vanished_problems(pub_fact, src_fact) + frozen_problems(src_window, pub_window, now)
+    problems = vanished_problems(pub_fact, src_fact) + window_problems(src_window, pub_fact)
     if problems:
         for line in problems:
             print(f"FAILED: {line}")
