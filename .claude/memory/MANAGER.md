@@ -69,14 +69,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 13:15Z, session `7c74cef2-aba1-4201-9d66-d2688aeccb88` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset of 2026-12-26. **Not prepared; at work.** It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25; the word carries over that reset (the sender's id is dff-planner's under Peers, and the skill's file was read whole). The accuracy pass is of 2026-12-25; the open PRs, the queue, the lane's tickets and `main`'s runs were read again on 2026-12-26.
+**Saved:** 2026-12-26, about 13:25Z, session `7c74cef2-aba1-4201-9d66-d2688aeccb88` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by dff-planner's reset of 2026-12-26. **Prepared for its clear,** at the 300K alarm. It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-25; the word carried over that reset (the sender's id is dff-planner's under Peers, and the skill's file was read whole). Each ticket, PR and queue entry named below was read on GitHub or in the queue at 13:20Z; the older comment links were not opened again. Current block: 46 lines, 5,774 bytes. Read list: about 40,700 bytes.
 
 ### Next (in order)
 
-1. **Pull the main checkout** if a PR merged after `dac94cd`, and read `main`'s last finished `tests` run.
-2. **The queue entry for #953** (dff-etl-manager's, Ben's hands). If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
-3. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it.
-4. **#620** (the shared machine lock in `scripts/reproof.py`; medium, Ben's go: issuecomment-8093620329): PR #1001 is open. When the builder reports it green: one full review at high effort, the re-proof with a read of the merged tools script beside the diff, then Ben's merge word by button, since the script is a gate. After the merge, one line to tools-builder-manager: the message rule for full runs can go.
+1. **#620, first of all: ask Ben for the merge word on PR #1001** at `e8ebe5d5d5f0a224f33d7f5a53b556c359c37c77`, by button (the machine lock in `scripts/reproof.py`, a gate). The review and Green are posted (PR #1001 issuecomment-8093923038 and issuecomment-8093923955). Say in the question what the lock is worth today: the tools script no longer runs pytest (its docstring), and `GOAL-RUN.md` asks for no local run at a merge, so two heavy runs at once are rarer than when #620 was filed. After the word: `GOAL-RUN-MERGE.md`, the last read of `main`, the merge, the closeout of `b620-reproof-lock`, then one line to tools-builder-manager: the message rule for full runs can go.
+2. **Pull the main checkout** if a PR merged after `dac94cd`. **Read the `tests` runs of `c295fc6` (PR #994) and `dac94cd` (PR #1000):** neither had finished at this save. A red one means a revert PR and an Action for Ben.
+3. **The queue entry for #953** (dff-etl-manager's, Ben's hands). If Ben pastes the run's output in this chat, it goes to dff-etl-manager word for word. The entry leaves the queue once its result is on the ticket.
+4. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it.
 5. **Nothing else is ready** in `lane:general` or `lane:docs`: #895 is backlog, #814 is held, #237 has no open box, and the rest are owner-led or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
@@ -86,8 +86,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builders: `b620-reproof-lock` (#620, medium, not heavy, no profile, `venv: light`), session `550f4bea-f272-4f93-a026-6ed0c3b7ed03`, from `beb9cbd`, started 2026-12-26 on Ben's go; PR #1001.
-- Open PRs of this manager: none. The others belong elsewhere: #995 and #901 (app lane), #993 (etl lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
+- Builders: `b620-reproof-lock` (#620, medium, not heavy, no profile, `venv: light`), session `550f4bea-f272-4f93-a026-6ed0c3b7ed03`, short id `550f4bea`, idle and done; its PR waits only for the merge word, so no fresh builder is started.
+- Open PRs of this manager: none. PR #1001 is its builder's, at the gate of Ben's word. The others belong elsewhere: #995 and #901 (app lane), #993 (etl lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
 - Background tasks: none. No reviewer runs.
 
 ### The ground
