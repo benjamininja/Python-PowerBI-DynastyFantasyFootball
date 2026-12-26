@@ -190,8 +190,8 @@ sources:
         - { url: "https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/421#issuecomment-6710339213", archive: null }
     locator: "https://www.fantrax.com/fxea/general/getDraftPicks?leagueId=v744203wmmvjqzv6"
     purpose: "Real per-pick ownership of every future rookie-draft pick (`futureDraftPicks`, incl. executed pick-for-pick trades)"
-    auth: "Fantrax API key, required on each call since 2026-12-16. The project is requesting one; until it is in use, calls are refused and the tables keep their last published rows (#849)"
-    cadence: "Manual run (not in run_pipeline.py)"
+    auth: "Fantrax API key, required on each call since 2026-12-16. The project has had one since 2026-12-21, kept as the secret FANTRAX_API_KEY_FOOTBALL of the etl environment (#849)"
+    cadence: "By button: the Owner steps workflow, option publish-pick-owners (#394), until the step joins the daily run (#394 PR 2). Not in run_pipeline.py"
     feeds:
       - { notebook: 04u_fantrax_public_api.py, table: fact_draft_pick_future }
     match: ["getDraftPicks"]
@@ -202,7 +202,7 @@ sources:
     terms: *fantrax_fxea_terms
     locator: "https://www.fantrax.com/fxea/general/getLeagueInfo?leagueId=v744203wmmvjqzv6"
     purpose: "The season's 17 Scoring Periods with their exact bounds (`scoringPeriods`, `playoffs`) and each team's division (`teamInfo`). Feeds the period dim, with the Update-Set state of each regular-season period, and the Division name per Conference (ADR-0016 amendment decisions 2, 12, 14). Also holds the league's scoring rules (`scoringSystem.scoringCategorySettings`: points per unit by category and position), which feed the rules dim (#473 brief 2, ADR-0023). Errors come back as HTTP 200 with an `error` object; `etl_helpers.fantrax_public_get` checks the body"
-    auth: "Fantrax API key, required on each call since 2026-12-16. The project is requesting one; until it is in use, calls are refused and the tables keep their last published rows (#849)"
+    auth: "Fantrax API key, required on each call since 2026-12-16. The project has had one since 2026-12-21, kept as the secret FANTRAX_API_KEY_FOOTBALL of the etl environment (#849)"
     cadence: "Every pipeline run, all phases (`04p_league_info` step, fantrax_core Chain)"
     feeds:
       - { notebook: 04p_fantrax_league_info.py, table: dim_scoring_period }
@@ -216,7 +216,7 @@ sources:
     terms: *fantrax_fxea_terms
     locator: "https://www.fantrax.com/fxea/general/getTeamRosters?leagueId=v744203wmmvjqzv6&period=N"
     purpose: "The Roster State of each regular-season Scoring Period: every player copy's Roster Slot (`status`), salary and contract, per team (ADR-0016 decision 3 and its amendment). A call with no period returns the current one and echoes its number. A past period returns its roster as it stood at that period's lineup lock; a FUTURE period returns the current roster under the future number, so 04r never asks past the current period. One call per period that has started and is not closed. The season comes from a getLeagueInfo call, so a league id carried into a new season cannot write under the old one"
-    auth: "Fantrax API key, required on each call since 2026-12-16. The project is requesting one; until it is in use, calls are refused and the tables keep their last published rows (#849)"
+    auth: "Fantrax API key, required on each call since 2026-12-16. The project has had one since 2026-12-21, kept as the secret FANTRAX_API_KEY_FOOTBALL of the etl environment (#849)"
     cadence: "Every pipeline run, all phases (`04r_roster_state` step, fantrax_core Chain); nothing is read before Scoring Period 1 starts"
     feeds:
       - { notebook: 04r_fantrax_roster_state.py, table: fact_roster_state }
@@ -228,7 +228,7 @@ sources:
     terms: *fantrax_fxea_terms
     locator: "https://www.fantrax.com/fxea/general/getPlayerIds?sport=NFL"
     purpose: "The identity of every Fantrax player: fantraxId (the scorer_id), name (surname first, 'Surname, Given'), NFL position code and NFL team (`(N/A)` for none), one record per id, with no league needed. Feeds the crosswalk's name (turned to given name first) and NFL team (#519, #429); the NFL position is not the league's eligibility and is not used. Team defense rows (a `#` id and a `teamName`) and the team-level codes TK and TQB are dropped; the call holds no rookie flag. Errors come back as HTTP 200 with an `error` object; `etl_helpers.fantrax_public_get` checks the body"
-    auth: "Fantrax API key, required on each call since 2026-12-16. The project is requesting one; until it is in use, calls are refused and the tables keep their last published rows (#849)"
+    auth: "Fantrax API key, required on each call since 2026-12-16. The project has had one since 2026-12-21, kept as the secret FANTRAX_API_KEY_FOOTBALL of the etl environment (#849)"
     cadence: "Inside the `04z_crosswalk` step, fantrax_core Chain. Not scheduled since the owner's ruling of 2026-11-28 (#760): 04z needs the signed-in steps, so it is retired with them and the crosswalk keeps its last published rows"
     feeds:
       - { notebook: 04z_fantrax_crosswalk.ipynb, table: dim_fantrax_crosswalk }
@@ -240,7 +240,7 @@ sources:
     terms: *fantrax_fxea_terms
     locator: "https://www.fantrax.com/fxea/general/getMatchupScores?leagueId=v744203wmmvjqzv6&period=N"
     purpose: "Every matchup of one Scoring Period: away and home team (`teamId`) with each side's `score` and `gamesPlayed`, plus a per-category breakdown that is not loaded (#520). The call serves live scores for the period in play, so 04m reads a period once it has ended. It runs in shadow beside the fxpa build (04s, whose rows stay published since the owner's ruling of 2026-11-28): it compares its fact_matchup rows with the rows on hand, prints the differences as `[shadow]` count lines that reach the run's notice, and writes them only with `--live`, when no period it compared differs. Errors come back as HTTP 200 with an `error` object; `etl_helpers.fantrax_public_get` checks the body"
-    auth: "Fantrax API key, required on each call since 2026-12-16. The project is requesting one; until it is in use, calls are refused and the tables keep their last published rows (#849)"
+    auth: "Fantrax API key, required on each call since 2026-12-16. The project has had one since 2026-12-21, kept as the secret FANTRAX_API_KEY_FOOTBALL of the etl environment (#849)"
     cadence: "Every INSEASON pipeline run (`04m_matchup_scores` step, after `04p_league_info`, fantrax_core Chain), in shadow: every regular-season period that has ended, closed ones included, is read and compared; only the ones not closed are ever written (`--live`)"
     feeds:
       - { notebook: 04m_fantrax_matchup_scores.py, table: fact_matchup }
@@ -397,15 +397,15 @@ sources:
   # ------------------------------------------------------------- planned
   # Split out of the old combined "getDraftResults / draftPicks.go" row in the
   # #83 truth-up: getDraftResults is built (live, above); draftPicks.go was
-  # never captured. Forward-pick ownership is served today by the public fxea
-  # getDraftPicks (04u), but ADR-0006 still names draftPicks.go the ownership
-  # SSOT, so it stays planned until an ADR retires it.
+  # never captured. Pick ownership is read from the public fxea getDraftPicks
+  # (04u), which ADR-0006 names the ownership source since 2026-12-26;
+  # draftPicks.go stays planned, never used.
   - id: fantrax_draftpicks_go
     name: "Fantrax — draftPicks.go"
     status: planned
     terms: *fantrax_terms
     locator: "Fantrax draftPicks.go page (league v744203wmmvjqzv6; per division — capture pending)"
-    purpose: "Pick-ownership SSOT per ADR-0006 (current + forward). Not captured; forward-pick ownership comes from the public fxea getDraftPicks (04u) today"
+    purpose: "A Fantrax page of pick ownership. Never captured and not the ownership source: ADR-0006 names the public fxea getDraftPicks (04u) since 2026-12-26"
     auth: "Would need a Fantrax sign-in. Not built, and the project no longer signs in to Fantrax (2026-11-28, #760)"
     cadence: "Not planned while it needs a sign-in"
     feeds: []

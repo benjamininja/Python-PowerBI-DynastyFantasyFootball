@@ -103,18 +103,134 @@ class TestPlayerStats:
 
 
 class TestFuturePicks:
-    def test_build(self):
-        raw = _load("public_draftpicks.json")
+    @pytest.fixture
+    def raw(self):
+        return _load("public_draftpicks.json")
+
+    @pytest.fixture
+    def teams(self, raw):
         ids = sorted({p["originalOwnerTeamId"] for p in raw["futureDraftPicks"]})
-        teams = pd.DataFrame({"fantrax_team_id": ids, "team_key": ["T1", "T2"],
-                              "division": ["Riddell", "Wilson"]})
+        return pd.DataFrame({"fantrax_team_id": ids, "team_key": ["T1", "T2"],
+                             "division": ["Riddell", "Wilson"]})
+
+    def test_build(self, raw, teams):
         df = fu.build_future_picks(raw, teams)
-        assert len(df) == len(raw["futureDraftPicks"]) == 18
+        assert len(df) == len(raw["futureDraftPicks"]) == 20
         assert df["pick_ref"].is_unique
         assert int((df["original_owner"] != df["current_owner"]).sum()) == 1
         assert set(df["division_id"]) == set(fu.DIVISION_ID_BY_NAME.values())
         assert not df["is_slotted"].any() and not df["is_made"].any()
         assert set(df["draft_season"]) == {"2027-2028", "2028-2029"}
+
+    def test_the_fixture_is_whole(self, raw, teams):
+        fu.check_reply(raw, teams, n_teams=2)
+
+    def test_a_team_the_table_lacks_is_refused(self, raw, teams):
+        raw["futureDraftPicks"][0]["currentOwnerTeamId"] = "zzzunknownteam"
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.check_reply(raw, teams, n_teams=2)
+        assert (e.value.kind, e.value.count) == ("unknown_team", 1)
+
+    def test_a_table_short_of_teams_is_refused(self, raw, teams):
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.check_reply(raw, teams, n_teams=28)
+        assert (e.value.kind, e.value.count) == ("unknown_team", 26)
+
+    def test_a_pick_twice_is_refused(self, raw, teams):
+        raw["futureDraftPicks"].append(dict(raw["futureDraftPicks"][0]))
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.check_reply(raw, teams, n_teams=2)
+        assert (e.value.kind, e.value.count) == ("duplicate_pick", 1)
+
+    def test_a_season_short_of_picks_is_refused(self, raw, teams):
+        del raw["futureDraftPicks"][0]
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.check_reply(raw, teams, n_teams=2)
+        assert (e.value.kind, e.value.count) == ("season_not_whole", 1)
+
+    def test_a_season_with_a_sixth_round_is_refused(self, raw, teams):
+        raw["futureDraftPicks"].append({**raw["futureDraftPicks"][0], "round": 6})
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.check_reply(raw, teams, n_teams=2)
+        assert (e.value.kind, e.value.count) == ("season_not_whole", 1)
+
+    def test_owner_changes_count_against_the_stored_table(self, raw, teams):
+        df = fu.build_future_picks(raw, teams)
+        stored = df[["pick_ref", "current_owner"]].copy()
+        stored.loc[stored.index[:3], "current_owner"] = "T-other"
+        assert fu.count_owner_changes(df, stored) == 3
+        assert fu.count_owner_changes(df, df[["pick_ref", "current_owner"]]) == 0
+        assert fu.count_owner_changes(df, None) == 0
+
+
+class TestFuturePicksRun:
+    @pytest.fixture
+    def run(self, monkeypatch, tmp_path):
+        raw = _load("public_draftpicks.json")
+        ids = sorted({p["originalOwnerTeamId"] for p in raw["futureDraftPicks"]})
+        teams = pd.DataFrame({"fantrax_team_id": ids, "team_key": ["T1", "T2"],
+                              "division": ["Riddell", "Wilson"]})
+        state = {"raw": raw, "teams": teams, "stored": None, "writes": []}
+
+        def read(name):
+            if name == "dim_fantasy_teams":
+                return state["teams"]
+            if state["stored"] is None:
+                raise fu.TableNotFound(name)
+            return state["stored"]
+
+        def get(method, league_id, expect=()):
+            if isinstance(state["raw"], Exception):
+                raise state["raw"]
+            return state["raw"]
+
+        monkeypatch.setattr(fu, "read_table", read)
+        monkeypatch.setattr(fu, "fantrax_public_get", get)
+        monkeypatch.setattr(fu, "write_table",
+                            lambda name, df, **kw: state["writes"].append((name, df, kw)) or len(df))
+        monkeypatch.setattr(fu.FX_CFG, "raw_dir", str(tmp_path / "no" / "raw"))
+        state["raw_dir"] = tmp_path / "no" / "raw"
+        return state
+
+    def test_it_writes_the_table_and_prints_counts_only(self, run, capsys):
+        full = fu.build_future_picks(run["raw"], run["teams"])
+        run["stored"] = full[["pick_ref", "current_owner"]].assign(current_owner="T-before")
+        assert fu.main(n_teams=2) == 0
+        out = capsys.readouterr().out
+        assert out == ("[ok] fact_draft_pick_future: 20 picks written, 1 held by another team "
+                       "than their first owner, 20 changed owner against the stored table\n")
+        (name, df, kw), = run["writes"]
+        assert name == "fact_draft_pick_future" and len(df) == 20
+        assert kw == {"mode": "replace_partition", "keys": ("draft_season",)}
+        for secret in ("brkcyuhbmmyzna5f", "s6y6g0eamo6p5bqg", "T1", "T2"):
+            assert secret not in out
+
+    def test_the_raw_folder_is_made_when_it_is_missing(self, run):
+        assert not run["raw_dir"].exists()
+        assert fu.main(n_teams=2) == 0
+        assert (run["raw_dir"] / "fantrax_public_draftpicks.json").exists()
+
+    def test_a_reply_not_whole_writes_nothing_and_prints_one_line(self, run, capsys):
+        del run["raw"]["futureDraftPicks"][0]
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=season_not_whole count=1\n"
+        assert run["writes"] == []
+
+    def test_an_unknown_team_and_a_pick_twice_print_their_kind(self, run, capsys):
+        run["raw"]["futureDraftPicks"][0]["originalOwnerTeamId"] = "zzzunknownteam"
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=unknown_team count=1\n"
+        run["raw"] = _load("public_draftpicks.json")
+        run["raw"]["futureDraftPicks"].append(dict(run["raw"]["futureDraftPicks"][0]))
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=duplicate_pick count=1\n"
+        assert run["writes"] == []
+
+    def test_any_other_error_prints_its_class_and_no_message(self, run, capsys):
+        run["raw"] = RuntimeError("Fantrax public getDraftPicks: error body (key abc123 team brkcyuhbmmyzna5f)")
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=RuntimeError count=1\n"
+        assert run["writes"] == []
 
 
 class TestLeagueInfo:
