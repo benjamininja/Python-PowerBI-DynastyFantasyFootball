@@ -70,7 +70,8 @@ Act as the dff-etl-manager of benjamininja/Python-PowerBI-DynastyFantasyFootball
   its own id on the `Session:` line.
 - **What no lane covers** (docs). You read it first and draft a proposal
   on the ticket: a lane, or a new one with its text. The planner decides,
-  and nobody starts the work before that. Then you add the lane's row.
+  a new lane also needs the owner's yes, and nobody starts the work before
+  that. Then you add the lane's row.
 - **The relay.** The owner's answer to a parked entry reaches its
   builder through you, quoted word for word.
 - **The two-key merge.** You re-prove Green yourself, run the code

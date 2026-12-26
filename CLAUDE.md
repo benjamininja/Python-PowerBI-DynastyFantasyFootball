@@ -129,9 +129,9 @@ the parquet alone.
   ~125K–150K tokens) — see
   [ADR-0001](docs/adr/0001-token-gated-grill-execute-loop.md). `PLAN.md` is the
   heartbeat, updated every seam; ADR/CONTEXT/memory crystallize on real signal.
-- **Git**: feature branch → `main` via PR, squash-merge,
-  `--delete-branch`. One logical change per PR. The owner's commits use the
-  GitHub noreply author email
+- **Git**: feature branch → `main` via PR, squash-merge without
+  `--delete-branch` (GitHub deletes the branch). One logical change per PR.
+  The owner's commits use the GitHub noreply author email
   (`38588919+benjamininja@users.noreply.github.com`) — `user.email` is set to
   it in the owner's checkout; a contributor uses their own. Commit only when asked. **One codified
   exception**: `scripts/run_pipeline.py` (the scheduled orchestrator) lands the
@@ -152,11 +152,10 @@ the parquet alone.
 ## `notebooks/` & `scripts/` — Python / ETL standards
 
 - **Format**: `.ipynb` for every ETL notebook. Bare `.py` only for: a
-  scheduled headless script (`04a_fantrax_weekly_scrape.py`, Task Scheduler),
-  a CLI consumer (`05a_startup_draft_board.py`), or standalone
-  apply/review utilities in `scripts/` (e.g.
-  `record_crosswalk_override.py`, run by the Record a crosswalk override
-  workflow) — these share `etl_helpers` like notebooks do.
+  script the Daily Run starts (`04p_fantrax_league_info.py`), a CLI consumer
+  (`05a_startup_draft_board.py`), or an apply/review utility in `scripts/`
+  (`record_crosswalk_override.py`, run by its workflow). These share
+  `etl_helpers` like notebooks do.
 - **Naming**: `NN<letter>_name` — `01`=dim seeds, `02`=core facts,
   `03`=rookie-ranking pipeline, `04`=dynasty-ranking pipeline (incl. Fantrax).
   Letter = order within group; `x`/`y`/`z` reserved for late-stage/apply/
@@ -313,8 +312,8 @@ server of its own and no secret.
   into `data_access.py` would make the long-lived dev server serve stale data
   after a pipeline run.
 - **The trade-bud page is one dependency-free `trade.html`** — no framework,
-  no build step, and its entire network layer is the single `api(path)`
-  function. Keep both properties.
+  no build step, and all its data calls go through `api(path)`, apart from
+  `init()`'s read of `meta.json`. Keep both properties.
 - **The app's pages** (`app.html`, `app.js`) sign a person in with Discord
   through Supabase Auth and keep the session for the tab only. They load one
   pinned `supabase-js` build with an integrity hash, their content security

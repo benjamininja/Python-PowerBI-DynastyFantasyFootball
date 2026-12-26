@@ -85,6 +85,11 @@ under `/docs/`, built by the same `pages.yml` into `_site/docs/` after
 nothing in the exporter changes. Like `_site/`, the docs output is generated and
 never committed.*
 
+*Noted 2026-12-26 (#944, PR #957): Trade-bud no longer has the root URL. The
+trade tool is the page `trade.html`, and `index.html` only sends the visitor on
+to `app.html`, GM Desk's front page ([ADR-0026](0026-app-roles-commissioner-actions-and-phases.md) decision 8). Where this ADR
+says `index.html` or the root URL for the trade tool, read `trade.html`.*
+
 **Nothing generated is committed** (`_site/` is gitignored). The site rebuilds
 from parquet on every deploy, so it cannot drift from the data the way a
 checked-in artifact could.

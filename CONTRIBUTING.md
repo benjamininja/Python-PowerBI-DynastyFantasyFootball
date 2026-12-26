@@ -54,8 +54,9 @@ This is a written rule; the ruleset does not enforce it.
 - A league owner's personal data (a name, an email, a Discord id) anywhere in
   the repository or on GitHub. `scripts/check_pii.py` checks files; it cannot
   check an issue or a PR body.
-- The owner's hand scripts (the delete, export and `--publish-manual` commands
-  below) or a pipeline run that writes the database.
+- The owner's hand steps (the Owner steps button, and the monthly load, delete,
+  export and `--publish-manual` commands below) or a pipeline run that writes
+  the database.
 - Weakening a test or a check to make a PR pass.
 
 **How the owner's sessions read a contributor**
@@ -105,8 +106,9 @@ main        ← the only long-lived branch. Never commit directly.
 ```
 
 Every change goes feature branch → pull request → `main`. One logical change
-per pull request. Merge by squash and delete the branch
-(`gh pr merge <n> --squash --delete-branch`).
+per pull request. Merge by squash (`gh pr merge <n> --squash`). GitHub deletes
+the merged branch itself; leave `--delete-branch` out, since from a git worktree
+it can remove the worktree too.
 
 **Allowlisted data-PR exception (2026-07-13, changed by #361):** the scheduled
 pipeline (`scripts/run_pipeline.py`, via `run_weekly.ps1`) lands its
@@ -175,7 +177,7 @@ git add <files>
 git commit -m "docs: #<ticket> short summary"
 git push -u origin docs/short-slug
 gh pr create --base main --title "docs: #<ticket> short summary" --body "..."
-gh pr merge <n> --squash --delete-branch   # once the six checks pass
+gh pr merge <n> --squash   # once the six checks pass
 ```
 
 Agent sessions that run side by side each work in their own git worktree,
@@ -227,12 +229,12 @@ The owner's commits use the owner's GitHub noreply author email, set as
 
 | Included | Excluded (see .gitignore) |
 |---|---|
-| `notebooks/*.ipynb`, `notebooks/*.py` | `data/.pw_profile/` (Playwright session, contains tokens) |
+| `notebooks/*.ipynb`, `notebooks/*.py` | `data/.pw_profile/` (the old Playwright session, contains tokens) |
 | `data/*.parquet` (the published snapshot) | `data/raw/`, `data/review/`, `data/outputs/` |
 | `pbi/mouserat2/` (PBIP: TMDL model + PBIR report) | `**/.pbi/`, `*.abf`, auto date tables (Power BI local files) |
 | `scripts/`, `tests/`, `discord_bot/`, `mouserat_trade-bud/` | `mouserat_trade-bud/_site/` (rebuilt on every deploy) |
 | `docs/`, `.claude/memory/`, `.env.example` | `.env`, `*.env`, `.env.*`, `api_key.txt` (credentials) |
-| | `.venv/`, everything in `docs/reference/` but its `.md` notes, `.claude/settings*.json` |
+| | `.venv/`, everything in `docs/reference/` but the `.md` notes at its top, `.claude/settings*.json` |
 
 `pbi/Mouserat2.pbix` is the legacy report. It is tracked but no longer
 edited; the PBIP project is the source.
@@ -281,24 +283,36 @@ own `drops:` entry names and prints one line for it; any other column the
 registry does not declare still refuses the load, and so does every pipeline
 write (#686).
 
-### The owner's delete and re-export scripts (#459, #589)
+### The owner's hand steps (#459, #953, #1005, #1006)
 
-Two scripts the owner runs by hand, never an agent, with `SUPABASE_DB_URL` set
-(in the shell or in `.env`):
+Steps only the owner starts, never an agent. They print names of tables and
+sources, and counts, never a row.
 
-- `.\run.ps1 scripts\delete_rejected_sources.py` is a dry run. It prints, per
-  table and source, the rows it would delete beside the counts #589 expects
-  (49 `DynastyLeagueFootball` rows in `fact_rookie_rankings`, 11 in
-  `dim_player_alias`),
-  and exits 1 if any differs. Add `--apply` to delete in one transaction. It
-  rolls back before any delete if a count differs, and afterwards unless every
-  count is zero. It refuses a login that is not `etl_writer` or that has
-  BYPASSRLS or superuser.
+**From a button:** the workflow [Owner steps](.github/workflows/owner-steps.yml),
+started from `main` on the Actions page. Its first step stops the run while a
+Daily Run is not finished. A step leaves the list once it is done for good.
+Today's list:
+
+- `count-removed-sources`, then `delete-removed-sources`: the rows of three
+  removed sources in `fact_rookie_rankings` (#953). The script,
+  `scripts/delete_rejected_sources.py`, deletes in one transaction. It rolls
+  back before any delete if a count differs from the ticket's, and afterwards
+  unless every count is zero. It refuses a login that is not `etl_writer` or
+  that has BYPASSRLS or superuser.
+- `publish-contract-table`: `dim_contract` (#559).
+- `publish-pick-owners`: `fact_draft_pick_future`, read from Fantrax (#394).
+
+**On the owner's PC,** from the main checkout, with `ETL_STORAGE=postgres` and
+`SUPABASE_DB_URL` set (in the shell or in `.env`):
+
+- `.\run.ps1 -Store scripts\hand_load.py --from FOLDER` is the monthly load of
+  the league's transaction history (#1006). `FOLDER` holds the two files saved
+  from Fantrax's Transactions history page. It prints counts and stores no
+  transaction, though it does refresh the current rosters in the database. Add
+  `--write` to store the transactions.
 - `.\run.ps1 scripts\export_tables.py TABLE [TABLE ...] [--out DIR]` writes the
   named published tables from the database to `DIR` (an existing folder,
   default `data/`) through the same exporter the pipeline's publish step uses.
-
-Both print table names and counts only.
 
 ### Publishing a manual-only table (#616)
 
@@ -324,8 +338,8 @@ owner's command is the go.
 
 ## Security rule
 
-`data/.pw_profile` is gitignored. It holds the Playwright browser session for
-the Fantrax headless scraper (`04a_fantrax_weekly_scrape.py`) and contained a
+`data/.pw_profile` is gitignored. It held the Playwright browser session of the
+Fantrax scraper, which was removed on 2026-12-26 (#857), and contained a
 Mapbox token in the original commit history. That history was rewritten via
 `git filter-repo` on 2026-05-30. **Never force-add this directory.**
 `data/raw/` and `data/review/` gitignored. Not relevant for git repo.

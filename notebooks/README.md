@@ -66,6 +66,13 @@ launcher so they always use the project venv:
 A notebook runs the same way (`.\run.ps1 notebooks\01c_dim_fantasy_teams_seed.ipynb`
 executes it in place through nbconvert).
 
+If Windows answers "running scripts is disabled on this system", allow local
+scripts once, for your own user only (#976):
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
 A hand run writes only `data/*.parquet` unless it is told to use the store
 (ADR-0014). `-Store`, written before the script, loads `ETL_STORAGE` and
 `SUPABASE_DB_URL` from the environment or `.env` into that one run's process,

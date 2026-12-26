@@ -6,13 +6,13 @@
 [Data sources](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-sources/) ·
 [Data model](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-model/)
 
-**GM Desk:** the league's front office for what Fantrax doesn't run: contracts and re-signs, the cap and dead money, and the commissioners' work. It is live at <https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>. Owners sign in with Discord for their contract choices and their team's cap; the trade tool is open to everyone. The design is [#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791).
+**GM Desk:** the league's front office for what Fantrax doesn't run: contracts and re-signs, the cap and dead money, and the commissioners' work. It is live at <https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>. Owners sign in with Discord for their contract choices and their team's cap; the [trade tool](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/trade.html) is open to everyone. The design is [#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791).
 
 Behind it, a data pipeline for a 28-team, dual-conference IDP dynasty
 fantasy football league. Python notebooks pull league data from Fantrax, NFL
 data from nflverse and expert rankings from several sites into a star-schema
-set of tables. Those tables feed GM Desk, a Power BI report, a Discord bot
-and a trade-diagnostic web app, which becomes an open page of GM Desk.
+set of tables. Those tables feed GM Desk, its open trade tool, a Power BI
+report and a Discord bot.
 
 Built by millennial excellence; you're welcome. [League principles](docs/PRINCIPLES.md).
 
@@ -40,7 +40,7 @@ Built by millennial excellence; you're welcome. [League principles](docs/PRINCIP
 | `scripts/` | The scheduled orchestrator (`run_pipeline.py`) and the checks | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | `pbi/` | Power BI project (PBIP: TMDL semantic model + PBIR report) at `pbi/mouserat2/` | [pbi/README.md](pbi/README.md) |
 | `discord_bot/` | League Discord bot: `rankings`, `player`, `roster`, `cap` | [discord_bot/README.md](discord_bot/README.md) |
-| `mouserat_trade-bud/` | Trade-diagnostic web app, published as a static site | [mouserat_trade-bud/README.md](mouserat_trade-bud/README.md) |
+| `mouserat_trade-bud/` | GM Desk and its trade tool, published as a static site | [mouserat_trade-bud/README.md](mouserat_trade-bud/README.md) |
 | `tests/` | Regression tests for the helpers, checks and tools | [ADR-0008](docs/adr/0008-regression-testing-standard.md) |
 | `docs/` | Principles, data model, source manifest, decision records, research | below |
 
@@ -73,11 +73,11 @@ The main groups of tables:
 - **Rankings:** rookie rankings by source and phase, and one dynasty fact
   holding every source's values and ranks as rows.
 
-Storage: the tables are being moved to Supabase Postgres as the system of
-record, written through one storage seam in `etl_helpers`
+Storage: Supabase Postgres is the system of record, written through one
+storage seam in `etl_helpers`
 ([ADR-0014](docs/adr/0014-supabase-system-of-record-static-serving.md)).
-Until that lands the parquet files are the store. Either way `data/*.parquet`
-is the snapshot that Power BI, the bot and the trade tool read.
+`data/*.parquet` is the snapshot published after a good run, and it is what
+Power BI, the bot and the trade tool read.
 
 ---
 
@@ -87,7 +87,7 @@ is the snapshot that Power BI, the bot and the trade tool read.
 order, checks each group of tables before publishing it, and lands only the
 groups that passed. What runs, and when, is on the
 [Refresh schedule](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/refresh-schedule/)
-page; the move to GitHub Actions is in
+page; why it runs on GitHub Actions is in
 [ADR-0015](docs/adr/0015-etl-on-github-actions-owner-pii-confined.md).
 
 ```powershell

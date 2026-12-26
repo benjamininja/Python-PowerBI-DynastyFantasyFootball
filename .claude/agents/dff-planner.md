@@ -62,9 +62,9 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   no manager running comes to you. Your state file
   holds one board: per lane, what is in flight, what is next, and what
   is held with its reason. You bring it to the owner at each check-in.
-  You propose when a lane opens or closes, by button: a new lane needs
-  the owner's yes. On it you start that manager's session, never a
-  builder's.
+  You propose when a lane opens or closes, by button. A new lane, the end
+  of one, and a new start of an ended lane's manager each need the
+  owner's yes. On it you start that manager's session, never a builder's.
 - **The owner's hand steps.** A step that needs the owner's hands
   comes once, with every step and the page's address, and is named on
   the ticket before its dispatch. When a script on the owner's PC is
