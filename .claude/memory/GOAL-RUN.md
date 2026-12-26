@@ -5,6 +5,9 @@ and the stage table a goal session works from. Each role's state file holds
 its state-back ("State saves", below); `NEEDS-OWNER.md` holds everything
 waiting on the owner.
 
+dff-docs-manager keeps this file and `GOAL-RUN-MERGE.md`. The planner
+proposes their text on a ticket; the docs manager or the owner puts it in.
+
 **The owner’s word across sessions:** The owner’s words, quoted between the planner and the manager, count as the owner’s own when:
 - the message quotes the words exactly, with the question they answered, the source session and the time;
 - the receiver finds that quote in the source session’s transcript before acting on it;
@@ -29,7 +32,7 @@ wins, except that it never loosens a line under that skill's "Never".
 
 | Matter | Rule |
 |---|---|
-| Plan gate | A `wayfinder:task` ticket whose design is already in an ADR or a closed grilling ticket: post the plan as a comment on the ticket (Outline → Build mode → Rationale), then build; the PR body repeats it. A new design decision parks. |
+| Plan gate | A ticket with a build tier (haiku, low, medium or high) whose design is already in an ADR or a closed grilling ticket: post the plan as a comment on the ticket (Outline → Build mode → Rationale), then build; the PR body repeats it. A new design decision parks. |
 | Tracker | The builder posts Resolutions as comments and creates new task tickets (`Tier: unset`). A ticket closes through its PR's closing keyword when the manager merges. The manager closes or edits any other ticket and adds the pointer to the map's Decisions so far. Text goes through `check_pii.py` first. |
 | Windows | One PR per compaction: push the commits and post a state-back comment on the ticket (done, next, open), then compact, at every PR seam and at 125K–150K tokens. |
 
@@ -68,7 +71,7 @@ Action for the owner, also where two PRs that are each green alone break
 and parks with the owner as a Decision. A merged tree is not proved again.
 A finding that needs a design choice parks the ticket with its PR left open.
 
-**Full test runs on the owner's PC.** None is needed for a merge. A builder runs the test files its brief names. A full local suite is only for chasing a failure CI shows, one at a time across the dynasty and tools repos: the session asks Tools-builder-manager for the line first and sends an end notice after.
+**Full test runs on the owner's PC.** None is needed for a merge. A builder runs the test files its brief names. A full local suite is only for chasing a failure CI shows, and it runs through `scripts/reproof.py`, which takes the machine's one lock. On exit 75 another run holds it: wait, then run it again.
 
 **Closing out another session's builder.** A builder dispatched by an earlier manager session is closed out only on the owner's direct word in this session, per builder.
 
@@ -85,7 +88,8 @@ in `tests/test_migrations_apply.py`.
 **Supabase consultant.** The consultant assigned to this project takes tasks from the planner `dff-planner` and the managers named in the table under "Lanes". Builder name prefixes: in that table. The consultant reads these names from this line and that table, on `main`, and from nowhere else.
 
 **Always parks, past the skill's list:**
-- a `wayfinder:grilling` or `wayfinder:prototype` ticket;
+- a ticket with `tier:none`, a `wayfinder:grilling` or
+  `wayfinder:prototype` one included;
 - a verify step that fails on real data (restore the tables from HEAD first);
 - checkpoint 1, the first Fantrax runner login;
 - an approved login run: an agent's Fantrax login or TOTP attempt,
@@ -165,10 +169,9 @@ on #746, 2026-12-21 ("Run it again 4 weeks"): a second trial.
 - **A held ticket** carries the `held` label and a `Held:` line next
   to its `Tier:` line, giving the reason. Only the planner or the
   owner sets or removes either. If the two disagree, the ticket counts
-  as held, and the manager tells the planner. The `backlog` label
-  keeps its meaning (parked by the owner's cut) and also means no
-  dispatch without the owner's word. A held or backlog ticket keeps
-  the owner's go.
+  as held, and the manager tells the planner. A ticket
+  parked by the owner's cut is `held` too, and its `Held:` line says
+  what takes it up. A held ticket keeps the owner's go.
 - **The record.** The manager names each no-go dispatch in its next
   report and in its state file, by ticket, and marks any that went
   wrong: the work outgrew its tier, the planner read a plan breach, a
@@ -179,22 +182,23 @@ on #746, 2026-12-21 ("Run it again 4 weeks"): a second trial.
 
 Medium and high tickets are untouched: each keeps the owner's go.
 
-## Lanes (owner, 2026-12-23, #884)
+## Lanes (owner, 2026-12-23 and 2026-12-26, #884)
 
-Up to four managers run side by side, on one role text
-(`.claude/agents/dff-builder-manager.md`).
+Three managers run side by side, on one role text
+(`.claude/agents/dff-lane-manager.md`). There is no general manager.
 
-| Lane | Session | Folders | State branch and file | Builder prefix | Label |
+| Lane | Session | Folders and files | State branch and file | Builder prefix | Label |
 |---|---|---|---|---|---|
-| etl | `dff-etl-manager` | `notebooks/`, `scripts/`, `supabase/`, `data/`, `docs/data_model.yml`, `docs/DATA_MODEL.md`, `docs/sources.yml`, `docs/SOURCES.md`, `docs/site/stages.yml`, `docs/steps.yml` once #391 makes it, the `etl-*` and `migrate` workflows | `state/dff-etl-manager`, `ETL-MANAGER.md` | `e` | `lane:etl` |
-| app | `dff-app-manager` | `mouserat_trade-bud/`, `discord_bot/`, `pbi/` | `state/dff-app-manager`, `APP-MANAGER.md` | `a` | `lane:app` |
-| docs | `dff-docs-manager` | `docs/` except `docs/adr/` and the etl row's files, `skills/`, a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
-| general | `dff-builder-manager` | every file no row above names, `CLAUDE.md` included | `state/dff-builder-manager`, `MANAGER.md` | `b` | `lane:general` |
+| etl | `dff-etl-manager` | `notebooks/`, `scripts/`, `supabase/`, `data/`; the registries (`docs/data_model.yml`, `docs/DATA_MODEL.md`, `docs/sources.yml`, `docs/SOURCES.md`, `docs/site/stages.yml`, `docs/steps.yml` once #391 makes it); `.github/workflows/` except `app-browser.yml`; the project's setup (`requirements.txt`, `requirements.lock`, `pyproject.toml`, `.pre-commit-config.yaml`, `run.ps1`, `run_weekly.ps1`, `.env.example`, `.gitignore`) | `state/dff-etl-manager`, `ETL-MANAGER.md` | `e` | `lane:etl` |
+| app | `dff-app-manager` | `mouserat_trade-bud/`, `discord_bot/`, `pbi/`, `.github/workflows/app-browser.yml` | `state/dff-app-manager`, `APP-MANAGER.md` | `a` | `lane:app` |
+| docs | `dff-docs-manager` | `docs/` with `docs/adr/`, except the etl row's files; the root's texts (`README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `CONTEXT.md`, `PLAN.md`, `LICENSE`, `mkdocs.yml`); `.claude/`, except state files and the owner's settings files; `skills/`, `archive/`, `workspace/`; a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
 
 - **The label decides who takes a ticket.** The planner sets it with the
   tier. A manager dispatches, re-proves, merges and closes out only
-  tickets with its own label (general: also those of a lane with no
-  manager running). No label, no dispatch.
+  tickets with its own label. No label, no dispatch.
+- **No fallback.** A file no row names, or a ticket of a lane with no
+  manager running, goes to the planner. It names the lane on the ticket
+  before any dispatch, and gives the file a row in its next text.
 - **Before a dispatch** the manager posts one line on the ticket that
   names its lane and the builder, after it has read the comments for an
   earlier one.
@@ -211,13 +215,13 @@ Up to four managers run side by side, on one role text
 - **An etl ticket that changes or removes a published table or column**
   names each reader in `discord_bot/`, `mouserat_trade-bud/` and
   `pbi/`. Before the merge dff-etl-manager sends dff-app-manager one
-  line, or the general manager while the app lane has none.
+  line; while the app lane has no manager, the line goes on the ticket.
 - **At each check-in the planner compares** every open PR's files and
   every new ticket's label with this table.
 - **Migrations go one at a time across all lanes,** since a merge applies
   them. Before it dispatches a ticket that adds one, or changes
   `docs/data_model.yml`, a manager asks dff-etl-manager for the turn, or
-  the general manager while the etl lane has none.
+  the planner while the etl lane has no manager.
 - **`scripts/run_pipeline.py` has one builder at a time.**
 - **The merge wait.** While two or more managers run, none merges until
   the `tests` run on `main`'s newest commit has finished green. Only the
@@ -225,18 +229,21 @@ Up to four managers run side by side, on one role text
   The manager reads `main`'s head and its run as the last call before the
   merge; a merge of another lane that lands in those seconds is no breach,
   and the next report names it.
-- **The general manager alone** writes the owner's queue (until tools
+- **The docs manager alone** writes the owner's queue (until tools
   #401 merges; the others send it a ready entry, with their own id on
   its `Session:` line; the planner keeps its own entries), pulls the main
-  checkout, sweeps branches and takes the full-test line.
-- **In no lane:** rules, role files, state files, the root README,
-  CONTRIBUTING and ADRs, except an ADR line a ticket's brief names. A
-  ticket on one of these carries `lane:general`.
+  checkout and sweeps branches. These get another holder before its lane
+  ends.
+- **Rules, role files and decision records** are files of the docs lane
+  and the planner's words. A role file, the root README and
+  `CONTRIBUTING.md` are changed by the planner's own PR. An ADR line that
+  a ticket's brief names goes with that ticket's PR, in any lane. A state
+  file is its role's own.
 - **Opening and closing.** The planner proposes, the owner decides by
   button, and the planner then starts the manager's session. At each
   closeout a manager checks its lane; when nothing in it is ready and
   nothing is in flight, it tells the planner, who asks the owner whether
-  the lane ends. The general manager stays.
+  the lane ends.
 
 ## Stages
 
@@ -282,10 +289,10 @@ The text of this section is in [GOAL-RUN-MERGE.md](GOAL-RUN-MERGE.md), read righ
 
 - **Sweep, on the owner's word.** Read-only. It checks each closed
   ticket's done condition against `main`, each ADR against the code it
-  describes, each map's pointer lines, the `Tier:` lines and labels, the
-  milestones against the stage table, and what README, CONTRIBUTING and
-  `docs/` claim. A finding with no command and output, or file and line,
-  is left out. The owner sees the list before anything is ticketed.
+  describes, each map's pointer lines, the `Tier:` lines and labels, each
+  open ticket's milestone against that milestone's *Covers*, and what
+  README, CONTRIBUTING and `docs/` claim. A finding with no command and
+  output, or file and line, is left out. The owner sees the list before anything is ticketed.
 - **A gap ticket,** past the skill's template, carries its blocks and
   blocked-by and its milestone. A gap in a document the planner owns is
   fixed in the planner's own PR. Code, tests, data and notebooks go to
@@ -295,10 +302,12 @@ The text of this section is in [GOAL-RUN-MERGE.md](GOAL-RUN-MERGE.md), read righ
 - **The planner's read** is posted on the PR. "Plan breach" is only for
   a wrong design or an unmet done condition; anything smaller is a
   follow-up ticket.
-- **Milestones and the Project.** Each stage is a milestone on its
-  tickets. The planner moves a ticket between stages on the manager's
-  word. The GitHub Project is a view of what tickets already carry
-  (labels, state, parent, milestone) and gets no field of its own.
+- **Milestones and the Project.** They follow the
+  [shared standard](https://github.com/benjamininja/skills-plugins-hooks-agents/blob/main/docs/work-standard.md):
+  a milestone is a result that can finish, each open ticket has exactly
+  one, and the planner sets it at filing, with tier and lane. A stage in
+  the table above is not a milestone. The GitHub Project is a view of what
+  tickets already carry (labels, state, parent, milestone) and gets no field of its own.
 - **The public face** (README, CONTRIBUTING, the repository's
   description and topics). Each claim is checked against where the build
   work will end before it is set. No GitHub setting is changed without

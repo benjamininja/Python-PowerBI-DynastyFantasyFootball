@@ -36,8 +36,8 @@ Two memory stores, different scopes:
     `getPlayerStats` grid capture design
   - [startup-draft-board-05a.md](.claude/memory/startup-draft-board-05a.md) —
     the startup draft board CLI (`05a`)
-  - [MANAGER.md](.claude/memory/MANAGER.md) — where the builder manager left
-    off
+  - `*-MANAGER.md` on each manager's state branch — where a lane's manager
+    left off
   - [PLANNER.md](.claude/memory/PLANNER.md) — where the planner session
     left off: maps, milestones, sweeps, gaps
   - [GOAL-RUN.md](.claude/memory/GOAL-RUN.md) — runbook for the staged `/goal`
@@ -61,7 +61,7 @@ the parquet alone.
   and center; judge every change by what it puts in an owner's hands.
 - **Session roles**: `.claude/agents/` holds three main-agent roles —
   `dff-planner` (decisions, maps, tickets, tiers, milestones, gaps),
-  `dff-builder-manager`
+  `dff-lane-manager`
   (dispatches and closes out builders) and `stage-builder` (works one brief
   or stage). Each points at the `session-rules` skill and
   `.claude/memory/GOAL-RUN.md`; the rules live there, not in the role files.
