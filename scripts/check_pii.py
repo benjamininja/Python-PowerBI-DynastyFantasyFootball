@@ -94,12 +94,15 @@ def scan(rel: str) -> list[str]:
 
 def scan_outside(path: Path) -> tuple[list[str], list[str]]:
     name = path.name
-    if not path.is_file():
-        return [], [f"{name}: file not found"]
     try:
+        if not path.is_file():
+            return [], [f"{name}: file not found"]
         if name.endswith(".parquet"):
             return _scan_parquet(name, path), []
-        return _scan_text(name, path.read_bytes()), []
+        raw = path.read_bytes()
+        if b"\0" in raw[:8192]:
+            return [], [f"{name}: not scanned (binary or non-UTF-8 text)"]
+        return _scan_text(name, raw), []
     except Exception:
         return [], [f"{name}: file cannot be read"]
 
