@@ -9,16 +9,15 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 12:15Z, session 715d4c3c-7284-4e98-85dc-bf7eff80bade, started by Ben's clear and start line. Not compacted, not prepared: at work. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). No background command runs. **Accuracy pass:** 2026-12-25, 17:08Z; since then only the items named under First turn were read again.
+**Saved:** 2026-12-26, 12:26Z, session 715d4c3c-7284-4e98-85dc-bf7eff80bade. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 97 lines, about 13,200 bytes, against 300 and 18,000. No background command runs. **Accuracy:** the PRs and tickets of this day were read at 12:24Z; the rest of the block on 2026-12-25, 17:08Z.
 
 ### Next (in order)
 
-**The morning of 2026-12-26.** dff-builder-manager and dff-app-manager are reset (12:01Z). dff-etl-manager was asked at 12:06Z to prepare: when its line comes, look for a background run that must finish, clear it, send its start line. The app had restarted overnight and stopped its tasks; the review of PR #985 had ended with no findings and is on the PR (PR #985 issuecomment-8092445302). The daily run of 2026-12-25 ended red: `nflverse` was held by a bug, now **#988** (low), first on `run_pipeline.py` (#884 issuecomment-8092449588).
+**The resets of 2026-12-26 are done; reset no manager at the next start unless its Saved says that it is prepared.** dff-planner reset dff-builder-manager and dff-app-manager; Ben cleared dff-etl-manager himself. All three are at work. At 12:24Z, open: PR #989 (#975) and PR #991 (#988) wait for Ben's merge word in their managers' chats; PR #992 (#984) is in dff-builder-manager's lane; #857 is being built, and **its PR is this planner's to read** (it removes a workflow file).
 
-1. **The managers may start** what waited for the morning: #975 and #986 in the app lane (#975 is heavy, so after the builder of #959 is stopped), and #868's scoping, since `02k` passed in the first daily run of #961; in the etl lane #988 first, then what the merge of PR #974 freed (#857, #909, #980).
-2. **The rest of the grill of #960,** one question at a time: the overview page with the gap analysis and #924, how far the seasons reach, #791's order, the three leagues. The Contracts page is settled (issuecomment-8069531587).
+1. **The overview page of #960.** Ben's four answers are recorded (#960 issuecomment-8092661369, 8092712624, 8092759630, 8092805071), and the mock-up is drawn: the private canvas "GM Desk overview page mock-up" (what it adds: issuecomment-8092856277). Next: make its One team board taller, since the foot of the page is cut; the intent pass (`evaluate`, `articulate`, `fortify`); Ben's click-through, by button. Then the overview's ticket with its tier (`lane:app`, after #868, gives way to #964), #924 closed into it, and a small ticket for the filter "Contract players only / All players" in the trade tool.
+2. **Nothing else is open in the grill of #960:** the third season waits for #560, and the three leagues follow ADR-0026 decision 8.
 3. **Questions to Ben, by button, one at a time:**
-   0. **#984** (from the review of PR #983): does `check_pii.py` fail a named outside file it did not scan, as a UTF-16 or Word file? Advice: yes. Then its tier (low), lane and milestone.
    a. **The backlog, one pass:** its 22 tickets once, with advice per item (#918 issuecomment-8043277091). The list is made first.
    b. **`GOAL-RUN.md` is about 4,600 bytes over its budget of 20,000,** and every manager reads it at each start. The way that dff-builder-manager found: two sections move to a file read before a merge or a save (#633 issuecomment-8070460157). It is rule text in force, so Ben decides. Advice: yes.
    c. **One comment on #908,** keep or delete (issuecomment-8034135934): the reason is in the private record, never on GitHub.
@@ -43,10 +42,10 @@ Read ticket by ticket on 2026-12-24, 21:00Z; the changes since are in, to 2026-1
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
-| etl | #961 (PR #974 is merged, `3cf6777`; the first daily run after it passed `02k` on 2026-12-25; it closes once the counts are posted); #959 (PR #985, tests only: reviewed with no findings, next the re-proof and a merge on Green); #953 (Ben runs the script) | #988 (low; first on `run_pipeline.py`, before the Close Day of about 2027-01-01); #857 (its text needs PR #928 as merged); #909 (after #988); #558 brief 3; #968 (behind the January dates, before 2027-03-01); #980 (in its turn on `docs/data_model.yml`); #954 after #953; #521 after #857 (Ben's go of 2026-11-12; he runs the migrate workflow), with #967 riding | On `run_pipeline.py`, one at a time after #988 and #909: #962 (go given; by 2027-01-20), #789 (go given; with PR #901), #558 brief 5, #683 with #978, #719 with #720 (Ben's go), #981 (go given). #559 (go given; after #962), then #963 (go given; after #559 and #558 brief 4). #484 (after #909). #790 (4h). #391 after that chain, then #392 to #395 and #906 (held until #392). #522, #523 (4c). #551, #93 (4e). #553, #566 (before 2027-03-01), with #979. #592 (after #961 and #962). #965 (once #964 is live). #396 (February), #403 (July). Held: #111 (after #523 and #789), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473). No order yet: #116, #407, #430, #454 (the planner's C1 brief), #463, #475, #476, #491, #676 |
-| app | none | #975 (low, heavy); #986 (low, before the bot is back) | #868 (high, go given; the daily run it waited for has passed `02k`; PR 1 by 2027-01-24), then #964 (go given; after #559 PR 2; live by 2027-02-15). PR #901 (#788) with #789, after a new security read. #924 (held for #960). #966 (after #965). #663 (held, 4a), then #664, #665. #682, and its parent #548 (a save needs an open window: the re-sign window of 2027-28, #913 issuecomment-8042820447). #869 (the folder move, after March 1). #398 (the #407 grill). #875 (February), and after it the look at #485's boards in Discord (PR #982 is merged, `2a9ad56`). #477 (held) |
+| etl | #988 (PR #991, Ben's merge word); #857 (a builder is on it); #953 (Ben runs the script) | #909 (after #988); #558 brief 3; #968 (behind the January dates, before 2027-03-01); #980 (in its turn on `docs/data_model.yml`); #954 after #953; #521 after #857 (Ben's go of 2026-11-12; he runs the migrate workflow), with #967 riding | On `run_pipeline.py`, one at a time after #988 and #909: #962 (go given; by 2027-01-20), #789 (go given; with PR #901), #558 brief 5, #683 with #978, #719 with #720 (Ben's go), #981 (go given). #559 (go given; after #962), then #963 (go given; after #559 and #558 brief 4). #484 (after #909). #790 (4h). #391 after that chain, then #392 to #395 and #906 (held until #392). #522, #523 (4c). #551, #93 (4e). #553, #566 (before 2027-03-01), with #979. #592 (after #961 and #962). #965 (once #964 is live). #396 (February), #403 (July). Held: #111 (after #523 and #789), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473). No order yet: #116, #407, #430, #454 (the planner's C1 brief), #463, #475, #476, #491, #676 |
+| app | #975 (PR #989, Ben's merge word) | #868 (high, go given; #961 is closed, so its scoping session may start; PR 1 by 2027-01-24), then #964 (go given; after #559 PR 2; live by 2027-02-15). PR #901 (#788) with #789, after a new security read. #924 (held; goes into the overview's ticket, 1). #966 (after #965). #663 (held, 4a), then #664, #665. #682, and its parent #548 (a save needs an open window: the re-sign window of 2027-28, #913 issuecomment-8042820447). #869 (the folder move, after March 1). #398 (the #407 grill). #875 (February), and after it the look at #485's boards in Discord (PR #982 is merged, `2a9ad56`). #477 (held) |
 | docs | none | #633 part 2 (4g) | #864 (Ben takes it up) |
-| general | none | #984, once tiered (3) | #814 (held on tools #366: restate it and name its five Featured again; until then no dynasty session writes a board). #673 (4j). #746. #976 (4g). Standing: #237, #452, #564, #884, #913, #918 |
+| general | #984 (low; PR #992) | none | #814 (held on tools #366: restate it and name its five Featured again; until then no dynasty session writes a board). #673 (4j). #746. #976 (4g). Standing: #237, #452, #564, #884, #913, #918 |
 
 Backlog: 22 tickets by label, and PR #563 with #556. The maps #151 and #162 have no open child; closing a map is Ben's.
 
@@ -56,7 +55,7 @@ Backlog: 22 tickets by label, and PR #563 with #556. The maps #151 and #162 have
 
 **On Ben, by hand:** the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
-**On others.** dff-etl-manager: its line that it is prepared; then PR #985 and the counts on #961. It has a question for Ben to ask again: the scratch file left in the worktree of #959.
+**On others.** Nothing. dff-etl-manager's queue entry asks Ben to delete the scratch file in the worktree of #959.
 
 ### Peers
 
@@ -95,6 +94,8 @@ Send to the `local_...` id; a clear keeps it.
 
 Since PR #958 (2026-12-25).
 
+- Ben, 2026-12-26: `check_pii.py` fails an outside file it cannot scan (#984 issuecomment-8092579598); the four answers on the overview page (item 1).
+- The planner, 2026-12-26: #988 goes first on `run_pipeline.py` (#884 issuecomment-8092449588).
 - Ben, the goes: #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550); #868 and #964 (#868 issuecomment-8069683894); #968 (its issuecomment-8069462040); #980 and #981 (issuecomment-8070080513, issuecomment-8070080508).
 - Ben, the Contracts page (#960): the mock-up is the design, with players in `dim_position`'s order (issuecomment-8069475319); one page with a team picker (issuecomment-8068917533); age and the position's salary range on a card (issuecomment-8069011008).
 - Ben: the decisions list keeps each choice and locks it at the deadline; a free agent claimed later says N/A (#868 issuecomment-8068329272).
