@@ -6,11 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 17:44 UTC, session `b74354d1-4afb-49b7-8e25-59013c647ee1`, the lane's twenty-fifth. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26, twice, the last time at the start of this session; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
+**Saved:** 2026-12-26, 17:49 UTC, session `b74354d1-4afb-49b7-8e25-59013c647ee1`, the lane's twenty-fifth. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26, twice, the last time at the start of this session; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
 
 ### Next (in order)
 
-**First of all: what is running** (In flight): `e473-rules-zero` and `e789-review-apply`. No third builder of this lane starts beside the two.
+**First of all: PR #1035** (#473 brief 4a) merges at head `23b5e56` as soon as `main`'s `tests` run on its newest commit is green: Ben's word is given (PR #1035 issuecomment-8099403525). Then close out `e473-rules-zero`.
+
+**Then dispatch #521** (medium, not heavy, `e521-adp-out`; Ben's go: issuecomment-6836267830), with #967 riding on it: it takes the place and the turns for migrations and `docs/data_model.yml`. `e789-review-apply` runs beside it, and no third builder.
 
 **Ben's hand steps:** all four starts of the Owner steps page are done and right (#953 issuecomment-8098659552, #559 issuecomment-8098975545, #394 issuecomment-8099249960). Left with Ben: the PC's login and the first count of #1006, in a sitting of its own; Ben's two downloads are used only there. No session starts a workflow, sees a password or runs the count. A finished entry leaves the queue through dff-docs-manager.
 
@@ -39,8 +41,8 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e789-review-apply`, #789 (medium, not heavy): session `11889f56-ff0a-4f13-9b60-4458212fa5fd`, a fresh builder since 17:31 UTC on the same branch and go (issuecomment-8099062689); the first one ended at its save, pushed at `41e8b84` (state-back: issuecomment-8099021223). It holds the turn on `scripts/run_pipeline.py`. All but the dynasty step is built and pushed (`fcd1f53`, issuecomment-8099246076). Ben's answer on that step, option (a), is recorded and relayed (issuecomment-8099305248); the PR comes next. One review pass at effort high at its green word (two from 600 lines), with the supabase-auditor's file named, since `notebooks/etl_helpers.py` and `notebooks/etl_storage_pg.py` change. The PR merges together with PR #901, on Ben's word.
-- `e473-rules-zero`, #473 brief 4a (low, not heavy): session `1c9d3a94-5422-4d1d-948b-924033edcf69`, dispatched 2026-12-26 from `7d88b4c` (issuecomment-8099118750). `close_checks` of `04p` is not in its brief; dff-planner has not answered on that rider.
+- `e789-review-apply`, #789 (medium, not heavy): session `18da4046-3de5-453a-bc05-c95155679f27`, the third builder on the same branch and go (issuecomment-8099345761); the first two ended at their 300K saves. It goes on from `fcd1f53` by the state-back issuecomment-8099336455: the dynasty step by Ben's answer (option (a), issuecomment-8099305248), the digest wording, then the PR. It holds the turn on `scripts/run_pipeline.py`. One review pass at effort high at its green word (two from 600 lines), with the supabase-auditor's file named, since `notebooks/etl_helpers.py` and `notebooks/etl_storage_pg.py` change. The PR merges together with PR #901, on Ben's word.
+- `e473-rules-zero`, #473 brief 4a: stopped, its work is PR #1035, Green (issuecomment-8099364885), at the merge above. `close_checks` of `04p` is not in it; dff-planner has not answered on that rider.
 - **The turn for `docs/data_model.yml`** is #473 brief 4a's (notes of one table, no migration; PR #1020 is merged). Then #980. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it.
 
 ### Peers
