@@ -6,17 +6,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 16:06 UTC, session `7179059c-1a2a-44fc-a86e-82672ad6c08a`, the lane's twenty-second. **Prepared** on Ben's word, past the 300K limit; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,590 bytes; read list about 45,500 bytes.
+**Saved:** 2026-12-26, 16:35 UTC, session `b5b3ccce-097f-46bc-bd13-7519e9139ccd`, the lane's twenty-third. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,000 bytes; read list about 45,500 bytes.
 
 ### Next (in order)
 
-**First at the start:** (a) close out `e1006-hand-load` once dff-docs-manager has pulled `6c6a7dc` or later; (b) replace the builder of PR #1016; (c) dispatch #394 PR 1 in the other place. Both are written out below.
+**First:** dispatch the fresh builder of PR #1016 as soon as the machine's heavy slot is free, and watch `e394-pick-owners`. Both are written out under In flight.
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
 1. **#953 and #559 by the button `owner-steps`:** PR #1008 is merged (`4bd7384`, 2026-12-26, on Ben's word: issuecomment-8096354755); #1005 is closed and its builder closed out. Left: Ben's three starts (#1005 issuecomment-8095966613; the queue entry is in). Read each run and its data PR as that comment says; #953 closes then. **#954** (low, the same go) starts once #953 is closed, and also takes the two options of #953 out of the workflow; Ben's word merges it.
    - **#1006** (low): PR #1015 is merged (`6c6a7dc`). The ticket stays open until Ben's first count; dff-planner puts his one-time steps in the queue (issuecomment on #1006 of 2026-12-26). The hand load is due by 2027-02-15.
-   - **#394 PR 1** (medium, not heavy; Ben's go: #551 issuecomment-8097036284): a step on `owner-steps.yml` that publishes the current pick owners; the trade page shows 17 picks under the wrong team. **It takes the next free builder place, before #1012.** It and #954 change the same workflow file, so they go one after the other. Its PR 2 waits for the turn on `scripts/run_pipeline.py`, after #558 brief 5. #395 and #396 are closed as replaced.
+   - **#394 PR 1** (medium, not heavy; Ben's go: #551 issuecomment-8097036284): dispatched, see In flight. It and #954 change the same workflow file, so they go one after the other. Its PR 2 waits for the turn on `scripts/run_pipeline.py`, after #558 brief 5.
    - **#1012** (low, no go needed; finding F2 of PR #1008): `notebooks/etl_checks.py` and its test. Ready; after #394 PR 1, since this lane runs two builders at most.
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
 3. **F4 of #879** (should a hand load survive a held Chain) goes to Ben with his decision on leaving the shadow; #968 is done (PR #1002). The next PR that changes `scripts/load_fantrax_history.py` makes `newest_at` of `build_unit` a required argument (PR #1002 issuecomment-8094581413).
@@ -30,14 +30,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** the queue entry "Start the three owner steps from the GitHub button" (#953), `Session: 7179059c-1a2a-44fc-a86e-82672ad6c08a`.
+- **On Ben:** the queue entry "Start the three owner steps from the GitHub button" (#953), `Session: b5b3ccce-097f-46bc-bd13-7519e9139ccd`. No run of the workflow yet at 16:30 UTC.
 - **On dff-planner:** three stale texts named on #559 (issuecomment-8095090045).
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #403 waits for July 2027.
 
 ### In flight
 
-- `e1006-hand-load`, #1006: session `530f1326-1da5-48cd-a327-194ecd1a70d8`, idle; its PR #1015 is merged (`6c6a7dc`), its worktree clean. dff-docs-manager was asked for the pull; at 16:05 UTC the main checkout was still at `7880c5a`. Then: `claude stop 530f1326`, `closeout.py` with `--apply`, `claude rm`.
-- `e962-choices`, #962 (medium, heavy): session `e74b81da-4b01-404f-9865-e1331fb1fd3c`, **ended at its 300K save**; **PR #1016** is open at `faa0efb`, the worktree clean and pushed; `validate` and `storage-pg` are red (logs not read), the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) Replace the builder on the same go: `claude stop e74b81da`, check that it has left the list, then `dispatch.ps1` with the same name, tier medium, `-Heavy` and `-NoSetup`. Its text: go on from the state-back of issuecomment-8097019390; the first job is the two red checks, where nine new database cases ran for the first time; no closing word before any ticket number; plain spaces only in a command (tools PR #484 changes the git hook). (2) dff-planner's read is done, no breach (issuecomment-8097271955); it lands the ADR-0008 line itself after the merge. (3) When green: the review by the supabase-auditor's list, two passes (over 600 lines). (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
+- `e394-pick-owners`, #394 PR 1 (medium, not heavy): session `e201edfb-4829-4089-97a5-9ba2adf2b878`, dispatched 2026-12-26 at 16:20 UTC from `f61ae4c` (issuecomment-8097516067). Its merge is Ben's word: a workflow file changes and a secret is named. After the merge Ben starts the step once; then check that the 17 picks stand under their new owners in the data PR.
+- `e962-choices`, #962 (medium, heavy): **no builder runs.** The first one ended at its 300K save and is stopped; **PR #1016** is open at `faa0efb`, the worktree clean and pushed; `validate` and `storage-pg` are red (logs not read), the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) The dry run of the fresh builder was right, but the heavy hold stops it while `a204-demo-address` (dugout-standard-app) works; a background watch in this chat ends when that builder is idle. Then `dispatch.ps1`, same name, tier medium, `-Heavy` and `-NoSetup`, and one dispatch line on #962. Its text: go on from the state-back of issuecomment-8097019390; the first job is the two red checks, where nine new database cases ran for the first time; no closing word before any ticket number; plain spaces only in a command. (2) dff-planner's read is done, no breach (issuecomment-8097271955); it lands the ADR-0008 line itself after the merge. (3) When green: the review by the supabase-auditor's list, two passes (over 600 lines). (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
 
 ### Peers
 
@@ -50,9 +50,9 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `6c6a7dc` (PR #1015) was in progress at 16:05 UTC, and PR #1014 and PR #1017 of the other lanes have Ben's word and merge next.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `f61ae4c` (PR #1014) was in progress at 16:25 UTC.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-26, 16:05 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-26, 16:28 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
