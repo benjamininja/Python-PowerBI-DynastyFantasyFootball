@@ -2531,7 +2531,7 @@ def _count(conn, table):
     return conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
 
 
-def _rows(conn, table):
+def _choice_rows(conn, table):
     return conn.execute(f"SELECT * FROM {table} ORDER BY 1, 2, 3, 4").fetchall()
 
 
@@ -2603,11 +2603,11 @@ def test_a_window_that_passes_publishes_its_choices_on_the_next_run(choices):
 def test_the_step_fails_and_writes_nothing_when_a_published_choice_has_vanished(choices, capsys):
     assert CHOICE_STEP.run() == 0
     choices.execute("DELETE FROM app.contract_choices WHERE team_key = 'T1' AND scorer_id = 'b'")
-    before = {t: _rows(choices, t) for t in CHOICE_TABLES}
+    before = {t: _choice_rows(choices, t) for t in CHOICE_TABLES}
     capsys.readouterr()
     assert CHOICE_STEP.run() == 1
     assert "FAILED: fact_contract_choices: 1 published choice(s) are not in the source" in capsys.readouterr().out
-    assert {t: _rows(choices, t) for t in CHOICE_TABLES} == before
+    assert {t: _choice_rows(choices, t) for t in CHOICE_TABLES} == before
 
 
 def test_no_published_column_holds_who_changed_a_choice_its_locked_price_or_a_note(choices):
