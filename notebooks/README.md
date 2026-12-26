@@ -151,7 +151,7 @@ tables keep their last published rows.
 The weekly refresh runs through `scripts/run_pipeline.py`, a **phase-aware
 orchestrator** (INSEASON / PRESEASON / OFFSEASON, derived from 04a's week
 label + the season calendar). It runs, in dependency order:
-`01f → 04p → 04r → (04s, 04m, in-season) → 01e → 02a → (02g, in-season) → 02j → 04a → 04z → (04a --backfill-gp, in-season) → 04v → 02d → 02f → 02e → 02h → 02k`,
+`01f → 04p → 04r → (04m, in-season) → 01e → 02a → (02g, in-season) → 02j → 02e → 02h → 02k`; the Fantrax logged-in steps `04s`, `04a`, `04t`, `04z`, `04a --backfill-gp`, `04v`, `02d` and `02f` are retired (#760) and the orchestrator names them without running them,
 then the Close Day steps `03b → 03d → 04c → 04h`,
 surfaces review-queue row counts, commits refreshed
 `data/*.parquet` (allowlisted data-only commit — see CONTRIBUTING.md), and

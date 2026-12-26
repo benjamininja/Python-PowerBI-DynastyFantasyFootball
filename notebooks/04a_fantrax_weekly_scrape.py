@@ -17,9 +17,8 @@
 # of the ball. `extract_ranked_board` / `board_to_frame` survive for replay of
 # archived raw JSON only.
 #
-# **Read by:** `scripts/run_pipeline.py` (`CFG`, `derive_week_label`), `04s`,
-# `04t`, `04v`, `04w` (`CFG`), `04v` (`resolve_season_or_projection`,
-# `_cell_num`). `04m`, `04p`, `04r` and `04u` read `etl_helpers.CFG`, not this
+# **Read by:** `scripts/run_pipeline.py` (`CFG`, `derive_week_label`), `04s`
+# and `04v` (`CFG`), `04v` (`resolve_season_or_projection`, `_cell_num`). `04m`, `04p`, `04r` and `04u` read `etl_helpers.CFG`, not this
 # file's.
 #
 # **Truncation alarm:** `check_universe` gates a load on per-position minimums
@@ -466,3 +465,9 @@ def check_universe(df: pd.DataFrame, minimums: dict = None) -> dict:
               .explode().str.strip().value_counts().to_dict())
     return {p: (counts.get(p, 0), n, counts.get(p, 0) >= n)
             for p, n in sorted(minimums.items())}
+
+
+if __name__ == "__main__":
+    raise SystemExit("04a_fantrax_weekly_scrape.py no longer scrapes (#857): it signed in to "
+                     "Fantrax, and nothing does since 2026-11-28 (#760). It holds the parsers "
+                     "and the config other scripts import.")
