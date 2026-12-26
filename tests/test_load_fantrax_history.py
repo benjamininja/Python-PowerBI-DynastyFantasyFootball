@@ -539,9 +539,31 @@ def store_roster_read_at(data, at):
     frame.to_parquet(path, index=False)
 
 
-def save_reply(raw, captured_at, period=5):
+def save_reply(raw, captured_at, period=5, rosters=None):
+    body = {"captured_at": captured_at}
+    if rosters is not None:
+        body.update(period=period, rosters=rosters)
     (raw / f"fantrax_public_rosters_2026_p{period:02d}.json").write_text(
-        json.dumps({"captured_at": captured_at}), encoding="utf-8")
+        json.dumps(body), encoding="utf-8")
+
+
+def full_rosters():
+    """A getTeamRosters reply that holds every team's players, invented, as the
+    ledger of CLAIM_ROWS and TRADE_ROWS leaves them: a team's startup player,
+    less the one cut or traded away, plus the ones claimed or traded in."""
+    held = {key: [] for key in LEAGUE}
+    for scorer, team in HOLDER.items():
+        held[team].append(scorer)
+    held["A01"].remove("s1")
+    held["A01"].append("s5")
+    held["A02"].remove("s2")
+    held["A02"].append("s4")
+    held["A03"].append("s2")
+    status = {"s5": "RESERVE", "s4": "MINORS"}
+    return {LEAGUE[key][0]: {"rosterItems": [{"id": s, "status": status.get(s, "ACTIVE"),
+                                              "contract": {"name": "1st"}, "salary": 3_000_000}
+                                             for s in scorers]}
+            for key, scorers in held.items()}
 
 
 class TestRosterReplyAge:
@@ -585,6 +607,146 @@ class TestRosterReplyAge:
         download(data / "raw", "20261128_0752")
         lf.check_roster_reply(data / "raw")
         assert run(data, "--write")["unit_refused"] is None
+
+
+class TestRosterReplyWithRosters:
+    """F15 of PR #928 (#968): a load with a saved reply that holds every team's
+    roster, through the unit and its Gates."""
+
+    def test_a_load_with_a_full_roster_reply_builds_the_unit_from_it_and_passes_the_gates(self, data):
+        read = "2026-11-28T14:00:00+00:00"
+        save_reply(data / "raw", read, rosters=full_rosters())
+        download(data / "raw", "20261128_0752")
+        shadow = run(data)
+        assert shadow["unit_refused"] is None and shadow["gates_failed"] == []
+        assert shadow["roster_reply_at"] == pd.Timestamp(read)
+        assert shadow["unit"]["fact_fantasy_teams"] == 29
+        written = run(data, "--write")
+        assert written["unit_refused"] is None and written["gates_failed"] == []
+        roster = table(data, "fact_fantasy_teams")
+        assert set(roster["roster_captured_at"]) == {pd.Timestamp(read)}
+        assert set(roster["ledger_captured_at"]) == {pd.Timestamp("2026-11-28 13:52", tz="UTC")}
+        assert roster["roster_slot"].notna().all()
+        assert dict(roster.set_index("scorer_id")["roster_slot"].loc[["s5", "s4", "s2"]]) == {
+            "s5": "Bench", "s4": "Minors", "s2": "Starter"}
+        assert roster["team_key"].nunique() == 28 and "s1" not in set(roster["scorer_id"])
+        assert set(roster.loc[roster["scorer_id"] == "s2", "team_key"]) == {"A03"}
+        for name in lf.UNIT_TABLES:
+            assert (data / "data" / f"{name}.parquet").exists()
+            assert len(table(data, name)) > 0 or name == "fact_contract_move"      # no list on this roster
+        dead = table(data, "fact_dead_money")
+        assert set(dead["scorer_id"]) == {"s1"}
+        cap = table(data, "fact_team_cap").set_index(["season_id", "team_key"])
+        assert cap.loc[(SEASON, "A01"), "dead_money"] == 1_500_000.0
+        assert gate_failures(data) == []
+
+
+class TestRosterReplyAgainstTheDownload:
+    """F14 (#968): a reply read before the newer download is refused; one as new
+    or newer goes on; a name with no time cannot be compared."""
+
+    DOWNLOAD_AT = pd.Timestamp("2026-11-28 13:52", tz="UTC")      # 20261128_0752, Central
+
+    def load(self, data, stamp="20261128_0752"):
+        download(data / "raw", stamp)
+
+    @pytest.mark.parametrize("read", [
+        "2026-11-28T13:51:00+00:00",
+        "2026-11-28T10:00:00+00:00",      # later than 07:52 as clock text, earlier as the instant
+        "2026-11-28T07:51:00-06:00",      # 13:51 UTC
+    ], ids=["a minute older", "older only as an instant", "other offset"])
+    def test_a_reply_read_before_the_download_writes_nothing(self, data, read, capsys):
+        save_reply(data / "raw", read, rosters=full_rosters())
+        self.load(data)
+        before = store_bytes(data)
+        with pytest.raises(SystemExit, match=r"before the newer download.*run 04r.*nothing written to the store"):
+            run(data, "--write")
+        assert store_bytes(data) == before
+        result = run(data)
+        text = result["unit_refused"]
+        assert pd.Timestamp(read).tz_convert("UTC").isoformat() in text
+        assert self.DOWNLOAD_AT.isoformat() in text
+        assert ".\\run.ps1 -Store notebooks\\04r_fantrax_roster_state.py" in text
+        assert result["unit"] == {} and result["gates_failed"] == []
+        assert store_bytes(data) == before
+        assert "[warn] the tables that follow the ledger were not built" in capsys.readouterr().out
+
+    def test_a_reply_older_than_the_download_is_refused_with_no_stored_roster_time(self, data):
+        save_reply(data / "raw", "2026-11-28T13:51:00+00:00", rosters=full_rosters())
+        self.load(data)
+        assert not (data / "data" / "fact_fantasy_teams.parquet").exists()
+        with pytest.raises(lf.UnitRefused, match="before the newer download"):
+            lf.check_download_time(data / "raw", self.DOWNLOAD_AT)
+
+    @pytest.mark.parametrize("read", ["2026-11-28T13:52:00+00:00", "2026-11-28T13:53:00+00:00",
+                                      "2026-11-28T07:53:00-06:00", "2026-12-02T09:00:00+00:00"],
+                             ids=["as new", "a minute newer", "newer, other offset", "days newer"])
+    def test_a_reply_as_new_as_the_download_or_newer_goes_on(self, data, read, capsys):
+        save_reply(data / "raw", read, rosters=full_rosters())
+        self.load(data)
+        lf.check_download_time(data / "raw", self.DOWNLOAD_AT)
+        capsys.readouterr()
+        result = run(data, "--write")
+        assert result["unit_refused"] is None and result["gates_failed"] == []
+        assert set(table(data, "fact_fantasy_teams")["roster_captured_at"]) == {pd.Timestamp(read)}
+        assert "cannot be compared" not in capsys.readouterr().out
+
+    @pytest.mark.parametrize("stamp", ["20261128", "unstamped"])
+    def test_a_download_name_with_no_time_says_so_in_one_line_and_goes_on(self, data, stamp, capsys):
+        save_reply(data / "raw", "2026-11-01T00:00:00+00:00", rosters=full_rosters())
+        self.load(data, stamp)
+        result = run(data, "--write")
+        assert result["unit_refused"] is None and result["gates_failed"] == []
+        out = capsys.readouterr().out
+        assert out.count("cannot be compared") == 1
+        line = next(l for l in out.splitlines() if "cannot be compared" in l)
+        assert line.startswith("[info] a download's name holds no time")
+
+    def two_downloads(self, data, claims, trades):
+        write_csv(data / "raw" / f"Fantrax-Transaction-History-Claims+Drops-Made Up League-{claims}.csv",
+                  "CLAIM_DROP", CLAIM_ROWS)
+        write_csv(data / "raw" / f"Fantrax-Transaction-History-Trade-Made Up League-{trades}.csv",
+                  "TRADE", TRADE_ROWS)
+
+    @pytest.mark.parametrize("claims, trades", [("20261128_0752", "20261128_0900"),
+                                                ("20261128_0900", "20261128_0752")],
+                             ids=["trades newer", "claims newer"])
+    @pytest.mark.parametrize("read", ["2026-11-28T13:55:00+00:00", "2026-11-28T14:59:00+00:00"],
+                             ids=["between the downloads", "a minute before the newer"])
+    def test_a_reply_read_between_two_downloads_is_refused_with_the_newer_ones_time(
+            self, data, claims, trades, read):
+        self.two_downloads(data, claims, trades)
+        save_reply(data / "raw", read, rosters=full_rosters())
+        before = store_bytes(data)
+        with pytest.raises(SystemExit, match=r"before the newer download.*nothing written to the store"):
+            run(data, "--write")
+        assert store_bytes(data) == before
+        text = run(data)["unit_refused"]
+        assert "2026-11-28T15:00:00+00:00" in text and "2026-11-28T13:52:00+00:00" not in text
+
+    @pytest.mark.parametrize("read", ["2026-11-28T15:00:00+00:00", "2026-11-28T15:30:00+00:00"],
+                             ids=["as new as the newer", "newer than both"])
+    def test_a_reply_as_new_as_the_newer_of_two_downloads_goes_on_and_the_ledger_stays_the_older(
+            self, data, read):
+        self.two_downloads(data, "20261128_0752", "20261128_0900")
+        save_reply(data / "raw", read, rosters=full_rosters())
+        assert run(data, "--write")["unit_refused"] is None
+        assert set(table(data, "fact_fantasy_teams")["ledger_captured_at"]) == {self.DOWNLOAD_AT}
+
+    @pytest.mark.parametrize("claims, trades", [("20261128_0752", "20261128"), ("20261128", "20261128_0752")],
+                             ids=["trade name has no time", "claims name has no time"])
+    def test_a_name_with_no_time_on_either_download_cannot_be_compared_and_goes_on(
+            self, data, claims, trades, capsys):
+        self.two_downloads(data, claims, trades)
+        save_reply(data / "raw", "2026-11-01T00:00:00+00:00", rosters=full_rosters())
+        assert run(data)["unit_refused"] is None
+        assert capsys.readouterr().out.count("cannot be compared") == 1
+
+    def test_a_name_with_no_time_and_no_saved_reply_has_nothing_to_compare(self, data, capsys):
+        self.load(data, "20261128")
+        lf.check_download_time(data / "raw", None)
+        assert run(data)["unit_refused"] is None
+        assert "cannot be compared" not in capsys.readouterr().out
 
 
 class FakeBackend:

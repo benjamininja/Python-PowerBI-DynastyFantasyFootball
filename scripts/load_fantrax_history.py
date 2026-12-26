@@ -53,6 +53,15 @@ storage seam. It makes no network request.
   while the store holds one: run 04r and load again. With no reply and no
   stored roster, in season the load stops, and out of season the roster is
   built from the ledger replay. Every run prints when the reply was read.
+- The load also stops, building nothing, when that reply was read before the
+  newer download (the time in its name, read as Central, compared with the
+  reply's time as two instants; a cut can stand in either download, so the
+  reply must be as new as both): a player cut between the two would be charged
+  twice, and the way out is the same 04r run. A reply as new as the newer
+  download or newer goes on. A name with no time, on either download, cannot be
+  compared: one line says so and the load goes on (#968).
+- A load starts after that day's Daily Run has ended. The runner takes no lock,
+  so a load that overlaps one is not guarded (#968).
 - `ledger_captured_at` is the older download's `_hhmm` (the time the owner
   types into the file name from the PC's clock), read as Central time (the
   owner's ruling, #879) and stored in UTC. A download with a date and no time
@@ -548,19 +557,26 @@ class UnitRefused(Exception):
     step and the kind of error, never a value."""
 
 
-def ledger_stamp(paths: dict):
-    """When the ledger was captured: the older download's `YYYYMMDD_hhmm`, the
+def download_stamp(paths: dict, newer: bool = False):
+    """The older (or, with `newer`, the newer) download's `YYYYMMDD_hhmm`, the
     time the owner types into the name from the PC's clock, read as Central
     time (the owner's ruling, #879) and returned in UTC. None when a download's
-    name carries no time (a date alone is no time): 02e then keeps the newest
-    value the store holds, so a load never blanks the ledger's age. The ledger
-    is complete only as of the older download."""
+    name carries no time (a date alone is no time)."""
     typed = [TYPED_TIME.search(Path(path).name) for path in paths.values()]
     if not typed or None in typed:
         return None
-    at = datetime.datetime.strptime(min(f"{m.group(1)}_{m.group(2)}" for m in typed), "%Y%m%d_%H%M")
+    pick = max if newer else min
+    at = datetime.datetime.strptime(pick(f"{m.group(1)}_{m.group(2)}" for m in typed), "%Y%m%d_%H%M")
     return (pd.Timestamp(at).tz_localize(DOWNLOAD_TZ, ambiguous=True, nonexistent="shift_forward")
             .tz_convert("UTC"))
+
+
+def ledger_stamp(paths: dict):
+    """When the ledger was captured: the older download's time (`download_stamp`).
+    None when a download's name carries no time: 02e then keeps the newest value
+    the store holds, so a load never blanks the ledger's age. The ledger is
+    complete only as of the older download."""
+    return download_stamp(paths)
 
 
 def roster_reply_at(raw_dir):
@@ -568,6 +584,11 @@ def roster_reply_at(raw_dir):
     02e builds the roster from), None when there is none."""
     newest = derive.rs.newest_reply(raw_dir)
     return None if newest is None else newest[2]
+
+
+RUN_04R = (".\\run.ps1 -Store notebooks\\04r_fantrax_roster_state.py (a public call, no sign-in; "
+           "without -Store it rewrites the checkout's data/ files), into the raw folder this load "
+           "reads (04r saves to data/raw, so leave --raw-dir off), and load again")
 
 
 def check_roster_reply(raw_dir) -> None:
@@ -585,19 +606,45 @@ def check_roster_reply(raw_dir) -> None:
         held = "none" if reply_at is None else f"read {reply_at.isoformat()}"
         raise UnitRefused(f"02e: the saved getTeamRosters reply in the raw folder is {held}, older than "
                           f"the roster in the store (read {stored_at.isoformat()}); run 04r with "
-                          f".\\run.ps1 -Store notebooks\\04r_fantrax_roster_state.py (a public call, no "
-                          f"sign-in; without -Store it rewrites the checkout's data/ files), into the "
-                          f"raw folder this load reads (04r saves to data/raw, so leave --raw-dir off), "
-                          f"and load again")
+                          f"{RUN_04R}")
 
 
-def build_unit(raw_dir, ledger_at) -> dict:
+def check_download_time(raw_dir, newest_at) -> None:
+    """A player cut between the saved roster reply and a download is still on
+    the reply's roster, so the unit would charge his salary and his Dead Money
+    both (F14, #968). The cut can stand in either download (one holds the
+    claims and drops, the other the trades), so a reply is safe only when it is
+    as new as both: refuse one read before the newer download (`newest_at`, its
+    name's time, both as instants in UTC), and nothing is built. A reply as new
+    or newer goes on (a cut made after the downloads is missing from the ledger
+    until the next load). A name with no time on either download (`newest_at`
+    None) cannot be compared: one line says so and the load goes on. With no
+    saved reply there is nothing to compare. The name's time has a minute's
+    resolution, so a reply read within the download's own minute passes."""
+    reply_at = roster_reply_at(raw_dir)
+    if reply_at is None:
+        return
+    if newest_at is None:
+        print("[info] a download's name holds no time, so the saved getTeamRosters reply's age cannot "
+              "be compared with the downloads'; going on without that check")
+        return
+    if reply_at < newest_at:
+        raise UnitRefused(f"02e: the saved getTeamRosters reply in the raw folder was read "
+                          f"{reply_at.isoformat()}, before the newer download ({newest_at.isoformat()}, "
+                          f"the time in its name read as Central): a player cut between the two would "
+                          f"be charged twice; run 04r with {RUN_04R}")
+
+
+def build_unit(raw_dir, ledger_at, newest_at=None) -> dict:
     """02f, 02e, 02h and 02k, in that order, through their own `main`, inside
     capture mode: each reads the shadow ledger and what the one before wrote.
     Returns each table's row count. Their own output holds team keys, so it is
     held back; the loader prints counts. `ledger_at` None leaves 02e's own
-    default (the newest stored value when the raw folder holds no capture)."""
+    default (the newest stored value when the raw folder holds no capture).
+    `newest_at` is the newer download's time, which the saved reply must be as
+    new as (F14)."""
     check_roster_reply(raw_dir)
+    check_download_time(raw_dir, newest_at)
     steps = (("02f", lambda: dead_money.main()),
              ("02e", lambda: derive.main(["--raw-dir", str(raw_dir)], ledger_at=ledger_at)),
              ("02h", lambda: team_cap.main(["--raw-dir", str(raw_dir)])),
@@ -796,7 +843,7 @@ def main(argv=None) -> dict:
     with etl.capturing(args.shadow_dir):
         new_ledger, new_log = build(review_dir=args.shadow_dir)
         try:
-            unit = build_unit(args.raw_dir, ledger_stamp(paths))
+            unit = build_unit(args.raw_dir, ledger_stamp(paths), download_stamp(paths, newer=True))
         except UnitRefused as exc:
             refused = str(exc)
     failed = [] if refused else gate_unit(args.shadow_dir)
