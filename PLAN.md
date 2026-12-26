@@ -105,8 +105,9 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   Minors. Next AFK: #68.
 - **ADR-0011 reconciled ✅ 2026-10-02 →
   [ADR-0019](docs/adr/0019-minor-is-a-pre-1st-contract-stage.md)**: `Minor` is
-  the pre-`1st` contract stage. Any eligible player holds it, however they
-  were acquired. A drop costs 0% dead money, the contract is off the clock,
+  the pre-`1st` contract stage. An eligible player acquired through a startup,
+  rookie or auction draft holds it; a pure free-agent claim stays `FA`. A
+  drop costs 0% dead money, the contract is off the clock,
   and the player moves to `1st` mid-season the period after GP > 20, same
   salary.
   - Contracts are observed from Roster State, with a #88 drift check for
@@ -265,7 +266,7 @@ correct) — fixed by rebuilding + restarting the `:8500` server, not a code
 change. Shipped via PR [#53](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/53),
 squash-merged to `main`. Live at
 <https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>.
-Full detail: [mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md).
+Full detail: `mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history).
 
 **Flagged, not fixed (Ben chose "leave as-is for now")**: 29 rostered rows
 have both `gsis_id` and `player_key` null. 17 are an older `acquired_method=
@@ -288,7 +289,7 @@ have both `gsis_id` and `player_key` null. 17 are an older `acquired_method=
    ADP-ranked/draft-boarded has no crosswalk row. 9 of 12 known-null rows
    are likely just stale output (crosswalk already resolved them,
    `dim_roster_asset` wasn't rebuilt since). Full detail in
-   [mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md). #56 is the
+   `mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history). #56 is the
    frontier's first takeable item.
 2. **2nd live-test bug found post-PR #53, fixed and shipped**: stale
    Give/Receive totals after a team swap that empties both baskets —
@@ -305,9 +306,9 @@ Shipped via PR [#60](https://github.com/benjamininja/Python-PowerBI-DynastyFanta
 squash-merged to `main` as `7336606`. Verified: `04cc5` → `gsis_id
 00-0033897`/`exact`; `dim_roster_asset` null-identity rows 0 (was 1);
 `pytest tests/` 33 passed. Full detail:
-[mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md).
+`mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history).
 
-## [ ] ACTIVE — backlog triage from #55: #64/#61 closed, #62/#63 → grilled wayfinder maps (2026-08-04)
+## [x] CLOSED — backlog triage from #55: #64/#61 closed, #62/#63 → grilled wayfinder maps (2026-08-04)
 
 Four backlog issues filed from #55's deferred items, prioritized #64 → #62
 → #61 → #63.
@@ -324,35 +325,29 @@ Four backlog issues filed from #55's deferred items, prioritized #64 → #62
   maps (see below). Original backlog issues closed, retrofitted as each
   map's grilling ticket.
 
-**Wayfinder maps charted** (2026-08-04) — #65's task is built, #66's is
-not:
+**Wayfinder maps charted** (2026-08-04) — both tasks are built and both
+maps are closed:
 
 - [Wayfinder Map: 04z crosswalk disambiguation hardening](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/65) —
   grilling ticket [#62](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/62)
   (closed), implementation ticket
   [Task #67](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/67)
   (✅ built, PR [#90](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/90),
-  2026-09-26; map #65 has reached its destination and is still open on
-  GitHub). `disambiguate()` gets an `nfl_team` tiebreak + an
+  2026-09-26). `disambiguate()` gets an `nfl_team` tiebreak + an
   "ambiguous" flag routing genuinely-tied candidates to the review queue;
   `dim_player_alias` wired into `match_one` as a `player_key` fallback.
 - [Wayfinder Map: trade-bud waiver-activity signal](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/66) —
   grilling ticket [#63](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/63)
   (closed), implementation ticket
   [Task #68](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/68)
-  (open, unblocked). New `infer_waiver_activity(team_key)` in
+  (✅ built, 2026-10-11, PRs #142 and #144). New `infer_waiver_activity(team_key)` in
   `profiles.py`, exact mirror of `infer_trade_activity`.
 
 Full decision detail in
-[mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md).
+`mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history).
 
-### ➡ NEXT ACTION
-
-**Task #68 (waiver activity)** — open, unblocked, design fully decided
-(see memory). Re-check the tier cut points against in-season claim/drop
-counts when building; the grilled figures are preseason. #67 shipped
-2026-09-26 via PR #90 (detail in
-[mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md)).
+**Done.** #67 shipped 2026-09-26 via PR #90, #68 on 2026-10-11 via PRs #142
+and #144.
 
 ## [x] Dead money (ADR-0016; shipped by #96, PR 2 on 2026-10-11)
 
