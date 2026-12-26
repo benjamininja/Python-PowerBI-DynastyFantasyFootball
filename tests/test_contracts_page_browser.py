@@ -18,7 +18,8 @@ from urllib.parse import urlparse
 
 import pytest
 
-from app_page_contracts import CONTRACTS, DEAD_MONEY_LINE, UIDS, FakeBackend, choice_row, session, windows
+from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, UIDS, FakeBackend, choice_row, player,
+                                session, windows, with_players)
 
 pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -137,6 +138,37 @@ def cell(page, team, row, season):
     return page.locator(f'.team-overview[data-team="{team}"] tr[data-row="{row}"] td[data-season="{season}"]').text_content()
 
 
+def filters(page):
+    return [b.text_content() for b in page.locator("#filter-buttons button").all()]
+
+
+def counts(page):
+    return {b.get_attribute("data-filter"): int(b.locator(".count").text_content())
+            for b in page.locator("#filter-buttons button").all()}
+
+
+def apply_filter(page, key):
+    page.locator(f'#filter-buttons button[data-filter="{key}"]').click()
+    assert page.locator(f'#filter-buttons button[data-filter="{key}"]').get_attribute("aria-pressed") == "true"
+
+
+def pick_league(page):
+    page.select_option("#picker", "league")
+    page.locator('#overview h2[data-view="league"]').wait_for()
+
+
+def league(page):
+    return [(tr.get_attribute("data-team"), tr.get_attribute("data-scorer")) for tr in page.locator("tr.league-row").all()]
+
+
+def league_cell(page, scorer_id, name):
+    return page.locator(f'tr.league-row[data-scorer="{scorer_id}"] td[data-cell="{name}"]').text_content()
+
+
+def search(page, text):
+    page.fill("#search", text)
+
+
 def window_text(page):
     return page.locator("#window-line .window-main").text_content().replace("\u202f", " ")
 
@@ -157,7 +189,8 @@ def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_th
     assert UIDS["owner"] not in page.locator("body").inner_text()
     assert page.input_value("#picker") == "mine"
     assert page.locator("#picker option").all_text_contents() == [
-        "My teams", "Test Team One", "Test Team Three", "Test Team Two", "Test Team Four"]
+        "My teams", "Test Team One", "Test Team Three", "Test Team Two", "Test Team Four", "Whole league"]
+    assert page.locator("#picker option").last.get_attribute("value") == "league"
     assert page.locator("#picker optgroup").evaluate_all("els => els.map(e => e.label)") == ["Alpha", "Beta", "Other"]
 
     assert window_text(page).startswith("Open until Feb 20, 2027") and window_text(page).endswith(" ET.")
@@ -531,5 +564,360 @@ def test_nothing_the_page_does_writes_to_the_backend(tab):
     for button in page.locator("button.help").all():
         button.click()
     page.locator("#dead-money summary").click()
+    assert backend.writes == [] and {m for m, _ in backend.calls} == {"GET"}
+    assert page.get_by_role("button", name=re.compile(r"^(Keep|Let go)$")).count() == 0
+
+
+MY_TEAMS_FILTERS = [
+    ("all", ["s-102", "s-103", "s-104", "s-101"]),
+    ("to_decide", ["s-102", "s-101"]),
+    ("minor_to_1st", ["s-103"]),
+    ("free_agents", ["s-102", "s-101"]),
+    ("all_minor", ["s-103"]),
+    ("expiring", ["s-104"]),
+]
+
+
+def test_the_filters_stand_in_the_briefs_order_each_with_its_count_and_all_is_pressed(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    assert filters(page) == ["All 4", "To decide 2", "Minor to 1st 1", "Free agents 2", "All Minor 1", "Expiring 1"]
+    assert page.locator('#filter-buttons button[data-filter="all"]').get_attribute("aria-pressed") == "true"
+    assert page.locator('#filter-buttons button[aria-pressed="true"]').count() == 1
+    assert page.locator("#search").get_attribute("type") == "search"
+    assert page.locator('label[for="search"]').text_content() == "Search by name"
+    assert backend.writes == []
+
+
+@pytest.mark.parametrize("key, expected", MY_TEAMS_FILTERS, ids=[key for key, _ in MY_TEAMS_FILTERS])
+def test_each_filter_shows_the_cards_its_count_says_and_only_those(tab, key, expected):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    count = counts(page)[key]
+    apply_filter(page, key)
+    assert order(page, "T1") == expected
+    assert count == len(expected) == page.locator("li.card").count()
+    assert page.locator('#filter-buttons button[aria-pressed="true"]').count() == 1
+    assert counts(page)[key] == count
+    assert page.locator(".no-hit").count() == 0
+    assert backend.writes == []
+
+
+def test_the_rest_of_the_roster_widens_what_the_filters_count_and_a_filter_never_exceeds_all(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    cards(page, "T1").locator("button.show-rest").click()
+    assert counts(page) == {"all": 7, "to_decide": 2, "minor_to_1st": 1, "free_agents": 2, "all_minor": 1, "expiring": 1}
+    apply_filter(page, "all_minor")
+    assert order(page, "T1") == ["s-103"]
+    assert cards(page, "T1").locator("button.show-rest").count() == 1
+    apply_filter(page, "all")
+    assert order(page, "T1") == ["s-102", "s-103", "s-100", "s-104", "s-101", "s-105", "s-106"]
+
+
+def test_to_decide_counts_only_free_agents_with_no_saved_choice_and_a_saved_choice_leaves_it(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", choices=[choice_row("T1", "s-102", "keep")])
+    assert counts(page)["to_decide"] == 1
+    apply_filter(page, "to_decide")
+    assert order(page, "T1") == ["s-101"]
+    assert counts(page)["free_agents"] == 2
+
+
+def test_a_private_choice_of_another_team_is_in_no_to_decide_count_and_its_row_says_private(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", choices=[choice_row("T2", "s-201", "keep")])
+    pick_league(page)
+    assert counts(page)["to_decide"] == 2 and counts(page)["free_agents"] == 3
+    assert "Private until the deadline" in league_cell(page, "s-201", "due")
+    apply_filter(page, "to_decide")
+    assert league(page) == [("T1", "s-102"), ("T1", "s-101")]
+    apply_filter(page, "free_agents")
+    assert ("T2", "s-201") in league(page)
+    assert "Private until the deadline" in league_cell(page, "s-201", "due")
+    assert backend.writes == []
+
+    pick(page, "T2")
+    assert "To decide" not in " ".join(filters(page)) and "to_decide" not in counts(page)
+    assert counts(page) == {"all": 1, "minor_to_1st": 0, "free_agents": 1, "all_minor": 0, "expiring": 0}
+
+    control, _ = open_page("two")
+    assert counts(control)["to_decide"] == 2
+    pick_league(control)
+    assert counts(control)["to_decide"] == 3
+
+
+def test_a_view_with_no_team_of_the_readers_does_not_show_to_decide_and_one_with_a_team_does(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    pick(page, "T3")
+    assert "to_decide" not in counts(page)
+    pick(page, "T1")
+    assert "to_decide" in counts(page)
+    pick_league(page)
+    assert "to_decide" in counts(page)
+
+
+@pytest.mark.parametrize("state", ["passed", "final"])
+def test_after_the_deadline_kept_and_let_go_take_the_place_of_to_decide(tab, state):
+    _, open_page, _ = tab
+    rows = [choice_row("T1", "s-102", "keep"), choice_row("T2", "s-201", "let_go")]
+    page, backend = open_page("owner", windows(state), choices=rows)
+    assert filters(page) == ["All 4", "Kept 1", "Let go 0", "Minor to 1st 1", "Free agents 2", "All Minor 1", "Expiring 1"]
+    apply_filter(page, "kept")
+    assert order(page, "T1") == ["s-102"]
+    pick_league(page)
+    assert counts(page)["kept"] == 1 and counts(page)["let_go"] == 1
+    apply_filter(page, "let_go")
+    assert league(page) == [("T2", "s-201")]
+    assert "Let go" in league_cell(page, "s-201", "due")
+    apply_filter(page, "free_agents")
+    assert "Choices are being published" in league_cell(page, "s-101", "due")
+    assert backend.writes == []
+
+
+def test_with_no_deadline_set_the_filters_still_offer_to_decide(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", windows("none"))
+    assert filters(page)[:2] == ["All 4", "To decide 2"]
+
+
+def test_a_filter_with_no_hit_says_so_and_so_does_a_search_and_both_together(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", choices=[choice_row("T1", "s-102", "keep"), choice_row("T1", "s-101", "let_go")])
+    assert counts(page)["to_decide"] == 0
+    apply_filter(page, "to_decide")
+    assert page.locator("li.card").count() == 0
+    assert cards(page, "T1").locator(".no-hit").text_content() == "No player matches the filter To decide."
+    assert cards(page, "T1").locator(".none-due").count() == 0
+    apply_filter(page, "all")
+    assert page.locator(".no-hit").count() == 0
+    search(page, "zzz")
+    assert cards(page, "T1").locator(".no-hit").text_content() == 'No player matches the search "zzz".'
+    apply_filter(page, "free_agents")
+    assert cards(page, "T1").locator(".no-hit").text_content() == (
+        'No player matches the filter Free agents and the search "zzz".')
+    search(page, "")
+    assert page.locator(".no-hit").count() == 0 and order(page, "T1") == ["s-102", "s-101"]
+    assert backend.writes == []
+
+
+def test_a_search_is_case_insensitive_runs_over_the_cards_in_view_and_leaves_the_counts_alone(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    search(page, "rObIn")
+    assert order(page, "T1") == ["s-102"]
+    assert counts(page)["all"] == 4
+    search(page, "pat placeholder")
+    assert page.locator("li.card").count() == 0
+    cards(page, "T1").locator("button.show-rest").click()
+    assert order(page, "T1") == ["s-100"]
+    search(page, "  ")
+    assert page.locator("li.card").count() == 7
+    search(page, "r")
+    assert page.input_value("#search") == "r"
+    apply_filter(page, "expiring")
+    assert page.input_value("#search") == "r"
+    assert order(page, "T1") == ["s-104"]
+
+
+def test_a_new_view_puts_the_filter_back_on_all_and_empties_the_search(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    apply_filter(page, "free_agents")
+    search(page, "rob")
+    pick(page, "T1")
+    assert page.input_value("#search") == ""
+    assert page.locator('#filter-buttons button[aria-pressed="true"]').get_attribute("data-filter") == "all"
+    assert order(page, "T1") == ["s-102", "s-103", "s-104", "s-101"]
+
+
+@pytest.mark.parametrize("opens_on, expected", [
+    ("2999-01-01", "The Expiring list opens on Jan 1, 2999."),
+    ("2000-01-01", "No player matches the filter Expiring."),
+    (None, "No player matches the filter Expiring.")], ids=["not-yet", "already-open", "no-day"])
+def test_expiring_with_no_row_before_it_opens_says_the_day_from_the_file(tab, opens_on, expected):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", file={**CONTRACTS, "expiring_opens_on": opens_on})
+    pick(page, "T3")
+    assert counts(page)["expiring"] == 0
+    apply_filter(page, "expiring")
+    assert cards(page, "T3").locator(".no-hit").text_content() == expected
+
+
+def test_a_list_with_no_row_says_nothing_is_due_in_the_league_too(tab):
+    _, open_page, _ = tab
+    empty = {**CONTRACTS, "teams": [dict(t, players=[]) for t in CONTRACTS["teams"]]}
+    page, _ = open_page("owner", file=empty)
+    assert cards(page, "T1").locator(".none-due").text_content() == "Nothing is due for this team."
+    assert counts(page)["all"] == 0
+    pick_league(page)
+    assert page.locator("#cards .none-due").text_content() == "Nothing is due in the league."
+    assert page.locator("tr.league-row").count() == 0
+
+
+def test_choose_now_opens_that_teams_view_on_to_decide_only_while_the_window_is_open_and_a_choice_is_left(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("two")
+    assert page.locator("button[data-choose]").count() == 2
+    button = page.locator('.block[data-team="T2"] button[data-choose]')
+    assert button.text_content() == "Choose now"
+    button.click()
+    assert page.input_value("#picker") == "T2"
+    assert page.locator('#filter-buttons button[aria-pressed="true"]').get_attribute("data-filter") == "to_decide"
+    assert order(page, "T2") == ["s-201"]
+    assert page.locator('.team-overview[data-team="T2"]').count() == 1
+    assert backend.writes == []
+
+    saved, _ = open_page("two", choices=[choice_row("T2", "s-201", "keep")])
+    assert [b.get_attribute("data-choose") for b in saved.locator("button[data-choose]").all()] == ["T1"]
+    for state in ("passed", "final", "none"):
+        closed, _ = open_page("two", windows(state))
+        assert closed.locator("button[data-choose]").count() == 0, state
+        assert closed.locator("button[data-see]").count() == 2
+
+
+def test_the_whole_league_is_one_row_per_player_of_every_team_in_the_files_order(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    pick_league(page)
+    assert page.locator("#overview h2").text_content() == "Whole league"
+    assert page.locator("section.team-cards").count() == 0 and page.locator("li.card").count() == 0
+    assert league(page) == (
+        [("T1", s) for s in ["s-102", "s-103", "s-100", "s-104", "s-101", "s-105", "s-106"]]
+        + [("T2", "s-201"), ("T2", "s-200"), ("T3", "s-300")])
+    assert len(set(league(page))) == page.locator("tr.league-row").count() == 10
+    assert page.locator("#dead-money details").count() == 0
+    assert page.locator("table.league thead th").all_text_contents() == [
+        "Team", "Player", "Position", "Salary now", "2027-28 price", "Due or decided"]
+    assert [league_cell(page, "s-102", n) for n in ("team", "player", "position", "salary", "price")] == [
+        "Test Team One", "Robin Example", "QB", "$900,000", "$1,500,000"]
+    assert league_cell(page, "s-102", "due") == "Keep or let go: No choice saved yet"
+    assert league_cell(page, "s-101", "price") == "No price yet"
+    assert league_cell(page, "s-100", "price") == "—" and league_cell(page, "s-100", "due").startswith("Nothing is due.")
+    assert league_cell(page, "s-106", "position") == "—"
+    assert league_cell(page, "s-104", "due").startswith("Expiring:")
+    assert "Private until the deadline" in league_cell(page, "s-201", "due")
+    assert counts(page) == {"all": 10, "to_decide": 2, "minor_to_1st": 1, "free_agents": 3, "all_minor": 1, "expiring": 1}
+    assert page.locator("button[data-choose]").count() == 0 and page.locator("button.show-rest").count() == 0
+    assert backend.writes == []
+
+
+def test_the_filters_and_the_search_work_on_the_rows_of_the_whole_league(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    pick_league(page)
+    for key, expected in [("free_agents", [("T1", "s-102"), ("T1", "s-101"), ("T2", "s-201")]),
+                          ("all_minor", [("T1", "s-103")]), ("minor_to_1st", [("T1", "s-103")]),
+                          ("expiring", [("T1", "s-104")])]:
+        apply_filter(page, key)
+        assert league(page) == expected
+        assert counts(page)[key] == len(expected)
+    apply_filter(page, "all")
+    search(page, "PAT")
+    assert league(page) == [("T1", "s-100"), ("T1", "s-106")]
+    search(page, "nobody")
+    assert page.locator("#cards .no-hit").text_content() == 'No player matches the search "nobody".'
+    assert page.locator("tr.league-row").count() == 0
+
+
+def test_the_whole_league_stacks_its_rows_on_a_phone_and_stays_a_table_on_a_wide_screen(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("two")
+    pick_league(page)
+    wide = "tr.league-row td"
+    assert page.locator(wide).first.evaluate("e => getComputedStyle(e).display") == "table-cell"
+    assert page.locator("table.league thead").evaluate("e => getComputedStyle(e).display") != "none"
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator("table.league thead").evaluate("e => getComputedStyle(e).display") == "none"
+    assert page.locator(wide).first.evaluate("e => getComputedStyle(e).display") == "block"
+    assert page.locator("tr.league-row").first.evaluate("e => getComputedStyle(e).display") == "block"
+    assert "Salary now" in page.locator('tr.league-row[data-scorer="s-102"] td[data-cell="salary"]').evaluate(
+        "e => getComputedStyle(e, '::before').content")
+    assert league_cell(page, "s-102", "salary") == "$900,000"
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    apply_filter(page, "free_agents")
+    assert page.locator("tr.league-row").count() == 3
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    assert backend.writes == []
+
+
+def test_a_move_back_to_minor_reads_back_to_minor_with_no_value_and_keeps_its_reason_status_and_line(tab):
+    _, open_page, _ = tab
+    extra = player("s-107", "Mo Moved", "WR", "JJJ", 24, "1st", 3000000.0, moves=[BACK_TO_MINOR])
+    page, backend = open_page("owner", file=with_players({"T1": [extra]}))
+    assert counts(page)["minor_to_1st"] == 2
+    back = card(page, "s-107").locator('li.move[data-list="minor-to-1st"]')
+    assert back.locator(".list-name").text_content() == "Back to Minor"
+    assert back.locator(".move-to").count() == 0
+    assert back.locator(".reason").text_content() == "Under 20 games"
+    assert back.locator(".move-status").text_content() == "Due now"
+    assert back.locator(".commissioners").text_content() == "The commissioners make this move. The owner has nothing to do."
+    forward = card(page, "s-103").locator('li.move[data-list="minor-to-1st"]')
+    assert forward.locator(".list-name").text_content() == "Minor to 1st:"
+    assert forward.locator(".move-to").text_content() == "1st"
+    apply_filter(page, "minor_to_1st")
+    assert sorted(order(page, "T1")) == ["s-103", "s-107"]
+
+    pick_league(page)
+    inside = page.locator('tr.league-row[data-scorer="s-107"] li.move')
+    assert inside.locator(".list-name").text_content() == "Back to Minor" and inside.locator(".move-to").count() == 0
+    assert inside.locator(".commissioners").count() == 1
+    assert page.locator('tr.league-row[data-scorer="s-103"] li.move .move-to').text_content() == "1st"
+    assert backend.writes == []
+
+
+def test_a_price_above_below_or_inside_the_range_keeps_the_mark_at_the_end_and_says_which(tab):
+    _, open_page, _ = tab
+    extra = [player("s-110", "Ann Above", "QB", "KKK", 25, "FA", 1000000.0, price=9000000.0),
+             player("s-111", "Ben Below", "RB", "LLL", 25, "FA", 1000000.0, price=100000.0),
+             player("s-112", "Cy Equal", "DL", "MMM", 25, "FA", 1000000.0, price=900000.0),
+             player("s-113", "Di Inside", "WR", "NNN", 25, "FA", 1000000.0, price=1000000.0),
+             player("s-114", "Ed Exact", "DL", "OOO", 25, "FA", 1000000.0, price=750000.0),
+             player("s-115", "Flo Floor", "DL", "PPP", 25, "FA", 1000000.0, price=600000.0)]
+    page, backend = open_page("owner", file=with_players({"T1": extra}))
+    plain = "Lowest $500,000, median $2,000,000, highest $8,000,000"
+
+    above = card(page, "s-110")
+    assert above.locator(".range-note").text_content() == "Above the highest salary now"
+    assert above.locator(".bar .mark").get_attribute("data-pct") == "100.0"
+    assert above.locator(".bar").get_attribute("aria-label") == f"{plain}. Above the highest salary now"
+    assert above.locator(".bar ~ .range-note, .bar-scale ~ .range-note").count() == 1
+
+    below = card(page, "s-111")
+    assert below.locator(".range-note").text_content() == "Below the lowest salary now"
+    assert below.locator(".bar .mark").get_attribute("data-pct") == "0.0"
+    assert below.locator(".bar").get_attribute("aria-label") == (
+        "Lowest $500,000, median $1,000,000, highest $3,000,000. Below the lowest salary now")
+
+    equal_above = card(page, "s-112")
+    assert equal_above.locator(".range-note").text_content() == "Above the highest salary now"
+    assert equal_above.locator(".bar .mark").get_attribute("data-pct") == "100.0"
+    assert equal_above.locator(".bar").get_attribute("aria-label").endswith(". Above the highest salary now")
+    equal_below = card(page, "s-115")
+    assert equal_below.locator(".range-note").text_content() == "Below the lowest salary now"
+    assert equal_below.locator(".bar .mark").get_attribute("data-pct") == "0.0"
+
+    for scorer_id, pct in (("s-113", "6.7"), ("s-114", "50.0"), ("s-102", "13.3")):
+        inside = card(page, scorer_id)
+        assert inside.locator(".range-note").count() == 0, scorer_id
+        assert inside.locator(".bar .mark").get_attribute("data-pct") == pct
+        assert "Above" not in inside.locator(".bar").get_attribute("aria-label")
+        assert "Below" not in inside.locator(".bar").get_attribute("aria-label")
+    assert card(page, "s-102").locator(".bar").get_attribute("aria-label") == plain
+    assert backend.writes == []
+
+
+def test_the_filters_the_search_and_the_whole_league_write_nothing(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("two")
+    for key in ("to_decide", "minor_to_1st", "free_agents", "all_minor", "expiring", "all"):
+        apply_filter(page, key)
+    search(page, "a")
+    page.locator('.block[data-team="T1"] button[data-choose]').click()
+    pick_league(page)
+    for key in ("to_decide", "free_agents", "all"):
+        apply_filter(page, key)
+    search(page, "ro")
     assert backend.writes == [] and {m for m, _ in backend.calls} == {"GET"}
     assert page.get_by_role("button", name=re.compile(r"^(Keep|Let go)$")).count() == 0
