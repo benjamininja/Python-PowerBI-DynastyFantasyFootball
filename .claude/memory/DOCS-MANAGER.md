@@ -72,32 +72,29 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 17:48Z, session `ea77b7b7-1c35-4cf5-9e93-bc174cfa3527` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`). **Prepared for its clear,** past the 300K alarm (301K); it has not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-26. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-26, about 18:10Z, session `3ed632af-b26e-4c72-bc9f-2c13d2cc828b`. Not compacted since its last clear; not prepared, it goes on. Ben typed `session-dispatch` in this chat on 2026-12-26. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-1. **PR #1033** (dff-planner's, head `9bd3145`; branch `chore/managers-merge-form`): Ben's own one-line edit of `.claude/managers.settings.json`, copied unchanged; this manager read the diff, and it is that one line. It was Green at this save. Ask Ben the merge question by button. It waits for `main`'s newest `tests` run, as every merge does. After the merge: in the main checkout, look at `git diff .claude/managers.settings.json` once more, put that one file back to `HEAD`, pull, close out.
-2. **PR #1034** (dff-planner's, head `50b2f93`; branch `docs/plan-maps-closed`): `PLAN.md` says that the maps #69, #151 and #162 are closed. Text of one file, no rule text, Green at this save; the diff is read. Ask Ben in the same question as PR #1033.
-3. **#913's boxes** (point 4 of the review of the open tickets, #918 issuecomment-8098342292), as one list for Ben by button. Points 1 and 2 are done by dff-planner and read back by this manager: the eight marks and the seven closes stand (#918 issuecomment-8099102277). Several boxes look met by later tickets: check each on the record first.
-4. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text). #633 stays open for this and for one notebook text cell (#633 issuecomment-8099133157).
-5. **Nothing is ready to dispatch** in `lane:docs`. #895 waited for #633 part 2, which is merged; it still waits for the open PRs #901 and #865, if they still change `CLAUDE.md`: look, then it needs Ben's go. #1031 (the check against drifting public texts) and #1029 (`CONTEXT.md` becomes `GLOSSARY.md`, `Tier: unset`) are new: they wait for the planner's tier and lane. #237 has no open box, and the rest are Ben's or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+1. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text). #633 stays open for this and for one notebook text cell (#633 issuecomment-8099133157).
+2. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for the open PRs #901 and #865, which both still change `CLAUDE.md` (read 2026-12-26); then it needs Ben's go. #1031 (the check against drifting public texts) has a tier and a lane, and needs Ben's go and the board's Ready column. #1029 (`CONTEXT.md` becomes `GLOSSARY.md`) has no label at all: it waits for the planner. #237 has no open box, and the rest are Ben's or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
-- **On Ben:** no entry of this manager. In the queue: the Decision "Where should a player match that Ben decides on the review page be kept?" (#789), dff-etl-manager's, `Session:` `b74354d1-4afb-49b7-8e25-59013c647ee1`; the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `86db4fd9-d267-477e-a55d-d57f5f9e8f3e`.
-- **On dff-planner:** the five stale texts found by the history read, at the end of #884 issuecomment-8099251742 (the first asks whether the form "Record a crosswalk override" still has an effect); the kind, tier and lane of #1029; which brief takes the notebook text cell (#633 issuecomment-8099133157).
+- **On Ben:** no entry of this manager. In the queue: the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `86db4fd9-d267-477e-a55d-d57f5f9e8f3e`.
+- **On dff-planner:** #913 (label `waits:planner`, issuecomment-8099674273): two tickets to file, one note onto #558, one line of `CONTRIBUTING.md`, then it can close; the five stale texts found by the history read, at the end of #884 issuecomment-8099251742; the kind, tier and lane of #1029; which brief takes the notebook text cell (#633 issuecomment-8099133157).
 
 ### In flight
 
 - Builders: none.
-- Open PRs of this manager: none. Of dff-planner: #1033 and #1034 (Next 1 and 2), #865 (draft, #673). The others belong elsewhere: #1035 (etl lane, #473 4a), #1028 and #901 (app lane), #827 (draft, #473, parked).
+- Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036, #1037 (etl lane), #1028 and #901 (app lane), #827 (draft, #473, parked).
 - Background tasks: none. No reviewer runs.
 
 ### The ground
 
-- `main` is at `aa80c86` (PR #1027), and its `tests` run was still going at this save; the main checkout is pulled to it, with Ben's own uncommitted line in `.claude/managers.settings.json` (Next 1).
-- **`main` moves often while three managers merge:** a merge waited three times for a new `tests` run of 6 to 7 minutes. A background loop that ends when `main`'s newest commit has a finished run catches the gap.
-- **Board 2 can be read** with `python C:/source/Github/skills-plugins-hooks-agents/tools/board.py items benjamininja 2 --limit 1000`; `tools/work_check.py --lanes --board <that output>` lists what drifted.
+- `main` is at `0839f74` (PR #1034), and its `tests` run was still going at this save, and the main checkout is pulled to it with nothing uncommitted.
+- **`main` moves often while three managers merge:** a merge waits for a new `tests` run of 6 to 11 minutes. A background `gh run watch` on `main`'s newest run catches the gap.
+- **Board 2 can be read** with `python C:/source/Github/skills-plugins-hooks-agents/tools/board.py items benjamininja 2 --limit 1000`; `tools/work_check.py --lanes --board <that output>` lists what drifted. Its token can add a view and set a filter, not a grouping or columns (#918 issuecomment-8099696108).
 - The label `owner-led` is `human-led` now (#918 issuecomment-8099102277).
 - **This lane's shared jobs** stand in `GOAL-RUN.md`, "Lanes": Ben's queue, the pull of the main checkout, the branch sweep, and the text of `GOAL-RUN.md` and `GOAL-RUN-MERGE.md`. What no lane's row names comes to this manager first: it drafts a proposal on the ticket, and dff-planner decides.
 - The old state branch `state/dff-builder-manager` holds only a pointer to this file. The worktree of this state branch is the folder `state-manager`.
@@ -111,7 +108,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 - **By 2027-01-18:** the go-word trial ends (low and haiku, not held). Each no-go dispatch of this manager gets a line on #746, below issuecomment-8070459777; the last is #984; #620 had his go.
 - **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974).
-- **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-26, a dry run after PR #1027's worktree was closed out, nothing to delete.
+- **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-26, after PR #1034: nothing to delete.
 - **After a reset:** look at this manager's own queue entries and re-key them by hand; the mod may not have claimed the role (benjamininja/skills-plugins-hooks-agents#443). It has none now.
 - **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525).
 
@@ -124,3 +121,5 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - The three questions of dugout-standard-docs-manager are answered (benjamininja/Dugout-Standard-App#230 issuecomment-8098497264).
 - Ben, by button, 2026-12-26: the eight wait marks and the seven closes (#918 issuecomment-8098520069).
 - Ben, by button, 2026-12-26: a kind label on every ticket, 185 set and read back (#884 issuecomment-8099023255); a `Replaced:` line on 79 closed tickets, written and read back (#884 issuecomment-8099354600).
+- PRs #1033 `b2e1fce` and #1034 `0839f74` merged on Ben's word, 2026-12-26.
+- Ben, by button, 2026-12-26: #913's last four boxes (#913 issuecomment-8099674273); By result and Yours on board 2 (#918 issuecomment-8099696108).
