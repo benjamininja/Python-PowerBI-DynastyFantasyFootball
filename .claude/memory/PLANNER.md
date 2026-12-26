@@ -9,11 +9,11 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 13:52Z, session 406db593-5767-4217-8eb7-28d3b4aa8ad3. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 98 lines and 14,847 bytes, against 300 and 18,000. One read-only subagent runs, for 4c; nothing depends on it. **Accuracy:** `main`, the open PRs, the `waits:planner` list and the managers' Saved lines were read at 13:51Z; the lane board's waiting column was not re-read ticket by ticket.
+**Saved:** 2026-12-26, 13:54Z, session 406db593-5767-4217-8eb7-28d3b4aa8ad3. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 98 lines and 14,980 bytes, against 300 and 18,000. No background command runs. **Accuracy:** `main`, the open PRs, the `waits:planner` list and the managers' Saved lines were read at 13:51Z; the lane board's waiting column was not re-read ticket by ticket.
 
 ### Next (in order)
 
-**Resets:** none is owed as of 2026-12-26, 13:51Z. Ben cleared dff-app-manager himself at about 13:36Z, with the stop text; it waits for his `session-dispatch` command, and its Saved (13:34Z) still says prepared. dff-builder-manager works on after a reset, though its Saved of 13:25Z said prepared: look at the chat (`list_events`), not at Saved alone. dff-etl-manager is at work.
+**Resets:** none is owed as of 2026-12-26, 13:51Z. Ben cleared dff-app-manager himself at about 13:36Z, with the stop text; it is at work and about to start brief 1b-1 of #868 (its chat, 13:52Z), though its Saved of 13:34Z says prepared. dff-builder-manager works on after a reset, though its Saved of 13:25Z said prepared: look at the chat (`list_events`), not at Saved alone. dff-etl-manager is at work.
 
 1. **For Ben, by button, one at a time:**
    a. **#553:** which label a contract carries that was dropped before the rollover and claimed after it. The advice is `2nd`; the reasons are in its body, updated 2026-12-26. Then its go: it starts after #559, live by 2027-03-01. After the answer, put the third test of the body right.
@@ -23,7 +23,7 @@ diff shows what moved and what was decided. The rules are in the
 4. **The planner's own work, in order:**
    a. **#663's design pass** (held, its issuecomment-8004971749): the database half (`lane:etl`, high, it amends ADR-0026), then the page half (`lane:app`, medium). For Ben: who may read an item of an action, and whether the after-deadline copy (#962) comes first. Then #664: its split, its action in `ROLE_OWN_ACTIONS` (`tests/test_migrations_apply.py:1633`), and a body that knows #670, #675 and #682 are merged.
    b. **The other splits,** by Ben's lane rules (#884 issuecomment-8005577923): #677, #523, and #473 briefs 11 to 13, after brief 7's rows exist.
-   c. **Re-scope #473 brief 4: next.** The fact read for it (41 comments, PR #827's conflicts, which Fantrax figures are left to compare with) was started on 2026-12-26 and had not reported at this save: if #473 has no comment with its facts, make it again, by a subagent. Ben asks for the in-house ranks again (#473 issuecomment-8067168244). The bar goes to Ben after it (issuecomment-7243906914). #522 and #523 wait on it; #523 must be live before the 2027 rookies can be rostered (its issuecomment-8037794818).
+   c. **Re-scope #473 brief 4: next.** The facts are on the ticket (its issuecomment-8094676283): it can be proved from published tables. Open there what the brief leans on, then write it. Ben asks for the in-house ranks again (#473 issuecomment-8067168244). The bar goes to Ben after it (issuecomment-7243906914). #522 and #523 wait on it; #523 must be live before the 2027 rookies can be rostered (its issuecomment-8037794818).
    d. #553 is with Ben (1a).
    e. **#551 and #93 brief 5: one choice for Ben,** hand loads or a ledger from public snapshots. The brief (#93 issuecomment-6708639245) is out of date: one call, not 28, and `04t` and `02f` are retired. Its open point is answered: the live roster shows moves made after the lineup lock. His go is asked again (issuecomment-7240645334).
    f. **#429, the hand load:** steps in its issuecomment-8046100429. The two downloads of 2026-12-21 are on Ben's PC: search the folder that holds the repositories for `Fantrax-Transaction-History-*.crdownload`. They need the loader's names (`Fantrax-Transaction-History-<view>-20261221_0707.csv`) and a raw folder in the main checkout, which has none. Each load first needs a fresh roster reply (`04r`) and starts after that day's Daily Run.
@@ -50,11 +50,11 @@ Backlog: 10 tickets by label, each with what takes it up and what closes it unbu
 
 ### Waiting
 
-**On Ben, in the queue:** nothing of this planner's. dff-etl-manager's action for #953 stands there. In dff-app-manager's chat: his `session-dispatch` command.
+**On Ben, in the queue:** nothing of this planner's. dff-etl-manager's action for #953 stands there.
 
 **On Ben, by hand:** the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
-**On others.** The Tools planner takes this planner's three answers (tools #212 issuecomment-8094400203, #486 issuecomment-8094400570, PR #480 issuecomment-8094400878) to Ben.
+**On others.** The Dugout planner asks, for Ben, for one comment on benjamininja/Dugout-Standard-App#226 (claiming work; how issues and PRs cover each other; whether 37 closing links in 100 PRs are meant). It was asked to put this on #884 with `waits:planner`; answer it first, label or not. The Tools planner takes this planner's three answers (tools #212 issuecomment-8094400203, #486 issuecomment-8094400570, PR #480 issuecomment-8094400878) to Ben.
 
 ### Peers
 
