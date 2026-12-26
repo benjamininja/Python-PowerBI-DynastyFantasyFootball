@@ -8,9 +8,25 @@ is read with `gh pr view PR --json headRefOid`. The merged tree of origin/main
 and HEAD is exported to a temp folder outside the repo and the steps run
 there. Never pushes, merges, comments or writes in the repo it runs from.
 Exit 0 only when every step passes.
+
+One lock for the machine (tools #231, dynasty #620): after the argument check the
+run takes ~/.claude-reproof/reproof.lock, the same file the tools repository's
+tools/reproof.py takes, so only one full re-proof runs at a time across both
+projects. The home folder is the account's (USERPROFILE on Windows, HOME
+elsewhere). No option, argument or variable moves the lock. The operating system
+frees it when the process ends, so a killed run never leaves a stale one (its
+pytest child may still be running). Another run holds it: start nothing, print
+who holds it, exit 75. The printed text is also kept as
+result-<pr>-<head12>.txt beside the lock.
+
+Exit codes: 0 green, 1 not green, 2 bad arguments, 75 the lock is held.
 """
 from __future__ import annotations
 
+import contextlib
+import datetime
+import errno
+import json
 import os
 import re
 import shutil
@@ -25,6 +41,14 @@ from typing import Callable
 
 REPO = Path(__file__).resolve().parent.parent
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+
+PROJECT = "dynasty"
+LOCK_PATH = Path.home() / ".claude-reproof" / "reproof.lock"
+HELD = 75
+RECORD = 512
+LOCK_AT = 4096
+BLANK = b" " * (RECORD - 1) + b"\n"
+HELD_ERRNOS = {errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK, errno.EDEADLK}
 
 STEP_NAMES = ("pytest", "pii", "data_model", "data_model --check",
               "sources --check", "check-only", "review findings")
@@ -189,6 +213,106 @@ def export_merged_tree(sha: str, tmp: Path, repo: Path = REPO) -> Path:
     return export
 
 
+def lock_record(pr: str, head: str) -> bytes:
+    started = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    body = json.dumps(
+        {"v": 1, "project": PROJECT, "pid": os.getpid(), "pr": pr, "head": head, "started": started},
+        separators=(",", ":"),
+    )
+    return body.encode("ascii").ljust(RECORD - 1, b" ") + b"\n"
+
+
+def take_lock(path: Path, record: bytes) -> int | None:
+    """Take the lock and write the record; None when another process holds it."""
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            os.lseek(fd, LOCK_AT, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        os.close(fd)
+        if exc.errno in HELD_ERRNOS:
+            return None
+        raise
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        if os.write(fd, record) != len(record):
+            raise OSError(errno.EIO, "short write of the lock record")
+    except OSError:
+        release_lock(fd)
+        raise
+    return fd
+
+
+def release_lock(fd: int) -> None:
+    """Blank the record and free the lock; the file is never truncated or deleted."""
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.write(fd, BLANK)
+        if os.name == "nt":
+            import msvcrt
+
+            os.lseek(fd, LOCK_AT, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def read_holder(path: Path) -> dict | None:
+    try:
+        with open(path, "rb", buffering=0) as f:
+            raw = f.read(RECORD)
+        holder = json.loads(raw)
+    except (OSError, ValueError):
+        return None
+    return holder if isinstance(holder, dict) else None
+
+
+def describe_holder(holder: dict | None) -> str:
+    if holder is None:
+        return "reproof lock held; the holder's record is not readable yet"
+
+    def field(key: str) -> str:
+        return str(holder.get(key, "?"))[:60]
+
+    return (
+        f"reproof lock held by {field('project')}, pid {field('pid')}, "
+        f"PR {field('pr')} head {field('head')[:12]}, since {field('started')}"
+    )
+
+
+class Tee:
+    def __init__(self, out) -> None:
+        self.out = out
+        self.parts: list[str] = []
+
+    def write(self, text: str) -> int:
+        self.parts.append(text)
+        return self.out.write(text)
+
+    def flush(self) -> None:
+        self.out.flush()
+
+    def text(self) -> str:
+        return "".join(self.parts)
+
+
+def save_result(folder: Path, pr: str, head: str, text: str) -> None:
+    try:
+        (folder / f"result-{pr}-{head[:12]}.txt").write_text(
+            text, encoding="utf-8", errors="replace")
+    except OSError:
+        pass
+
+
 def main(argv: list[str]) -> int:
     if len(argv) not in (2, 3) or not argv[1].isdigit():
         print("usage: reproof.py PR [HEAD]", file=sys.stderr)
@@ -202,6 +326,31 @@ def main(argv: list[str]) -> int:
     if not valid_sha(sha):
         print("head sha must be 40 lowercase hex characters", file=sys.stderr)
         return 2
+    path = LOCK_PATH
+    folder = path.parent
+    if "onedrive" in str(path.resolve()).lower():
+        print(f"== lock: FAIL\nlock folder {folder} is inside OneDrive")
+        return 1
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        fd = take_lock(path, lock_record(pr, sha))
+    except OSError as exc:
+        print(f"== lock: FAIL\ncannot take the lock at {path}: {exc}")
+        return 1
+    if fd is None:
+        print(describe_holder(read_holder(path)))
+        return HELD
+    tee = Tee(sys.stdout)
+    try:
+        with contextlib.redirect_stdout(tee):
+            print(f"lock: {path} taken by {PROJECT}, pid {os.getpid()}")
+            return reproof(pr, sha)
+    finally:
+        save_result(folder, pr, sha, tee.text())
+        release_lock(fd)
+
+
+def reproof(pr: str, sha: str) -> int:
     tmp = Path(tempfile.mkdtemp(prefix="reproof-"))
     try:
         try:
