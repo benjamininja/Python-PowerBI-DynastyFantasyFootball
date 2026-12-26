@@ -450,7 +450,29 @@ def test_a_dropped_other_team_takes_its_player_out_of_the_receive_basket(tab, si
     assert [m for m in said if m[0] in ("error", "pageerror")] == []
 
 
-DEAD_MONEY_LINE = "Dead Money as of 22 Nov 2026"
+@pytest.mark.parametrize("emptied", ["cpTeam", "myTeam"])
+def test_a_team_set_back_to_the_empty_choice_resets_the_four_labels(tab, site, emptied):
+    page, said, requested = tab
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.locator("#navBtn-analysis").click()
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#giveAssets tr")
+    assert _texts(page, "#giveLabel") == [f"{TEAM_ONE} gives"]
+    assert _texts(page, "#receiveLabel") == [f"{TEAM_ONE} receives (from {TEAM_TWO})"]
+    assert _texts(page, "#giveBasketLabel") == [f"{TEAM_ONE} trades away:"]
+    assert _texts(page, "#receiveBasketLabel") == [f"{TEAM_TWO} trades away:"]
+
+    page.select_option(f"#{emptied}", value="")
+    assert _texts(page, "#giveLabel") == ["My team gives"]
+    assert _texts(page, "#receiveLabel") == ["My team receives (from counterparty)"]
+    assert _texts(page, "#giveBasketLabel") == ["Give basket"]
+    assert _texts(page, "#receiveBasketLabel") == ["Receive basket"]
+    assert [m for m in said if m[0] in ("error", "pageerror")] == []
+
+
+DEAD_MONEY_LINE ="Dead Money as of 22 Nov 2026"
 
 
 def test_the_day_of_the_dead_money_shows_beside_every_cap_room(tab, site):
