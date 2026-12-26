@@ -6,14 +6,14 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 14:42 UTC, session `14a2970d-ba85-4821-aca5-d886b6eddd8c`, the lane's twenty-first. **Not prepared;** at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carried over dff-planner's reset of that day (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 51 lines, about 8,898 bytes.
+**Saved:** 2026-12-26, 14:49 UTC, session `14a2970d-ba85-4821-aca5-d886b6eddd8c`, the lane's twenty-first. **Not prepared;** at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carried over dff-planner's reset of that day (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 50 lines, about 8,943 bytes.
 
 ### Next (in order)
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
 1. **#1005** (medium; Ben's go: #429 issuecomment-8095494122): a GitHub button, the workflow `owner-steps`, for the delete of **#953** and the publish of **#559**; in flight. It replaces the PC way and the password reset (#953 issuecomment-8069749398). Its PR changes `.github/`, so Ben's word merges it. After the merge: a queue entry to dff-docs-manager with three starts, which are Ben's alone, in the order count, delete, publish. Read each run: 100, 48 and 70 rows match, then 218 deleted; then the next data PR has 422 rows and none of the three names, with the counts on #953, which closes. **#954** (low, the same go) starts once #953 is closed, and also takes the two options of #953 out of the workflow; Ben's word merges it.
-   - **#1006** (high; the same go): the monthly hand load by button, live by 2027-02-15. Its scoping session is in flight. Check its comment as #551's was, close the builder out, set `waits:planner`. Its builds come after #962, #559 and #558 brief 5.
+   - **#1006** (high; the same go): the monthly hand load by button, live by 2027-02-15. Scoped: five briefs and points A to E (#1006 issuecomment-8095737075), checked with two points to settle, ADR-0025 and what the upload holds (issuecomment-8095756111); label `waits:planner`. Brief 2 needs the migration turn, brief 4 waits on #1005, brief 5 is the app lane's. Its builds come after #962, #559 and #558 brief 5.
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
 3. **F4 of #879** (should a hand load survive a held Chain) goes to Ben with his decision on leaving the shadow; #968 is done (PR #1002). The next PR that changes `scripts/load_fantrax_history.py` makes `newest_at` of `build_unit` a required argument (PR #1002 issuecomment-8094581413).
 4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** **First of all: #962** (medium, heavy; Ben's go; by 2027-01-20; a migration, his). Ready; it waits only on the machine's heavy slot (#962 issuecomment-8095109463; that comment holds the frame of the dispatch text). At 14:25 UTC on 2026-12-26 `a186-leftovers` of the dugout project held it; the slot is free only when that builder has left `claude agents`. Dry-run it as `e962-choices` with `-Heavy` when it has, at the start and after each step; idle builders hold the slot too. It holds the turn for `docs/data_model.yml`, before #980. Then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
@@ -27,13 +27,12 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing in the queue from this lane; the two entries on #953 and #559 were taken out on 2026-12-26 for #1005's button.
-- **On dff-planner:** #551's six questions and the place of its G4 count (label `waits:planner`); three stale texts named on #559 (issuecomment-8095090045).
+- **On dff-planner:** #551's six questions and the place of its G4 count (label `waits:planner`); #1006's points A to E (the same label); three stale texts named on #559 (issuecomment-8095090045).
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
 - `e1005-owner-steps`, #1005 (medium, not heavy): session `c3246393-c754-4f7d-a0c0-932bf1e159db`, started 2026-12-26 from `20f4792`.
-- `e1006-scope`, #1006 (high, `-TurnCap 40`, not heavy): session `64f1ed61-e020-4099-9342-7067c105b272`, started 2026-12-26 from `20f4792`. One comment, no PR.
 - A background wait looks every two minutes whether `a186-leftovers` (the dugout project's builder on the heavy slot) has left the machine, and wakes this session once; a clear ends it.
 
 ### Peers
@@ -48,7 +47,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). `20f4792` is green.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-26, 14:42 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: merged 0; open PR 0; tip differs from its merged PR's head 0; PR closed without a merge 0; no PR 0; could not be checked 0.
+- 2026-12-26, 14:49 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 4; locked 1; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: merged 0; open PR 0; tip differs from its merged PR's head 0; PR closed without a merge 0; no PR 0; could not be checked 0.
 
 ### Decided since the last merged state PR
 
