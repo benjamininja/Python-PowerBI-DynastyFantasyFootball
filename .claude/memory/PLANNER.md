@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 18:25Z, session 86db4fd9-d267-477e-a55d-d57f5f9e8f3e. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The issue list, the open PRs and the queue were read at 17:40Z, what moved since at 18:20Z; the lane board's waiting column was not re-read ticket by ticket. No background command runs.
+**Saved:** 2026-12-26, 18:32Z, session 86db4fd9-d267-477e-a55d-d57f5f9e8f3e. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The issue list, the open PRs and the queue were read at 17:40Z, what moved since at 18:20Z; the lane board's waiting column was not re-read ticket by ticket. No background command runs.
 
 ### Next (in order)
 
@@ -17,6 +17,7 @@ diff shows what moved and what was decided. The rules are in the
 
 1. **First, in this order:**
    0. **#913 has `waits:planner`:** its issuecomment-8099674273, dff-docs-manager's end of the look-back. It asks for tickets on Ben's answers there; one is a small etl ticket, that the NFL data publishes also when Fantrax fails (`02j`'s `needs` in the `nflverse` Chain). Read the whole comment, act, take the label off. It settles item 4l below.
+      **The docs lane has no work** until this is done (dff-docs-manager, 18:30Z; not reset for that reason). It also asks for: Ben's go on #1031; the five stale texts at the end of #884 issuecomment-8099251742 (the first: does the form Record a crosswalk override still have an effect?); and which brief takes the notebook text cell of #633 issuecomment-8099133157.
    a. **#1029** (`CONTEXT.md` becomes `GLOSSARY.md`) has no tier, lane or milestone. Advice: low, `lane:docs`, Upkeep; the three lines under `.claude/` are the planner's, since a builder writes none there; links in ADRs follow the name; the hook's pin is a gate, so Ben's merge word; `docs/data_model.yml` and `docs/sources.yml` name it in notes.
    b. **From PR #1016 (#962, merged as `ab1cc4f`):** its fix meets the condition of F2 (`window_problems` in `02l`), so taking `dim_choice_window` off the shrink Gate goes into #559's PR 2 brief, and Ben's merge question names it (PR #1016 issuecomment-8098134893). #394's Chain `future_picks` gets its ADR-0008 line after its PR 2.
    c. **#1006:** Ben's login step and first count are in his queue; the Daily Run of 2026-12-26 is done, so he can start. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i. **#394's first start:** Its first run is done and right (data PR #1032, #394 issuecomment-8099249960).
