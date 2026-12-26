@@ -188,13 +188,17 @@ def trim_playerstats(pages: list) -> list:
 
 
 def trim_draftpicks(raw: dict) -> dict:
-    """Two teams' future picks, including at least one pick traded between
-    them (currentOwnerTeamId != originalOwnerTeamId)."""
+    """Two teams' future picks, whole (every season has both teams' 5 rounds),
+    including at least one pick traded between them (currentOwnerTeamId !=
+    originalOwnerTeamId). A pick of the two teams that sits with a third team is
+    kept with its first owner, so 04u's whole-reply check holds on the cut."""
     picks = raw["futureDraftPicks"]
     traded = next(p for p in picks if p["originalOwnerTeamId"] != p["currentOwnerTeamId"])
     teams = {traded["originalOwnerTeamId"], traded["currentOwnerTeamId"]}
-    return {"futureDraftPicks": [p for p in picks if p["originalOwnerTeamId"] in teams
-                                 and p["currentOwnerTeamId"] in teams]}
+    return {"futureDraftPicks": [
+        p if p["currentOwnerTeamId"] in teams
+        else {**p, "currentOwnerTeamId": p["originalOwnerTeamId"]}
+        for p in picks if p["originalOwnerTeamId"] in teams]}
 
 
 def trim_league_info(raw: dict) -> dict:

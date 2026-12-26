@@ -1497,6 +1497,53 @@ def read_table(name: str, columns: Sequence[str] | None = None) -> pd.DataFrame:
     return _coerce(df, entry)
 
 
+def source_available() -> bool:
+    """Is there a database to read a source table from (ETL_STORAGE=postgres)?"""
+    return _backend() is not None
+
+
+def _source_columns(schema: str, name: str) -> list[str]:
+    """The declared column names of `schema.name`, a table of docs/data_model.yml's
+    `tables` or `other_tables` outside the football schema; StorageError if it
+    is not declared."""
+    import yaml
+    with Path(REGISTRY_PATH).open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    for section in ("tables", "other_tables"):
+        for entry in data.get(section) or []:
+            if entry["name"] == name and entry.get("schema") == schema:
+                return [c["name"] for c in entry["columns"]]
+    raise StorageError(f"{schema}.{name}: not declared in {Path(REGISTRY_PATH).name}")
+
+
+def read_source(schema: str, name: str, columns: Sequence[str] | None = None) -> pd.DataFrame:
+    """A table another writer owns, in schema `app` or `ops`, read as the
+    seam's database role (#962). The role's row-level security decides which
+    rows come back, and this adds no filter of its own. The columns come in
+    the order asked, or the registry's; each is typed by its `sql_type`
+    (text and uuid as str, timestamptz as datetime64[us, UTC], double
+    precision and integer as float64). Rows by primary key.
+
+    Raises StorageError under parquet (the source is the database alone) and
+    TableNotFound when the role sees no rows. Never writes. `columns` should
+    leave out what the caller must not hold, as `read_table`'s projection does."""
+    known = _source_columns(schema, name)
+    wanted = known if columns is None else list(columns)
+    unknown = [c for c in wanted if c not in known]
+    if unknown:
+        raise StorageError(f"{schema}.{name}: no such column {unknown}")
+    pg = _backend()
+    if pg is None:
+        raise StorageError(f"{schema}.{name}: read from the database only; ETL_STORAGE is not postgres")
+    try:
+        df = pg.read_source(schema, name, wanted)
+    except pg.WriteRefused as exc:
+        raise StorageError(f"{schema}.{name}: {exc}") from exc
+    if df is None:
+        raise TableNotFound(f"{schema}.{name}: no rows visible to the database role")
+    return df
+
+
 def empty_frame(entry: dict) -> pd.DataFrame:
     """No rows, the registry's columns and dtypes: what an empty table reads as
     where a parquet file with no rows would."""
