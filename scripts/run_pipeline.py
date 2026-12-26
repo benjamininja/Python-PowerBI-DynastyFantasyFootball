@@ -864,7 +864,10 @@ def _withhold(plan: dict) -> None:
 
 def _dirty_data(tables: list[str], cwd: Path) -> int:
     """How many data/ files of `tables` differ from HEAD (modified, staged or
-    untracked). Raises when git cannot say, so a git error never reads as clean."""
+    untracked). Raises when git cannot say, so a git error never reads as clean.
+    An empty list is 0: git given no path answers for the whole tree (#988)."""
+    if not tables:
+        return 0
     r = _git("status", "--porcelain", "--untracked-files=all", "--", *_parquet_paths(tables), cwd=cwd)
     if r.returncode != 0:
         raise RuntimeError("git could not compare data/ with HEAD")
@@ -873,7 +876,10 @@ def _dirty_data(tables: list[str], cwd: Path) -> int:
 
 def _data_to_head(tables: list[str], cwd: Path) -> None:
     """Put the data/ files of `tables` back to HEAD: tracked ones are checked
-    out, untracked ones (no HEAD copy) are removed."""
+    out, untracked ones (no HEAD copy) are removed. An empty list does nothing:
+    git given no path would check out every tracked file (#988)."""
+    if not tables:
+        return
     paths = _parquet_paths(tables)
     r = _git("ls-files", "--", *paths, cwd=cwd)
     if r.returncode != 0:
@@ -1201,7 +1207,10 @@ def rekey_gsis_links(plan: dict, chains: dict[str, list[str]], accept_shrink: li
 
 def tracked_at_head(tables: list[str], cwd: Path = REPO) -> set[str]:
     """The `data/<table>.parquet` paths of `tables` that HEAD holds. Raises
-    when git cannot say, so a git error never reads as tracked."""
+    when git cannot say, so a git error never reads as tracked. An empty list
+    holds nothing: git given no path lists the repository root (#988)."""
+    if not tables:
+        return set()
     r = _git("ls-tree", "--name-only", "HEAD", "--", *_parquet_paths(tables), cwd=cwd)
     if r.returncode != 0:
         raise RuntimeError("git could not list data/ at HEAD")

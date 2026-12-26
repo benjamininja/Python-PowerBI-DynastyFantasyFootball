@@ -570,6 +570,46 @@ class TestNflverseHeldAfterItsLinkRowWasWritten:
         assert rp.put_back_unpublished_ids(plan, CHAINS_WITH_KEYED, never, lambda t: []) == []
 
 
+def changed_repo(tmp_path):
+    """A throwaway git repository whose one tracked file, outside data/, differs
+    from HEAD. Never the checkout the tests run in."""
+    import subprocess
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for args in (["init", "-q"], ["add", "notes.txt"], ["commit", "-q", "-m", "x"]):
+        if args[0] == "add":
+            (repo / "notes.txt").write_text("head\n", encoding="utf-8")
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                       cwd=repo, check=True, capture_output=True)
+    (repo / "notes.txt").write_text("uncommitted\n", encoding="utf-8")
+    return repo
+
+
+class TestEmptyTableList:
+    """#988: git given no path answers for the whole tree."""
+
+    def test_an_empty_list_is_clean_and_is_not_put_back(self, tmp_path):
+        repo = changed_repo(tmp_path)
+        assert rp._dirty_data([], repo) == 0
+        rp._data_to_head([], repo)
+        assert (repo / "notes.txt").read_text(encoding="utf-8") == "uncommitted\n"
+
+    def test_an_empty_list_has_nothing_tracked_at_head(self, tmp_path):
+        assert rp.tracked_at_head([], changed_repo(tmp_path)) == set()
+
+    def test_nflverse_stays_passed_when_all_four_gsis_chains_pass(self, keyed_store, monkeypatch, tmp_path):
+        repo = changed_repo(tmp_path)
+        monkeypatch.setattr(rp, "REPO", repo)
+        monkeypatch.setenv("ETL_STORAGE", "postgres")
+        monkeypatch.setattr(rp.etl_helpers, "table_exists", lambda name: False)
+        chains = {**CHAINS_WITH_KEYED, "dynasty_profile": []}
+        plan = {"passed": ["nflverse", "fantrax_core", "rookie", "dynasty_profile"], "failed": {},
+                "publish": sorted(t for ts in chains.values() for t in ts), "restore": []}
+        rp.rekey_gsis_links(plan, chains, [], {})
+        assert "nflverse" in plan["passed"] and plan["failed"] == {}
+        assert "riders" not in plan
+
+
 class TestReadPublished:
     def git(self, repo, *args):
         import subprocess
