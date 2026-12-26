@@ -224,6 +224,20 @@ def run(name: str, planner, reads, *, decisions=None, now=None, out=print) -> di
     return made.report
 
 
+def main(apply) -> int:
+    """An apply step's exit: 0 when it ran or had no database, 1 on an error,
+    named by its type and first line only (a message may hold a value)."""
+    try:
+        apply()
+        return 0
+    except etl.StorageError as exc:
+        print(f"FAILED: {type(exc).__name__}: {(str(exc).splitlines() or [''])[0]}")
+        return 1
+    except Exception as exc:
+        print(f"FAILED: {type(exc).__name__} (no detail printed: it may hold a value)")
+        return 1
+
+
 def apply_fuzzy(**kw) -> dict | None:
     return run(FUZZY, plan_fuzzy, FUZZY_READS, **kw)
 

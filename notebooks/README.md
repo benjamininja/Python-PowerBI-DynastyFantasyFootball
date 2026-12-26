@@ -123,7 +123,7 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 | 03d | `03d_draftsharks_rankings.ipynb` | DraftSharks top-90 (scraped) |
 | 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc (Excel) |
 | 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews) |
-| 03z | `03z_apply_fuzzy_review.ipynb` | Applies `data/review/review_fuzzy_matches.csv` decisions |
+| 03z | `03z_apply_fuzzy_review.ipynb` | Applies the review page's decisions on `ops.review_fuzzy_matches` (scheduled as `scripts/apply_fuzzy_review.py`) |
 | 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` — **not run since 2026-11-28** (#760). The sign-in and browser capture were removed 2026-12-26 (#857). What stays: the parser of saved Players-grid JSON (`player_stats_to_frame`, `check_universe`, `load_fact`), the config (`CFG`) and the week label (`derive_week_label`) that `run_pipeline.py`, `04s`, `04v` read |
 | 04c | `04c_dim_dynasty_metric.ipynb` | `dim_dynasty_metric` — curated index for `metric_key` (label/group/order/direction); matrix column axis. A Close Day step of the `dynasty_profile` Chain, before `04h` (its `dsros_` keys have a foreign key to this table) |
 | 04d | `04d_draftpick_value_curve.ipynb` | `dim_pick_value_curve` — DraftSharks dynasty TE-premium-SF (flat per-round) pick-value buckets by `(snapshot_date, source_name, draft_year, round, tier)`. Not part of the player-identity EAV — mouserat_trade-bud pick valuation, resolved to real `fact_draft_pick` rows in that project's backend |
@@ -171,14 +171,30 @@ status) against the list the previous good run published (#545).
   [--steps a,b] [--no-commit] [--no-push]`.
 - `--profile dynasty` appends `04y` (`04c` and `04h` now run on each Close
   Day without it).
-- **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files), the
-  03-group rookie chain (manual Excel gates), and review applies (`03z`).
-  A Fantrax crosswalk review row is decided from GitHub, not on the PC:
-  Actions → Record a crosswalk override → Run workflow (on `main`), then
+- **Review queues** (#789): a row of `ops.review_fuzzy_matches`,
+  `ops.review_fantrax_crosswalk` or `ops.review_dynasty_crosswalk` is decided on the
+  review page, which writes `app.review_decision`; no file carries a decision. Each
+  daily run applies the live decisions on the open rows, in one transaction that locks
+  the rows first: `03z_apply_fuzzy_review` (`scripts/apply_fuzzy_review.py`, the
+  `03z` notebook is the same call by hand; it runs before `03b`) writes
+  `dim_rookie_prospect` and `dim_player_alias`, and `04z_apply_review`
+  (`scripts/apply_fantrax_crosswalk_review.py`) writes
+  `dim_fantrax_crosswalk_override`, which `04z` reads first. A decision the checks
+  refuse leaves its row open; the run log names the row and the reason, and the
+  digest carries the counts (applied, refused, not sure, on a closed row). A
+  withdrawn decision, and one on a row a changed guess closed, is never applied. Both
+  apply steps print "nothing applied" without a database. The dynasty queue's
+  apply step is not built yet. No run files `review_fantrax_crosswalk` today (04z needs
+  the retired Fantrax pulls); its stored open rows stay decidable.
+- **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files) and the
+  manual-Excel rookie steps (`03x`, `03y`).
+  The Record a crosswalk override workflow stays for a Fantrax `scorer_id` that is
+  not in the queue: Actions → Record a crosswalk override → Run workflow (on `main`), then
   enter the Fantrax `scorer_id` and a registry `gsis_id` (or `new`); tick
   `replace` to change a decision that already exists. It writes one row to
   `dim_fantrax_crosswalk_override`, and the next Daily Run's `04z` reads it
-  (`scripts/record_crosswalk_override.py`). No step writes to Fantrax — the one
+  (`scripts/record_crosswalk_override.py`; its check is `etl.crosswalk_override_problems`,
+  the one the apply step uses). No step writes to Fantrax — the one
   write-side path (`04v --apply`) was removed along with its contract
   worklist (ADR-0011).
 

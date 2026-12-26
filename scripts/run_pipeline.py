@@ -44,9 +44,10 @@ on its Close Day, or on the first run after it with no success for that week
 in ops.etl_run_log; `--cadence all` runs every step. The week is
 (season, period) in season and the ISO week off season.
 
-NOT scheduled, by design: live-draft chain (04w -> 02d -> 02e -> 05a), the
-03-group rookie chain (manual Excel gates), and review applies (03z; a
-crosswalk decision is the Record a crosswalk override workflow). Nothing here writes to Fantrax: the one
+NOT scheduled, by design: live-draft chain (04w -> 02d -> 02e -> 05a) and the
+manual-Excel rookie steps (03x, 03y). The review applies are scheduled (#789):
+03z (fuzzy matches) and 04z_apply_review (the Fantrax crosswalk) each read the
+decisions the review queue page wrote and apply them, with no sign-in. Nothing here writes to Fantrax: the one
 write-side path (`04v --apply`) was removed under ADR-0011 and stays removed
 (ADR-0019: Fantrax sets the `Minor` contract itself). Nothing here signs in to
 Fantrax either (the owner's ruling of 2026-11-28, #760): a step that names a
@@ -113,9 +114,9 @@ CADENCES = ("due", "all")
 # Review queues surfaced (never blocking): ops table -> the action that drains
 # it. The counts are the table's open rows (#784).
 REVIEW_QUEUES = {
-    "review_fuzzy_matches": "run 03z_apply_fuzzy_review",
-    "review_fantrax_crosswalk": "GitHub Actions: Record a crosswalk override",
-    "review_dynasty_crosswalk": "manual (no apply script exists yet)",
+    "review_fuzzy_matches": "decide on the review page; the daily run applies it (03z)",
+    "review_fantrax_crosswalk": "decide on the review page; the daily run applies it (04z_apply_review)",
+    "review_dynasty_crosswalk": "decide on the review page; its apply step is not built yet (#789)",
 }
 
 
@@ -331,6 +332,14 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04a_scrape"], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "04a_backfill_gp", "cmd": _script("04a_fantrax_weekly_scrape.py", "--backfill-gp"),
          "phases": {"INSEASON"}, "needs": ["04a_scrape"], "chain": "fantrax_core", "group": "regular_season"},
+        # The decisions of the review queue page on the Fantrax crosswalk (no
+        # sign-in; #789): one row of the override table for each decision that
+        # passes the Record a crosswalk override workflow's check, which 04z
+        # reads first. It writes only that private table, so it holds no
+        # published table; it sits in this Chain because its rows are 04z's
+        # input, and it needs nothing, so the retired pulls never stop it.
+        {"name": "04z_apply_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_fantrax_crosswalk_review.py")],
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "04z_crosswalk", "cmd": _nbconvert("04z_fantrax_crosswalk.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04a_scrape", "04t_txn_history", "04a_backfill_gp"], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "04v_minor_contracts", "cmd": _script("04v_minor_contracts.py"),
@@ -379,9 +388,14 @@ def build_steps(profile: str | None) -> list[dict]:
         {"name": "02l_contract_choices", "cmd": _script("02l_contract_choices.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "contract_choices", "group": "pre_season"},
         # Rookie chain (auto-safe scrapes only): 03b and 03d ingest expert
-        # sources directly. Deliberately stops here — 03x (manual Excel), 03y/03z
-        # (fuzzy-review + apply) need a human in the loop, per
-        # notebooks/README.md, and are never added to this orchestrator.
+        # sources directly. 03x (manual Excel) and 03y need a human in the
+        # loop, per notebooks/README.md, and are never added to this
+        # orchestrator. 03z applies the decisions the review queue page wrote
+        # (#789): a decision in the table is the human's word, a row with none
+        # stays open. It runs first, so the matching below uses the aliases it
+        # records.
+        {"name": "03z_apply_fuzzy_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_fuzzy_review.py")],
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "rookie", "group": "rookie"},
         {"name": "03b_walterfootball", "cmd": _nbconvert("03b_walterfootball_rankings.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "rookie", "group": "rookie"},
         {"name": "03d_draftsharks_rookie", "cmd": _nbconvert("03d_draftsharks_rankings.ipynb"),
@@ -550,12 +564,19 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
 SHADOW_PREFIX = "[shadow]"
 
 
+REVIEW_APPLY_PREFIX = "[review-apply] "
+
+
 def shadow_lines(text: str | None) -> list[str]:
     """A passing step's shadow-check lines (#520): counts a shadow build prints
-    beside the build it may replace. A step's other output is kept only when it
-    fails; these are kept when it passes, so the run log and the notice carry
-    them."""
-    return [line.strip() for line in (text or "").splitlines() if line.startswith(SHADOW_PREFIX)]
+    beside the build it may replace, and the count line of each review apply
+    (#789: applied, refused, not sure, on a closed row). A step's other output
+    is kept only when it fails; these are kept when it passes, so the run log and
+    the notice carry them. A review apply's refusal lines, which name a row, are
+    indented and stay in the step's own output."""
+    return [line.strip() for line in (text or "").splitlines()
+            if line.startswith(SHADOW_PREFIX)
+            or (line.startswith(REVIEW_APPLY_PREFIX) and not line[len(REVIEW_APPLY_PREFIX):].startswith(" "))]
 
 
 ACCESS_STEP = "access_loads"

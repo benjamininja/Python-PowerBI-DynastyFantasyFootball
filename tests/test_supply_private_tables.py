@@ -135,10 +135,11 @@ class TestOverrides:
         assert "decisions_from_script" not in source and "APPLY_SCRIPT" not in source
         assert not hasattr(loader, "decisions_from_script")
 
-    def test_the_retired_apply_script_only_points_at_the_form(self):
+    def test_the_apply_script_applies_nothing_without_a_database(self, monkeypatch):
+        monkeypatch.delenv("ETL_STORAGE", raising=False)
         result = subprocess.run([sys.executable, str(REPO / "scripts" / "apply_fantrax_crosswalk_review.py")],
                                 capture_output=True, text=True)
-        assert result.returncode != 0 and "Record a crosswalk override" in result.stderr
+        assert result.returncode == 0 and "nothing applied" in result.stdout
 
     def test_csv_rows_and_decisions_merge_with_their_origin(self):
         csv = pd.DataFrame({"scorer_id": ["a", "b"], "gsis_id": ["G1", "new"], "note": [NOTE, None]})
