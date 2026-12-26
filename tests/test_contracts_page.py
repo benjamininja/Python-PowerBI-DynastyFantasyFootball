@@ -1,7 +1,8 @@
-"""Static checks of GM Desk's Contracts page, contracts.html and contracts.js (#868, PR 1b-1;
-ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those of choices.html:
-no rule is loosened. This PR's page reads only. What it moved from choices.js and team.js is
-held equal to the source by text."""
+"""Static checks of GM Desk's Contracts page, contracts.html and contracts.js (#868, PRs 1b-1
+and 1b-2; ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those of
+choices.html: no rule is loosened. The page reads only. What it moved from choices.js and
+team.js is held equal to the source by text. The filters, the search and the whole league of
+1b-2 add no request, no sort and no markup: every value is still written as text."""
 import re
 from pathlib import Path
 
@@ -161,9 +162,85 @@ def test_the_four_window_lines_and_the_card_words_are_the_briefs():
 
 
 def test_this_page_has_no_decision_button_and_none_of_the_later_prs_controls():
-    for needle in ('"Keep"', "Choose now", "Whole league", "search", "filter-", 'type = "checkbox"', "writeChoice", "writeShared"):
+    for needle in ('"Keep"', 'type = "checkbox"', "writeChoice", "writeShared"):
         assert needle not in JS.replace('["Keep", "Kept"]', ""), needle
     assert "<input" not in HTML and "<form" not in HTML
+    assert 'type = "search"' in JS and JS.count('node("input")') == 1, "the one control besides buttons is the search"
+
+
+def test_the_search_field_is_made_by_the_script_once_so_no_failed_or_teamless_page_has_one():
+    assert 'node("input")' in _function("ensureSearch", JS)
+    load = _function("load", JS)
+    assert load.index("ensureSearch()") > load.index('show("no-team")') and load.index("ensureSearch()") < load.index("render();")
+    assert 'addEventListener("input"' in JS and "onsubmit" not in JS
+
+
+def test_the_filters_are_the_briefs_in_its_order_and_kept_and_let_go_replace_to_decide():
+    names = re.findall(r'^  [a-z_0-9]+: \{ key: "([a-z_0-9]+)", name: "([^"]+)"', _block("FILTERS", JS), flags=re.M)
+    assert names == [("all", "All"), ("to_decide", "To decide"), ("kept", "Kept"), ("let_go", "Let go"),
+                     ("minor_to_1st", "Minor to 1st"), ("free_agents", "Free agents"),
+                     ("all_minor", "All Minor"), ("expiring", "Expiring")]
+    available = _function("availableFilters", JS)
+    assert available.index("isClosedForGood()") < available.index("FILTERS.kept") < available.index("FILTERS.to_decide")
+    assert "state.mine.has(team.team_key)" in available
+    assert 'player.contract_id === MINOR_CONTRACT' in JS and 'const MINOR_CONTRACT = "Minor";' in JS
+    assert "hasMove(player, MINOR_LIST)" in JS and "hasMove(player, EXPIRING_LIST)" in JS
+    assert 'const MINOR_LIST = "minor-to-1st";' in JS and 'const EXPIRING_LIST = "expiring";' in JS
+
+
+def test_to_decide_counts_only_the_readers_own_teams():
+    to_decide = re.search(r'key: "to_decide".*', JS).group(0)
+    assert "state.mine.has(team.team_key)" in to_decide and "isFreeAgent(player)" in to_decide
+    assert "state.choices.has(" in to_decide
+
+
+def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_files_order():
+    assert 'const LEAGUE = "league";' in JS
+    picker = _function("fillPicker", JS)
+    assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
+    columns = _function("leagueColumns", JS)
+    assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "due"]
+    for name in ("leagueRow", "leagueTable"):
+        assert ".sort(" not in _function(name, JS), name
+    assert "for (const team of viewTeams())" in _function("leagueTable", JS)
+    assert "dueBlock(team, player)" in _function("leagueRow", JS)
+    assert "choiceLine(team, player)" in _function("dueBlock", JS)
+    assert JS.count(".sort(") == 1
+
+
+def test_the_words_of_the_empty_states_and_the_new_cards_are_the_briefs():
+    for text in ("Nothing is due in the league.", "The Expiring list opens on ${", "Back to Minor",
+                 'const PRICE_ABOVE = "Above the highest salary now";',
+                 'const PRICE_BELOW = "Below the lowest salary now";', '"Choose now"',
+                 "No player matches ${", "the filter ${", 'the search "${term}"', "Whole league",
+                 'const NOTHING_ON_MINOR_LIST = "Nothing is due on the Minor to 1st list.";',
+                 'const NOTHING_ON_EXPIRING_LIST = "Nothing is due on the Expiring list.";'):
+        assert text in JS, text
+    assert 'move.move_to === MINOR_CONTRACT' in _function("moveRow", JS)
+    assert "windowState() === \"open\" && choicesLeft(team) > 0" in _function("overviewBlock", JS)
+
+
+def test_a_filter_and_the_search_read_the_whole_roster_and_only_all_keeps_the_due_cards_and_the_button():
+    shown = _function("shownCards", JS)
+    assert shown.index("isPlain()") < shown.index("baseCards(team)") < shown.index("listOf(team.players)")
+    assert "player.due" not in shown
+    count = _function("countOf", JS)
+    assert 'spec.key === "all" ? baseCards(team) : listOf(team.players)' in count
+    assert "rest > 0 && isPlain()" in _function("cardsSection", JS)
+    assert "state.expanded" not in _function("shownCards", JS) + _function("countOf", JS)
+
+
+def test_the_opening_day_is_read_from_date_parts_and_not_from_a_locale_text():
+    day = _function("beforeExpiring", JS)
+    assert "formatToParts" in day and "toLocaleDateString" not in day
+    assert 'timeZone: "America/New_York"' in day
+
+
+def test_the_price_line_compares_the_price_with_the_range_and_not_the_place_of_the_mark():
+    bar = _function("salaryBar", JS)
+    assert "marker > high" in bar and "marker < low" in bar
+    assert "place(marker)" not in bar.split("const bar = ")[0]
+    assert bar.index("marker > high") < bar.index('"aria-label"') < bar.index("bar-scale") < bar.index('"muted range-note"')
 
 
 def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
