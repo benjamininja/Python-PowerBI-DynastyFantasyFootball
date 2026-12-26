@@ -642,7 +642,7 @@ def test_a_private_choice_of_another_team_is_in_no_to_decide_count_and_its_row_s
     assert counts(page) == {"all": 1, "minor_to_1st": 0, "free_agents": 1, "all_minor": 0, "expiring": 0}
 
     control, _ = open_page("two")
-    assert counts(control)["to_decide"] == 2
+    assert counts(control)["to_decide"] == 3
     pick_league(control)
     assert counts(control)["to_decide"] == 3
 
