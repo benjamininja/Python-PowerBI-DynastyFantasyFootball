@@ -6,11 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 17:57 UTC, session `b74354d1-4afb-49b7-8e25-59013c647ee1`, the lane's twenty-fifth. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26, twice, the last time at the start of this session; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
+**Saved:** 2026-12-26, 18:25 UTC, session `b74354d1-4afb-49b7-8e25-59013c647ee1`, the lane's twenty-fifth. **Prepared** at the 300K limit; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 67 lines, 11,000 bytes; read list about 48,800 bytes.
 
 ### Next (in order)
 
-**First of all: close out `e473-rules-zero`** (PR #1035, merged as `de64674`) once dff-docs-manager has pulled the main checkout; the pull is asked in #918 issuecomment-8099559622. Then the two running builders, `e789-review-apply` and `e521-adp-out` (In flight). No third builder of this lane starts beside them.
+**First of all: the review of PR #1036** (#789, head `0ad22e5`, every check green; PR #1036 issuecomment-8100145839). It has 2,012 changed lines, so two cold passes of `pr-code-reviewer` start at once, effort high, ruleset `mrp-dff-code-review` with `.claude/agents/supabase-auditor.md` named. The brief's comments: issuecomment-8098811586, issuecomment-8099305248 and issuecomment-8099101632 on #789. Then the re-proof. It merges together with PR #901 of the app lane (open, in conflict), on Ben's word: tell dff-app-manager when it is Green.
+
+**Then PR #1037** (#521 with #967, head `1a254bd`): parked. `checks` and `storage-pg` are red, since the published `fact_fantrax_adp` file still holds `adp`. The route is asked of dff-planner, with a recommendation (#521 issuecomment-8100144891, label `waits:planner`). On the answer: relay it to `e521-adp-out`, or dispatch again as it says.
+
+No third builder of this lane starts beside the two.
 
 **On 2026-12-27, after the Daily Run:** read `fantrax_core` passed, and the data PR's `dim_fantrax_scoring_rule` with 182 rows, 88 of them 0 (post on #473); and #962's first publish (item 4).
 
@@ -35,15 +39,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. dff-docs-manager was asked on 2026-12-26 to take out the entries of #394 and #789, both done.
-- **On dff-planner:** three stale texts named on #559 (issuecomment-8095090045); the ADR-0008 line of #962 (PR #1027); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's.
+- **On dff-planner:** the route for PR #1037 (#521, `waits:planner`); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it; the stale phrase in the notes of `fact_dead_money` (#521 issuecomment-8099938654). It gives #1040, the follow-up of #789, its tier.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
 
-- `e789-review-apply`, #789 (medium, not heavy): session `18da4046-3de5-453a-bc05-c95155679f27`, the third builder on the same branch and go (issuecomment-8099345761); the first two ended at their 300K saves. It goes on from `fcd1f53` by the state-back issuecomment-8099336455: the dynasty step by Ben's answer (option (a), issuecomment-8099305248), the digest wording, then the PR. It holds the turn on `scripts/run_pipeline.py`. One review pass at effort high at its green word (two from 600 lines), with the supabase-auditor's file named, since `notebooks/etl_helpers.py` and `notebooks/etl_storage_pg.py` change. The PR merges together with PR #901, on Ben's word.
-- `e521-adp-out`, #521 with #967 (medium, not heavy): session `84a3b67f-29de-4b3a-a0ae-c6254394a630`, dispatched 2026-12-26 from `de64674` (issuecomment-8099570734). Its first step says how the published file loses the column after the migration. The supabase-auditor reads the PR; Ben's word merges it (the question says that no reader uses the column, and names the playoff line of #429); then Ben runs the migrate workflow by hand.
-- `e473-rules-zero`: stopped, merged, its worktree waits for the closeout above.
+- `e789-review-apply`, #789 (medium, not heavy): session `18da4046-3de5-453a-bc05-c95155679f27`, idle; its work is PR #1036, see Next. It holds the turn on `scripts/run_pipeline.py` until the merge. If the review has a blocking finding it answers once; look at its size first, since two builders before it ended at 300K.
+- `e521-adp-out`, #521 with #967 (medium, not heavy): session `84a3b67f-29de-4b3a-a0ae-c6254394a630`, idle; its work is PR #1037, parked, see Next. After the route: the supabase-auditor reads the PR, and Ben's word merges it (the question says that no reader uses the column, names the playoff line of #429, and names the published file if the PR holds it); then Ben runs the migrate workflow by hand; then the short check of `schema-change-checks.md`.
 - **The turns for `docs/data_model.yml` and for migrations** are #521's. Then #980. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it.
 
 ### Peers
@@ -59,7 +62,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule).
 - For the planner's count on #746 by 2027-01-18: this lane made 5 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-26, 17:36 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 5; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-26, 18:25 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
