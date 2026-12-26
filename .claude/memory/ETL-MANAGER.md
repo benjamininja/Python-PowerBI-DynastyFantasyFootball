@@ -13,7 +13,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
 1. **#953:** the script is merged (PR #970). Left: **Ben's run of it,** by his own hand, never an agent's. Two tries stopped before any read, since no `.env` holds `SUPABASE_DB_URL` any more (#953 issuecomment-8069381178); how Ben gets the `etl_writer` URL or a new password: #953 issuecomment-8069749398 (a new one also goes in the `etl` environment's secret, or the daily run fails). dff-planner reports that `run.ps1` works on Ben's PC again since 2026-12-25, 15:08 UTC; the entry calls Python directly, which works either way. Read the queue entry first: a tick may not reach this chat. Next: his dry-run output, `--apply`, the clearing of the variable; then the table in the next data PR (422 rows, none of the three names), with the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
-2. **#988** (low, trial): in flight. Its PR says Refs. Three workflows name `scripts/run_pipeline.py`, so Ben's word merges it, as for each PR of item 4. After it, the ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
+2. **#988** (low, trial): PR #991 is Green at `0dd139f`, the review found nothing (re-proof on the PR). Waits on Ben's merge word, asked by button in this chat on 2026-12-26; three workflows name `scripts/run_pipeline.py`, so Ben's word merges each PR of item 4 too. The ticket stays open after it until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
 3. **#857** (medium; Ben's go: issuecomment-8036681896): in flight. It removes a workflow file: dff-planner reads the PR, and Ben's word merges it.
    **#968** (medium; Ben's go is given, behind the tickets with January dates): what PR #928 left open; it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
 4. **`scripts/run_pipeline.py`, one builder at a time; #988 holds it now:** then #909 (low; its text is ready in #909 issuecomment-8067844595, and it may go under the low-tier trial), then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307).
@@ -31,8 +31,8 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e988-empty-list`, session `850901fa-29ec-4c5d-bf65-79ed6a661361`, #988: low, no profile, not heavy, from `84393d0`. A no-go dispatch under the trial.
-- `e857-signin-out`, session `866713cd-631d-4cf8-8d89-b4980781957b`, #857: medium, no profile, not heavy, from `84393d0`.
+- `e988-empty-list`, session `850901fa-29ec-4c5d-bf65-79ed6a661361`, #988: low, no profile, not heavy, from `84393d0`. A no-go dispatch under the trial. Done; closeout after the merge.
+- `e857-signin-out`, session `b6a0dd11-5444-43a8-bba2-e741bfb5b2c2`, #857: medium, no profile, not heavy. It took over the branch at `500f9be` from a first builder that ended at its size limit (state-back: #857 issuecomment-8092789519).
 - `e959-two-seasons`, session `1e70d2c2-0ce5-4cee-97c3-1cee445381f2`, #959: merged (PR #985, `84393d0`). Closeout is left: its own scratch file `two_season_plugin.py` makes the script refuse, and its delete was refused to the builder (stopped since). Ben deletes it by the queue entry; then the closeout script, dry run and `--apply`.
 
 ### Peers
@@ -43,7 +43,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At 12:08 UTC the run of `84393d0` was in progress.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run of `84393d0` is green.
 - For the planner's count on #746 by 2027-01-18: this lane made 3 no-go dispatches: #900 (PR #916) and #947 (PR #952), both merged with nothing wrong, and #988, in flight. #953 and #961 went on Ben's go.
 - count of worktrees, 2026-12-25 15:45 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: 0 in every bucket.
 
