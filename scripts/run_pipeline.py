@@ -14,7 +14,7 @@ on or after CFG.digest_weekday when none has posted since, counting from the las
 summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
-(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest — each step
+(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices — each step
 and each registry table carries one). After the steps, notebooks/etl_checks.py runs
 the Gate checks on every table of each Chain that ran. A Chain with a failed
 or skipped step or a failed Gate is held: its tracked parquet is restored
@@ -371,6 +371,13 @@ def build_steps(profile: str | None) -> list[dict]:
         {"name": "02k_contract_moves", "cmd": _script("02k_fact_contract_move.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"},
          "needs": ["02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
+        # The owners' contract choices and their deadlines (no sign-in; #962, ADR-0025
+        # decision 3): reads app.contract_choices and ops.choice_deadline as
+        # etl_writer, whose policy shows a choice once its deadline has passed. A
+        # Chain of its own, so a failure of this step (a published choice gone from
+        # the source) holds only its two tables, never the rosters. Needs nothing.
+        {"name": "02l_contract_choices", "cmd": _script("02l_contract_choices.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "contract_choices", "group": "pre_season"},
         # Rookie chain (auto-safe scrapes only): 03b and 03d ingest expert
         # sources directly. Deliberately stops here — 03x (manual Excel), 03y/03z
         # (fuzzy-review + apply) need a human in the loop, per
