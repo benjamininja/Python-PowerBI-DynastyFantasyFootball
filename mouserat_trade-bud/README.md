@@ -41,7 +41,9 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
   profiles.py         stance / risk / trade-activity inference + confidence tiers
   pick_value.py       draft-pick valuation off dim_pick_value_curve
   pareto.py           asset valuation + trade asymmetry math
-  routers/            teams, assets, positional, trade, choices, team
+  routers/            teams, assets, positional, trade, choices, team, contracts
+  routers/contracts.py  GM Desk's Contracts page (#868): each team's roster with contract, position
+                      group, FA price and due moves, beside its cap (data/contracts.json, written by the exporter)
 frontend/trade.html Single dependency-free page. No build step, no framework.
 frontend/index.html The site's main address (#944): no script, no style; it sends the
                     visitor on to app.html, GM Desk's front page.
