@@ -9,13 +9,14 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 16:40Z, session b516ab99-b9b0-4d41-a01b-45ad08ae83b8. Not compacted; at work, not prepared. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 106 lines and 17894 bytes, against 300 and 18,000; the read list about 37 KB. No background command runs. **Accuracy:** the open PRs, the three managers' chats and the `waits:planner` tickets (none) were read at 16:30Z; the lane board's waiting column was not re-read ticket by ticket.
+**Saved:** 2026-12-26, 16:55Z, session b516ab99-b9b0-4d41-a01b-45ad08ae83b8. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 88 lines and 13349 bytes, against 300 and 18,000; the read list about 32 KB. No background command runs. **Accuracy:** the open PRs and the `waits:planner` tickets were read at 16:30Z, the three managers' chats at 16:22Z; the lane board's waiting column was not re-read ticket by ticket.
 
 ### Next (in order)
 
 **Resets:** none was due at 16:22Z; all three were at work. Look at the chat (`list_events`), not at Saved alone.
 
 1. **First, in this order:**
+   0. **PR #1018** (#394 PR 1) carries `waits:planner`: dff-etl-manager asks for the planner's read, since a workflow file changes. Read it against brief 1 in #394's body; `scripts/make_fixtures.py` and a fixture change too, which the brief does not name (the PR text says why). Post "no breach" or "plan breach" there and take the label off.
    a. **The four points for the next role-file text,** 4g, are on #884 issuecomment-8096578347. (PR #1017, #551's decision record, is merged and closed out.)
    b. **ADR-0008,** a PR of its own once PR #1016 (#962) is merged: the line of #962 issuecomment-8097015269 as worded; #394's Chain `future_picks` gets its line after its PR 2.
    c. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i. **#394's first start** of its button step goes in the queue once its PR 1 is merged.
@@ -92,26 +93,7 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
-Since PR #958 (2026-12-25).
-
-- Ben, 2026-12-26, 16:33Z: #473 briefs 4a and 4b go; the rules table keeps its 182 rows, with 0 where Fantrax pays nothing (its issuecomment-8097917533).
-- Ben, 2026-12-26, 16:09Z: the two old labels go (#884 issuecomment-8097470079); the hand load's files stay in his own folder (#1006 issuecomment-8097495221); PR #1017's two lines were fixed before its merge (its issuecomment-8097202800), and PR #1014 and PR #1017 merged on his word.
-- The planner, 2026-12-26, 16:05Z: #962's Chain, its open deadlines, and its first publication with the merge word (its issuecomment-8097271955); PR #1014 is no breach (its issuecomment-8097253315).
-- Ben, 2026-12-26, 15:50Z: pick owners are read daily, with a button step first; the unused poll table goes; #551's go at its turn (its issuecomment-8097036284). #394 is rewritten for it; #395 and #396 are closed as replaced.
-- Ben, 2026-12-26, 15:20Z: the monthly hand load runs on his PC by one command, not from a button (#1006 issuecomment-8096434823; #746 issuecomment-8096439292); a player who changes teams overnight reads as an inferred trade, and no Dead Money until it is settled (#551 issuecomment-8096524209). PR #1008, #1013 and #1010 merged on his word.
-- Ben, 2026-12-26, 15:00Z: "Docs manager first" for what no lane covers (tools #487 issuecomment-8096013073); #998 is split and its backend half goes now (its issuecomment-8095380368); PR #1009 and PR #1007 merged on his word.
-- The planner, 2026-12-26, 15:00Z: #998's names and backend brief (its issuecomment-8095950033); #551's shadow stands outside every Chain, and the ledger's source column is a ticket at the switch (its issuecomment-8096052455).
-- Ben, 2026-12-26, 14:30Z and after: the general lane ends, and docs and etl split what it held (#884 issuecomment-8095387734, issuecomment-8095561403; "Fold it in" is replaced); #953 and #559 run from a GitHub button (#429 issuecomment-8095494122); dynasty's ten milestones (#884 issuecomment-8095232565).
-- Ben, 2026-12-26, afternoon: a player on no roster on March 1 is a plain free agent, and #553's go, at its turn (its issuecomment-8094993930; the bylaws line on #116 issuecomment-8094994450); the ledger's moves come from the daily roster, in shadow first, and a hand download replaces them, so the Change Poll is dropped (#551 issuecomment-8095079565, #93 issuecomment-8095080095); the go for #551's scoping session only (issuecomment-8095112393).
-- Ben, 2026-12-26, later: the trade tool opens on contract players only, and the go for #998 (its issuecomment-8094334472); the plan comment on #908 stays (its issuecomment-8094592005); this repository's draft advisory is closed, unpublished.
-- The planner, 2026-12-26, later: a hand load compares the roster reply with the newer download (#968 issuecomment-8094353651, merged in PR #1002); PR #995 is no breach (its issuecomment-8094074848).
-- Ben, 2026-12-26: the overview mock-up as drawn (#960 issuecomment-8093656283); the backlog list, whole (#918 issuecomment-8093349565); `GOAL-RUN.md` gives two sections to `GOAL-RUN-MERGE.md`, and the merge wait gets a sentence (#633 issuecomment-8093609253); the go for #620 (its issuecomment-8093620329); `check_pii.py` fails an outside file it cannot scan (#984 issuecomment-8092579598); the four answers on the overview page (#960 issuecomment-8092661369, 8092712624, 8092759630, 8092805071).
-- The planner, 2026-12-26: the merge wait stands as written, with no script (#884 issuecomment-8093189240); `04s` and `04v` stay out of the scheduled run (PR #993 issuecomment-8093188841); #988 goes first on `run_pipeline.py` (#884 issuecomment-8092449588); #868's seven questions, its five PRs and their tiers (its issuecomment-8093024527); #592 takes `final_period_end` too, or every kept free agent reads as due from 2027-03-01 (its body).
-- Ben, the goes: #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550); #868 and #964 (#868 issuecomment-8069683894); #968 (its issuecomment-8069462040); #980 and #981 (issuecomment-8070080513, issuecomment-8070080508).
-- Ben, the Contracts page (#960): the mock-up is the design, with players in `dim_position`'s order (issuecomment-8069475319); one page with a team picker (issuecomment-8068917533); age and the position's salary range on a card (issuecomment-8069011008).
-- Ben: the decisions list keeps each choice and locks it at the deadline; a free agent claimed later says N/A (#868 issuecomment-8068329272).
-- Ben: the bot's boards keep the league's positions, ordered by DraftSharks' overall rank (PR #982 issuecomment-8070215440).
-- The planner: `02k` runs daily again (#961); F1 of PR #974, way (a) (its issuecomment-8070093974); the ten alias rows of #953 stay (issuecomment-8067936172); the two points of PR #948 (issuecomment-8068345430); the third case of N3 on PR #938 is `1st` (#558); a hand load refuses a roster reply older than its download (#968); the ADR-0019 line is worded in #967.
+None since PR #1019 (2026-12-26).
 
 ## Reference
 
