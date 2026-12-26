@@ -14,5 +14,5 @@ def team_positional_strength(team_key: str, stance: str = "balanced") -> list[di
 
 
 @league_router.get("/league")
-def league_positional_strength(stance: str = "balanced") -> list[dict]:
-    return ps.league_positional_strength(stance).to_dict(orient="records")
+def league_positional_strength(stance: str = "balanced", players: str = "all") -> list[dict]:
+    return ps.league_positional_strength(stance, players).to_dict(orient="records")

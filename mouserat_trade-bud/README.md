@@ -58,8 +58,9 @@ frontend/choices.html GM Desk's contract choices page (#682): an owner's candida
 frontend/team.html  GM Desk's team page (#867): an owner's cap for this season and the next,
   team.js             and each dead money charge (data/team_cap.json, from routers/team.py),
                       his team from app.my_teams only; reads and writes nothing else.
-export_static.py    Renders every GET endpoint to JSON; copies index.html, trade.html, app.html,
-                    app.js, choices.html, choices.js, team.html, team.js
+export_static.py    Renders every GET endpoint to JSON, positional-league.json (all players) and
+                    positional-league-contract.json (contract players only); copies index.html,
+                    trade.html, app.html, app.js, choices.html, choices.js, team.html, team.js
 _site/              Build output. Gitignored - never committed.
 ```
 
