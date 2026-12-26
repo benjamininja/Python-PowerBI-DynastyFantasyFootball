@@ -49,6 +49,7 @@ Established by inspection and research ([#73](https://github.com/benjamininja/Py
    - *Amended 2026-11-05 (#361, PR #364; recorded by #365): the export lands on `main` by the pipeline's own data PR, gated by `pii-scan`, `tests` and `bot-tests` and merged by the pipeline itself, with no push to `main` and no bypass. The run log reads `published` only after that merge, and records the landed sha.*
    - Power BI, the bot and trade-bud read only that snapshot, so serving survives a paused or unreachable database.
    - *Amended 2026-11-15 ([ADR-0025](0025-owner-write-path-contract-choices.md), #548): the choices page is the one consumer that reads the live Data API, and only schema `app`. Power BI, the bot and trade-bud's `index.html` still read only the snapshot.*
+   - *Noted 2026-12-26 (#944, PR #957): trade-bud's page is `trade.html` now, and it still reads only the snapshot. `index.html` only sends the visitor on to `app.html`, GM Desk's front page ([ADR-0026](0026-app-roles-commissioner-actions-and-phases.md) decision 8).*
 3. **Publish only a good run.**
    - The snapshot is exported only after the run's DB transaction commits and its post-run checks pass (the test strategy is #88).
    - A failed run publishes nothing, and the last good snapshot keeps serving.

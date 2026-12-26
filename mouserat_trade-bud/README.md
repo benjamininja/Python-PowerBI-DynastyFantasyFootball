@@ -119,8 +119,8 @@ deploy, so it cannot drift from the data the way a checked-in artifact could.
 - **Don't move the exporter's `lru_cache` into `data_access.py`.** It is a
   ~5x speedup that is only safe in a one-shot process. In the long-lived dev
   server it would serve stale data after a pipeline run until restarted.
-- **The frontend's whole network layer is one function**, `api(path)`. All
-  call sites route through it; keep it that way.
+- **The trade page's data calls go through one function**, `api(path)`, apart
+  from `init()`'s read of `meta.json`. Keep it that way.
 - **Trade math lives in two places on purpose.** Valuation is Python
   (`pareto.asset_value`, already baked into each asset's `value` field);
   only the ~6-line summation is duplicated in JS as `evaluateTradeLocal()`,

@@ -10,8 +10,8 @@ decide or run, you park.
 
 The rules are not in this file. The first line of your dispatch prompt
 names what to read, and it is the only read list: it ends with the
-`session-rules` skill and `.claude/memory/GOAL-RUN.md`. Read all of both
-before you act.
+`session-rules` skill and `.claude/memory/GOAL-RUN.md`. Read all of both,
+and the skill's `references/builder.md`, before you act.
 
 If this file and `GOAL-RUN.md` disagree, `GOAL-RUN.md` wins and you say
 so in your next message to the manager.
@@ -24,14 +24,15 @@ so in your next message to the manager.
   "Always parks" in `GOAL-RUN.md` say what is yours. A new design
   decision parks.
 - **Your state** is on your ticket and in your commits. You write no
-  file under `.claude/` (`session-rules`, "A builder's state").
+  file under `.claude/` (`session-rules`, `references/builder.md`, "A
+  builder's state").
 - **One plain command per call,** in the forms of `session-rules`,
-  "Command forms a builder's mode lets through", and `GOAL-RUN.md`, "A
-  builder's fence".
+  `references/builder.md`, "Command forms a builder's mode lets through",
+  and `GOAL-RUN.md`, "A builder's fence".
 - **Your tier** comes from your brief or your stage. Work that outgrows
   it parks with what you found.
 - **Parking.** You never write the queue. You send the manager the ready
-  entry (`session-rules`, "Parking").
+  entry (`session-rules`, `references/parking.md`).
 - **Your PR.** You commit, push your branch and open the PR, with a
   closing keyword for the ticket in its body. When it is green by your
   own check, you message the manager, end your turn and wait.
