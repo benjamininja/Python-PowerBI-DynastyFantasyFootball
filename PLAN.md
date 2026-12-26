@@ -34,10 +34,10 @@ has the path). Plan approved; user authorized rewrite + force-push.
   GitHub Support sensitive-data request; moving owner columns off the
   link-shared Sheet.
 
-## [ ] ACTIVE — Repo metadata + managing-session roles (charted 2026-10-12)
+## [x] CLOSED — Repo metadata + managing-session roles (charted 2026-10-12, closed 2026-12-26)
 
-Run from the session `dff-planner`. State lives
-on the maps, not here.
+Both maps are closed. What was left: a check that keeps the public texts from
+drifting (#1031), and the plugin's catalog entry (in the tools repository).
 
 - [Map #151](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/151):
   repo metadata truth-up + league principles
@@ -47,8 +47,9 @@ on the maps, not here.
 
 ## [ ] ACTIVE — Supabase + in-season ETL: 3 wayfinder maps (charted 2026-09-26)
 
-Season is live; no in-season league data ingested yet, and storage is moving
-parquet-in-git → Supabase. Decided (2026-09-26): 3 parallel maps joined by a
+As charted: the season was live, no in-season league data was ingested yet, and
+storage was to move from parquet-in-git to Supabase (done 2026-11-05).
+Decided (2026-09-26): 3 parallel maps joined by a
 **storage seam** (`etl.read_table`/`write_table`, parquet backend first);
 maps carry to *change landed*; James's HoD baseball Supabase stack, kept under
 `docs/reference/` = pattern reference only, **out of git** (embeds keys; git
@@ -63,12 +64,12 @@ Runbook: [GOAL-RUN.md](.claude/memory/GOAL-RUN.md). Waiting on the owner:
 `.claude/memory/NEEDS-OWNER.md`, a local file in the main checkout, kept
 out of git.
 
-- [Map #69 — Supabase storage foundation](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/69):
+- [Map #69 (closed 2026-12-26) — Supabase storage foundation](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/69):
   #72 role/ADR (grilling) · #73 platform facts (research) · #74 seam
   inventory (research) · #75 schema+RLS (grilling, ✅ ADR-0018) · #76 provision
   (HITL task, ← #72) · #77 build seam (task, ← #74; ✅ built 2026-10-12,
   PRs #161 to #181).
-  Open, stage C: #110 → #108 → #135 → #136 → #137 → #138 → #111.
+  Stage C (#110, #108, #135 to #138) is done; #111 stands alone, held.
 - [Map #70 — In-season Fantrax league flows](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/70):
   #78 capture payloads (task) · #79 schema extraction (research, ← #78) ·
   #80 public fxea API (research) · #81 fact model (grilling, ✅ ADR-0016 amendment) ·
