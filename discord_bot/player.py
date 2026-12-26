@@ -88,14 +88,22 @@ def _metric_lookup(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
     }
 
 
-def _source_positions(cfg: Config, gsis: str) -> dict[str, str]:
+def _source_positions(cfg: Config, shown: pd.DataFrame) -> dict[str, str]:
     try:
+        ranked = {
+            (r.source_name, str(r.source_player_id))
+            for r in shown.itertuples()
+            if r.source_name in _SOURCE_KEYS
+            and r.metric_key == _SOURCE_KEYS[r.source_name][0]
+            and not pd.isna(r.metric_num)
+            and not pd.isna(r.source_player_id)
+        }
         xwalk = fetch_parquet(_CROSSWALK_PATH, cfg)
-        rows = xwalk[(xwalk["gsis_id"] == gsis) & xwalk["source"].isin(_SOURCE_KEYS)]
         return {
             r.source: re.sub(r"\d+", "", r.source_position).strip().upper()
-            for r in rows.itertuples()
-            if isinstance(r.source_position, str)
+            for r in xwalk.itertuples()
+            if (r.source, str(r.source_player_id)) in ranked
+            and isinstance(r.source_position, str)
         }
     except Exception:
         log.warning("source position unavailable for player card", exc_info=True)
@@ -146,7 +154,7 @@ def build_player_embeds(cfg: Config, name: str) -> list[discord.Embed]:
         bits.append(render.safe_str(p["college_name"]))
     identity = " · ".join(bits) or "—"
 
-    fields: list[tuple[str, str]] = [(f"Dynasty ({fmt})", render.mono_block(_dynasty_lines(metrics, fmt, _source_positions(cfg, gsis))))]
+    fields: list[tuple[str, str]] = [(f"Dynasty ({fmt})", render.mono_block(_dynasty_lines(metrics, fmt, _source_positions(cfg, mine))))]
     if composite_adp is not None:
         fields.append(("ADP", render.mono_block([f"Composite ADP  {composite_adp:.1f}"])))
 
