@@ -72,27 +72,29 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 18:10Z, session `3ed632af-b26e-4c72-bc9f-2c13d2cc828b`. Not compacted since its last clear; not prepared, it goes on. Ben typed `session-dispatch` in this chat on 2026-12-26. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-26, about 18:36Z, session `3ed632af-b26e-4c72-bc9f-2c13d2cc828b`. **Prepared for the night,** past the 300K alarm; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-26. **The accuracy pass was made** on every ticket and PR this block names, on GitHub; not checked: the grouping and columns of board 2's view By result, which stand on Ben's tick. Size: 54 lines, about 7,098 bytes; the read list about 44,633 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-1. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text). #633 stays open for this and for one notebook text cell (#633 issuecomment-8099133157).
-2. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for the open PRs #901 and #865, which both still change `CLAUDE.md` (read 2026-12-26); then it needs Ben's go. #1031 (the check against drifting public texts) has a tier and a lane, and needs Ben's go and the board's Ready column. #1029 (`CONTEXT.md` becomes `GLOSSARY.md`) has no label at all: it waits for the planner. #237 has no open box, and the rest are Ben's or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+1. **Pull the main checkout first:** it is one commit behind (`0839f74`, against `5be7140`, PR #1028). At the save the `tests` run on `5be7140` was still going: read it.
+2. **Three tickets of this lane have a tier and no go:** #1029 (low, `CONTEXT.md` becomes `GLOSSARY.md`), #1031 (medium, the check against drifting public texts), #1042 (medium, the persona pages). dff-planner asks Ben for all three in the morning; #1029 waits for that answer too, though the trial would let a low ticket go without it.
+3. **The stale notes** found today (#884 issuecomment-8100355946): dff-planner sizes the text PR for `docs/reference/`.
+4. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text). #633 stays open for this alone (#633 issuecomment-8100279390).
+5. **#895** waits for the open PRs #901 and #865, which both change `CLAUDE.md`; then it needs Ben's go. #237 has no open box. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
 - **On Ben:** no entry of this manager. In the queue: the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `86db4fd9-d267-477e-a55d-d57f5f9e8f3e`.
-- **On dff-planner:** #913 (label `waits:planner`, issuecomment-8099674273): two tickets to file, one note onto #558, one line of `CONTRIBUTING.md`, then it can close; the five stale texts found by the history read, at the end of #884 issuecomment-8099251742; the kind, tier and lane of #1029; which brief takes the notebook text cell (#633 issuecomment-8099133157).
+- **On dff-planner:** Ben's go on the three tickets of Next 2; the size of Next 3. Its own two text PRs are not written yet (#884 issuecomment-8100278925); they come to this manager for the merge question.
 
 ### In flight
 
 - Builders: none.
-- Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036, #1037 (etl lane), #1028 and #901 (app lane), #827 (draft, #473, parked).
+- Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036, #1037 (etl lane), #901 (app lane), #827 (draft, #473, parked).
 - Background tasks: none. No reviewer runs.
 
 ### The ground
 
-- `main` is at `0839f74` (PR #1034), and its `tests` run was still going at this save, and the main checkout is pulled to it with nothing uncommitted.
 - **`main` moves often while three managers merge:** a merge waits for a new `tests` run of 6 to 11 minutes. A background `gh run watch` on `main`'s newest run catches the gap.
 - **Board 2 can be read** with `python C:/source/Github/skills-plugins-hooks-agents/tools/board.py items benjamininja 2 --limit 1000`; `tools/work_check.py --lanes --board <that output>` lists what drifted. Its token can add a view and set a filter, not a grouping or columns (#918 issuecomment-8099696108).
 - The label `owner-led` is `human-led` now (#918 issuecomment-8099102277).
@@ -109,7 +111,6 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - **By 2027-01-18:** the go-word trial ends (low and haiku, not held). Each no-go dispatch of this manager gets a line on #746, below issuecomment-8070459777; the last is #984; #620 had his go.
 - **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974).
 - **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-26, after PR #1034: nothing to delete.
-- **After a reset:** look at this manager's own queue entries and re-key them by hand; the mod may not have claimed the role (benjamininja/skills-plugins-hooks-agents#443). It has none now.
 - **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525).
 
 ### Decided since the last merged state PR (PR #971, 2026-12-25)
