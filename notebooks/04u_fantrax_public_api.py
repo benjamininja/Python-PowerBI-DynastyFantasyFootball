@@ -39,7 +39,6 @@
 # **Run:**  python notebooks/04u_fantrax_public_api.py
 
 # %%
-import importlib
 import json
 import sys
 from pathlib import Path
@@ -49,13 +48,9 @@ import pandas as pd
 for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
     if (_p / "etl_helpers.py").exists():
         sys.path.insert(0, str(_p)); break
-from etl_helpers import DATA, read_table, write_table, classify_draft_type, fantrax_public_get
+from etl_helpers import CFG as FX_CFG, DATA, read_table, write_table, classify_draft_type, fantrax_public_get
 
-# league_id/raw_dir live on 04a's own LeagueConfig (separate from
-# etl_helpers.CFG) -- reuse it rather than re-declaring the league id here,
-# same import-by-file pattern 04w uses.
-fx = importlib.import_module("04a_fantrax_weekly_scrape")
-FX_CFG = fx.CFG
+# fantrax_league_id/raw_dir live on etl_helpers' LeagueConfig.
 
 FUTURE_PATH = DATA / "fact_draft_pick_future.parquet"
 
@@ -103,7 +98,7 @@ def build_future_picks(draft_picks: dict, teams: pd.DataFrame) -> pd.DataFrame:
 if __name__ == "__main__":
     teams = read_table("dim_fantasy_teams")
 
-    draft_picks = fantrax_public_get("getDraftPicks", FX_CFG.league_id,
+    draft_picks = fantrax_public_get("getDraftPicks", FX_CFG.fantrax_league_id,
                                      expect=("futureDraftPicks",))
     (Path(FX_CFG.raw_dir) / "fantrax_public_draftpicks.json").write_text(
         json.dumps(draft_picks, indent=2), encoding="utf-8"

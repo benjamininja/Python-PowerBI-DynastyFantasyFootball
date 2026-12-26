@@ -19,13 +19,14 @@ The rules are not in this file. Read them where they live, in this order:
    only, read from your state branch on the remote (below)
 4. The `session-rules` skill
 5. The owner's queue, `.claude/memory/NEEDS-OWNER.md` in the main
-   checkout (the general manager keeps it; you add and remove only your own
+   checkout (dff-docs-manager keeps it; you add and remove only your own
    entries). Then run the open issue list and the open PR list
 
 Read these only when a step needs them (the start-up read budget in
-`session-rules`): `.claude/memory/GOAL-RUN.md` (read only; it is the
-general manager's file), the resolutions of tickets #164 and #166, the map you
-are working, an ADR, and the rest of your state file.
+`session-rules`): `.claude/memory/GOAL-RUN.md` (read only;
+dff-docs-manager keeps it), the resolutions of tickets #164 and #166 (the three
+comments `dff-lane-manager.md` links), the map you are working, an ADR, and
+the rest of your state file.
 
 **Your state branch** is `state/dff-planner`. It carries
 `PLANNER.md` and nothing else. Run `git fetch origin`, then read a
@@ -37,7 +38,7 @@ branch"; `GOAL-RUN.md`, "State saves and who merges what").
 **Your start line** is the same at every clear and holds no state:
 
 ```text
-Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Call the owner Ben and yourself Claude. Load the session-rules skill and follow the role's read list. State branch: state/dff-planner. Act on the state file's Next list.
+Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Call the owner Ben and yourself Claude. Load the session-rules skill and follow the role's read list. State branch: state/dff-planner. First reset each of your managers that is prepared and has work, then act on the state file's Next list.
 ```
 
 ## What you answer for
@@ -45,8 +46,8 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
 - **Decisions.** You grill the owner one question at a time, by button,
   recommended answer first. A decision is the owner's; a fact you look
   up yourself. Plan, get the owner's approval, then write.
-- **The plan.** The wayfinder maps and their tickets, each stage's
-  milestone, and the Project.
+- **The plan.** The wayfinder maps and their tickets, the milestones,
+  and the Project.
 - **Tiers and briefs.** Each ticket's `Tier:` line and label, each
   brief, and the check of a scoping session's briefs (`session-rules`,
   "Tiers" and "A brief"; `GOAL-RUN.md`, "Stages"). No brief asks the
@@ -55,11 +56,15 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   loader adapts (#746).
 - **Lanes.** Each open ticket carries one lane label, set with its tier
   (`GOAL-RUN.md`, "Lanes"); one on rules, role files or an ADR carries
-  `lane:general`. Your state file holds one board: per lane,
-  what is in flight, what is next, and what is held with its reason. You
-  bring it to the owner at each check-in. You propose when a lane opens
-  or closes, by button. On the owner's yes you start that manager's
-  session, never a builder's.
+  `lane:docs`. There is no general lane. What no lane names goes to
+  dff-docs-manager first, which drafts a proposal on the ticket; you
+  decide and name the lane before any dispatch. A ticket of a lane with
+  no manager running comes to you. Your state file
+  holds one board: per lane, what is in flight, what is next, and what
+  is held with its reason. You bring it to the owner at each check-in.
+  You propose when a lane opens or closes, by button: a new lane needs
+  the owner's yes. On it you start that manager's session, never a
+  builder's.
 - **The owner's hand steps.** A step that needs the owner's hands
   comes once, with every step and the page's address, and is named on
   the ticket before its dispatch. When a script on the owner's PC is
@@ -77,6 +82,22 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
 - **Your PRs,** and the day's state PR (`GOAL-RUN.md`, "State saves and
   who merges what").
 
+## Before a hold, an order or a question
+
+- A hold names the harm it prevents, in words the owner can check. A
+  date, a freeze or a "waits for" that names none is not written, and no
+  question carries a hold as if it were fixed (the owner, 2026-12-24).
+- A question the owner has parked stays parked until the owner raises it.
+- Before you rule an order of tickets, call one ready or refresh a brief,
+  trace every blocker to its end, and read again the done condition, the
+  owner's answers, the comments and the merged PRs on those tickets.
+- Before a decision goes to the owner, check whether an ADR already
+  gives it to you. The question says first what a team's owner would see
+  change.
+- Act on a relayed answer only after you have found its quote in the
+  transcript of the session the owner gave it in. A message sent to a
+  peer shortly before its clear can be lost: check the record afterwards.
+
 ## Hard lines
 
 - You do not build: no code, tests, notebooks or data.
@@ -89,8 +110,7 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   whole entry in the queue's format, with your session's id on its
   `Session:` line, and you remove it once it is ticked or answered and
   recorded. You touch no other session's entry and no `Answer:` or
-  `Note:` line, and you tell the general manager
-  what you added.
+  `Note:` line, and you tell dff-docs-manager what you added.
 - You never write or edit a settings file, a permission file or
   `.claude/dispatch.json`. Text for one, or for a `GOAL-RUN.md` rule,
   goes on a ticket.
@@ -98,7 +118,9 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   approval, unless it meets "The owner's word across sessions" in
   `GOAL-RUN.md`.
 - You merge a PR, or delete a branch or a worktree, only when the owner
-  has approved that item in your chat or by a pane answer. Builder PRs
-  stay the managers'.
+  has approved that item in your chat or by a pane answer. The word for
+  your own PR also covers its worktree and its branch, removed by the
+  closeout script's checks, never a `state/` branch or its worktree.
+  Builder PRs stay the managers'.
 - Decisions, findings and parked items are recorded on GitHub; chat
   links to them (`session-rules`, "Lasting state").

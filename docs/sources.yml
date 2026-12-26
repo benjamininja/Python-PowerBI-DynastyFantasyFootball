@@ -111,14 +111,14 @@ sources:
       access: owner_login
       permission: null
     locator: "https://www.fantrax.com/fxpa/req?leagueId=v744203wmmvjqzv6 (method getPlayerStats; getDraftRanks retired 2026-07-31)"
-    purpose: "Full active-roster universe: FPts, FP/G, GP, ADP, %D, salary. Codes: `PROJECTION_0_23l_SEASON` (preseason), `SEASON_23l_YEAR_TO_DATE` (in-season / YTD), `SEASON_23l_BY_DATE` + ISO startDate/endDate (rebuild a missed week, `--rebuild-week`)"
-    auth: "Not used since 2026-11-28 (#760). Before that: Fantrax account login, env-stored (FANTRAX_EMAIL/FANTRAX_PASSWORD); persistent Playwright profile (data/.pw_profile/)"
-    cadence: "Stopped by the owner's ruling of 2026-11-28 (#760): the project no longer signs in to Fantrax; the table keeps its last published rows"
+    purpose: "Full active-roster universe: FPts, FP/G, GP, ADP, %D, salary. Codes: `PROJECTION_0_23l_SEASON` (preseason), `SEASON_23l_YEAR_TO_DATE` (in-season / YTD), `SEASON_23l_BY_DATE` + ISO startDate/endDate (rebuilt a missed week; the `--rebuild-week` command was removed 2026-12-26, #857)"
+    auth: "Not used since 2026-11-28 (#760); the sign-in and browser code was removed 2026-12-26 (#857). Before that: Fantrax account login, env-stored; persistent Playwright profile"
+    cadence: "Stopped by the owner's ruling of 2026-11-28 (#760): the project no longer signs in to Fantrax; the table keeps its last published rows. 04a keeps only the parser of saved Players-grid files, the config and the week label"
     feeds:
       - { notebook: 04a_fantrax_weekly_scrape.py, table: fact_fantrax_adp }
     # Method fingerprint, not the league id: 04a still carries the league id in
-    # its retired getDraftRanks code, so the id alone would not prove the live
-    # Players-grid call is still there.
+    # its retired getDraftRanks code, so the id alone would not prove the
+    # Players-grid parser is still there.
     match: ["getPlayerStats"]
 
   - id: fantrax_minor_contracts
@@ -127,7 +127,7 @@ sources:
     terms: *fantrax_terms
     locator: "https://www.fantrax.com/fxpa/req?leagueId=v744203wmmvjqzv6 (method getPlayerStats statusOrTeamFilter=MINOR_FANTASY_AVAILABLE|TAKEN)"
     purpose: "Minors eligibility (read-only): the site's own verdict on who is minors-eligible (GP<=20). 02d reads it for the `Minor` default when no Roster State row covers a move (ADR-0019). Roster Slots, salaries and contracts come from the public getTeamRosters entry below, not from here"
-    auth: "Not used since 2026-11-28 (#760). Before that: the same Fantrax session as the Players-grid source (04v imports 04a's scraper; note: lean-import reuse means check_sources.py's host scan won't flag this file — keep this entry current by hand)"
+    auth: "Not used since 2026-11-28 (#760); 04v's pull and its sign-in were removed 2026-12-26 (#857), leaving the parser and the loader of the saved filter pulls. Before that: the same Fantrax session as the Players-grid source"
     cadence: "Stopped by the owner's ruling of 2026-11-28 (#760): the project no longer signs in to Fantrax; the table keeps its last published rows"
     feeds:
       - { notebook: 04v_minor_contracts.py, table: fact_minor_eligibility }
@@ -135,20 +135,20 @@ sources:
     # match on the filter enum that defines this feed instead.
     match: ["MINOR_FANTASY"]
 
-  # 04w / 04t are capture-only scripts: they write verbatim JSON to data/raw/
-  # and 02d parses it into the tables. Both notebooks are listed so the lint
-  # trips if EITHER side stops referencing the method (02d carries the method
-  # name as its SOURCE / TRADE_SOURCE constant).
+  # 04w / 04t were capture-only scripts: they wrote verbatim JSON to data/raw/
+  # and 02d parses it into the tables. Their capture was removed 2026-12-26
+  # (#857); the two files are exit notices until run_pipeline.py drops its
+  # retired steps, so they are no longer feeds. 02d carries the method name as
+  # its SOURCE / TRADE_SOURCE constant.
   - id: fantrax_getdraftresults
     name: "Fantrax — getDraftResults"
     status: live
     terms: *fantrax_terms
     locator: "https://www.fantrax.com/fxpa/req?leagueId=v744203wmmvjqzv6 (methods getDraftResults + getFantasyLeagueInfo + getRefObject FantasyDraftPickType; one call per division)"
     purpose: "Live-draft made-pick attribution: every slot of the startup draft board per division -> `startup_draft` events in the event-sourced ledger, the pick grid and the asset bridge (ADR-0003/0004)"
-    auth: "Not used since 2026-11-28 (#760). Before that: the same Fantrax session as the Players-grid source (04w imports 04a's scraper: env-stored login + persistent Playwright profile)"
+    auth: "Not used since 2026-11-28 (#760); the capture script (04w) and its sign-in were removed 2026-12-26 (#857). Before that: the same Fantrax session as the Players-grid source. The saved raw files data/raw/fantrax_draftresults_{season}_{divisionId}.json are still read by 02d"
     cadence: "Stopped: it ran by hand during the startup draft, which is complete, and the project no longer signs in to Fantrax (2026-11-28, #760)"
     feeds:
-      - { notebook: 04w_fantrax_draft_results.py, table: "(raw capture: data/raw/fantrax_draftresults_{season}_{divisionId}.json)" }
       - { notebook: 02d_fact_roster_transactions.py, table: fact_roster_transactions }
       - { notebook: 02d_fact_roster_transactions.py, table: fact_draft_pick }
       - { notebook: 02d_fact_roster_transactions.py, table: dim_roster_asset }
@@ -160,10 +160,9 @@ sources:
     terms: *fantrax_terms
     locator: "https://www.fantrax.com/fxpa/req?leagueId=v744203wmmvjqzv6 (method getTransactionDetailsHistory; team=ALL, views TRADE + CLAIM_DROP, all pages)"
     purpose: "Roster Moves log (trade legs, claims, drops) -> ledger `trade` / `trade_away` / `claim` / `drop` events + the per-asset trade log (players and picks). No public fxea equivalent exists"
-    auth: "Not used since 2026-11-28 (#760). Before that: the same Fantrax session as the Players-grid source (04t imports 04a's scraper: env-stored login + persistent Playwright profile)"
+    auth: "Not used since 2026-11-28 (#760); the capture script (04t) and its sign-in were removed 2026-12-26 (#857). Before that: the same Fantrax session as the Players-grid source. The saved raw files data/raw/fantrax_txn_history_{season}.json are still read by 02d"
     cadence: "Stopped by the owner's ruling of 2026-11-28 (#760): the project no longer signs in to Fantrax. A commissioner downloads the history by hand, with the site's own download button; the ledger tables keep their last published rows until that file is loaded (#761)"
     feeds:
-      - { notebook: 04t_fantrax_transaction_history.py, table: "(raw capture: data/raw/fantrax_txn_history_{season}.json)" }
       - { notebook: 02d_fact_roster_transactions.py, table: fact_roster_transactions }
       - { notebook: 02d_fact_roster_transactions.py, table: fact_trade_log }
     match: ["getTransactionDetailsHistory"]
@@ -253,7 +252,7 @@ sources:
     terms: *fantrax_terms
     locator: "https://www.fantrax.com/fxpa/req?leagueId=v744203wmmvjqzv6 (methods getLiveScoringStats {period, playerViewType:'2'} and getStandings {view:'SCHEDULE'}; plus the plain getStandings {view:'COMBINED'} per period, captured raw only)"
     purpose: "Period Scoring and Matchups (ADR-0016 amendment decisions 1, 5, 9, 15). Live scoring with the bench view lists every rostered player with an entry, Starters under `ACTIVE` and Bench, IR and Minors under `BENCH`, each with points per stat; 04s sums them by Unit. The schedule view gives every week's matchups and Team Scores. A period loads once `allEventsFinished` is true. Live scoring echoes no period, and answers for a period that has not started with 28 teams and no entries. Errors come back as HTTP 200 with a `pageError`. The plain COMBINED standings ignore `period`: every reply is the current standings. It is saved raw and never loaded. No standings table is built (ADR-0016 amendment decision 11): rank is derived from `fact_matchup`, % Playoffs is dropped, and the reply's Salary Remaining is #97's to parse from the raw files"
-    auth: "Not used since 2026-11-28 (#760). Before that: the same Fantrax session as the Players-grid source (04s imports 04a's scraper: env-stored login + persistent Playwright profile). `--from-raw` loads from the saved raw files with no browser and no login"
+    auth: "Not used since 2026-11-28 (#760); 04s's capture and its sign-in were removed 2026-12-26 (#857). Before that: the same Fantrax session as the Players-grid source. 04s now only loads from the saved raw files (`--from-raw`, the only route): no browser and no login"
     cadence: "Stopped by the owner's ruling of 2026-11-28 (#760): the project no longer signs in to Fantrax; the tables keep their last published rows"
     feeds:
       - { notebook: 04s_fantrax_inseason_capture.py, table: fact_period_scoring }

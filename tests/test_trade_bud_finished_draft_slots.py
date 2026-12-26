@@ -322,6 +322,15 @@ def test_with_no_grid_future_picks_stay_until_period_1_starts(monkeypatch):
     assert len(_future_refs(inv, "2028-2029", "T1")) == 2
 
 
+def test_an_empty_future_table_leaves_the_grids_picks_alone(monkeypatch):
+    grid = _grid("2026-2027", "D1", [True, True])
+    _use(monkeypatch, grid, _future("2027-2028", "D1").iloc[0:0])
+
+    inv = da.draft_pick_inventory()
+    assert inv["pick_ref"].tolist() == grid["pick_ref"].tolist()
+    assert inv["is_slotted"].all()
+
+
 @pytest.mark.parametrize("error", [FileNotFoundError, KeyError])
 def test_a_period_table_that_cannot_be_read_raises(monkeypatch, error):
     tables = {"fact_draft_pick": _grid("2026-2027", "D1", [True, True]),

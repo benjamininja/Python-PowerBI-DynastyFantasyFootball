@@ -15,7 +15,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import assets, choices, positional, team, teams, trade
+from routers import assets, choices, contracts, positional, team, teams, trade
 
 app = FastAPI(title="mouserat_trade-bud")
 
@@ -33,6 +33,7 @@ app.include_router(assets.router)
 app.include_router(trade.router)
 app.include_router(choices.router)
 app.include_router(team.router)
+app.include_router(contracts.router)
 
 
 @app.get("/health")

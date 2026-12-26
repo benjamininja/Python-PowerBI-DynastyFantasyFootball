@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-INDEX = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "index.html"
+INDEX = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "trade.html"
 NODE = shutil.which("node")
 
 if NODE is None and os.environ.get("CI"):

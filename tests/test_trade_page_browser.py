@@ -1,4 +1,4 @@
-"""The browser run of the trade page, index.html (#908).
+"""The browser run of the trade page, trade.html (#908).
 
 The page is served from its own folder over http, with a fake `data/` folder of made-up
 teams and players whose names hold `<`, `&` and both quotes. Each such value must show
@@ -128,7 +128,7 @@ class _Handler(SimpleHTTPRequestHandler):
 def site():
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Handler, directory=str(FRONTEND)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}/index.html"
+    yield f"http://127.0.0.1:{server.server_address[1]}/trade.html"
     server.shutdown()
     server.server_close()
 
@@ -431,9 +431,17 @@ def test_a_dropped_other_team_takes_its_player_out_of_the_receive_basket(tab, si
     page.locator("#receiveAssets tr").first.click()
     assert _texts(page, "#receiveBasket .basket-item span:first-child") == ["Other Man (age 25.0) — $10 (40.0)"]
     assert _texts(page, "#capCard-my .cap-line")[1] == "Cap Room After Trade: $90 (-$10)"
+    page.wait_for_selector("#giveAssets tr")
+    page.locator("#giveAssets tr").first.click()
+    assert _texts(page, "#giveBasket .basket-item span:first-child") == [f"{PLAYER} (age 25.0) — $10 (40.0)"]
+    assert _texts(page, "#receiveLabel") == [f"{TEAM_ONE} receives (from {TEAM_TWO})"]
 
     page.select_option("#myTeam", value=new_my_team)
     assert page.locator("#cpTeam").input_value() == ""
+    assert _texts(page, "#giveLabel") == ["My team gives"]
+    assert _texts(page, "#receiveLabel") == ["My team receives (from counterparty)"]
+    assert _texts(page, "#giveBasketLabel") == ["Give basket"]
+    assert _texts(page, "#receiveBasketLabel") == ["Receive basket"]
     assert _texts(page, "#giveBasket") == ["empty"]
     assert _texts(page, "#receiveBasket") == ["empty"]
     assert _texts(page, "#giveTotal") == ["0"] and _texts(page, "#receiveTotal") == ["0"]
@@ -442,7 +450,29 @@ def test_a_dropped_other_team_takes_its_player_out_of_the_receive_basket(tab, si
     assert [m for m in said if m[0] in ("error", "pageerror")] == []
 
 
-DEAD_MONEY_LINE = "Dead Money as of 22 Nov 2026"
+@pytest.mark.parametrize("emptied", ["cpTeam", "myTeam"])
+def test_a_team_set_back_to_the_empty_choice_resets_the_four_labels(tab, site, emptied):
+    page, said, requested = tab
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.locator("#navBtn-analysis").click()
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#giveAssets tr")
+    assert _texts(page, "#giveLabel") == [f"{TEAM_ONE} gives"]
+    assert _texts(page, "#receiveLabel") == [f"{TEAM_ONE} receives (from {TEAM_TWO})"]
+    assert _texts(page, "#giveBasketLabel") == [f"{TEAM_ONE} trades away:"]
+    assert _texts(page, "#receiveBasketLabel") == [f"{TEAM_TWO} trades away:"]
+
+    page.select_option(f"#{emptied}", value="")
+    assert _texts(page, "#giveLabel") == ["My team gives"]
+    assert _texts(page, "#receiveLabel") == ["My team receives (from counterparty)"]
+    assert _texts(page, "#giveBasketLabel") == ["Give basket"]
+    assert _texts(page, "#receiveBasketLabel") == ["Receive basket"]
+    assert [m for m in said if m[0] in ("error", "pageerror")] == []
+
+
+DEAD_MONEY_LINE ="Dead Money as of 22 Nov 2026"
 
 
 def test_the_day_of_the_dead_money_shows_beside_every_cap_room(tab, site):

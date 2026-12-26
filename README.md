@@ -6,10 +6,7 @@
 [Data sources](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-sources/) ·
 [Data model](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-model/)
 
-**GM Desk:** the league's front office for what Fantrax doesn't run:
-contracts and re-signs, the cap and dead money, and the commissioners' work.
-Owners sign in with Discord. Its pages are being built, the owners' contract
-choices first ([#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791)).
+**GM Desk:** the league's front office for what Fantrax doesn't run: contracts and re-signs, the cap and dead money, and the commissioners' work. It is live at <https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>. Owners sign in with Discord for their contract choices and their team's cap; the trade tool is open to everyone. The design is [#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791).
 
 Behind it, a data pipeline for a 28-team, dual-conference IDP dynasty
 fantasy football league. Python notebooks pull league data from Fantrax, NFL
@@ -141,8 +138,8 @@ repository read-only and never writes to it. See
 ## Trade tool (`mouserat_trade-bud/`)
 
 Positional surplus and need, mixed player and pick baskets, and live cap
-impact for a proposed trade. Published at
-**<https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>**.
+impact for a proposed trade. An open page of GM Desk, at
+**<https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/trade.html>**.
 
 It ships as static files with no server: every number is computed ahead of
 time from the snapshot, and the site rebuilds whenever new data lands on

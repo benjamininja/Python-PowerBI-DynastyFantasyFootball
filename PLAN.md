@@ -166,7 +166,7 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   - Scoring loads once `allEventsFinished`. The matchup Close check is defined.
   - Builds: #117 Roster State (← #113), then #118 Scoring (← #117).
     #93 ← #117; #116 ← #118.
-- Step-by-step handoff: [RESUME.md](.claude/memory/RESUME.md).
+- Step-by-step handoff: it stood in `RESUME.md` (removed by #633; its text is in git's history).
 - Build, plan-gated: #113 ✅ PR #124 (it carries no `fact_*` parquet;
   Resolution and hand-on comments posted) → #125 ✅ PR #126 (draft picks and
   claims take their salary from the roster snapshot, then draft-time ADP;
@@ -196,7 +196,7 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   (`dim_position_ceiling` is unchanged; the owner decides when). Carried
   forward: the claim default (ADR-0019 decision 6, #130), dead money still 0, the
   roster still a ledger replay (#97). Detail
-  in `.claude/memory/RESUME.md`
+  in `RESUME.md` (removed by #633; its text is in git's history)
   → #118 (#115 ✅ PR #120): **grilled and planned 2026-10-04**, three PRs.
   PR 1 the `04s` capture change (bench view, standings probe, no roster
   calls), then the owner's capture; PR 2 `fact_period_scoring` (with
@@ -233,7 +233,7 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   Periods 1 and 2 are `closed`. `pytest tests/` 468 pass. Left for #116:
   the alert, the Drift sweep, "every Starter has an entry", grace.
   Resolution posted on #118; hand-on notes on #116, #93, #97 and #96. Detail
-  in `.claude/memory/RESUME.md`;
+  in `RESUME.md` (removed by #633; its text is in git's history);
   #77 seam ✅ and #86 ✅ (stage B, 2026-10-12); #96 ✅ → #97.
 - Owner: re-enroll the Fantrax authenticator for the #92 TOTP key; #76
   provisioning.
@@ -372,7 +372,7 @@ only the preseason capture saw read from that capture), PR 2
 the ADR schedule equals Fantrax's charge to the dollar wherever the contract
 is known; the two fixes (the preseason contract, and no Dead Money for a
 drop that ends no stint) take the match from 25 to 28 of 28 teams. Detail in
-`.claude/memory/RESUME.md`.
+`RESUME.md` (removed by #633; its text is in git's history).
 
 **#96 PR 1 merged 2026-10-04 (PR #134, `ffc5c36`; does not close #96).** The
 ledger is keyed `(transaction_id, scorer_id, team_key, event_type)` and

@@ -334,7 +334,7 @@ class TestMainSecondSeason:
         for name, df in old.items():
             etl.write_table(name, df)
         monkeypatch.setattr(lg, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path / "raw"),
-                                                          league_id="L"))
+                                                          fantrax_league_id="L"))
         monkeypatch.setattr(lg, "fantrax_public_get", lambda *a, **k: new)
         return old
 

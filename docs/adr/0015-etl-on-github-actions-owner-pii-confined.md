@@ -1,6 +1,6 @@
 # The ETL runs on GitHub Actions; Owner PII is confined to one table
 
-- Status: accepted. Designed through HITL grilling on 2026-09-27 ([#87](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/87)); not yet built.
+- Status: accepted. Designed through HITL grilling on 2026-09-27 ([#87](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/87)); not yet built. **Amended 2026-12-26 ([#551](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/551))**: the Change Poll, wherever this record names it, is dropped before it was built, see [ADR-0016's amendment](0016-roster-state-from-snapshot-ledger-is-provenance.md#amendment-2026-12-26-roster-moves-from-the-daily-roster-551).
 - Date: 2026-09-27
 - Amends: [ADR-0014](0014-supabase-system-of-record-static-serving.md). Its rejection of "a GitHub Actions `select 1` keep-alive" was reasoned on keeping DB credentials out of Actions secrets. A remote ETL has to hold those credentials somewhere, so that reason no longer stands. The rest of ADR-0014 stands.
 - Scope:
@@ -23,7 +23,7 @@
 
 1. **Host: GitHub Actions `schedule`.**
    - Daily run: `17 11 * * *` UTC (≈06:17 CDT / 05:17 CST, after late games go final, off the top of the hour).
-   - Change Poll: every 10 min in INSEASON/PRESEASON (`3,13,…,53`), hourly in OFFSEASON; the phase check is inside the run.
+   - ~~Change Poll: every 10 min in INSEASON/PRESEASON (`3,13,…,53`), hourly in OFFSEASON; the phase check is inside the run.~~ *Dropped 2026-12-26 by the owner (#551).*
    - Both share `concurrency: group: etl`, `cancel-in-progress: false`. Actions queues them, so runs never overlap.
    - **Gated by a spike**: a headless Fantrax login from a runner. If a runner is challenged, every datacenter host fails the same way; the fallback is a residential host. No CAPTCHA workarounds.
 2. ~~**The home PC is the test and fallback runner.** Both runners call one Linux-capable `run_pipeline.py` entrypoint. The Thursday task stays until cutover, then a one-week parallel run, then it is unregistered.~~
@@ -42,7 +42,7 @@
    - The ETL uses a **least-privilege Postgres writer role**, never the `service_role` key.
    - Actions hygiene: secrets in a `main`-only environment, per-job `permissions:`, third-party actions pinned by SHA, no `pull_request_target`.
 5. **State that used to be local disk moves to Supabase.**
-   - `change_poll_state` (per-team roster hash + debounce state).
+   - ~~`change_poll_state` (per-team roster hash + debounce state).~~ *Dropped 2026-12-26 (#551): the empty table goes by a migration of its own.*
    - Review queues as `review_*` tables, resolved rows marked `resolved_at`.
      - *Amended 2026-11-29 by the owner ([#789](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/789#issuecomment-7260755132)): an open row of a match queue names one candidate for good. When a run raises an open row again and the guess's ids differ, the row is closed and a new row is filed with a new `created_at`; a change of score or method alone keeps the row. A decision in `app.review_decision` points at one row by its key and `created_at` ([ADR-0026](0026-app-roles-commissioner-actions-and-phases.md) decision 10), so it is never applied to a guess its resolver did not see. Not yet built: #789 builds it.*
      - *Amended 2026-11-29 by the owner ([#412](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/412)): the four tables are wired, and a row is settled in the owners' app. A commissioner or an app admin writes a decision there. A run applies it through the seam and stamps the row (ADR-0025 decision 1, as amended). A scheduled check, about every 30 minutes, starts a short apply-only run when decided rows wait. That run runs the apply steps and publishes what they changed by the pipeline's data PR, and nothing else. The hand load's team-name and transaction-history lists are not among the four.*
@@ -65,6 +65,6 @@
   - *Amended 2026-11-29 by the owner ([#412](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/412)): the run's daily post stops. Each run's summary is kept in the database. One digest is posted a week, on Tuesday, with counts only. A failed run or a held Chain still posts the same day, and every other event waits for the digest. Silence between digests still means success, so the dead-man's switch is still required. The commissioners' contract-list post (#545) is not changed. This replaces the daily-digest line of ADR-0008 decision 12.*
   - *Amended 2026-12-23 ([#876](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/876)): a failed run posts only when a failure starts, when its cause changes, or when the run before it cannot be read (the log off or unreadable, or that run never finished); the first passing run after a failure posts once, and a run that fails for the cause of the run before posts nothing. The run before is the daily run before it; a run of another trigger posts its own failure every time and never a recovery. The weekly digest names what still fails and since when. Silence between digests now means success or a failure already posted, so the dead-man's switch is still required.*
   - *Amended 2026-12-23 ([#823](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/823)): the digest is due on Tuesday. When no daily run posts it that day, the next daily run does, once, and its counts start where the last posted digest ended.*
-- Freshness is bounded by the poll (10 min + a one-poll debounce) plus ~2 min for publishing.
+- Freshness is bounded by the poll (10 min + a one-poll debounce) plus ~2 min for publishing. *(2026-12-26: by the daily run, #551.)*
 - Docs and commits refer to people by role, not by name.
 - *2026-11-05: the daily schedule keeps one Weekly Final per week in history, and each step declares a cadence ([ADR-0020](0020-daily-runs-weekly-finals.md)).*

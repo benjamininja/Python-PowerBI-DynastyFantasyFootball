@@ -135,7 +135,7 @@ def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error
 
 
 def test_the_dead_money_line_is_the_trade_pages_words_written_as_text_never_through_a_date():
-    trade = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    trade = (FRONTEND / "trade.html").read_text(encoding="utf-8")
     assert "'Dead Money as of '" in trade
     assert "`Dead Money as of ${text}`" in JS and '"unknown"' in JS and "'unknown'" in trade
     months = re.findall(r"'(\w{3})'", re.search(r"const MONTHS = \[(.*?)\];", trade, flags=re.S).group(1))
@@ -154,8 +154,9 @@ def test_the_line_stands_under_the_cap_table_and_under_the_charges_heading_for_e
     assert render.index("capTable(team)") < render.index("dayNote(team)") < render.index('"cap"') < render.index("dropList(team, file.dead_money_as_of)")
 
 
-def test_the_roster_read_sentence_is_left_as_it_was():
-    assert "`Figures from the roster read on ${at}. They cover both seasons.`" in JS
+def test_the_roster_read_sentences_speak_of_salaries():
+    assert "`Salaries from the roster read on ${at}. They cover both seasons.`" in JS
+    assert '"The day of the roster read is not recorded for these salaries."' in JS
 
 
 def test_the_export_writes_the_figures_file_from_the_router():

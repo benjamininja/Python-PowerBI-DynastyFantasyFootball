@@ -65,6 +65,13 @@ class TestStepTable:
         names = [s["name"] for s in self.STEPS]
         assert names.index("04c_dim_dynasty_metric") < names.index("04h_draftsharks_boards")
 
+    def test_04y_needs_04h_and_runs_after_it(self):
+        steps = rp.build_steps("dynasty")
+        by_name = {s["name"]: s for s in steps}
+        assert "04h_draftsharks_boards" in by_name["04y_composite"]["needs"]
+        names = [s["name"] for s in steps]
+        assert names.index("04h_draftsharks_boards") < names.index("04y_composite")
+
     def test_04y_stays_under_the_dynasty_profile(self):
         assert "04y_composite" not in {s["name"] for s in self.STEPS}
         assert "04y_composite" in {s["name"] for s in rp.build_steps("dynasty")}

@@ -56,8 +56,10 @@ def drops(*moves):
 
 def opened_by(rows, extra=()):
     """The ledger of a roster: each copy's opening move (its `acquired_method`, at
-    seq 100 on its team) and the extra moves a test adds."""
-    own = [move(r["acquired_method"], r["scorer_id"], r["team_key"]) for r in rows
+    seq 100 on its team, holding the contract the roster shows, so the ledger
+    agrees with the roster) and the extra moves a test adds."""
+    own = [move(r["acquired_method"], r["scorer_id"], r["team_key"], contract=r["contract_id"])
+           for r in rows
            if r["acquired_method"]]
     return drops(*own, *extra)
 
@@ -207,6 +209,39 @@ class TestAfterFantraxsLastList:
             nflverse(("g9", 0), ("g1", 30), day=self.LATER), opened_by(rows), self.LINKS, CROSSWALK)
         assert "nflverse counts 30 games" in found[0][1]
 
+    def seasons(self, fx, nv_2026, nv_2027):
+        """Fantrax's list of 2026, nflverse's captures of 2026 and the first one of 2027."""
+        return (fantrax(*fx, day=self.LAST).assign(season=2026),
+                pd.concat([nflverse(*nv_2026, day=self.LATER).assign(season=2026),
+                           nflverse(*nv_2027, day="2027-04-05").assign(season=2027)]))
+
+    def two_season_lists(self, rows, fx, nv_2026, nv_2027):
+        fx_frame, nv_frame = self.seasons(fx, nv_2026, nv_2027)
+        return cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fx_frame, nv_frame,
+                              opened_by(rows), DAY, RESIGN, FINAL, None, CROSSWALK)
+
+    def test_past_20_in_2026_and_2027_names_nflverse_and_fantrax_s_last_list(self):
+        out = self.two_season_lists([copy("s1", "Minor")], fx=["s1"], nv_2026=[("g1", 25)],
+                                    nv_2027=[("g1", 30), ("g3", 5)])
+        row = only(out, cm.LIST_MINOR).iloc[0]
+        assert (row["move_to"], row["status"], row["nfl_games"]) == ("1st", cm.DUE_NOW, 30)
+        assert "nflverse counts the player at 30 games" in row["reason"]
+        assert "Fantrax's last list (2026-11-12) still held the player" in row["reason"]
+        assert cm.minor_counts(out) == {"past 20 games by nflverse": 1,
+                                        "past 20 games by Fantrax's list": 0,
+                                        "to Minor": 0, "due within 7 days": 0}
+
+    def test_a_player_off_fantrax_s_list_is_not_said_to_be_held_by_it(self):
+        # Eligible by nflverse's count in 2026, past game 20 in 2027: Fantrax's
+        # list never held him, so its reason is the one of a copy off that list.
+        out = self.two_season_lists([copy("s1", "Minor")], fx=["s2"], nv_2026=[("g1", 5)],
+                                    nv_2027=[("g1", 30)])
+        row = only(out, cm.LIST_MINOR).iloc[0]
+        assert row["reason"].endswith("Fantrax no longer lists the player as Minors-eligible")
+        assert cm.minor_counts(out) == {"past 20 games by nflverse": 0,
+                                        "past 20 games by Fantrax's list": 1,
+                                        "to Minor": 0, "due within 7 days": 0}
+
     def test_the_minor_counts_split_by_what_says_a_copy_is_due(self):
         rows = [copy("s1", "Minor"), copy("s2", "Minor"), copy("s3", "Minor"), copy("s4", "1st")]
         nf = nflverse(("g1", 21), ("g2", 20), ("g3", 25), ("g4", 5), day=self.LATER)
@@ -323,6 +358,39 @@ class TestToMinor:
     def test_a_copy_with_no_open_stint_is_not_filed(self):
         assert only(build([copy("s1", "1st", method=None)], fx=["s1"]), cm.LIST_MINOR).empty
 
+    @pytest.mark.parametrize("label", ["Minor", "1st"])
+    def test_a_drafted_copy_claimed_again_on_fa_after_the_ledger_stopped_is_left_out(self, label):
+        """#961 F1: drafted, dropped on 1st and claimed back on FA after the
+        ledger's last move; its open stint still reads as the draft."""
+        led = [move("startup_draft", "s1", seq=10, contract=label)]
+        out = build([copy("s1", "FA", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR).empty
+        assert out.attrs["ledger_behind"] == 1
+
+    def test_the_same_copy_is_listed_when_the_ledger_agrees_it_is_on_fa(self):
+        led = [move("startup_draft", "s1", seq=10, contract="FA")]
+        out = build([copy("s1", "FA", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR)["move_to"].tolist() == ["Minor"]
+        assert out.attrs["ledger_behind"] == 0
+
+    def test_a_copy_on_first_is_still_listed_when_its_draft_stint_says_minor(self):
+        led = [move("startup_draft", "s1", seq=10, contract="Minor")]
+        out = build([copy("s1", "1st", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR)["move_to"].tolist() == ["Minor"]
+        assert out.attrs["ledger_behind"] == 0
+
+    def test_a_stint_with_no_label_is_not_called_behind(self):
+        led = [move("startup_draft", "s1", seq=10, contract=pd.NA)]
+        out = build([copy("s1", "FA", method=None)], fx=["s1"], ledger=led)
+        assert only(out, cm.LIST_MINOR)["move_to"].tolist() == ["Minor"]
+        assert out.attrs["ledger_behind"] == 0
+
+    def test_the_count_is_zero_for_an_empty_ledger_and_an_empty_roster(self):
+        assert build([copy("s1", "FA", method=None)], fx=["s1"]).attrs["ledger_behind"] == 0
+        empty = cm.build_lists(pd.DataFrame(columns=list(copy("s1", "FA"))), TEAMS, PLAYERS,
+                               fantrax(), nflverse(), drops(), DAY, RESIGN, FINAL)
+        assert empty.attrs["ledger_behind"] == 0
+
     def test_an_ineligible_draft_pick_on_first_is_correct(self):
         assert only(build([copy("s1", "1st")], fx=["s2"], nv=[("g1", 40)]), cm.LIST_MINOR).empty
 
@@ -377,9 +445,25 @@ class TestStatusWindows:
     def test_a_decision_row_is_absent_before_the_window(self):
         assert build([copy("s5", "FA")], day=date(2026, 11, 1)).empty
 
-    def test_a_decision_row_turns_due_now_after_the_deadline(self):
-        out = build([copy("s5", "FA")], day=date(2026, 11, 20))
-        assert out["status"].tolist() == [cm.DUE_NOW]
+    def test_the_deadline_day_has_decision_rows(self):
+        out = build([copy("s5", "FA"), copy("s4", "2nd")], day=RESIGN)
+        assert sorted(out["contract_now"]) == ["2nd", "FA"]
+        assert set(out["status"]) == {cm.DUE_SOON}
+
+    @pytest.mark.parametrize("day", [date(2026, 11, 20), date(2026, 12, 25), date(2027, 3, 1)])
+    def test_the_day_after_the_deadline_has_no_decision_row(self, day):
+        assert only(build([copy("s5", "FA"), copy("s4", "2nd")], day=day), cm.LIST_DECISION).empty
+
+    def test_the_other_two_lists_are_the_same_on_the_deadline_day_and_the_day_after(self):
+        rows = [copy("s1", "Minor"), copy("s2", "X"), copy("s5", "FA")]
+        for day, status in ((RESIGN, cm.DUE_SOON), (date(2026, 11, 20), cm.DUE_NOW)):
+            out = build(rows, fx=["s9"], day=day, final=RESIGN)
+            assert only(out, cm.LIST_MINOR)["status"].tolist() == [cm.DUE_NOW]
+            assert only(out, cm.LIST_EXPIRING)["status"].tolist() == [status]
+            assert len(only(out, cm.LIST_DECISION)) == (1 if day == RESIGN else 0)
+
+    def test_status_for_still_answers_due_now_after_a_deadline_for_the_expiring_list(self):
+        assert cm.status_for(date(2026, 11, 20), RESIGN) == cm.DUE_NOW
 
     def test_expiring_is_absent_until_a_week_before_the_final_period(self):
         assert only(build([copy("s1", "X")], day=date(2026, 11, 14)), cm.LIST_EXPIRING).empty
@@ -430,9 +514,14 @@ class TestChangeKey:
         assert cm.new_keys(after, before) == set()
 
     def test_a_status_change_is_a_new_key(self):
-        soon = build([copy("s5", "FA")], day=date(2026, 11, 18))
-        now = build([copy("s5", "FA")], day=date(2026, 11, 20))
-        assert cm.new_keys(now, soon) == {("decision", "A", "t1", "s5", cm.DUE_NOW)}
+        soon = build([copy("s1", "X")], day=date(2026, 12, 30))
+        now = build([copy("s1", "X")], day=date(2027, 1, 5))
+        assert cm.new_keys(now, soon) == {("expiring", "A", "t1", "s1", cm.DUE_NOW)}
+
+    def test_decision_rows_leaving_at_the_deadline_add_no_new_key(self):
+        soon = build([copy("s5", "FA")], day=RESIGN)
+        after = build([copy("s5", "FA")], day=date(2026, 11, 20))
+        assert after.empty and cm.new_keys(after, soon) == set()
 
     def test_a_player_new_on_the_list_is_a_new_key(self):
         before = build([copy("s5", "FA")])

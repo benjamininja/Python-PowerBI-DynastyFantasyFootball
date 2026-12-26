@@ -15,7 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 BACKEND = REPO / "mouserat_trade-bud" / "backend"
-INDEX = REPO / "mouserat_trade-bud" / "frontend" / "index.html"
+INDEX = REPO / "mouserat_trade-bud" / "frontend" / "trade.html"
 sys.path.insert(0, str(REPO / "discord_bot"))
 sys.path.insert(0, str(BACKEND))
 

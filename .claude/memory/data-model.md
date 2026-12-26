@@ -303,6 +303,9 @@ SSOT; the roster fact is a projection.
 - **Source/load**: 04a-style Playwright + Fantrax `fxpa/req`
   (`getDraftResults`-type method), persistent `.pw_profile`, full snapshot →
   replace-by-`(season, event_type)`, idempotent. Reuse `etl_helpers`.
+- **A stray copy in `data/raw/` stops `02d`:** it reads every file that matches
+  `fantrax_txn_history_*.json`, so a backup copy there repeats rows and fails
+  the ledger key check. Keep backups in another folder.
 - v1 scope = startup auction (35 rounds); schema forward-compatible.
 
 ## Unified Asset Identity — `asset_id` / `dim_roster_asset` (design 2026-06-13, ADR-0004)

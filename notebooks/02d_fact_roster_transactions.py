@@ -94,7 +94,7 @@ import etl_helpers as etl
 import etl_minor_eligibility as minor_eligibility
 from etl_helpers import CFG, DATA, REVIEW, TODAY, write_table
 
-SEASON_ID   = f"{CFG.draft_year}-{CFG.draft_year + 1}"   # "2026-2027"
+STARTUP_SEASON_ID = f"{CFG.draft_year}-{CFG.draft_year + 1}"   # "2026-2027": the startup draft's season only
 EVENT_TYPE  = "startup_draft"
 STATUS      = "active"
 SOURCE      = "getDraftResults"
@@ -158,7 +158,8 @@ CLAIM_FREE_AGENT = "free_agent"   # the bid cell was empty
 
 MINOR_CONTRACT_ID = "Minor"   # the stage before 1st, held while minors-eligible
 DRAFT_CONTRACT_ID = "1st"     # a drafted player who is not minors-eligible
-FA_CONTRACT_ID    = "FA"      # a claim with no contract history this season
+SECOND_CONTRACT_ID = "2nd"    # a graduated Minor whose game 20 fell in the season before the move's
+FA_CONTRACT_ID   = "FA"      # a claim with no contract history this season
 DRAFT_PERIOD      = 1         # the Scoring Period a startup pick takes effect in
 STALE_ELIGIBILITY_DAYS = 8    # a capture lands weekly; a move further past the newest one is warned on
 
@@ -262,7 +263,8 @@ def pick_refs(season_id: str, picks: pd.DataFrame) -> pd.Series:
             + "|S" + picks["overall_slot"].astype(int).map("{:03d}".format))
 
 
-def build_draft_picks(picks: pd.DataFrame, team_lut: dict, season_id: str = SEASON_ID) -> pd.DataFrame:
+def build_draft_picks(picks: pd.DataFrame, team_lut: dict,
+                      season_id: str = STARTUP_SEASON_ID) -> pd.DataFrame:
     """Parsed pick slots -> the `fact_draft_pick` grid for one draft season.
 
     getDraftResults gives each slot's CURRENT owner (who picks there now).
@@ -545,8 +547,19 @@ def finish_trade_log(parsed: pd.DataFrame, pick_ref: pd.Series, reasons: pd.Seri
 # Roster State is only read for a stint-starting move when it was captured
 # after the move day: a capture dated the move day may predate the move.
 #
-# A move outside the season the index holds reads no Roster State and takes
-# the default. A move of that season with no readable period stops the run
+# A move reads the Roster State, the preseason capture and the eligibility
+# lists of its OWN season (ContractSources.of), the season dim_season gives its
+# date (the fantasy year turns on Mar 1). A move of a season with no rosters
+# reads none and takes the default, so does a claim of 2027-28 with only
+# 2026-27's rosters on file. Its eligibility lists are read whenever its season
+# has any, rosters or not; a season with lists only is not in season. While the
+# season has no list, the last list of the season before decides (ADR-0024
+# decision 6): a `Minor` on it stays `Minor`, one off it has graduated. Once the
+# season has one, it decides the players it can place, and a player it cannot
+# keeps his last verdict (etl_minor_eligibility.merge). A graduate's label
+# follows the season he passed game 20 in (ContractSources.passed_in_season_before):
+# `2nd` when that was the season before the move's, else `1st`. A move
+# of a season with rosters and no readable period stops the run
 # (legs_without_period): it cannot be placed in a stint, and its neighbours
 # would read another stint's row.
 #
@@ -590,7 +603,7 @@ class ContractSource(NamedTuple):
     elig: list      # [(capture day, {minors-eligible scorer_ids})], oldest first
     years: dict     # contract_id -> dim_contract.contract_year
     preseason: dict # (team_key, scorer_id) -> Preseason
-    season: object  # the season_id whose Roster State `snaps` and `preseason` hold
+    season: object  # the season_id whose Roster State `snaps` and `preseason` hold (one season; ContractSources holds all)
     fantrax_through: object = None  # Fantrax's newest capture day; `elig` entries after it are nflverse's
 
 
@@ -648,13 +661,14 @@ def index_eligibility(eligibility, season=None) -> list:
 
 
 def contract_source(state, preseason, eligibility, contracts,
-                    season_id=SEASON_ID, season=CFG.draft_year, *,
+                    season_id=STARTUP_SEASON_ID, season=CFG.draft_year, *,
                     nflverse=None, crosswalk=None, links=None) -> ContractSource:
-    """Everything a move's contract and salary are read from. `season_id` picks
-    the Roster State and preseason rows; `season` the eligibility captures.
-    `eligibility` is Fantrax's list. With `nflverse` (fact_nfl_minor_eligibility)
-    and `crosswalk` (dim_fantrax_crosswalk) the captures go on past Fantrax's
-    newest with nflverse's count (#524); `links` is dim_gsis_link."""
+    """Everything a move's contract and salary are read from, for ONE season.
+    `season_id` picks the Roster State and preseason rows; `season` the
+    eligibility captures. `eligibility` is Fantrax's list. With `nflverse`
+    (fact_nfl_minor_eligibility) and `crosswalk` (dim_fantrax_crosswalk) the
+    captures go on past Fantrax's newest with nflverse's count (#524); `links`
+    is dim_gsis_link. contract_sources() holds one of these per season."""
     merged = minor_eligibility.merge(eligibility, nflverse, crosswalk, links, season)
     return ContractSource(
         snaps=index_state(state, season_id),
@@ -663,6 +677,132 @@ def contract_source(state, preseason, eligibility, contracts,
         preseason=index_preseason(preseason, season_id),
         season=season_id,
         fantrax_through=merged.fantrax_through)
+
+
+class ContractSources(NamedTuple):
+    """Every season's ContractSource, keyed by `season_id` (#558). A leg reads
+    the sources of its own season, `of()`.
+
+    A season is HELD when it has Roster State or preseason rows (or is the
+    startup season): only a held season is in season, has legs that need a
+    period, and reads rows. A season with eligibility lists only is in
+    `by_season` and in `listed_only`: its lists are read, nothing else."""
+    by_season: dict   # season_id -> ContractSource
+    years: dict       # contract_id -> dim_contract.contract_year (one for all seasons)
+    listed_only: frozenset = frozenset()  # by_season's seasons that hold lists and no rows
+
+    @property
+    def held(self) -> list:
+        """The season_ids that hold rows (or the startup season), oldest first."""
+        return sorted(sid for sid in self.by_season if sid not in self.listed_only)
+
+    def holds(self, season_id) -> bool:
+        return bool(pd.notna(season_id) and season_id in self.by_season
+                    and season_id not in self.listed_only)
+
+    def exact(self, season_id) -> ContractSource:
+        """The season's own ContractSource, or an empty one: no list of the
+        season before stands in for it."""
+        if pd.notna(season_id) and season_id in self.by_season:
+            return self.by_season[season_id]
+        return ContractSource(snaps={}, elig=[], years=self.years, preseason={}, season=season_id)
+
+    def of(self, season_id) -> ContractSource:
+        """The ContractSource a leg of `season_id` reads. Its eligibility is
+        the season's own lists. While none exists, the last list of the season
+        before decides (ADR-0024 decision 6, note of 2026-12-24): a `Minor` on
+        it stays `Minor`, one off it graduated. Once the season has a list, it
+        decides the players it can place; one it cannot place keeps his last
+        verdict, which `etl_minor_eligibility.merge` carries in from the
+        season before, so this reads no list of the season before itself."""
+        own = self.exact(season_id)
+        if own.elig or pd.isna(season_id):
+            return own
+        try:
+            year = season_year(season_id)
+        except (TypeError, ValueError):
+            return own
+        before = self.by_season.get(f"{year - 1}-{year}")
+        if before is None or not before.elig:
+            return own
+        return own._replace(elig=before.elig[-1:], fantrax_through=before.fantrax_through)
+
+    def passed_in_season_before(self, season_id, scorer_id, event_dt) -> bool:
+        """Did the player pass game 20 in the season before `season_id`, so that
+        it was his year 1 (ADR-0024 decision 6)? Yes when the last list of the
+        season before does not name him and no list of `season_id` itself,
+        dated before the move, does (he was still eligible in it). A season with
+        no list before it cannot say, so no. Never for the startup season or an
+        earlier one: a leg of 2026-27 keeps `1st`."""
+        if pd.isna(season_id):
+            return False
+        try:
+            year = season_year(season_id)
+        except (TypeError, ValueError):
+            return False
+        if year <= season_year(STARTUP_SEASON_ID):
+            return False
+        before =self.by_season.get(f"{year - 1}-{year}")
+        if before is None or not before.elig or scorer_id in before.elig[-1][1]:
+            return False
+        day = _day(event_dt)
+        return not any(scorer_id in ids for captured, ids in self.exact(season_id).elig
+                       if day is None or captured < day)
+
+    @property
+    def newest_list(self) -> ContractSource:
+        """The newest season's ContractSource that holds an eligibility capture
+        (else the newest season's): the one the sourcing report reads."""
+        listed = [sid for sid in sorted(self.by_season) if self.by_season[sid].elig]
+        return self.by_season[(listed or sorted(self.by_season))[-1]]
+
+
+def as_sources(src) -> ContractSources:
+    """`src` as ContractSources: a bare ContractSource is one held season."""
+    if isinstance(src, ContractSources):
+        return src
+    return ContractSources({src.season: src}, src.years)
+
+
+def season_year(season_id) -> int:
+    """The NFL year a season_id opens in (`2026-2027` -> 2026), which is the
+    `season` of fact_minor_eligibility and of nflverse's captures."""
+    return int(str(season_id)[:4])
+
+
+def contract_sources(state, preseason, eligibility, contracts, *,
+                     nflverse=None, crosswalk=None, links=None) -> ContractSources:
+    """One ContractSource per season: the startup season, and every season that
+    fact_roster_state or fact_preseason_salary holds a row of (the HELD seasons),
+    and every season with an eligibility list and no such row (`listed_only`:
+    its lists are read, it is not in season). Each is the contract_source() of
+    that season, its eligibility captures those of its own NFL year."""
+    season_ids = {STARTUP_SEASON_ID}
+    for frame in (state, preseason):
+        if frame is not None and not frame.empty:
+            season_ids |= set(frame["season_id"].dropna())
+    list_years = set()
+    for frame in (eligibility, nflverse):
+        if frame is not None and not frame.empty and "season" in frame.columns:
+            list_years |= {int(y) for y in frame["season"].dropna().unique()}
+
+    def build(sid):
+        return contract_source(state, preseason, eligibility, contracts,
+                               season_id=sid, season=season_year(sid),
+                               nflverse=nflverse, crosswalk=crosswalk, links=links)
+
+    by_season = {sid: build(sid) for sid in sorted(season_ids)}
+    listed_only = set()
+    for year in sorted(list_years):
+        sid = f"{year}-{year + 1}"
+        if sid not in by_season:
+            source = build(sid)
+            if source.elig:
+                by_season[sid] = source
+                listed_only.add(sid)
+    return ContractSources(by_season, dict(zip(contracts["contract_id"],
+                                               contracts["contract_year"])),
+                           frozenset(listed_only))
 
 
 def first_in_stint(snaps: dict, team_key, scorer_id, period, event_dt, until=None):
@@ -723,7 +863,7 @@ def stale_capture(elig: list, event_dt) -> bool:
     return bool(elig) and day is not None and (day - elig[-1][0]).days > STALE_ELIGIBILITY_DAYS
 
 
-def default_contract(eligible: bool, kind: str, inherited=None):
+def default_contract(eligible: bool, kind: str, inherited=None, graduated=DRAFT_CONTRACT_ID):
     """The contract when no Roster State row covers the move.
 
     - minors-eligible draft pick -> `Minor` (a startup, rookie or auction pick);
@@ -737,8 +877,9 @@ def default_contract(eligible: bool, kind: str, inherited=None):
       drop or trade holding a non-`Minor` contract keeps it. That is the
       observation (decisions 4 and 6), so an eligible copy seen on `1st` is
       dropped on `1st` and charged 50%;
-    - an inherited `Minor` on a player who is no longer eligible is `1st`:
-      they graduated (decision 3);
+    - an inherited `Minor` on a player who is no longer eligible is `graduated`
+      (`1st`; `2nd` when resolve_legs finds he passed game 20 in the season
+      before the move's, ADR-0024 decision 6): they graduated (decision 3);
     - else `1st` for a draft pick, `FA` for a claim or drop with no history,
       and unknown (NA) for a trade with no source row."""
     held = inherited is not None and pd.notna(inherited)
@@ -746,13 +887,14 @@ def default_contract(eligible: bool, kind: str, inherited=None):
                      or (kind != CLAIM_EVENT and not held)):
         return MINOR_CONTRACT_ID
     if inherited is not None and pd.notna(inherited):
-        return DRAFT_CONTRACT_ID if inherited == MINOR_CONTRACT_ID else inherited
+        return graduated if inherited == MINOR_CONTRACT_ID else inherited
     return {EVENT_TYPE: DRAFT_CONTRACT_ID, CLAIM_EVENT: FA_CONTRACT_ID,
             DROP_EVENT: FA_CONTRACT_ID}.get(kind, pd.NA)
 
 
 def resolve_contract(src: ContractSource, kind, scorer_id, event_dt,
-                     inherited=None, seen=None, preseason=None) -> Sourced:
+                     inherited=None, seen=None, preseason=None,
+                     graduated=DRAFT_CONTRACT_ID) -> Sourced:
     """One Roster Move's contract: the Roster State row that covers the move
     (`seen`, from first_in_stint() or latest_before()); else, for a player who
     is not minors-eligible, the preseason capture's (`preseason`, the contract
@@ -764,7 +906,8 @@ def resolve_contract(src: ContractSource, kind, scorer_id, event_dt,
     # Eligibility wins over the capture: an eligible player's `Minor` is the
     # default rule's, whether or not the capture shows the stint.
     captured = basis is None and preseason is not None and pd.notna(preseason)
-    contract_id = preseason if captured else default_contract(basis is not None, kind, inherited)
+    contract_id = (preseason if captured
+                   else default_contract(basis is not None, kind, inherited, graduated))
     return Sourced(contract_id, preseason=captured,
                    after_newest=basis == ELIGIBLE_NEWEST,
                    left_list=basis == ELIGIBLE_PREVIOUS,
@@ -776,28 +919,37 @@ def tally_sourcing(sourced: list) -> dict:
     return {flag: sum(getattr(s, flag) for s in sourced) for flag in Sourced._fields[1:]}
 
 
-def sourcing_report(elig: list, tallies: list, fantrax_through=None) -> list:
+def sourcing_report(elig: list, tallies: list, fantrax_through=None, season=None,
+                    nflverse_alone=False) -> list:
     """The lines main() prints on how firm the eligibility reads behind the
     defaults are, summed over the draft and transaction tallies. The counters
     count moves that read an eligibility list, not moves that came out `Minor`:
     a pure free-agent claim reads one too and takes `FA`. `fantrax_through` is
-    Fantrax's newest capture day: a newest capture after it is nflverse's."""
+    Fantrax's newest capture day: a newest capture after it is nflverse's.
+    `season` names the season the newest list is of: the counts are those of
+    every season's moves, the newest capture is that season's. `nflverse_alone`:
+    the list's season has no Fantrax capture, so every capture is nflverse's."""
     if not elig:
         return []
     n = {flag: sum(t[flag] for t in tallies) for flag in Sourced._fields[1:]}
     newest = elig[-1][0].date()
-    from_nflverse = fantrax_through is not None and elig[-1][0] > fantrax_through
-    whose = (f", nflverse's, after Fantrax's last list of {fantrax_through.date()}" if from_nflverse
+    from_nflverse = nflverse_alone or (fantrax_through is not None and elig[-1][0] > fantrax_through)
+    whose = (", nflverse's, with no Fantrax list of its season" if nflverse_alone
+             else f", nflverse's, after Fantrax's last list of {fantrax_through.date()}" if from_nflverse
              else "")
+    scope = (f"; counts over the moves of every season, the newest capture is of {season}"
+             if season is not None else "")
     lines = [f"[info] minors eligibility read off the capture before the move "
-             f"(these moves read a list; not all came out Minor): "
+             f"(these moves read a list; not all came out Minor{scope}): "
              f"{n['after_newest']} move(s) made after the newest capture ({newest}{whose}); "
              f"{n['left_list']} by a player off the next capture's list (graduated in between)"]
     if n["stale_capture"]:
+        dated = (f"the newest eligibility capture ({newest})" if season is None else
+                 f"the newest eligibility capture their own season read (the newest of all is "
+                 f"{newest}, {season})")
         lines.append(f"[warn] {n['stale_capture']} move(s) defaulted more than "
-                     f"{STALE_ELIGIBILITY_DAYS} days after the newest eligibility capture "
-                     f"({newest}) -- their contract rests on an old list "
-                     f"(run {'02j' if from_nflverse else '04v'})")
+                     f"{STALE_ELIGIBILITY_DAYS} days after {dated} -- their contract rests "
+                     f"on an old list (run {'02j' if from_nflverse else '04v'})")
     return lines
 
 
@@ -957,7 +1109,7 @@ def build_startup_rows(made, team_lut, sid2aid, gsis_lut, draft_salaries, src, d
     of the transaction legs, which end a drafted copy's stint; `minimum` is the
     league-minimum salary."""
     fact_rows, sourced, priced = [], [], []
-    made = made.assign(pick_ref=pick_refs(SEASON_ID, made))
+    made = made.assign(pick_ref=pick_refs(STARTUP_SEASON_ID, made))
     for _, p in made.iterrows():
         sid = p["scorerId"]
         team_key   = team_lut[p["teamId"]]
@@ -986,7 +1138,7 @@ def build_startup_rows(made, team_lut, sid2aid, gsis_lut, draft_salaries, src, d
         contract_id = sourced[-1].contract_id
         fact_rows.append({
             "transaction_id": p["pick_ref"],
-            "season_id":      SEASON_ID,
+            "season_id":      STARTUP_SEASON_ID,
             "event_type":     EVENT_TYPE,
             "team_key":       team_key,
             "asset_id":       sid2aid[sid],
@@ -1364,7 +1516,9 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
     """Transaction legs -> ledger rows, plus what main() reports on.
 
     `base` is the NON-transaction ledger (startup_draft rows); `fa` is
-    `fa_terms()`; `src` is the ContractSource. Seed contract state from `base`,
+    `fa_terms()`; `src` is the ContractSources (a bare ContractSource counts as
+    one season). Each leg reads the Roster State, preseason capture and
+    eligibility lists of its own season. Seed contract state from `base`,
     then walk the transaction stream forward, updating state as we go -- so a
     chained trade, or a drop-then-reclaim on the same day, resolves against
     what was actually true at that moment.
@@ -1377,13 +1531,29 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
     traded players with no prior ledger row on their 'from' team, claims left
     at the league minimum (no in-season history, on no roster), the
     `tally_sourcing` of the legs' contracts, and claims priced off a roster."""
+    src = as_sources(src)
     copy_terms, conf_terms = {}, {}      # (team_key, asset_id) / (conference, asset_id)
     stint_start = {}                     # (team_key, asset_id) -> the period the copy joined in
-    departs = departures(legs, spans, src.season)   # (team_key, scorer_id) -> when it left
+    stint_season = {}                    # (team_key, asset_id) -> the season that period counts
+    departs_of = {}                      # season_id -> (team_key, scorer_id) -> when it left
+
+    def departs_in(season):
+        """Departures as a leg of `season` reads them: a departure of another
+        season carries no period (its number counts that season's periods)."""
+        if season not in departs_of:
+            departs_of[season] = departures(legs, spans, season)
+        return departs_of[season]
+
+    def joined_period(key, season):
+        """The period the copy joined in, when it joined in `season`; None when
+        it joined in an earlier one (no stint on record in this season)."""
+        return stint_start.get(key) if src.holds(season) and stint_season.get(key) == season else None
+
     for r in base.sort_values("event_seq").itertuples():
         t = {c: getattr(r, c) for c in _TERM_COLS}
         copy_terms[(r.team_key, r.asset_id)] = t
         stint_start[(r.team_key, r.asset_id)] = DRAFT_PERIOD
+        stint_season[(r.team_key, r.asset_id)] = r.season_id
         conf_terms[(conf_lut.get(r.team_key), r.asset_id)] = (t, r.season_id)
 
     rows, missing_source, fa_fallback, sourced, roster_priced = [], [], [], [], []
@@ -1393,10 +1563,13 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
         team, season = l["team_to"], _season_id_for(l["event_dt"], spans)
         conf = conf_lut.get(team)
         prior = conf_terms.get((conf, aid))
-        # The rosters are one season's: a move of another season reads none.
+        # The rosters are one season's: a leg reads those of its own season, and
+        # a season the sources hold none of reads none.
         # (A leg outside every season span has no season; main() rejects it.)
-        in_season = pd.notna(season) and season == src.season
+        own = src.of(season)
+        in_season = src.holds(season)
         period = _period(l.get("period")) if in_season else None
+        departs = departs_in(season if in_season else None)
         # The stint a trade or a drop ends: the copy's on the team it leaves.
         holder = l["team_from"] if kind == TRADE_IN else team
         joined = None if kind == CLAIM_EVENT else copy_terms.get((holder, aid))
@@ -1405,7 +1578,8 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
         # 1. The terms the copy carries into this move (salary, status), and
         #    the Roster State row that covers it (see "Contract sourcing").
         if kind == TRADE_IN:
-            seen = latest_before(src.snaps, holder, sid, period, stint_start.get((holder, aid)))
+            seen = latest_before(own.snaps, holder, sid, period,
+                                 joined_period((holder, aid), season))
             inherited = joined or (prior[0] if prior else None)
             if inherited is None:
                 # No terms on the ledger: the Roster State row prices the
@@ -1424,17 +1598,18 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
             if no_history:
                 inherited = fa
             if kind == DROP_EVENT:
-                seen = latest_before(src.snaps, team, sid, period, stint_start.get((team, aid)))
+                seen = latest_before(own.snaps, team, sid, period,
+                                     joined_period((team, aid), season))
                 if no_history and seen is not None:
                     inherited = repriced(inherited, seen.salary)
             else:
                 # A claim starts a stint: the first roster inside it sets the
                 # salary (see "Salary sourcing").
                 left = stint_end(departs, team, sid, l["event_dt"])
-                seen = first_in_stint(src.snaps, team, sid, period, l["event_dt"],
+                seen = first_in_stint(own.snaps, team, sid, period, l["event_dt"],
                                       left.period if left else None)
                 if in_season:
-                    pre = preseason_in_stint(src.preseason, team, sid, l["event_dt"],
+                    pre = preseason_in_stint(own.preseason, team, sid, l["event_dt"],
                                              left.at if left else None)
                 salary = (pre.salary if pre is not None
                           else seen.salary if seen is not None else None)
@@ -1446,8 +1621,11 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
 
         # 2. Its contract: Roster State wins, then the preseason capture (a
         #    claim only), else the default.
-        got = resolve_contract(src, kind, sid, l["event_dt"], inherited["contract_id"], seen,
-                               pre.contract_id if pre is not None else None)
+        graduated = (SECOND_CONTRACT_ID
+                     if src.passed_in_season_before(season, sid, l["event_dt"])
+                     else DRAFT_CONTRACT_ID)
+        got = resolve_contract(own, kind, sid, l["event_dt"], inherited["contract_id"], seen,
+                               pre.contract_id if pre is not None else None, graduated)
         sourced.append(got)
         contract_id = got.contract_id
         #    Where it was read: a claim starts a stint, so it read its own. A
@@ -1464,7 +1642,7 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
         else:
             source = FROM_DEFAULT
         terms = {**inherited, "contract_id": contract_id,
-                 "contract_year": contract_year_of(src, contract_id),
+                 "contract_year": contract_year_of(own, contract_id),
                  "contract_source": source}
 
         seq = TXN_SEQ_BASE + i
@@ -1481,17 +1659,21 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
                          "asset_id": aid, "event_seq": seq, "event_date": l["event_dt"]})
             copy_terms.pop((l["team_from"], aid), None)
             stint_start.pop((l["team_from"], aid), None)
+            stint_season.pop((l["team_from"], aid), None)
             copy_terms[(team, aid)] = terms
             stint_start[(team, aid)] = period
+            stint_season[(team, aid)] = season
         else:
             rows.append({**common, "event_type": kind, "team_key": team,
                          "asset_id": aid, "event_seq": seq, "event_date": l["event_dt"]})
             if kind == CLAIM_EVENT:
                 copy_terms[(team, aid)] = terms
                 stint_start[(team, aid)] = period
+                stint_season[(team, aid)] = season
             else:
                 copy_terms.pop((team, aid), None)
                 stint_start.pop((team, aid), None)
+                stint_season.pop((team, aid), None)
         conf_terms[(conf, aid)] = (terms, season)
     return rows, missing_source, fa_fallback, tally_sourcing(sourced), roster_priced
 
@@ -1508,7 +1690,7 @@ class Lookups(NamedTuple):
     contracts: pd.DataFrame
     spans: list
     fa: dict
-    src: ContractSource
+    src: ContractSources
 
 
 def load_lookups() -> Lookups:
@@ -1528,8 +1710,8 @@ def load_lookups() -> Lookups:
                    dict(zip(px["scorer_id"], px["gsis_id"])),
                    dict(zip(px["scorer_id"], px["player_key"])),
                    contracts, season_spans(etl.read_table("dim_season")), fa_terms(contracts),
-                   contract_source(state, preseason, eligibility, contracts,
-                                   nflverse=nflverse, crosswalk=px, links=links))
+                   contract_sources(state, preseason, eligibility, contracts,
+                                    nflverse=nflverse, crosswalk=px, links=links))
 
 
 def pick_assets() -> tuple:
@@ -1551,14 +1733,16 @@ def pick_assets() -> tuple:
 
 
 def check_periods(legs: list, lk: Lookups, quiet: bool = False) -> None:
-    """Stop on a leg of the Roster State season with no readable period.
+    """Stop on a leg of any season the sources hold with no readable period.
     `quiet` names the count only, no scorer and no time."""
-    unplaced = legs_without_period(legs, lk.spans, lk.src.season)
+    held = as_sources(lk.src).held
+    unplaced = [l for season in held for l in legs_without_period(legs, lk.spans, season)]
     if unplaced:
         l = unplaced[0]
         first = "" if quiet else f"First: {l['kind']} of {l['scorer_id']} at {l['event_dt']}. "
+        seasons = sorted({_season_id_for(x["event_dt"], lk.spans) for x in unplaced})
         raise RuntimeError(
-            f"{len(unplaced)} transaction leg(s) of {lk.src.season} carry no readable Scoring "
+            f"{len(unplaced)} transaction leg(s) of {', '.join(seasons)} carry no readable Scoring "
             f"Period (the `week` cell) -- has the transaction history changed shape? "
             f"{first}The ledger is not rebuilt.")
 
@@ -1715,17 +1899,31 @@ def main():
                                           CFG.draft_year)
     state, preseason = (etl.read_table(name) if etl.table_exists(name) else None
                         for name in ("fact_roster_state", "fact_preseason_salary"))
-    read_periods = sorted({s.period for seen in src.snaps.values() for s in seen})
-    print(f"[info] contract source: Roster State of {len(read_periods)} Scoring Period(s) "
-          f"{read_periods} ({SEASON_ID}), {len(src.elig)} eligibility snapshot(s)")
-    print(f"[info] salary source: the same Roster State, and {len(src.preseason)} "
-          f"preseason salar(ies)")
-    if not src.snaps:
-        print("[warn] no fact_roster_state for this season (run 04r) -- every move "
-              "takes its default contract and salary")
-    if not src.elig:
-        print(f"[warn] no minors eligibility (fact_minor_eligibility, 04v; fact_nfl_minor_eligibility, 02j) -- no move can default "
-              f"to '{MINOR_CONTRACT_ID}'")
+    startup_src = src.exact(STARTUP_SEASON_ID)
+    for season_id in src.held:
+        own = src.exact(season_id)
+        read_periods = sorted({s.period for seen in own.snaps.values() for s in seen})
+        print(f"[info] contract source: Roster State of {len(read_periods)} Scoring Period(s) "
+              f"{read_periods} ({season_id}), {len(own.elig)} eligibility snapshot(s)")
+        print(f"[info] salary source: the same Roster State, and {len(own.preseason)} "
+              f"preseason salar(ies)")
+        if not own.snaps:
+            print(f"[warn] no fact_roster_state for {season_id} (run 04r) -- every move "
+                  "takes its default contract and salary")
+        if not own.elig:
+            stands_in = src.of(season_id).elig
+            if stands_in:
+                print(f"[warn] no minors eligibility for {season_id} yet (fact_minor_eligibility, "
+                      f"04v; fact_nfl_minor_eligibility, 02j) -- its moves read the last list of "
+                      f"the season before ({stands_in[-1][0].date()}) until one exists")
+            else:
+                print(f"[warn] no minors eligibility for {season_id} (fact_minor_eligibility, "
+                      f"04v; fact_nfl_minor_eligibility, 02j) -- no move can default to "
+                      f"'{MINOR_CONTRACT_ID}'")
+    for season_id in sorted(src.listed_only):
+        print(f"[info] {season_id} holds {len(src.exact(season_id).elig)} eligibility "
+              f"snapshot(s) and no Roster State or preseason row yet: its moves read the "
+              f"lists, and it is not in season")
 
     # Every made pick must resolve to a team (captured divisions only) and a player.
     made = picks[picks["scorerId"].notna()].copy()
@@ -1746,7 +1944,7 @@ def main():
     # ---- fact_draft_pick ----------------------------------------------------
     dim_draft_pick = build_draft_picks(picks, team_lut)
     write_table("fact_draft_pick", dim_draft_pick, mode="replace_partition", keys=("draft_season",))
-    print(f"[ok] fact_draft_pick: {len(dim_draft_pick)} slots ({SEASON_ID}, "
+    print(f"[ok] fact_draft_pick: {len(dim_draft_pick)} slots ({STARTUP_SEASON_ID}, "
           f"{int(dim_draft_pick['is_made'].sum())} made) -> {PICK_PATH.name}")
 
     # ---- Pick assets: one per pick, slotted and future ------------------------
@@ -1770,8 +1968,8 @@ def main():
 
     # ---- fact_roster_transactions: startup_draft rows ------------------------
     fact, draft_sourcing, draft_priced = build_startup_rows(
-        made, team_lut, sid2aid, gsis_lut, draft_salaries, src,
-        departures(legs, spans, src.season),
+        made, team_lut, sid2aid, gsis_lut, draft_salaries, startup_src,
+        departures(legs, spans, STARTUP_SEASON_ID),
         fa["contract_value"])
     tallies = [draft_sourcing]
     total = write_table("fact_roster_transactions", fact, mode="replace_partition",
@@ -1827,7 +2025,9 @@ def main():
         tallies.append(txn_sourcing)
 
     # ---- Minors eligibility: how firm the defaults are -----------------------
-    for line in sourcing_report(src.elig, tallies, src.fantrax_through):
+    listed = src.newest_list
+    for line in sourcing_report(listed.elig, tallies, listed.fantrax_through, listed.season,
+                                nflverse_alone=listed.fantrax_through is None):
         print(line)
 
     # ---- Summary -------------------------------------------------------------

@@ -1,9 +1,15 @@
-"""scripts/reproof.py and scripts/look_only_checks.py on fixtures only (#518)."""
+"""scripts/reproof.py and scripts/look_only_checks.py on fixtures only (#518, #620)."""
 import importlib.util
+import json
+import os
+import signal
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -18,6 +24,11 @@ def load(name):
 
 rp = load("reproof")
 lo = load("look_only_checks")
+
+
+@pytest.fixture(autouse=True)
+def lock_in_tmp(tmp_path, monkeypatch):
+    monkeypatch.setattr(rp, "LOCK_PATH", tmp_path / "lock" / "reproof.lock")
 
 
 class TestSha:
@@ -82,3 +93,119 @@ class TestLookOnly:
     def test_main_needs_a_folder(self, capsys):
         assert lo.main(["x"]) == 2
         assert lo.main(["x", "no-such-folder"]) == 2
+
+
+DRIVER = '''
+import importlib.util, sys, time
+from pathlib import Path
+
+src, lock, mode, flags = sys.argv[1:5]
+spec = importlib.util.spec_from_file_location("reproof", src)
+rp = importlib.util.module_from_spec(spec)
+sys.modules["reproof"] = rp
+spec.loader.exec_module(rp)
+rp.LOCK_PATH = Path(lock)
+ready, release = Path(flags) / "ready", Path(flags) / "release"
+
+
+def export(sha, tmp):
+    if mode == "hold":
+        ready.write_text("x")
+        deadline = time.time() + 120
+        while not release.exists() and time.time() < deadline:
+            time.sleep(0.05)
+    raise RuntimeError("stopped by the test")
+
+
+rp.export_merged_tree = export
+sys.exit(rp.main(["reproof.py", "7", "a" * 40]))
+'''
+
+
+class TestMachineLock:
+    @pytest.fixture
+    def driver(self, tmp_path):
+        script = tmp_path / "driver.py"
+        script.write_text(DRIVER, encoding="utf-8")
+        flags = tmp_path / "flags"
+        flags.mkdir()
+        procs = []
+
+        def start(mode):
+            p = subprocess.Popen(
+                [sys.executable, "-I", str(script), str(REPO / "scripts" / "reproof.py"),
+                 str(rp.LOCK_PATH), mode, str(flags)],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            procs.append(p)
+            return p
+
+        yield start, flags
+        (flags / "release").write_text("x")
+        for p in procs:
+            try:
+                p.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                p.kill()
+            p.stdout.close()
+
+    @staticmethod
+    def wait_ready(flags, holder):
+        deadline = time.time() + 60
+        while not (flags / "ready").exists():
+            assert holder.poll() is None, holder.stdout.read()
+            assert time.time() < deadline, "the holder never took the lock"
+            time.sleep(0.05)
+
+    @staticmethod
+    def results():
+        return sorted(p.name for p in rp.LOCK_PATH.parent.glob("result-*.txt"))
+
+    def test_a_second_run_while_held_exits_75_and_writes_no_result(self, driver):
+        start, flags = driver
+        holder = start("hold")
+        self.wait_ready(flags, holder)
+        raw = rp.LOCK_PATH.read_bytes()
+        assert len(raw) == 512 and raw.endswith(b"\n")
+        record = json.loads(raw)
+        assert list(record) == ["v", "project", "pid", "pr", "head", "started"]
+        assert (record["v"], record["project"], record["pr"], record["head"]) == (
+            1, "dynasty", "7", "a" * 40)
+        second = start("quick")
+        out, _ = second.communicate(timeout=60)
+        assert second.returncode == 75
+        assert "reproof lock held by dynasty" in out and "PR 7 head aaaaaaaaaaaa" in out
+        assert self.results() == []
+        (flags / "release").write_text("x")
+        holder.communicate(timeout=60)
+        assert holder.returncode == 1
+        assert self.results() == ["result-7-" + "a" * 12 + ".txt"]
+        text = (rp.LOCK_PATH.parent / self.results()[0]).read_text(encoding="utf-8")
+        assert "taken by dynasty" in text and "RESULT: NOT GREEN" in text
+        assert rp.LOCK_PATH.read_bytes() == rp.BLANK
+
+    def test_a_killed_holder_frees_the_lock_for_the_next_run(self, driver):
+        start, flags = driver
+        holder = start("hold")
+        self.wait_ready(flags, holder)
+        pid = json.loads(rp.LOCK_PATH.read_bytes())["pid"]
+        os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+        holder.communicate(timeout=60)
+        assert self.results() == []
+        deadline = time.time() + 20
+        while True:
+            nxt = start("quick")
+            out, _ = nxt.communicate(timeout=60)
+            if nxt.returncode != 75 or time.time() > deadline:
+                break
+            time.sleep(0.2)
+        assert nxt.returncode == 1, out
+        assert "taken by dynasty" in out
+        assert self.results() == ["result-7-" + "a" * 12 + ".txt"]
+        assert rp.LOCK_PATH.read_bytes() == rp.BLANK
+
+    def test_a_lock_folder_inside_onedrive_is_refused(self, tmp_path, monkeypatch, capsys):
+        lock = tmp_path / "OneDrive" / "reproof.lock"
+        monkeypatch.setattr(rp, "LOCK_PATH", lock)
+        assert rp.main(["reproof.py", "7", "a" * 40]) == 1
+        assert "inside OneDrive" in capsys.readouterr().out
+        assert not lock.parent.exists()

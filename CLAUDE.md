@@ -36,7 +36,7 @@ Two memory stores, different scopes:
     `getPlayerStats` grid capture design
   - [startup-draft-board-05a.md](.claude/memory/startup-draft-board-05a.md) —
     the startup draft board CLI (`05a`)
-  - [RESUME.md](.claude/memory/RESUME.md) — where the managing build session
+  - `*-MANAGER.md` on each manager's state branch — where a lane's manager
     left off
   - [PLANNER.md](.claude/memory/PLANNER.md) — where the planner session
     left off: maps, milestones, sweeps, gaps
@@ -61,7 +61,7 @@ the parquet alone.
   and center; judge every change by what it puts in an owner's hands.
 - **Session roles**: `.claude/agents/` holds three main-agent roles —
   `dff-planner` (decisions, maps, tickets, tiers, milestones, gaps),
-  `dff-builder-manager`
+  `dff-lane-manager`
   (dispatches and closes out builders) and `stage-builder` (works one brief
   or stage). Each points at the `session-rules` skill and
   `.claude/memory/GOAL-RUN.md`; the rules live there, not in the role files.
@@ -312,7 +312,7 @@ server of its own and no secret.
 - **The exporter's `lru_cache` memoization stays in the exporter.** Moving it
   into `data_access.py` would make the long-lived dev server serve stale data
   after a pipeline run.
-- **The trade-bud page is one dependency-free `index.html`** — no framework,
+- **The trade-bud page is one dependency-free `trade.html`** — no framework,
   no build step, and its entire network layer is the single `api(path)`
   function. Keep both properties.
 - **The app's pages** (`app.html`, `app.js`) sign a person in with Discord
@@ -323,7 +323,8 @@ server of its own and no secret.
   `tests/test_app_page.py` holds these. GM Desk's first page, the owners'
   contract choices (`choices.html`, `choices.js`, #682), holds the same, takes
   its candidates and locked prices from `routers/choices.py` through
-  `data/choices.json`, and leaves the sign-in to `app.html`.
+  `data/choices.json`, and leaves the sign-in to `app.html`. `app.html` is the
+  site's front page; `index.html` only sends the visitor on to it.
 - **CI installs `docs/site/requirements.lock`, which is made from
   `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
   `backend/requirements.txt` must still cover the whole

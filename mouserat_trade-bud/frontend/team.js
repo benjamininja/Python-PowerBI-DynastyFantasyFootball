@@ -117,8 +117,8 @@ function capTable(team) {
 function dayNote(team) {
   const at = team.roster_captured_at ? when(team.roster_captured_at) : null;
   const text = at
-    ? `Figures from the roster read on ${at}. They cover both seasons.`
-    : "The day of the roster read is not recorded for these figures.";
+    ? `Salaries from the roster read on ${at}. They cover both seasons.`
+    : "The day of the roster read is not recorded for these salaries.";
   return node("p", text, "muted day");
 }
 

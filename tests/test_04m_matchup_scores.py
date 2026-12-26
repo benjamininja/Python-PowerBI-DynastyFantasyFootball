@@ -146,7 +146,7 @@ class TestRun:
             calls.append((method, params))
             return reply()
 
-        monkeypatch.setattr(mm, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path), league_id="L"))
+        monkeypatch.setattr(mm, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path), fantrax_league_id="L"))
         monkeypatch.setattr(mm, "fantrax_public_get", fetch)
         monkeypatch.setattr(mm, "write_table",
                             lambda name, df, mode, keys: writes.append((name, df)) or len(df))
@@ -315,7 +315,7 @@ class TestSecondSeason:
             return {**reply(), "period": params["period"]}
 
         monkeypatch.setattr(mm, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path / "raw"),
-                                                          league_id="L"))
+                                                          fantrax_league_id="L"))
         monkeypatch.setattr(mm, "fantrax_public_get", fetch)
         monkeypatch.setattr(mm.time, "sleep", lambda s: None)
         return kept

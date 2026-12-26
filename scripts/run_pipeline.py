@@ -51,7 +51,9 @@ write-side path (`04v --apply`) was removed under ADR-0011 and stays removed
 (ADR-0019: Fantrax sets the `Minor` contract itself). Nothing here signs in to
 Fantrax either (the owner's ruling of 2026-11-28, #760): a step that names a
 signed-in script, and every step that needs one, is retired by
-`retired_steps` and never runs; their tables keep their last published rows.
+`retired_steps` and never runs; their tables keep their last published rows,
+unless a hand load of the transaction history wrote them (it publishes with the
+fantrax_core Chain at the next Daily Run).
 
 Run:  .\\run_weekly.ps1            (Task Scheduler wrapper, logs console)
       .\\run.ps1 scripts\\run_pipeline.py --dry-run --phase OFFSEASON
@@ -202,7 +204,12 @@ def fantrax_blocked(folder: Path | None) -> list[str]:
 # The owner's ruling of 2026-11-28 (#760, #429 round 8): no scheduled run or
 # PC task signs in to Fantrax. A step whose command names one of these scripts
 # never runs from here, nor does any step that needs one (transitively); their
-# tables are not written, so they keep their last published rows.
+# tables are not written, so they keep their last published rows. A hand load
+# (scripts/load_fantrax_history.py --write, #879) writes the ledger and the
+# tables that follow it into the store after the Gates of this Chain passed on
+# them in a shadow. This Chain still runs every day (02e, 02h and 02k rebuild
+# from the stored ledger), so `plan_publish` publishes those tables with it at the
+# next Daily Run, and no retired step has to run.
 LOGIN_SCRIPTS = frozenset({
     "04a_fantrax_weekly_scrape.py", "04s_fantrax_inseason_capture.py",
     "04t_fantrax_transaction_history.py", "04v_minor_contracts.py",
@@ -336,7 +343,7 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02d_ledger"], "chain": "fantrax_core", "group": "regular_season"},
         # The owners' rosters (no network, no sign-in): built from the reply
         # 04r saved this run and the ledger as stored. It needs 04r, not 02d:
-        # the ledger steps (02d, 02f, 02k) stay retired, so the ledger stands
+        # the ledger steps (02d, 02f) stay retired, so the ledger stands
         # still until a hand load (#926). The list order, not `needs`, puts it
         # after 02d and 02f wherever they run.
         {"name": "02e_derive", "cmd": _script("02e_fact_fantasy_teams_derive.py"),
@@ -346,17 +353,24 @@ def build_steps(profile: str | None) -> list[dict]:
         # stored (02f stays retired, #926).
         {"name": "02h_team_cap", "cmd": _script("02h_fact_team_cap.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
-        # The commissioners' contract lists (no network; #545): Minor to 1st,
-        # Expiring and the re-sign Decision table off the current roster. It
-        # reads, so it needs the step of each table it reads inside its own
-        # Chain: the roster (02e), the ledger (02d) and 04v's eligibility
-        # capture. dim_nfl_players and dim_gsis_link (both 01e) and
+        # The commissioners' contract lists (no network; #545, #961): Minor to
+        # 1st, Expiring and the re-sign Decision table off the current roster.
+        # It needs the roster (02e) alone, as 02e needs 04r alone (#926): the
+        # ledger (02d) and 04v's eligibility capture sign in and stay retired,
+        # so it reads them as stored. The ledger is read only for the move
+        # back to Minor (a copy that came in as a Minor). A standing ledger can
+        # miss such a row (a copy with no open stint is left out) and could
+        # name a wrong one: a copy claimed on FA after the ledger's last move
+        # still has its old draft stint open. So a copy on FA now whose open
+        # stint holds another label is left out too, and 02k logs how many
+        # (#961). 04v's list stands until 02j's next capture.
+        # dim_nfl_players and dim_gsis_link (both 01e) and
         # fact_nfl_minor_eligibility (02j) are read as the run leaves them,
         # with no need, so an nflverse failure does not hold this Chain.
         # dim_fantasy_teams (01c, the team_manifest Chain) is read the same way.
         {"name": "02k_contract_moves", "cmd": _script("02k_fact_contract_move.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"},
-         "needs": ["02e_derive", "04v_minor_contracts", "02d_ledger"], "chain": "fantrax_core", "group": "regular_season"},
+         "needs": ["02e_derive"], "chain": "fantrax_core", "group": "regular_season"},
         # Rookie chain (auto-safe scrapes only): 03b and 03d ingest expert
         # sources directly. Deliberately stops here — 03x (manual Excel), 03y/03z
         # (fuzzy-review + apply) need a human in the loop, per
@@ -376,10 +390,10 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
     ]
     if profile == "dynasty":
-        # After the user refreshes the 04x manual Excel.
+        # Runs after 04h of the same run, which writes the ds_adp rows it reads.
         steps += [
             {"name": "04y_composite", "cmd": _nbconvert("04y_composite_dynasty_metrics.ipynb"),
-             "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric"], "chain": "dynasty_profile", "group": "pre_season"},
+             "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04c_dim_dynasty_metric", "04h_draftsharks_boards"], "chain": "dynasty_profile", "group": "pre_season"},
         ]
     retired = retired_steps(steps)
     for s in steps:
@@ -850,7 +864,10 @@ def _withhold(plan: dict) -> None:
 
 def _dirty_data(tables: list[str], cwd: Path) -> int:
     """How many data/ files of `tables` differ from HEAD (modified, staged or
-    untracked). Raises when git cannot say, so a git error never reads as clean."""
+    untracked). Raises when git cannot say, so a git error never reads as clean.
+    An empty list is 0: git given no path answers for the whole tree (#988)."""
+    if not tables:
+        return 0
     r = _git("status", "--porcelain", "--untracked-files=all", "--", *_parquet_paths(tables), cwd=cwd)
     if r.returncode != 0:
         raise RuntimeError("git could not compare data/ with HEAD")
@@ -859,7 +876,10 @@ def _dirty_data(tables: list[str], cwd: Path) -> int:
 
 def _data_to_head(tables: list[str], cwd: Path) -> None:
     """Put the data/ files of `tables` back to HEAD: tracked ones are checked
-    out, untracked ones (no HEAD copy) are removed."""
+    out, untracked ones (no HEAD copy) are removed. An empty list does nothing:
+    git given no path would check out every tracked file (#988)."""
+    if not tables:
+        return
     paths = _parquet_paths(tables)
     r = _git("ls-files", "--", *paths, cwd=cwd)
     if r.returncode != 0:
@@ -1187,7 +1207,10 @@ def rekey_gsis_links(plan: dict, chains: dict[str, list[str]], accept_shrink: li
 
 def tracked_at_head(tables: list[str], cwd: Path = REPO) -> set[str]:
     """The `data/<table>.parquet` paths of `tables` that HEAD holds. Raises
-    when git cannot say, so a git error never reads as tracked."""
+    when git cannot say, so a git error never reads as tracked. An empty list
+    holds nothing: git given no path lists the repository root (#988)."""
+    if not tables:
+        return set()
     r = _git("ls-tree", "--name-only", "HEAD", "--", *_parquet_paths(tables), cwd=cwd)
     if r.returncode != 0:
         raise RuntimeError("git could not list data/ at HEAD")

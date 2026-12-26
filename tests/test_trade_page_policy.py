@@ -1,4 +1,4 @@
-"""Static checks of the trade page, index.html (#908): every value is written as text,
+"""Static checks of the trade page, trade.html (#908): every value is written as text,
 and a content security policy names what the page may load.
 
 The page stays one file. Its one inline script and one inline style are allowed by
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-INDEX_PATH = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "index.html"
+INDEX_PATH = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "trade.html"
 INDEX = INDEX_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
 NODE = shutil.which("node")
 

@@ -33,6 +33,7 @@
 
 - **Keep every daily row and prune later.** Rejected: it needs a cleanup job, and until it runs the published tables hold history nobody asked for.
 - **Postgres keeps dailies, the parquet keeps weekly finals.** Rejected: the two stores would disagree on what history is.
+  - *Note 2026-12-26 (#551): one exception, the private table of daily rosters in [ADR-0016](0016-roster-state-from-snapshot-ledger-is-provenance.md#amendment-2026-12-26-roster-moves-from-the-daily-roster-551). It has no published copy, so no two stores can disagree on it. Not yet built.*
 - **Hard-coded Thursday Close Day in season.** Rejected: periods and playoffs do not all end on one weekday.
 
 ## Consequences

@@ -34,7 +34,7 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   ([ADR-0012](../adr/0012-static-export-for-trade-bud.md)). FastAPI is a local dev
   server and the exporter's source of truth; `export_static.py` calls the router
   functions and reimplements nothing.
-- **The trade page is one dependency-free `index.html`**; its data calls
+- **The trade page is one dependency-free `trade.html`**; its data calls
   all go through `api(path)`, apart from `init()`'s read of `meta.json`. The same-conference rule is checked in the page as well as in
   `POST /trade/evaluate`; on the static site the page check is a convenience,
   not a control.
@@ -62,9 +62,11 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   generated JSON with `allow_nan=False` (a bare `NaN` blanks a whole team in a
   browser). Both reasons are in the README.
 - **`tests/test_pick_commensuration.py`** holds two invariants in every stance:
-  no pick prices above 100, and no player prices above its position's ceiling.
-  The clamp to the best player of a pick's anchoring pool is in `pick_value.py`;
-  the test does not hold it.
+  no pick prices above the best player of its anchoring pool, and no player
+  prices above its position's ceiling. A third test holds the clamp itself, on
+  a made-up curve and pool: the pick maps below the pool's best player, the
+  future scalar lifts it above that player, and the price comes out at the
+  best player's value.
 
 ## How a trade is judged
 
@@ -140,7 +142,9 @@ dual-eligible player counts toward every position he qualifies for in
   once its last slot is made, or once period 1 of its season has started; its
   unmade slots are dropped. The future picks of a season a division has already
   drafted are left out as soon as `fact_draft_pick` holds a grid for that season
-  and division, an open draft included, so no pick lists twice.
+  and division, an open draft included, so no pick lists twice. Once period 1 of
+  a season has started, none of that season's future picks is listed, grid or no
+  grid.
 
 **Pareto check** (`pareto.py`) sums the given and received values of the "my"
 side. `delta = receive - give`; `asymmetry_pct = |delta| / max(give, receive) x

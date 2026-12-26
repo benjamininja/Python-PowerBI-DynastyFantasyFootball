@@ -61,16 +61,20 @@ def in_season(periods: pd.DataFrame, now) -> bool:
 
 def ledger_captured_at(raw_dir) -> pd.Timestamp:
     """When the newest transaction capture was written (04t stamps no time of
-    its own). With none in the raw folder (the runner signs in to nothing) the
-    newest value stored in fact_fantasy_teams stands, so the ledger's age is
-    never lost; NaT when nothing was ever stored (#926)."""
+    its own), or the newest value stored in fact_fantasy_teams where that is
+    later: the ledger's age never goes back, so an old capture file left in
+    the raw folder cannot undo a hand load's stamp (#879). With no capture in
+    the raw folder (the runner signs in to nothing) the stored value stands;
+    NaT when nothing was ever stored (#926)."""
+    stored = pd.NaT
+    if etl.table_exists("fact_fantasy_teams"):
+        held = etl.read_table("fact_fantasy_teams")["ledger_captured_at"].max()
+        stored = pd.NaT if pd.isna(held) else pd.Timestamp(held).tz_convert("UTC")
     files = list(Path(raw_dir).glob(TXN_FILES))
     if not files:
-        if not etl.table_exists("fact_fantasy_teams"):
-            return pd.NaT
-        stored = etl.read_table("fact_fantasy_teams")["ledger_captured_at"].max()
-        return pd.NaT if pd.isna(stored) else pd.Timestamp(stored).tz_convert("UTC")
-    return pd.Timestamp(max(f.stat().st_mtime for f in files), unit="s", tz="UTC")
+        return stored
+    captured = pd.Timestamp(max(f.stat().st_mtime for f in files), unit="s", tz="UTC")
+    return captured if pd.isna(stored) else max(captured, stored)
 
 
 def identity(scorer_ids: pd.Series, assets: pd.DataFrame,
@@ -159,14 +163,24 @@ def cap_summary(fact: pd.DataFrame, dead: pd.DataFrame | None,
 
 
 # %%
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Build fact_fantasy_teams.")
-    ap.add_argument("--raw-dir", type=Path, default=None,
-                    help="where 04r's and 04t's raw files are (default: 04a's raw dir)")
-    args = ap.parse_args(argv)
-    raw_dir = Path(args.raw_dir or rs.FX_CFG.raw_dir)
-    now = pd.Timestamp.now(tz="UTC")
+TABLE = "fact_fantasy_teams"
 
+
+class LedgerMoved(RuntimeError):
+    """The stored ledger date moved under two builds in a row (#879, N1)."""
+
+
+def build(raw_dir: Path, now, ledger_at=None):
+    """Read the inputs and build the roster. Returns (fact, the ledger date it
+    was built from, dim_fantasy_teams). `ledger_at` None takes
+    `ledger_captured_at(raw_dir)`, read before the ledger and before every
+    other input: a hand load that commits its ledger and a later date between
+    two reads must leave this build holding the old date (the write's check
+    then refuses it and the roster is built once more). Read last, the date
+    could be the new one over the old ledger, and the check would find nothing
+    later (#879, N2)."""
+    if ledger_at is None:
+        ledger_at = ledger_captured_at(raw_dir)
     ledger = etl.read_table("fact_roster_transactions")
     assets = etl.read_table("dim_roster_asset")
     teams = etl.read_table("dim_fantasy_teams")
@@ -174,7 +188,6 @@ def main(argv=None) -> int:
     crosswalk = etl.read_table("dim_fantrax_crosswalk")
     periods = etl.read_table("dim_scoring_period")
     stints = cap.open_stints(ledger)
-    ledger_at = ledger_captured_at(raw_dir)
 
     newest = rs.newest_reply(raw_dir)
     if newest is not None:
@@ -191,8 +204,62 @@ def main(argv=None) -> int:
         fact = from_replay(ledger, stints, contracts, assets, crosswalk, ledger_at)
         print(f"[warn] no saved roster reply in {raw_dir}: built from the ledger replay, "
               "slots blank (every salary charged)")
+    return fact, ledger_at, teams
 
-    total = etl.write_table("fact_fantasy_teams", fact)
+
+def ledger_not_moved(built_at):
+    """The check of the write: no later `ledger_captured_at` is stored than
+    the one the roster was built from (a hand load committed one since)."""
+    def check(stored):
+        held = stored[TABLE]
+        newest = pd.NaT if held is None else held["ledger_captured_at"].max()
+        if pd.isna(newest) or (not pd.isna(built_at) and newest <= built_at):
+            return []
+        return [f"{TABLE} holds a ledger_captured_at of {newest}, later than the "
+                f"{built_at} this roster was built from"]
+    return check
+
+
+def build_and_write(build_roster):
+    """`build_roster()` returns (fact, ledger date, teams). The roster is
+    replaced only if no later ledger date is stored than the one it was built
+    from, checked inside the write's own transaction (#879, N1). A refusal
+    writes nothing: the roster is built once more from the inputs read again,
+    and written with the same check. A second refusal in a row raises
+    LedgerMoved, which stops the step. Returns (fact, ledger date, teams,
+    the table's row count)."""
+    for turn in (1, 2):
+        fact, built_at, teams = build_roster()
+        got = etl.write_table_checked(TABLE, fact, reads={TABLE: ["ledger_captured_at"]},
+                                      check=ledger_not_moved(built_at), mode="replace")
+        if not got.problems:
+            return fact, built_at, teams, got.total
+        print(f"[warn] {got.problems[0]}: nothing written"
+              f"{'; building once more' if turn == 1 else ''}")
+    raise LedgerMoved(f"{TABLE}: the stored ledger_captured_at moved under two builds in a row; "
+                      "nothing written")
+
+
+def main(argv=None, ledger_at=None) -> int:
+    """`ledger_at` is when the ledger was captured, for a caller that knows
+    (the hand load, #879: the time typed in the download's name); it writes the
+    roster as it is built. None takes `ledger_captured_at(raw_dir)`: the later
+    of the newest 04t file in the raw folder and the newest value stored in
+    fact_fantasy_teams (#926, #879); the scheduled run, with no 04t file, keeps
+    the stored one. That write is checked and replaces the table in one
+    transaction (`build_and_write`)."""
+    ap = argparse.ArgumentParser(description="Build fact_fantasy_teams.")
+    ap.add_argument("--raw-dir", type=Path, default=None,
+                    help="where 04r's and 04t's raw files are (default: 04a's raw dir)")
+    args = ap.parse_args(argv)
+    raw_dir = Path(args.raw_dir or rs.FX_CFG.raw_dir)
+    now = pd.Timestamp.now(tz="UTC")
+
+    if ledger_at is not None:
+        fact, ledger_at, teams = build(raw_dir, now, ledger_at)
+        total = etl.write_table(TABLE, fact)
+    else:
+        fact, ledger_at, teams, total = build_and_write(lambda: build(raw_dir, now))
     by_method = fact["acquired_method"].value_counts().to_dict()
     exempt = fact[fact["cap_exempt"]].groupby("roster_slot").size().to_dict()
     print(f"[ok] fact_fantasy_teams: {total} rows; acquired {by_method}; "

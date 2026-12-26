@@ -1,0 +1,366 @@
+"""The backend of GM Desk's Contracts page (#868, PR 1a): the router, and the file the exporter writes from it.
+Made-up teams, players, prices and moves only; no test reads a published table."""
+import json
+import re
+import sys
+import types
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+_BACKEND = REPO / "mouserat_trade-bud" / "backend"
+sys.path.insert(0, str(_BACKEND))
+
+try:
+    import fastapi  # noqa: F401
+except ImportError:
+    class _Router:
+        def __init__(self, *a, **k):
+            pass
+
+        def get(self, *a, **k):
+            return lambda fn: fn
+
+    _stub = types.ModuleType("fastapi")
+    _stub.APIRouter = _Router
+    sys.modules["fastapi"] = _stub
+
+from routers import contracts  # noqa: E402
+
+TODAY = pd.Timestamp("2026-12-26")
+CAPTURED = pd.Timestamp("2026-11-22T15:30:00", tz="UTC")
+
+
+def _cap_rows(team_key, with_next=True):
+    rows = [{"season_id": "2026-2027", "team_key": team_key, "is_current_season": True, "original_cap": 100.0,
+             "reinvestment_cap": 0.0, "charged_salary": 60.0, "ir_salary": 5.0, "minors_salary": 2.0,
+             "dead_money": 15.0, "cap_room": 20.0, "roster_captured_at": CAPTURED}]
+    if with_next:
+        rows.append({"season_id": "2027-2028", "team_key": team_key, "is_current_season": False,
+                     "original_cap": 100.0, "reinvestment_cap": 0.0, "charged_salary": 50.0, "ir_salary": 0.0,
+                     "minors_salary": 0.0, "dead_money": 10.0, "cap_room": 40.0, "roster_captured_at": pd.NaT})
+    return rows
+
+
+def _roster_rows():
+    def row(team, scorer, gsis, contract, value, slot):
+        return {"team_key": team, "scorer_id": scorer, "gsis_id": gsis, "contract_id": contract,
+                "contract_value": value, "roster_slot": slot, "season": "2026-2027",
+                "ledger_captured_at": pd.Timestamp("2026-12-03T15:00:00", tz="UTC")}
+    return [
+        row("T1", "s1", "g1", "FA", 5.0, "Starter"),
+        row("T1", "s12", "g7", "FA", 1.0, "Bench"),
+        row("T1", "s2", "g4", "1st", 9.0, "Starter"),
+        row("T1", "s10", "g8", "1st", 6.0, "Bench"),
+        row("T1", "s11", "g9", "1st", 6.0, "Bench"),
+        row("T1", "s3", "g3", "2nd", 3.0, "Starter"),
+        row("T1", "s4", "g2", "X", 4.0, "Bench"),
+        row("T1", "s5", None, "Minor", 0.5, "Minors"),
+        row("T1", "s6", "g6", "1st", 1.0, "Bench"),
+        row("T1", "s7", None, "FA", 2.0, "Bench"),
+        row("T2", "s8", "g5", "1st", 2.0, "Starter"),
+        row("T2", "s9", "g10", "2nd", float("nan"), "Bench"),
+        row("T9", "s20", "g1", "1st", 99.0, "Bench"),
+    ]
+
+
+def _move(list_name, team, scorer, move_to, reason, status):
+    return {"list_name": list_name, "team_key": team, "scorer_id": scorer, "move_to": move_to,
+            "reason": reason, "status": status}
+
+
+def _tables():
+    return {
+        "dim_season": pd.DataFrame({"season_id": ["2025-2026", "2026-2027", "2027-2028"],
+                                    "season_start_year": [2025, 2026, 2027]}),
+        "dim_fantasy_teams": pd.DataFrame({
+            "team_key": ["T2", "T1", "T3"], "team_name": ["Team Two", "Team One", "Team Three"],
+            "conference": ["East", "East", "West"], "division": ["North", "North", "South"]}),
+        "dim_position": pd.DataFrame({
+            "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB"],
+            "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB"],
+            "side_of_ball_sort_order": [1, 1, 1, 1, 2, 2, 2, 2],
+            "position_sort_order": [1, 2, 3, 4, 5, 5, 6, 7]}),
+        "dim_nfl_players": pd.DataFrame({
+            "gsis_id": ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9", "g10", None],
+            "display_name": ["Pat Placeholder", "Quinn Sample", "Robin Example", "Sam Stand", "Tess Test",
+                             "Uma Unmapped", "Vic Vee", "Wes West", "Abe Able", "Zed Zero", "No Key"],
+            "position": ["WR", "DL", "QB", "WR", "DE", "XX", "WR", "WR", "WR", "WR", "TE"],
+            "team_abbr": ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH", "III", None, "KKK"],
+            "birth_date": ["2000-06-15", None, "1990-12-26", "2000-12-27", "not a date", "1995-01-01",
+                           "1999-01-01", "1999-01-01", "1999-01-01", "1999-01-01", "1999-01-01"]}),
+        "dim_fantrax_crosswalk": pd.DataFrame({
+            "scorer_id": ["s5", "s20", "s1"], "player_name": ["Cal Crosswalk", "Not Listed", "Wrong Name"],
+            "position_raw": ["DL,LB", "RB", "DB"], "nfl_team": ["XYZ", "XYZ", "WRONG"]}),
+        "fact_fantasy_teams": pd.DataFrame(_roster_rows()),
+        "fact_team_cap": pd.DataFrame(_cap_rows("T1") + _cap_rows("T2", with_next=False) + _cap_rows("T3")),
+        "fact_dead_money": pd.DataFrame({
+            "transaction_id": ["t1"], "scorer_id": ["s30"], "team_key": ["T1"], "season_id": ["2026-2027"],
+            "drop_date": [pd.Timestamp("2026-11-02")], "gsis_id": [None], "contract_id": ["1st"],
+            "contract_value": [20.0], "cap_hit_pct": [0.5], "dead_money": [10.0], "contract_source": ["roster"]}),
+        "fact_salary_price_list": pd.DataFrame({
+            "season": [2027, 2027, 2027, 2026], "scorer_id": ["s1", "s12", "s2", "s1"],
+            "salary": [7.0, 8.5, float("nan"), 111.0]}),
+        "fact_contract_move": pd.DataFrame([
+            _move("expiring", "T1", "s4", "Tag", "Contract ends", "Due now"),
+            _move("minor-to-1st", "T1", "s4", "1st", "Past 20 games", "Due within 7 days"),
+            _move("minor-to-1st", "T1", "s5", "1st", "Past 20 games", "Due now"),
+            _move("decision", "T1", "s5", "Re-sign", "Year 2", "Due now"),
+            _move("decision", "T1", "s3", "Re-sign", "Year 2", "Due now"),
+            _move("expiring", "T2", "s4", "Tag", "Other team", "Due now"),
+            _move("expiring", "T1", "s-gone", "Tag", "Not on the roster", "Due now"),
+        ]),
+        "dim_scoring_period": pd.DataFrame({
+            "season_id": ["2026-2027", "2026-2027", "2026-2027", "2027-2028", "2025-2026"],
+            "period": [17, 1, 2, 1, 18],
+            "end_date": pd.to_datetime(["2027-01-10", "2026-09-10", "2026-09-17", "2027-09-16", "2026-01-12"])}),
+    }
+
+
+def _run(monkeypatch, tables=None):
+    tables = _tables() if tables is None else tables
+    monkeypatch.setattr(contracts.da, "read_parquet", lambda name: tables[name])
+    monkeypatch.setattr(contracts, "_today", lambda: TODAY)
+    return contracts.contracts()
+
+
+def _team(out, key):
+    return next(t for t in out["teams"] if t["team_key"] == key)
+
+
+def _players(out, key):
+    return {p["scorer_id"]: p for p in _team(out, key)["players"]}
+
+
+def test_the_file_has_one_entry_per_team_sorted_by_team_key_with_its_own_fields(monkeypatch):
+    out = _run(monkeypatch)
+    assert out["season_id"] == "2026-2027" and out["price_season"] == 2027
+    assert [t["team_key"] for t in out["teams"]] == ["T1", "T2", "T3"]
+    t1 = _team(out, "T1")
+    assert (t1["team_name"], t1["conference"], t1["division"]) == ("Team One", "East", "North")
+    assert t1["roster_captured_at"] == "2026-11-22T15:30:00+00:00"
+    assert [p for p in _team(out, "T3")["players"]] == []
+    assert "T9" not in [t["team_key"] for t in out["teams"]], "a roster row of a team the dimension lacks is not listed"
+
+
+def test_the_cap_and_the_drops_are_the_figures_of_the_team_router_as_they_are(monkeypatch):
+    out = _run(monkeypatch)
+    t1 = _team(out, "T1")
+    assert [(s["season_id"], s["is_current_season"]) for s in t1["seasons"]] == [("2026-2027", True), ("2027-2028", False)]
+    assert t1["seasons"][0]["cap_room"] == 20.0 and t1["seasons"][0]["dead_money"] == 15.0
+    assert [d["scorer_id"] for d in t1["drops"]] == ["s30"]
+    assert t1["drops"][0]["charges"] == [{"season_id": "2026-2027", "cap_hit_pct": 0.5, "dead_money": 10.0}]
+    assert out["dead_money_as_of"] == "2026-12-03"
+
+
+def test_a_team_with_no_next_season_cap_row_gives_one_season_and_none_gives_none(monkeypatch):
+    out = _run(monkeypatch)
+    assert [s["season_id"] for s in _team(out, "T2")["seasons"]] == ["2026-2027"]
+    tables = _tables()
+    tables["fact_team_cap"] = tables["fact_team_cap"][tables["fact_team_cap"]["team_key"] != "T3"]
+    t3 = _team(_run(monkeypatch, tables), "T3")
+    assert t3["seasons"] == [] and t3["roster_captured_at"] is None and t3["drops"] == []
+
+
+def test_a_player_row_carries_the_fields_the_page_prints(monkeypatch):
+    p = _players(_run(monkeypatch), "T1")["s1"]
+    assert p == {"scorer_id": "s1", "name": "Pat Placeholder", "position": "WR", "nfl_team": "AAA", "age": 26,
+                 "contract_id": "FA", "salary": 5.0, "roster_slot": "Starter", "price": 7.0,
+                 "choice_kind": "fa_keep", "moves": [], "due": True}
+
+
+def test_an_age_is_whole_years_to_the_day_and_null_when_the_date_is_missing_or_bad(monkeypatch):
+    out = _run(monkeypatch)
+    t1, t2 = _players(out, "T1"), _players(out, "T2")
+    assert t1["s3"]["age"] == 36, "a birthday today counts"
+    assert t1["s2"]["age"] == 25, "a birthday tomorrow does not"
+    assert t1["s4"]["age"] is None and t2["s8"]["age"] is None
+
+
+def test_the_price_is_the_next_seasons_and_only_on_a_free_agent_copy(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert t1["s12"]["price"] == 8.5
+    assert t1["s2"]["price"] is None and t1["s3"]["price"] is None, "no price off an FA copy"
+    assert t1["s7"]["price"] is None, "an FA copy the pull did not hold has no price, never zero"
+    tables = _tables()
+    tables["fact_salary_price_list"] = pd.DataFrame({"season": [2026], "scorer_id": ["s1"], "salary": [5.0]})
+    assert all(p["price"] is None for t in _run(monkeypatch, tables)["teams"] for p in t["players"])
+
+
+def test_choice_kind_is_fa_keep_for_an_fa_copy_and_null_for_every_other_contract(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert {s for s, p in t1.items() if p["choice_kind"] == "fa_keep"} == {"s1", "s12", "s7"}
+    assert t1["s3"]["contract_id"] == "2nd" and t1["s3"]["choice_kind"] is None, "the Year-2 kind waits for #560"
+
+
+def test_a_player_has_the_moves_of_the_two_lists_of_its_own_team_and_none_of_the_decision_list(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert t1["s4"]["moves"] == [
+        {"list_name": "minor-to-1st", "move_to": "1st", "reason": "Past 20 games", "status": "Due within 7 days"},
+        {"list_name": "expiring", "move_to": "Tag", "reason": "Contract ends", "status": "Due now"}]
+    assert [m["list_name"] for m in t1["s5"]["moves"]] == ["minor-to-1st"]
+    assert t1["s3"]["moves"] == [], "a decision row is left out"
+    assert _players(_run(monkeypatch), "T2")["s8"]["moves"] == []
+    assert "s-gone" not in t1
+
+
+def test_due_is_true_for_a_move_or_a_choice_kind_and_false_otherwise(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert {s for s, p in t1.items() if p["due"]} == {"s1", "s12", "s7", "s4", "s5"}
+
+
+def test_no_move_table_rows_gives_no_moves_and_a_due_fa_copy_only(monkeypatch):
+    tables = _tables()
+    tables["fact_contract_move"] = tables["fact_contract_move"].iloc[0:0]
+    t1 = _players(_run(monkeypatch, tables), "T1")
+    assert all(p["moves"] == [] for p in t1.values())
+    assert {s for s, p in t1.items() if p["due"]} == {"s1", "s12", "s7"}
+
+
+def test_players_are_in_offense_then_defense_order_and_a_team_roster_is_one_list(monkeypatch):
+    t1 = _team(_run(monkeypatch), "T1")
+    assert [p["scorer_id"] for p in t1["players"]] == [
+        "s3",
+        "s12", "s1", "s2", "s11", "s10",
+        "s4", "s5",
+        "s7", "s6"]
+
+
+def test_within_a_position_the_highest_price_comes_first_then_salary_then_name(monkeypatch):
+    wr = [p for p in _team(_run(monkeypatch), "T1")["players"] if p["position"] == "WR"]
+    assert [(p["scorer_id"], p["price"], p["salary"]) for p in wr] == [
+        ("s12", 8.5, 1.0), ("s1", 7.0, 5.0), ("s2", None, 9.0), ("s11", None, 6.0), ("s10", None, 6.0)]
+    assert [p["name"] for p in wr[3:]] == ["Abe Able", "Wes West"], "a tie on salary goes by name"
+
+
+def test_a_tie_on_everything_goes_by_scorer_id_and_a_null_salary_comes_last_of_its_price(monkeypatch):
+    tables = _tables()
+    tables["fact_fantasy_teams"] = pd.DataFrame(_roster_rows()[:0] + [
+        {"team_key": "T1", "scorer_id": s, "gsis_id": None, "contract_id": "1st", "contract_value": v,
+         "roster_slot": "Bench", "season": "2026-2027", "ledger_captured_at": pd.NaT}
+        for s, v in (("s2", 4.0), ("s1", 4.0), ("s3", float("nan")))])
+    tables["dim_fantrax_crosswalk"] = pd.DataFrame({
+        "scorer_id": ["s1", "s2", "s3"], "player_name": ["Same Name"] * 3, "position_raw": ["RB"] * 3,
+        "nfl_team": ["AAA"] * 3})
+    assert [p["scorer_id"] for p in _team(_run(monkeypatch, tables), "T1")["players"]] == ["s1", "s2", "s3"]
+
+
+def test_a_copy_with_no_known_position_comes_last_and_is_in_no_range(monkeypatch):
+    out = _run(monkeypatch)
+    t1 = _team(out, "T1")["players"]
+    assert [p["scorer_id"] for p in t1[-2:]] == ["s7", "s6"], "no position at all, then a position the table lacks"
+    assert [p["position"] for p in t1[-2:]] == [None, None]
+    assert all(g["high"] != 2.0 for g in out["salary_range"].values()), "the 2.0 of the no-position copy is in no range"
+    assert out["salary_range"]["DL"]["high"] == 4.0
+
+
+def test_a_position_comes_from_the_player_table_and_else_the_first_of_the_crosswalks(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert t1["s5"]["position"] == "DL", "DL,LB gives the first position"
+    assert t1["s5"]["name"] == "Cal Crosswalk" and t1["s5"]["nfl_team"] == "XYZ"
+    assert t1["s1"]["position"] == "WR" and t1["s1"]["nfl_team"] == "AAA", "the player table comes first"
+    assert _players(_run(monkeypatch), "T2")["s8"]["position"] == "DL", "a raw position goes to its group"
+    assert t1["s7"]["name"] is None and t1["s7"]["nfl_team"] is None
+
+
+def test_a_copy_the_crosswalk_alone_knows_keeps_its_group_when_the_player_row_has_no_position(monkeypatch):
+    tables = _tables()
+    tables["dim_nfl_players"].loc[tables["dim_nfl_players"]["gsis_id"] == "g3", "position"] = None
+    tables["dim_fantrax_crosswalk"] = pd.concat([tables["dim_fantrax_crosswalk"], pd.DataFrame({
+        "scorer_id": ["s3"], "player_name": ["Other"], "position_raw": ["QB,RB"], "nfl_team": ["ZZZ"]})])
+    p = _players(_run(monkeypatch, tables), "T1")["s3"]
+    assert (p["name"], p["position"]) == ("Robin Example", "QB")
+
+
+def test_the_salary_range_of_a_group_is_the_lowest_median_and_highest_over_the_league(monkeypatch):
+    rng = _run(monkeypatch)["salary_range"]
+    assert rng["WR"] == {"low": 1.0, "median": 6.0, "high": 9.0}, "no NaN salary and no copy of an unlisted team is in"
+    assert rng["DL"] == {"low": 0.5, "median": 2.0, "high": 4.0}
+    assert rng["QB"] == {"low": 3.0, "median": 3.0, "high": 3.0}
+
+
+def test_a_group_with_no_copy_has_null_for_all_three_and_the_groups_come_in_display_order(monkeypatch):
+    rng = _run(monkeypatch)["salary_range"]
+    assert list(rng) == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
+    for group in ("RB", "TE", "LB", "DB"):
+        assert rng[group] == {"low": None, "median": None, "high": None}
+
+
+def test_the_expiring_list_opens_seven_days_before_the_end_of_the_last_period_of_the_season(monkeypatch):
+    assert _run(monkeypatch)["expiring_opens_on"] == "2027-01-03"
+
+
+def test_no_period_for_the_season_gives_a_null_day_never_a_guess(monkeypatch):
+    tables = _tables()
+    tables["dim_scoring_period"] = tables["dim_scoring_period"][tables["dim_scoring_period"]["season_id"] != "2026-2027"]
+    out = _run(monkeypatch, tables)
+    assert "expiring_opens_on" in out and out["expiring_opens_on"] is None
+    assert [t["team_key"] for t in out["teams"]] == ["T1", "T2", "T3"]
+
+
+def test_the_window_is_the_seven_days_of_the_etl_lists_and_so_are_the_list_names():
+    sys.path.insert(0, str(REPO / "notebooks"))
+    import etl_contract_moves as moves
+    assert contracts.SOON_DAYS == moves.SOON_DAYS
+    assert set(contracts.MOVE_LISTS) == {moves.LIST_MINOR, moves.LIST_EXPIRING}
+    assert contracts.FA_CONTRACT == moves.FA and contracts.FA_KIND == "fa_keep"
+
+
+def test_an_unknown_season_gives_no_season_no_price_and_an_empty_file_is_still_a_file(monkeypatch):
+    tables = _tables()
+    tables["fact_fantasy_teams"] = tables["fact_fantasy_teams"].iloc[0:0]
+    out = _run(monkeypatch, tables)
+    assert out["season_id"] is None and out["price_season"] is None and out["expiring_opens_on"] is None
+    assert [len(t["players"]) for t in out["teams"]] == [0, 0, 0]
+    assert all(g == {"low": None, "median": None, "high": None} for g in out["salary_range"].values())
+
+
+def test_the_payload_is_browser_strict_json_through_the_exporters_own_writer(monkeypatch, tmp_path):
+    src = (REPO / "mouserat_trade-bud" / "export_static.py").read_text(encoding="utf-8")
+    ns = {"json": json, "Path": Path, "pd": pd}
+    exec(src[src.index("def _nulls_for_nan"): src.index("def export(")], ns)
+    path = tmp_path / "contracts.json"
+    tables = _tables()
+    tables["fact_team_cap"].loc[0, "cap_room"] = float("nan")
+    ns["_write_json"](path, _run(monkeypatch, tables))
+    text = path.read_text(encoding="utf-8")
+    assert "NaN" not in text and "Infinity" not in text and "<NA>" not in text
+
+    def refuse(token):
+        raise ValueError(token)
+
+    parsed = json.loads(text, parse_constant=refuse)
+    assert _players(parsed, "T2")["s9"]["salary"] is None
+    assert _team(parsed, "T1")["seasons"][0]["cap_room"] is None
+    assert _players(parsed, "T1")["s1"]["price"] == 7.0
+
+
+def test_the_exporter_writes_contracts_json_from_the_router_and_prints_its_counts():
+    src = (REPO / "mouserat_trade-bud" / "export_static.py").read_text(encoding="utf-8")
+    assert re.search(r"^from routers import contracts as contracts_router", src, flags=re.M)
+    assert "contracts_router.contracts()" in src
+    assert '_write_json(data_dir / "contracts.json"' in src
+    assert re.search(r"\[ok\] contracts\.json .*teams.*players.*moves", src.replace("\n", " "))
+
+
+def test_the_local_dev_server_includes_the_contracts_router():
+    text = (_BACKEND / "main.py").read_text(encoding="utf-8")
+    assert re.search(r"^from routers import .*\bcontracts\b", text, flags=re.M)
+    assert "app.include_router(contracts.router)" in text
+
+
+def test_the_readme_lists_the_router_and_the_file():
+    text = (REPO / "mouserat_trade-bud" / "README.md").read_text(encoding="utf-8")
+    assert "contracts" in text and "data/contracts.json" in text
+
+
+def test_the_dev_server_serves_the_route():
+    if not hasattr(sys.modules["fastapi"], "FastAPI"):
+        pytest.skip("the real fastapi is not installed")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("trade_bud_dev_server_contracts", _BACKEND / "main.py")
+    server = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(server)
+    assert "/contracts/roster" in {route.path for route in server.app.routes}

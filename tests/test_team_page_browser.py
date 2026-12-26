@@ -136,7 +136,7 @@ def test_an_owner_sees_his_two_seasons_and_every_charge_with_its_reason(tab, sit
     assert "not counted" in page.locator('[data-team="T1"] tr[data-row="minors_salary"] td').first.text_content()
 
     day = page.locator('[data-team="T1"] .day').text_content()
-    assert "Figures from the roster read on Nov 22, 2026" in day and "ET" in day and "both seasons" in day
+    assert "Salaries from the roster read on Nov 22, 2026" in day and "ET" in day and "both seasons" in day
     assert page.locator('[data-team="T1"] .day').count() == 1
 
     assert page.locator('[data-team="T1"] li.drop').count() == 3
@@ -204,7 +204,7 @@ def test_each_owned_team_says_from_which_day_the_dead_money_is_under_its_cap_tab
     assert page.locator('[data-team="T1"] h3 + .dead-money-day').text_content() == DEAD_MONEY_LINE
     assert page.locator('[data-team="T2"] h3 + .dead-money-day + .none').text_content() == "No dead money charges."
     assert page.locator('[data-team="T3"]').count() == 0
-    assert "Figures from the roster read on Nov 22, 2026" in page.locator('[data-team="T1"] .day').text_content()
+    assert "Salaries from the roster read on Nov 22, 2026" in page.locator('[data-team="T1"] .day').text_content()
     assert backend.writes == []
 
 

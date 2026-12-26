@@ -25,8 +25,9 @@
 #
 # **`fact_nfl_minor_eligibility`**, grain `(gsis_id, season, week)`: the count
 # and the verdict per player. `week` is the Scoring Period holding the run
-# (two digits), or PRE when none does; each run replaces its own `(season,
-# week)`, as `04v` does, so the table keeps one capture per period. Each run also moves every
+# (two digits), PRE before the season's first period, or POST after its last;
+# each run replaces its own `(season, week)`, as `04v` does, so the table keeps
+# one capture per period, and a POST run never touches the PRE capture. Each run also moves every
 # capture it keeps to the newest gsis_id of `dim_gsis_link` (#629). Every row
 # of a run carries the same `capture_date`. After Fantrax's newest capture in
 # `fact_minor_eligibility` (04v, last 2026-11-22) this table is the verdict:
@@ -58,7 +59,8 @@ GAMES_LIMIT = 20          # eligible while the count is this or fewer (ADR-0019 
 SNAPS_FROM = 2012         # load_snap_counts starts here; earlier seasons use stats rows
 STATS_FROM = 1999         # load_player_stats starts here
 REGULAR = "REG"
-PRESEASON_LABEL = "PRE"   # the week label of a run no Scoring Period holds
+PRESEASON_LABEL = "PRE"   # the week label of a run before the season's first Scoring Period
+POSTSEASON_LABEL = "POST"  # the week label of a run after the season's last Scoring Period
 POOL_LOOKBACK = 1         # seasons back a player may have last played and still be in the pool
 SNAP_COLUMNS = ["offense_snaps", "defense_snaps", "st_snaps"]
 
@@ -75,9 +77,16 @@ def current_season(periods: pd.DataFrame) -> int:
 
 
 def week_label(day, periods: pd.DataFrame) -> str:
-    """The Scoring Period holding `day`, two digits, or PRE when none does."""
+    """The Scoring Period holding `day`, two digits. POST for a day after the
+    last period of the newest season, PRE for any other day no period holds
+    (before its first period, or between two seasons)."""
     period = etl.scoring_period_on(day, periods)
-    return PRESEASON_LABEL if period is None else f"{int(period['period']):02d}"
+    if period is not None:
+        return f"{int(period['period']):02d}"
+    newest = periods[periods["season_id"] == periods["season_id"].max()]
+    if not newest.empty and pd.Timestamp(day).normalize() > newest["end_date"].max():
+        return POSTSEASON_LABEL
+    return PRESEASON_LABEL
 
 
 def pfr_lookup(players: pd.DataFrame, ids: pd.DataFrame) -> pd.Series:
