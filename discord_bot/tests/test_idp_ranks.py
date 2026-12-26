@@ -47,6 +47,7 @@ def _eav(rows: list[tuple[str, str, str, float]]) -> pd.DataFrame:
         "format": [r[0] for r in rows],
         "metric_key": [r[1] for r in rows],
         "gsis_id": [r[2] for r in rows],
+        "source_player_id": [f"ds-{r[2]}" for r in rows],
         "metric_num": [r[3] for r in rows],
     })
 
@@ -82,10 +83,11 @@ def _edge_boards() -> pd.DataFrame:
     ])], ignore_index=True)
 
 
-def _crosswalk(*rows: tuple[str, str]) -> pd.DataFrame:
+def _crosswalk(*rows: tuple[str, ...]) -> pd.DataFrame:
     return pd.DataFrame({
         "source": ["DynastySharks"] * len(rows),
         "gsis_id": [r[0] for r in rows],
+        "source_player_id": [r[2] if len(r) > 2 else f"ds-{r[0]}" for r in rows],
         "source_position": [r[1] for r in rows],
     })
 
@@ -245,3 +247,10 @@ def test_player_card_shows_the_rank_alone_when_the_crosswalk_has_no_row(monkeypa
     _use(monkeypatch, _edge_boards(), _EDGE, _crosswalk(("l1", "LB")))
     block = _fields(player.build_player_embeds(CFG, "Edge Rusher"))["Dynasty (TEPP)"]
     assert "pos 1" in block and "pos DL" not in block and "pos LB" not in block
+
+
+def test_player_card_takes_the_position_from_the_crosswalk_row_that_holds_the_rank(monkeypatch):
+    xwalk = _crosswalk(("e1", "DL", "ds-e1"), ("e1", "LB", "ds-e1-old"))
+    _use(monkeypatch, _edge_boards(), _EDGE, xwalk)
+    block = _fields(player.build_player_embeds(CFG, "Edge Rusher"))["Dynasty (TEPP)"]
+    assert "pos DL 1" in block and "pos LB" not in block
