@@ -127,6 +127,33 @@ class TestFiles:
         assert (world.raw / (CLAIMS + "20261122_0930.csv")).read_text(encoding="utf-8") == "new\n"
         assert not (world.raw / (CLAIMS + "20261001_0800.csv")).exists()
 
+    @staticmethod
+    def central(hour, minute):
+        return datetime.datetime(2026, 11, 22, hour, minute, tzinfo=ZoneInfo("America/Chicago")).timestamp()
+
+    def test_a_later_date_only_file_beats_an_earlier_typed_time(self, world):
+        put(world.inbox, CLAIMS + "20261122_0900.csv", text="old\n", mtime=self.central(9, 0))
+        put(world.inbox, CLAIMS + "20261122.csv", text="new\n", mtime=self.central(15, 0))
+        put(world.inbox, TRADES + "20261122_0931.csv")
+        hl.main(["--from", str(world.inbox)])
+        assert (world.raw / (CLAIMS + "20261122_1500.csv")).read_text(encoding="utf-8") == "new\n"
+        assert not (world.raw / (CLAIMS + "20261122_0900.csv")).exists()
+
+    def test_the_browsers_second_download_beats_the_date_only_first(self, world):
+        put(world.inbox, CLAIMS + "20261122.csv", text="old\n", mtime=self.central(9, 0))
+        put(world.inbox, CLAIMS + "20261122 (1).csv", text="new\n", mtime=self.central(15, 0))
+        put(world.inbox, TRADES + "20261122_0931.csv")
+        hl.main(["--from", str(world.inbox)])
+        assert (world.raw / (CLAIMS + "20261122_1500.csv")).read_text(encoding="utf-8") == "new\n"
+
+    def test_a_later_download_beats_the_copy_of_the_first_run_in_the_same_folder(self, world):
+        world.raw.mkdir()
+        put(world.raw, CLAIMS + "20261122_0900.csv", text="old\n", mtime=self.central(9, 0))
+        put(world.raw, CLAIMS + "20261122.csv", text="new\n", mtime=self.central(15, 0))
+        put(world.raw, TRADES + "20261122_0931.csv")
+        hl.main(["--from", str(world.raw)])
+        assert (world.raw / (CLAIMS + "20261122_1500.csv")).read_text(encoding="utf-8") == "new\n"
+
     def test_the_original_is_unchanged(self, world):
         both(world)
         source = world.inbox / (CLAIMS + "20261122_0930.csv")

@@ -63,7 +63,7 @@ def newest_download(folder, view: str) -> Path:
     partial = [p for p in found if p.name.lower().endswith(PARTIAL_ENDINGS)]
     if not done and not partial:
         raise SystemExit(f"[error] no {label} file in {folder}: save the {label} download there first")
-    newest = max(done, key=lambda p: (loader.stamp_of(p) or "", p.stat().st_mtime)) if done else None
+    newest = max(done, key=lambda p: (download_time(p)[0], p.stat().st_mtime)) if done else None
     if partial and (newest is None or max(p.stat().st_mtime for p in partial) >= newest.stat().st_mtime):
         raise SystemExit(f"[error] the {label} download in {folder} is not finished (the browser's "
                          f"unfinished-download ending): wait for it to end, then run again")
@@ -116,7 +116,7 @@ def names_needing_an_id(path: Path) -> int:
 
 
 def say_next(write: bool, folder) -> None:
-    command = f".\\run.ps1 -Store scripts\\hand_load.py --from {folder}"
+    command = f".\\run.ps1 -Store scripts\\hand_load.py --from \"{folder}\""
     if write:
         print("[ok] written to the store. The next Daily Run publishes it.")
         return
@@ -127,7 +127,7 @@ def say_next(write: bool, folder) -> None:
         print(f'[next] Open it in VS Code with: code "{path}"')
         print(f"[next] Then run the same command again: {command}")
     else:
-        print(f"[next] The counts above stand. The same command with --write stores them: {command} --write")
+        print(f"[next] If nothing above says the load refused or a Gate failed, the same command with --write stores them:{command} --write")
 
 
 def main(argv=None) -> int:
