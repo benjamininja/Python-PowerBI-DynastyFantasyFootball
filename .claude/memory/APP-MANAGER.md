@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-26, 15:50 UTC, by session `a91fd55d-da1f-40a4-ac18-d3988be2745b`, at work, not prepared. dff-planner reset this chat on 2026-12-26 from `19ad333`; Ben typed `session-dispatch` in this chat on 2026-12-26 and that word carried over. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. Worktrees of this lane: `a788-review`, `a868-page`, `a998-player-set` (merged, to be closed out) and the state worktree.
+**Saved:** 2026-12-26, 16:00 UTC, by session `a91fd55d-da1f-40a4-ac18-d3988be2745b`, at work, not prepared. dff-planner reset this chat on 2026-12-26 from `19ad333`; Ben typed `session-dispatch` in this chat on 2026-12-26 and that word carried over. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. Worktrees of this lane: `a788-review`, `a868-page` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#998:** the backend half is merged and live (PR #1011, `7880c5a`; the live check: #998 issuecomment-8096786335). **Next: the closeout of `a998-player-set`** on Ben's word (PR #1011 issuecomment-8096748355), its apply after dff-docs-manager's pull; the session is stopped and the dry run passes. The page half waits for #868's 1b-1, 1b-2 and 1c, and goes before #999; its brief comes when 1c is near its merge.
+1. **#998:** the backend half is done: merged, live and closed out (PR #1011, `7880c5a`; the live check: #998 issuecomment-8096786335). The page half waits for #868's 1b-1, 1b-2 and 1c, and goes before #999; its brief comes when 1c is near its merge.
 2. **#868, the Contracts page** (five PRs): the final briefs and their tiers are the planner's, #868 issuecomment-8093024527, on Ben's go (#868 issuecomment-8069683894). 1a is done (PR #995). **1b-1 is PR #1014**, builder `a868-page`. Both review passes are done, with no blocking finding (PR #1014 issuecomment-8096638604). The builder takes `main` in, fixes F1 and F3 and pushes once. **Next: at its message, read the changes since `15fd1c8` and Green at the new head, then Ben's merge word.** Then **1b-2** (medium, heavy), with the planner's answer on two display points (#868 issuecomment-8096641855), and **1c** (medium, heavy), each after the one before has merged, all on `main` by 2027-01-24; the working lines for them stand in #868 issuecomment-8094648758. `session-dispatch` is 0.9.28 since 2026-12-26, with a changed heavy hold: `references/dispatch.md` is read again before that dispatch. Then **2** (low), only after Ben says that he has looked at 1c live.
 3. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -24,13 +24,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** nothing now. The merge word for PR #1014 is asked by button once it is Green at its new head.
-- **On the planner:** the two display points for brief 1b-2 (#868 issuecomment-8096641855), the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
-- **On the other lanes:** dff-docs-manager's pull of the main checkout to `7880c5a`. PR #1013 and PR #1010 are in, so its hold on merges is over. The `nflverse` Chain that was held on 2026-12-25 is dff-etl-manager's.
+- **On the planner:** the two display points for brief 1b-2 (#868 issuecomment-8096641855; #868 carries `waits:planner` for it), the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
+- **On the other lanes:** nothing. The `nflverse` Chain that was held on 2026-12-25 is dff-etl-manager's.
 
 ### In flight
 
 - `a868-page` (#868 brief 1b-1, medium, heavy), session `2ef6ef75-be0f-4363-89d0-92b7c39dff02`, at work on the merge of `main` into PR #1014.
-- `a998-player-set` (#998 PR 1, medium), session `a0e97c88-be07-416d-bc60-8ac6b8847b89`, stopped; PR #1011 merged; the closeout's apply and `claude rm a0e97c88` are left.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, ended; branch `worktree-a788-review` at `eec3371`, pushed. State-back on #788.
 - PR #563 (#556, Power BI): on Ben's hold.
 
