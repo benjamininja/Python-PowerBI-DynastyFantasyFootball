@@ -13,7 +13,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ### Next (in order)
 
-**Resets:** look first whether dff-docs-manager (until today dff-builder-manager) and dff-etl-manager are prepared; dff-docs-manager said so at 14:41Z (Waiting says if this planner still made that reset). Look at the chat (`list_events`), not at Saved alone.
+**Resets:** dff-docs-manager (until today dff-builder-manager) was reset by this planner at about 14:52Z, from its prepared state `6117b05`; look once that its start line arrived. No other was owed then. Look at the chat (`list_events`), not at Saved alone.
 
 1. **The end of the general lane** (#884 issuecomment-8095561403, Ben's answer and the whole text). PR B is this planner's: **#1007** at `6cd5351`, the role files, with `dff-lane-manager.md` as the new name. PR A is dff-docs-manager's. One document review each, then one merge question for both heads. **After both:** each manager gets its new start line at its next reset; the label `lane:general` (no ticket left) goes; the ten `backlog` tickets get `held` and a `Held:` line, then that label goes; `wayfinder:task` comes off the tickets under no map; the worktree of #1007 (`p884-roles`) is closed out; the tools planner gets the point on its `references/lanes.md`.
    **The hand jobs by GitHub button** (Ben, #429 issuecomment-8095494122): #1005 is being built (`e1005-owner-steps`). After its merge Ben starts three runs, in the order of its table; each step comes to him with the page's address. #1006's scoping session runs (`e1006-scope`): check its briefs and its answers on A to D, then to Ben what is his. **#1004** (medium, after #963) has no go: ask once #963 is near.
