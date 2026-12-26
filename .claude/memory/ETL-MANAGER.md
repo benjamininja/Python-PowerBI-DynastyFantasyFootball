@@ -16,10 +16,10 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
 3. **#857** (medium; Ben's go: issuecomment-8036681896): in flight. It removes a workflow file: dff-planner reads the PR, and Ben's word merges it.
    **#968** (medium; Ben's go is given, behind the tickets with January dates): what PR #928 left open; it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
-4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 (low, trial) is in flight, then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307).
+4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 (low, trial): PR #994 is Green at `2683837`, no blocking finding (re-proof on the PR); it waits on Ben's merge word, asked by button in this chat on 2026-12-26. Then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307).
 5. **Beside that chain, sharing no file with it:**
    - **#521** (medium; Ben's go of 2026-11-12: issuecomment-6836267830), **after #857:** it changes `notebooks/04a_fantrax_weekly_scrape.py` as #857 does, and `docs/data_model.yml`. It drops a column by a migration, so it needs this lane's turn, and Ben runs the migrate workflow. Its own text lets nothing switch before 2027-01-07. #967 (low: two texts, the ADR line worded in its body) rides with it, or with the first ticket that changes `docs/data_model.yml`.
-6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` (free), in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low) after #909. **#790** (medium) after #789, and Ben's go is asked again.
+6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` (free), in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low) after #909, perhaps with #997 (advisories of PR #994, `Tier: unset`, sent to dff-planner). **#790** (medium) after #789, and Ben's go is asked again.
 7. **#559** (Ben's go) after #962, by 2027-01-31, its PR 1 at any time; then **#963** after #559's PR 2 and #558 brief 4, by 2027-02-28.
 8. **#391** (medium) after the chain of item 4, then #392, #393 to #395, and #906 (held until #392 has split `01a`).
 
@@ -31,7 +31,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e909-adp-order`, session `a49af952-1a87-479b-bd2e-23fa14bb010f`, #909: low, no profile, not heavy, from `beb9cbd`. A no-go dispatch under the trial.
+- `e909-adp-order`, session `a49af952-1a87-479b-bd2e-23fa14bb010f`, #909: low, no profile, not heavy, from `beb9cbd`. A no-go dispatch under the trial. Done; closeout after the merge.
 - `e857-signin-out`, session `b6a0dd11-5444-43a8-bba2-e741bfb5b2c2`, #857: medium, no profile, not heavy. It took over the branch at `500f9be` from a first builder that ended at its size limit (state-back: #857 issuecomment-8092789519).
 - `e959-two-seasons`, session `1e70d2c2-0ce5-4cee-97c3-1cee445381f2`, #959: merged (PR #985, `84393d0`). Closeout is left: its own scratch file `two_season_plugin.py` makes the script refuse, and its delete was refused to the builder (stopped since). Ben deletes it by the queue entry; then the closeout script, dry run and `--apply`.
 
@@ -43,7 +43,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At the last look the run of `beb9cbd` was queued.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run of `beb9cbd` is green.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952) and #988 (PR #991), all merged with nothing wrong, and #909, in flight. #953 and #961 went on Ben's go.
 - count of worktrees, 2026-12-25 15:45 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: 0 in every bucket.
 
