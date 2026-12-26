@@ -71,6 +71,38 @@ def test_unreadable_outside_path_exits_one(tmp_path, monkeypatch, capsys):
     assert str(tmp_path) not in out
 
 
+def test_outside_utf16_file_is_not_clean(tmp_path, monkeypatch, capsys):
+    addr = "someone" + "@" + "private-host" + ".io"
+    p = _outside(tmp_path, "draft.txt", f"mail {addr}\n".encode("utf-16"))
+    code, out = _run(monkeypatch, capsys, p)
+    assert code == 1
+    assert "not scanned" in out
+    assert "clean" not in out
+    assert addr not in out
+    assert str(tmp_path) not in out
+
+
+def test_outside_file_with_nul_byte_is_not_clean(tmp_path, monkeypatch, capsys):
+    p = _outside(tmp_path, "doc.pdf", b"%PDF-1.4\0\0binary")
+    code, out = _run(monkeypatch, capsys, p)
+    assert code == 1
+    assert "doc.pdf" in out
+    assert "not scanned" in out
+    assert str(tmp_path) not in out
+
+
+def test_binary_file_inside_repo_still_passes():
+    assert check_pii._scan_text("img.png", b"\x89PNG\r\n\x1a\n\0\0\0") == []
+
+
+def test_corrupt_outside_parquet_cannot_be_read(tmp_path, monkeypatch, capsys):
+    p = _outside(tmp_path, "t.parquet", b"not a parquet file")
+    code, out = _run(monkeypatch, capsys, p)
+    assert code == 1
+    assert "t.parquet: file cannot be read" in out
+    assert str(tmp_path) not in out
+
+
 def test_missing_file_inside_repo_still_counts_as_deleted(monkeypatch, capsys):
     code, _ = _run(monkeypatch, capsys, REPO / "docs" / "no-such-file-b977.md")
     assert code == 0
