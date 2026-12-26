@@ -201,8 +201,12 @@ def test_a_free_agent_card_shows_its_parts_the_price_and_the_bar_with_the_price_
     assert fa.locator(".scale-high").text_content() == "Highest $8,000,000"
     assert fa.locator(".bar .mark").get_attribute("data-pct") == "13.3"
     assert fa.locator(".bar").get_attribute("aria-label") == "Lowest $500,000, median $2,000,000, highest $8,000,000"
-    assert fa.locator(".choice-title").text_content() == "Keep or let go"
+    assert fa.locator(".choice-title").text_content() == "Keep or let go:"
     assert fa.locator(".choice-shown").text_content() == "No choice saved yet"
+    assert fa.locator(".choice").text_content() == "Keep or let go: No choice saved yet"
+    assert fa.locator(".choice").inner_text() == "Keep or let go: No choice saved yet"
+    title, shown = fa.locator(".choice-title").bounding_box(), fa.locator(".choice-shown").bounding_box()
+    assert shown["x"] >= title["x"] + title["width"] + 2 or shown["y"] >= title["y"] + title["height"]
     assert fa.locator("button:not(.help)").count() == 0
 
     no_price = card(page, "s-101")
@@ -371,6 +375,7 @@ def test_another_teams_free_agent_is_private_before_the_deadline_unless_that_tea
     pick(page, "T2")
     other = card(page, "s-201", "T2")
     assert other.locator(".choice-shown").text_content() == "Private until the deadline"
+    assert other.locator(".choice").text_content() == "Keep or let go: Private until the deadline"
     assert "Keep" not in other.inner_text().replace("Keep or let go", "")
     assert other.locator("button:not(.help)").count() == 0
     assert backend.writes == []

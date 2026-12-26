@@ -174,6 +174,17 @@ def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
     assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money", "label", "price", "bar"}
 
 
+def test_the_cap_room_help_names_the_reinvestment_charge_as_the_ledger_subtracts_it():
+    (text,) = re.findall(r'cap_room: \{\s+name: "cap room",\s+text: "([^"]+)"', JS)
+    assert "salaries counted, the dead money and any reinvestment charge" in text
+
+
+def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():
+    line = _function("choiceLine", JS)
+    assert line.index('"Keep or let go:", "choice-title"') < line.index('document.createTextNode(" ")') < line.index('"choice-shown"')
+    assert ".choice-title { margin-right:" in HTML
+
+
 def test_the_page_is_named_gm_desk_and_credits_its_sources():
     assert re.search(r"<title>GM Desk\b", HTML)
     assert re.search(r"<h1>GM Desk</h1>", HTML)

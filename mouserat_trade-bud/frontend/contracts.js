@@ -25,7 +25,7 @@ const CHOICE_WORDS = { keep: ["Keep", "Kept"], let_go: ["Let go", "Let go"] };
 const HELP = {
   cap_room: {
     name: "cap room",
-    text: "The cap left after the salaries counted and the dead money, as the league's ledger figures it. This page does not work it out.",
+    text: "The cap left after the salaries counted, the dead money and any reinvestment charge, as the league's ledger figures it. This page does not work it out.",
   },
   dead_money: {
     name: "dead money",
@@ -293,7 +293,8 @@ function choiceLine(team, player) {
   const saved = state.choices.get(choiceKey(team.team_key, player.scorer_id, FA_KIND));
   const words = Object.prototype.hasOwnProperty.call(CHOICE_WORDS, saved) ? CHOICE_WORDS[saved] : null;
   const line = node("div", null, "choice");
-  line.appendChild(node("span", "Keep or let go", "choice-title"));
+  line.appendChild(node("span", "Keep or let go:", "choice-title"));
+  line.appendChild(document.createTextNode(" "));
   let text;
   let shown = "choice-shown";
   if (isClosedForGood()) {
