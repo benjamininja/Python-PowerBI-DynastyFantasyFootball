@@ -72,28 +72,29 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 16:20Z, session `cb0dc988-0c58-41c9-bccd-8fa76506a6e2` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by Ben's clear and his start line. The docs start line also went into dff-planner's chat at 15:30:57Z; Ben typed it here again after that, so the role is this chat's. **At work, not prepared.** It has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-26. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-26, about 16:55Z, session `cb0dc988-0c58-41c9-bccd-8fa76506a6e2` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by Ben's clear and his start line. **Preparing for its clear,** at the 300K alarm; it has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-26. The owner-queue mod does not track this chat: the docs start line also went into dff-planner's chat at 15:30:57Z and took the claim, and the line typed here again after that did not take it back. The next start line claims it anew. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-1. **#633 part 2,** when dff-planner's PR is open: one document review here, then Ben's merge word. #976 closes with it. It also takes the line on `--delete-branch` in `CLAUDE.md` (#884 issuecomment-8095985838, point 5) and the loose sentences of the role files (#884 issuecomment-8096578347).
-2. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word. `GOAL-RUN.md` is at 19,977 of 20,000 bytes, so an added line needs a trim with it.
-3. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for #633 and for the open PRs #901 and #865, which change `CLAUDE.md` too; then it needs Ben's go. #814 is held, #237 has no open box, and the rest are Ben's, maps, or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+1. **PR #1020** (dff-planner's, #633 part 2; branch `docs/notes-to-reference`, worktree `p633-notes`): start its one document review and post the findings on the PR. It changes `CLAUDE.md` and two agent files. It merges after PR #1016 and on Ben's word at its head. #976 closes with #633.
+2. **The review of all 100 open tickets** (Ben's ask in this chat, 2026-12-26: critically review all open issues, that they fit the documentation patterns, are still relevant and have updated information). Read-only: the findings go on #918, then Ben decides by button, and dff-planner makes the edits he approves. Before the advice on `held` and "blocked by", read the new shared rule on marks for a wait (benjamininja/skills-plugins-hooks-agents#506).
+3. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word. `GOAL-RUN.md` is at 19,977 of 20,000 bytes, so an added line needs a trim with it.
+4. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for #633 and for the open PRs #901 and #865, which change `CLAUDE.md` too; then it needs Ben's go. #814 is held, #237 has no open box, and the rest are Ben's, maps, or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
-- **On Ben:** two Actions in the queue. "Start the three owner steps from the GitHub button" (#953, #559) is dff-etl-manager's, `Session:` `7179059c-1a2a-44fc-a86e-82672ad6c08a`. "Give the PC its database login back, then run the first count of the monthly load" (#1006) is dff-planner's, `Session:` `1c965ab6-0208-4baa-8f98-282a962f60c9`. This manager raised no entry.
-- **On dff-planner:** #633 part 2, with advisory 4 of the review of PR #1000 (#633 issuecomment-8093710355); and the open wording (#884 issuecomment-8095985838, point 4).
+- **On Ben:** three Actions in the queue, none raised by this manager: "Start the pick owners step from the GitHub button" (#394) and "Start the three owner steps from the GitHub button" (#953, #559), both dff-etl-manager's, `Session:` `b5b3ccce-097f-46bc-bd13-7519e9139ccd`; "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `6c6f0622-83dd-4e26-ac40-92e791c5547a`.
+- **On dff-planner:** advisory 4 of the review of PR #1000 (#633 issuecomment-8093710355); and the open wording (#884 issuecomment-8095985838, point 4).
 
 ### In flight
 
 - Builders: none.
-- Open PRs of this manager: none. The others belong elsewhere: #901 (app lane), #1016 (etl lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
-- Background tasks: one, which waits for the end of the `tests` runs on `main` at `14a34c4` and `f61ae4c`. Then dff-app-manager gets one line, so it can close out `a868-page`. No reviewer runs.
+- Open PRs of this manager: none. The others belong elsewhere: #1020 (planner, above), #1016 (etl lane), #901 (app lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
+- Background tasks: five read-only subagents that review the open tickets (Next, 2). Their reports go on #918.
 
 ### The ground
 
-- The main checkout is level with `main` at `f61ae4c` (PR #1014). `main` is green up to `6c6a7dc` (PR #1015); the `tests` runs on the two commits after it were still going at this save. **`etl-daily` of 2026-12-25 is red:** the `nflverse` Chain was held at the gsis re-key, and the other four Chains published (#719 issuecomment-8092445514; dff-etl-manager's, and PR #991 is its fix, #988). The run of 2026-12-26 had not started at this save.
+- The main checkout is level with `main` at `4b6c848` (PR #1018). `main` is green up to `f61ae4c`; the `tests` run on `4b6c848` was queued at the last read. **`etl-daily` of 2026-12-25 is red:** the `nflverse` Chain was held at the gsis re-key, and the other four Chains published (#719 issuecomment-8092445514; dff-etl-manager's, and PR #991 is its fix, #988). The run of 2026-12-26 had not started at this save.
 - **This lane's shared jobs** stand in `GOAL-RUN.md`, "Lanes": Ben's queue, the pull of the main checkout, the branch sweep, and the text of `GOAL-RUN.md` and `GOAL-RUN-MERGE.md`. What no lane's row names comes to this manager first: it drafts a proposal on the ticket, and dff-planner decides.
 - **The shared rules, as loaded at this start:** `session-dispatch` 0.9.26 and 0.9.27 (benjamininja/skills-plugins-hooks-agents#489, benjamininja/skills-plugins-hooks-agents#490), and `dispatch.ps1 -Heavy` is no longer held by an idle heavy builder (benjamininja/skills-plugins-hooks-agents#500).
 - The old state branch `state/dff-builder-manager` holds only a pointer to this file. The worktree of this state branch is the folder `state-manager`.
