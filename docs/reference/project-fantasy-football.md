@@ -1,10 +1,13 @@
 # Fantasy Football League — Project Context
 
+> Moved here from `.claude/memory/` on 2026-12-26 (#633). Parts of this note are
+> history and were not checked again in the move. Where it and the code disagree,
+> the code is right: correct the note in the PR that changes the code.
+
 ## Branch Convention
 
 - `main` — stable/production. **Never commit directly.**
 - Work on a **feature branch → `main` via PR**. `gh pr create --base main --head <branch>`; **squash-merge** with a body-of-work description, `--delete-branch`. Merged so far: PR #3 (dynasty rankings), #4 (semantic-model PascalCase + measures + AI metadata), #5 (notebooks/data write-leak fix), #6 (Dim_School SchoolAbbr + new report page), #7 (discord_bot scaffold), #8 (untrack notebooks/.env + harden .env ignore), #9 (dynasty single-EAV refactor + project docs/memory + ADR-0001..0005), #10 (discord_bot hardening on the EAV schema), #16 (discord_bot adp/player/cap/roster expansion, merged 2026-07-11). One logical change per PR (e.g. model vs ETL split into #4/#5; refactor vs bot split into #9/#10 — #9 merged first since the bot reads its schema).
-- **`CONTRIBUTING.md` describes a `dev` branch that doesn't exist** (no local or remote `dev` — checked 2026-07-11). Actual practice, matching recent PR history: feature branch off `main` directly, PR to `main`, squash-merge, delete branch. Follow the actual practice, not the stale doc.
 - **Current branch (2026-07-11): `data-2026-draft-cap-update`**, off `main` (`b89671c`). Scope: 2026 startup-draft ingest (both divisions), $500M→$300M cap change, `Fact_FantasyTeams`/`Dim_FantasyTeams` cap-consistency fix, the `04z` crosswalk universe fix, `discord_bot/capmath.py`. The pending singular/plural table rename (`Dim_FantasyTeams`→`Dim_FantasyTeam` etc., see powerbi-semantic-model.md) is agreed to land as a **separate commit on this same branch**, not yet done.
 - `gh` CLI on PATH (v2.93, winget). Commit only when asked; leave unrelated working-tree changes (e.g. `pbi/Mouserat2.pbix`, untracked `skills/`, `workspace/`) out unless told otherwise.
 - **Push rule (GitHub email privacy ON)**: commits must use the noreply author email `38588919+benjamininja@users.noreply.github.com` or `git push` is rejected ("push declined due to email privacy restrictions"). Repo `user.email` is set to it; if a commit slips through with `<redacted>`, `git commit --amend --reset-author` before pushing.
@@ -18,14 +21,14 @@
 
 - **`discord_bot/`** (PR #7) — a `discord.py` command bot that fetches dynasty parquet from this repo via the **authenticated GitHub contents API** and posts a per-position rankings board. v1 = `/rankings` (hybrid slash+prefix). Authored from the **`discord-bot-github-fetch`** skill (`~/.claude/skills/`) — that skill is the source of truth for architecture, config, security gates, Railway deploy, first-run setup, and triage; keep it in sync.
 - **PR #16 (merged 2026-07-11)**: expanded to `/adp`, `/player`, `/cap`, `/roster` (same cog-per-command shape as `/rankings`). `cap.py`/`roster.py` share cap math via `discord_bot/capmath.py` (added 2026-07-11, see "Cap architecture" below) instead of reading a cached `dim_fantasy_teams` column.
-- **Status (merged to main 2026-06-14, PR #10)**: scaffolded, hardened (code-review + simplify), and **live** — bot `DeadMoney-LiveData#6589` runs locally and `/rankings` answers in the guild. Hardening (config guild-id guard, null-safe rendering, `asyncio.to_thread` fetch, `len(embed)` cap, fail-fast startup, `railway.json`, `.botvenv/` ignore) **plus the `rankings.py` rewrite onto the single-EAV schema** (reads `fact_dynasty_ranking_metrics` + `dim_nfl_players`, joins on `gsis_id`, groups by `position_group`, re-ranks 1..N — ADR-0002) are now on `main`. Local test venv = `discord_bot/.botvenv/` (gitignored, untracked).
+- **Status (merged to main 2026-06-14, PR #10)**: scaffolded, hardened (code-review + simplify), and run on the owner's PC until December 2026. **Offline since then**: no host runs the bot, and its next host is the owner's choice in February 2027 (#875). Hardening (config guild-id guard, null-safe rendering, `asyncio.to_thread` fetch, `len(embed)` cap, fail-fast startup, `railway.json`, `.botvenv/` ignore) **plus the `rankings.py` rewrite onto the single-EAV schema** (reads `fact_dynasty_ranking_metrics` + `dim_nfl_players`, joins on `gsis_id`, groups by `position_group`, re-ranks 1..N — ADR-0002) are now on `main`. Local test venv = `discord_bot/.botvenv/` (gitignored, untracked).
 - **Privacy = standing policy (2026-06-08)**: bot replies are **private by default**, public **only on explicit per-invocation opt-in** — every command must follow this. Ephemeral is interaction-only, so: slash defers `ephemeral=not share` with both a `share:true` option and a requester-restricted "Post publicly" button (`ShareView`); prefix can't be ephemeral, so in a public channel it **DMs the requester** (📬 react; redirect + no data if DMs closed), and replies in-place when already in a DM. Closed-DM/error paths never leak data; generic user error + `log.exception` server-side. Routing lives in `_deliver_embeds`/`_deliver_text` for reuse.
 - **Data caveat baked into the bot**: no single (format, source) spans all positions — `SF`/`TEPP` = offense (KTC primary), `IDP` = defense (FantasyPros only; KTC has no IDP). So `/rankings` is **format-scoped** and auto-picks the primary source per format.
 - **First-run is gated by Discord setup, not code** (the actual blockers we hit): invite must use **Guild Install + `bot` + `applications.commands`** scopes (missing `applications.commands` → `403 50001 Missing Access` on slash sync though login succeeds); **Message Content intent** must be ON (else `PrivilegedIntentsRequired`); `DISCORD_GUILD_ID` must match the server. Full triage in the skill's `references/railway-deploy.md`.
 - **Least-privilege invite permissions = integer `85056`** — exactly five: View Channels, Send Messages, Embed Links, Read Message History, Add Reactions (the 📬 react). **Never Administrator/Manage\***; `Use Slash Commands` permission not needed (scope handles it); DM path needs no guild perm but per-channel overrides still win.
 - **Crash-loop guards** (Railway): bot fails fast with `SystemExit(1)` on `LoginFailure`/`PrivilegedIntentsRequired` (in `main`) and sync `Forbidden` (in `setup_hook`, not wrapped around the whole gateway); `railway.json` bounds restarts (`ON_FAILURE`, `restartPolicyMaxRetries: 5`). `railway.json` is the **single** start-command source — no `Procfile` (Railway silently overrides it). Self-trigger loop is non-issue: `process_commands` ignores bot authors.
 - **Local testing**: can't run a slash command from an editor — monkeypatch `rankings.fetch_parquet` to read the local parquet, build embeds, assert Discord limits, exercise error paths; one live authenticated fetch confirms the network path. Live command test = `python bot.py` + type `/rankings` in the Discord client.
-- **Hosting**: Railway worker (deploy from GitHub, `rootDirectory: discord_bot`, secrets as service variables). The `use-railway` plugin/skill drives the Railway ops. Bot config lives in gitignored `discord_bot/.env` locally (Discord bot token + least-priv GitHub PAT, Contents read-only). **Not yet deployed to Railway** (running locally only as of 2026-06-08).
+- **Hosting (planned)**: Railway worker (deploy from GitHub, `rootDirectory: discord_bot`, secrets as service variables). The `use-railway` plugin/skill drives the Railway ops. Bot config lives in gitignored `discord_bot/.env` locally (Discord bot token + least-priv GitHub PAT, Contents read-only). **Never deployed to Railway**; the bot is offline since December 2026 (#875).
 
 ## GitHub security posture (2026-07-17)
 
@@ -150,7 +153,6 @@ File: `data/raw/RookieRankings_2026_ManualExtraction.xlsx` (gitignored `data/raw
 |---|---|---|---|---|
 | rotoballer | RotoBaller | RotoBaller | post_draft | 100 |
 | mystery_iono | mystery_iono | mystery_iono | post_draft | 48 |
-| dynastyleaguefootball | DynastyLeagueFootball | DynastyLeagueFootball | pre_combine | 60 |
 | fantasycalc | FantasyCalc | FantasyCalc | post_draft | 70 |
 | fantasypros_idp | FantasyPros_IDP | FantasyPros | post_draft | 109 |
 
@@ -173,7 +175,7 @@ All 11 rows unique — `contract_id` is the PK (seeded by `01b`; truth-up
 | 5th         | New Value             | 2/3   | 40%         | Yes        |
 | 6th         | New Value             | 3/3   | 0%          | No         |
 | Tag         | New Salary            | 1     | 50%         | Yes        |
-| X           | Fixed Salary          | 1     | 50%         | No         |
+| X           | Fixed Salary          | 1     | 0%          | No         |
 | FA          | League Minimum Salary | 1     | 0%          | No         |
 | Pick        | N/A                   | 1     | 0%          | No         |
 
@@ -209,7 +211,7 @@ Shared helpers/config live in `notebooks/etl_helpers.py` (imported, not copied).
 | 03b | `03b_walterfootball_rankings.ipynb` | WalterFootball positional ranks (scraped) |
 | 03c | `03c_ktc_rankings.ipynb` | KeepTradeCut consensus (scraped) |
 | 03d | `03d_draftsharks_rankings.ipynb` | DraftSharks top 90 (scraped) |
-| 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, DLF, FantasyCalc, FP IDP (from Excel) |
+| 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc, FP IDP (from Excel) |
 | 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (persistent name→player_key decisions); backfills from applied reviews |
 | 03z | `03z_apply_fuzzy_review.ipynb` | Applies `review_fuzzy_matches.csv`; appends decisions to `dim_player_alias` |
 | 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` (Fantrax projection board + season-actuals backfill; Playwright scrape) |

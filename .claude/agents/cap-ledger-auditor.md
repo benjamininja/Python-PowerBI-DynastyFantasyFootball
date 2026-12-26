@@ -19,7 +19,7 @@ to assume it is not and go looking.
   polymorphic asset ID space.
 - `docs/adr/0006-draft-pick-ownership-and-trades.md` — pick ownership
   semantics.
-- `.claude/memory/data-model.md` — star schema; note "No ETL-frozen
+- `docs/reference/data-model.md` — star schema; note "No ETL-frozen
   rollups": cap hit / conference are derived live via measures, never
   stored columns.
 - `docs/adr/0008-regression-testing-standard.md` — what must be covered by
