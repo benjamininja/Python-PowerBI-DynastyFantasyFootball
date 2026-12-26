@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 13:52 UTC, session `d1bf5948-9c27-42a0-811c-ba093a34b141`, the lane's twentieth, after dff-planner's reset of that day. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 47 lines, about 7,200 bytes.
+**Saved:** 2026-12-26, 14:15 UTC, session `d1bf5948-9c27-42a0-811c-ba093a34b141`, the lane's twentieth, after dff-planner's reset of that day. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 47 lines, about 7,200 bytes.
 
 ### Next (in order)
 
@@ -16,22 +16,23 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
 3. **#857** is merged (PR #993, `d94a0a7`, 2026-12-26, on Ben's word: #857 issuecomment-8094130364) and closed out; its left-overs are #996.
    **#968** is merged (PR #1002, `763f267`, 2026-12-26, on Green: PR #1002 issuecomment-8094581413) and closed out. Review F1: the next PR that changes `scripts/load_fantrax_history.py` makes `newest_at` of `build_unit` a required argument. The load stays in shadow. F4 of #879 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
-4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 is merged (PR #994, `c295fc6`, 2026-12-26, on Ben's word: #909 issuecomment-8093831769) and closed out. **Next: #962** (medium; Ben's go; by 2027-01-20; a migration, his). It takes this chain and the turn for `docs/data_model.yml`, before #980. Its first dry run on 2026-12-26 met the heavy hold three times (builders of the dugout project, the last `a203-plan-tests`): dispatch it as `e962-choices` with `-Heavy` when that row has left `claude agents` (idle still holds). A background wait of this session tells it when; a new session looks itself. The brief adds nothing to the ticket but the frame: `Refs #962`, both turns held, no live database. Then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
+4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 is merged (PR #994, `c295fc6`, 2026-12-26, on Ben's word: #909 issuecomment-8093831769) and closed out. **Next: #962** (medium; Ben's go; by 2027-01-20; a migration, his). It takes this chain and the turn for `docs/data_model.yml`, before #980. Its first dry run on 2026-12-26 met the heavy hold each time (one dugout builder after another): dispatch it as `e962-choices` with `-Heavy` when that row has left `claude agents` (idle still holds). A background wait of this session tells it when; a new session looks itself. The brief adds nothing to the ticket but the frame: `Refs #962`, both turns held, no live database. Then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
 5. **Beside that chain, sharing no file with it:**
    - **#521** (medium; Ben's go of 2026-11-12: issuecomment-6836267830), free since #857 merged, but behind #962 for the migration turn: it changes `notebooks/04a_fantrax_weekly_scrape.py` as #857 does, and `docs/data_model.yml`. It drops a column by a migration, so it needs this lane's turn, and Ben runs the migrate workflow. Its own text lets nothing switch before 2027-01-07. #967 (low: two texts, the ADR line worded in its body) rides with it, or with the first ticket that changes `docs/data_model.yml`.
 6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` after #962, in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low; #909 is merged; first check that #413's first Close Day run is posted; it edits a comment and a help text of `scripts/run_pipeline.py`, so it goes behind #962), with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium) after #789, and Ben's go is asked again.
-7. **#559** (Ben's go): PR 1, the seed, is dispatched as `e559-seed` (In flight); PR 2 after #962, by 2027-01-31, with a fresh builder; then **#963** after #559's PR 2 and #558 brief 4, by 2027-02-28.
+7. **#559** (Ben's go): PR 1, the seed, is merged (PR #1003, `20f4792`, on Green) and closed out; Ben publishes `dim_contract` by hand (Waiting), then check its data PR: 11 rows, only `X`'s percentage and `Minor`'s note changed (#559 issuecomment-8095090045). PR 2 after #962, by 2027-01-31, with a fresh builder; then **#963** after #559's PR 2 and #558 brief 4, by 2027-02-28.
 8. **#391** (medium) after the chain of item 4, then #392, #393 to #395, and #906 (held until #392 has split `01a`).
 
 ### Waiting
 
 - **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: d1bf5948-9c27-42a0-811c-ba093a34b141`).
-- **On dff-planner:** the place of #551 and #553, which still need Ben's go.
+- **On Ben, too:** "Publish the corrected contract table: X at 0%" (#559), sent to dff-builder-manager for the queue on 2026-12-26, `Session: d1bf5948-9c27-42a0-811c-ba093a34b141`.
+- **On dff-planner:** the place of #551 and #553, which still need Ben's go; three stale texts named on #559 (issuecomment-8095090045).
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
-- `e559-seed`, session `f4237574-4dcb-4473-8453-54a0a4cb5a12`, #559 PR 1 only: medium, no profile, not heavy, from `763f267`, on Ben's go. `notebooks/01b_dim_contract_seed.ipynb` and tests.
+- None.
 
 ### Peers
 
@@ -41,9 +42,9 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). `586943b` is green; the run of `763f267` was in work at this save.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). `763f267` is green; the run of `20f4792` was in work at this save.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-26, 13:52 UTC, before `e559-seed` started: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 0; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: all 0.
+- 2026-12-26, 13:52 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 0; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: all 0.
 
 ### Decided since the last merged state PR
 
