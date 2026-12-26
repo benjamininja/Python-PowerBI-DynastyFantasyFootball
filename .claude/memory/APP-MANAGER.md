@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-26, 13:53 UTC, by session `0a497f58-733f-4002-9010-3a41ac6004e6`, working, not prepared. This chat was cleared on 2026-12-26 and Ben typed `session-dispatch` in it the same day. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. One background command runs: a dry-run loop that ends when the heavy slot is free. Worktrees of this lane: `a788-review` and the state worktree.
+**Saved:** 2026-12-26, 14:30 UTC, by session `0a497f58-733f-4002-9010-3a41ac6004e6`, working, not prepared. This chat was cleared on 2026-12-26 and Ben typed `session-dispatch` in it the same day. The last accuracy pass was made on 2026-12-25 at 16:22 UTC. It has not compacted since its clear. One background command runs: a dry-run loop that ends when the heavy slot is free. Worktrees of this lane: `a788-review` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -16,14 +16,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 2. **#964**, the locked decisions on that page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #868's PR 1 and #559's PR 2; live by 2027-02-15.
 3. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965, which is not this lane's.
 4. **#788**, PR #901 at `eec3371`: both reviews are closed (issuecomment-8005606926, issuecomment-8033896415). It conflicts with `main`. When #789 (etl lane) is near, it takes `main` in once; then the export, a new security read and Green at the new head. The two merge together, on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
-5. **#998**, the filter Contract players only / All players in the trade tool (medium, heavy): Ben's go is given (#998 issuecomment-8094334472), after #868's 1b-1, 1b-2 and 1c are merged and before #999. **#999**, the overview page (high, takes in #924): no go yet; the planner writes its briefs after 1b-2 is merged.
+5. **#998**, the filter Contract players only / All players in the trade tool (medium, heavy): Ben's word of 2026-12-26 splits it (#998 issuecomment-8095380368). **The backend half goes now,** not heavy, beside 1b-1, as soon as the planner's brief and tier stand on the ticket. The page half keeps its turn: after #868's 1b-1, 1b-2 and 1c are merged and before #999. **#999**, the overview page (high, takes in #924): no go yet; the planner writes its briefs after 1b-2 is merged.
 6. **#682** stays open for Ben's smoke test of a save on the choices page, in the first open window: the re-sign window of season 2027-2028 (#913 issuecomment-8042820447).
 7. **Held or later:** #663 for a design pass (#663 issuecomment-8004971749), then #664, then #665; #924 for the overview page of #960; the folder move of #869 after 2027-03-01. With Ben first: #398 (after #407), #875 (February). #485 is merged (PR #982, `2a9ad56`) and stays open for one look in Discord after #875 (#485 issuecomment-8070843223). Power BI tickets are on Ben's hold (PR #563).
 
 ### Waiting
 
 - **On Ben:** nothing.
-- **On the planner:** the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
+- **On the planner:** the split brief and tier for the backend half of #998 (`waits:planner` is set, message sent), the overview page in the grill of #960, the design pass of #663, and the documents that still name the old address of the trade page (PR #957 issuecomment-8068463641).
 - **On the etl lane:** nothing. The daily run of 2026-12-25 ran `02k_contract_moves` and published its table (data PR #987); the run was red for the `nflverse` Chain alone, which was held. That is dff-etl-manager's.
 
 ### In flight
