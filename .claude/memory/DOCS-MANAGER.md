@@ -72,14 +72,15 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 16:55Z, session `cb0dc988-0c58-41c9-bccd-8fa76506a6e2` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by Ben's clear and his start line. **Preparing for its clear,** at the 300K alarm; it has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-26. The owner-queue mod does not track this chat: the docs start line also went into dff-planner's chat at 15:30:57Z and took the claim, and the line typed here again after that did not take it back. The next start line claims it anew. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-26, about 17:05Z, session `cb0dc988-0c58-41c9-bccd-8fa76506a6e2` (the app's id of this chat: `local_fd87506e-7690-4e1f-ae83-0d6c84f5b025`), started by Ben's clear and his start line. **Prepared for its clear,** past the 300K alarm (364K); it has not compacted since its clear. Ben typed `session-dispatch` in this chat on 2026-12-26. The owner-queue mod does not track this chat: the docs start line also went into dff-planner's chat at 15:30:57Z and took the claim, and the line typed here again after that did not take it back. The next start line claims it anew. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
 1. **PR #1020** (dff-planner's, #633 part 2; branch `docs/notes-to-reference`, worktree `p633-notes`): start its one document review and post the findings on the PR. It changes `CLAUDE.md` and two agent files. It merges after PR #1016 and on Ben's word at its head. #976 closes with #633.
-2. **The review of all 100 open tickets** (Ben's ask in this chat, 2026-12-26: critically review all open issues, that they fit the documentation patterns, are still relevant and have updated information). Read-only: the findings go on #918, then Ben decides by button, and dff-planner makes the edits he approves. Before the advice on `held` and "blocked by", read the new shared rule on marks for a wait (benjamininja/skills-plugins-hooks-agents#506).
-3. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word. `GOAL-RUN.md` is at 19,977 of 20,000 bytes, so an added line needs a trim with it.
-4. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for #633 and for the open PRs #901 and #865, which change `CLAUDE.md` too; then it needs Ben's go. #814 is held, #237 has no open box, and the rest are Ben's, maps, or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+2. **The review of all 100 open tickets** is done and stands on #918: the summary, with the order of Ben's decisions, is issuecomment-8098342292; parts A to E are issuecomment-8098307545, -8098341761, -8098308009, -8098332718 and -8098317756. Nothing is changed yet. Next: read the new shared rule on waits (benjamininja/skills-plugins-hooks-agents#506), then ask Ben by button, first the low tickets that wait with no mark (#403, #592, #954, #965, #966, #967, #988, #997), then the closes, then the rewrites. dff-planner makes the edits he approves. Ben also asked about the board itself: this token can't read board 2, and his picture shows 67 of 100 tickets by lane.
+3. **Three questions of dugout-standard-docs-manager,** which says Ben wants its board to match this one: https://github.com/benjamininja/Dugout-Standard-App/issues/230#issuecomment-8098310687. Not read yet. The answer goes on that ticket, not by message.
+4. **After #996 merges** (etl lane): the lines of `GOAL-RUN.md` and `CLAUDE.md` on the Fantrax sign-in go stale (#996 issuecomment-8094156214). dff-planner proposes the text, this manager puts it in, on Ben's word. `GOAL-RUN.md` is at 19,977 of 20,000 bytes, so an added line needs a trim with it.
+5. **Nothing is ready to dispatch** in `lane:docs`. #895 waits for #633 and for the open PRs #901 and #865, which change `CLAUDE.md` too; then it needs Ben's go. #814 is held, #237 has no open box, and the rest are Ben's, maps, or have no build tier. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
@@ -90,7 +91,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - Builders: none.
 - Open PRs of this manager: none. The others belong elsewhere: #1020 (planner, above), #1016 (etl lane), #901 (app lane), #865 (draft, planner, #673), #827 (draft, #473, parked).
-- Background tasks: five read-only subagents that review the open tickets (Next, 2). Their reports go on #918.
+- Background tasks: none. No reviewer runs.
 
 ### The ground
 
