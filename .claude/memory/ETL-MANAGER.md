@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 16:35 UTC, session `b5b3ccce-097f-46bc-bd13-7519e9139ccd`, the lane's twenty-third. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,000 bytes; read list about 45,500 bytes.
+**Saved:** 2026-12-26, 16:29 UTC, session `b5b3ccce-097f-46bc-bd13-7519e9139ccd`, the lane's twenty-third. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,000 bytes; read list about 45,500 bytes.
 
 ### Next (in order)
 
-**First:** dispatch the fresh builder of PR #1016 as soon as the machine's heavy slot is free, and watch `e394-pick-owners`. Both are written out under In flight.
+**First:** watch the two running builders, `e962-choices` and `e394-pick-owners`; their next steps stand under In flight. No third builder starts beside them.
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
@@ -37,7 +37,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### In flight
 
 - `e394-pick-owners`, #394 PR 1 (medium, not heavy): session `e201edfb-4829-4089-97a5-9ba2adf2b878`, dispatched 2026-12-26 at 16:20 UTC from `f61ae4c` (issuecomment-8097516067). Its merge is Ben's word: a workflow file changes and a secret is named. After the merge Ben starts the step once; then check that the 17 picks stand under their new owners in the data PR.
-- `e962-choices`, #962 (medium, heavy): **no builder runs.** The first one ended at its 300K save and is stopped; **PR #1016** is open at `faa0efb`, the worktree clean and pushed; `validate` and `storage-pg` are red (logs not read), the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) The dry run of the fresh builder was right, but the heavy hold stops it while `a204-demo-address` (dugout-standard-app) works; a background watch in this chat ends when that builder is idle. Then `dispatch.ps1`, same name, tier medium, `-Heavy` and `-NoSetup`, and one dispatch line on #962. Its text: go on from the state-back of issuecomment-8097019390; the first job is the two red checks, where nine new database cases ran for the first time; no closing word before any ticket number; plain spaces only in a command. (2) dff-planner's read is done, no breach (issuecomment-8097271955); it lands the ADR-0008 line itself after the merge. (3) When green: the review by the supabase-auditor's list, two passes (over 600 lines). (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
+- `e962-choices`, #962 (medium, heavy): session `334354e9-dff8-4027-bada-33b646bf4e96`, a fresh builder since 2026-12-26 (issuecomment-8097797181); **PR #1016** was at `faa0efb` at its start; `validate` and `storage-pg` are red (logs not read), the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) The builder's first job is the two red checks; it parks after two failed attempts. (2) dff-planner's read is done, no breach (issuecomment-8097271955); it lands the ADR-0008 line itself after the merge. (3) When green: the review by the supabase-auditor's list, two passes (over 600 lines). (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
 
 ### Peers
 
