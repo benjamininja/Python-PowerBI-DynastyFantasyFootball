@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 15:18 UTC, session `7179059c-1a2a-44fc-a86e-82672ad6c08a`, the lane's twenty-second. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carried over dff-planner's resets of that day (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 50 lines, about 9,110 bytes.
+**Saved:** 2026-12-26, 15:20 UTC, session `7179059c-1a2a-44fc-a86e-82672ad6c08a`, the lane's twenty-second. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carried over dff-planner's resets of that day (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 51 lines, about 8,880 bytes.
 
 ### Next (in order)
 
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
-1. **#953 and #559 by the button `owner-steps`:** PR #1008 is merged (`4bd7384`, 2026-12-26, on Ben's word: issuecomment-8096354755); #1005 is closed. Left, in order: read `main`'s `tests` run on `4bd7384`; close out `e1005-owner-steps` once dff-docs-manager has pulled; Ben's three starts (#1005 issuecomment-8095966613; the queue entry was sent to dff-docs-manager). Read each run and its data PR as that comment says; #953 closes then. **#954** (low, the same go) starts once #953 is closed, and also takes the two options of #953 out of the workflow; Ben's word merges it.
+1. **#953 and #559 by the button `owner-steps`:** PR #1008 is merged (`4bd7384`, 2026-12-26, on Ben's word: issuecomment-8096354755); #1005 is closed and its builder closed out. Left: Ben's three starts (#1005 issuecomment-8095966613; the queue entry is in). Read each run and its data PR as that comment says; #953 closes then. **#954** (low, the same go) starts once #953 is closed, and also takes the two options of #953 out of the workflow; Ben's word merges it.
    - **#1006** (high; the same go): the monthly hand load by button, live by 2027-02-15. dff-planner has checked the scoping, settled C, D, E and both points, and changed the briefs (#1006 issuecomment-8096051864). How Ben hands over the two files is his question, asked by dff-planner; no build starts before his answer. Then: after #962, #559 and #558 brief 5; brief 2 carries the ADR-0015 line and takes the migration turn, brief 4 waits on #1005, brief 5 becomes a ticket of the app lane.
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
 3. **F4 of #879** (should a hand load survive a held Chain) goes to Ben with his decision on leaving the shadow; #968 is done (PR #1002). The next PR that changes `scripts/load_fantrax_history.py` makes `newest_at` of `build_unit` a required argument (PR #1002 issuecomment-8094581413).
@@ -26,14 +26,15 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** the entry "Start the three owner steps from the GitHub button" (#953), sent to dff-docs-manager on 2026-12-26 with `Session: 7179059c-1a2a-44fc-a86e-82672ad6c08a`.
+- **On Ben:** the queue entry "Start the three owner steps from the GitHub button" (#953), `Session: 7179059c-1a2a-44fc-a86e-82672ad6c08a`.
 - **On dff-planner:** Ben's answers on #1006 and #551, which it asks for; three stale texts named on #559 (issuecomment-8095090045).
+- **On dff-docs-manager:** its line that PR #1010 is in; this lane merges nothing before it.
 - **A background watch** of this session reads `main`'s `tests` run on `4bd7384` to its end.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
-- `e1005-owner-steps`, #1005: session `c3246393-c754-4f7d-a0c0-932bf1e159db`, idle; its PR #1008 is merged. Close it out after the pull.
+- Nothing: no builder of this lane runs, and it has no open PR but the parked draft PR #827.
 
 ### Peers
 
@@ -47,7 +48,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `4bd7384` was queued at 15:18 UTC; it also covers PR #1013 (`3ffedc2`), which the docs lane merged five seconds before.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-26, 15:00 UTC (before this session): count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 1; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: merged 0; open PR 0; tip differs from its merged PR's head 0; PR closed without a merge 0; no PR 0; could not be checked 0.
+- 2026-12-26, 15:20 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
