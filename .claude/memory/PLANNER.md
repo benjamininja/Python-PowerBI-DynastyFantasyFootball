@@ -9,14 +9,14 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-26, 16:20Z, session 1c965ab6-0208-4baa-8f98-282a962f60c9, at work, not prepared. Not compacted. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block budget: 300 lines and 18,000 bytes. No background command runs.
+**Saved:** 2026-12-26, 16:16Z, session 1c965ab6-0208-4baa-8f98-282a962f60c9. Not compacted; **prepared for a clear** at the size limit. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Block: 105 lines and 17858 bytes, against 300 and 18,000; the read list about 37 KB. No background command runs. **Accuracy:** the open PRs, the three managers' state heads and the `waits:planner` tickets (none) were read at 16:14Z; the lane board's waiting column was not re-read ticket by ticket.
 
 ### Next (in order)
 
 **Resets:** none is due. dff-etl-manager was cleared and started again by 16:12Z; the other two were at work. Look at the chat (`list_events`), not at Saved alone.
 
 1. **First, in this order:**
-   a. **PR #1017,** #551's decision record, is merged (2026-12-26, 16:13Z): check that its worktree `p551-daily-moves` and branch are closed out. The four points for the next role-file text, 4g, are on #884 issuecomment-8096578347.
+   a. **The four points for the next role-file text,** 4g, are on #884 issuecomment-8096578347. (PR #1017, #551's decision record, is merged and closed out.)
    b. **ADR-0008,** a PR of its own once PR #1016 (#962) is merged: the line of #962 issuecomment-8097015269 as worded; #394's Chain `future_picks` gets its line after its PR 2.
    c. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i. **#394's first start** of its button step goes in the queue once its PR 1 is merged.
    d. **#1004** (medium, after #963) has no go: ask once #963 is near.
@@ -25,7 +25,7 @@ diff shows what moved and what was decided. The rules are in the
 4. **The planner's own work, in order:**
    a. **#663's design pass** (held, its issuecomment-8004971749): the database half (`lane:etl`, high, it amends ADR-0026), then the page half (`lane:app`, medium). For Ben: who may read an item of an action, and whether the after-deadline copy (#962) comes first. Then #664: its split, its action in `ROLE_OWN_ACTIONS` (`tests/test_migrations_apply.py:1633`), and a body that knows #670, #675 and #682 are merged.
    b. **The other splits,** by Ben's lane rules (#884 issuecomment-8005577923): #677, #523, and #473 briefs 11 to 13, after brief 7's rows exist.
-   c. **Re-scope #473 brief 4: next.** The facts are on the ticket (its issuecomment-8094676283): it can be proved from published tables. Open there what the brief leans on, then write it. Ben asks for the in-house ranks again (#473 issuecomment-8067168244). The bar goes to Ben after it (issuecomment-7243906914). #522 and #523 wait on it; #523 must be live before the 2027 rookies can be rostered (its issuecomment-8037794818).
+   c. **Re-scope #473 brief 4: next.** The facts are on the ticket (its issuecomment-8094676283): it can be proved from published tables. Read there too: the bar (issuecomment-7243906914), the refresh (issuecomment-7241693871), and the round never built (issuecomment-7256425844), whose first question the stored data mostly answers. Open what the brief leans on, then write it. Ben asks for the in-house ranks again (#473 issuecomment-8067168244). The bar goes to Ben after it (issuecomment-7243906914). #522 and #523 wait on it; #523 must be live before the 2027 rookies can be rostered (its issuecomment-8037794818).
    d. **#93** keeps only its brief 4 (February) and `--reclose`, which goes with the Drift sweep of #116.
    e. **The shared standard** is in force (tools `docs/work-standard.md`, tools #487). Dynasty's ten milestones are set and read back; the way back is #918 issuecomment-8095345556. The labels are done (#884 issuecomment-8096031844; the two old ones are deleted). Left is the board, which waits for tools #366. No `held` comes off a ticket that waits for another one or for its turn on a file until the dispatch rules read those. Claims: an assignee is always a person; sessions assign nobody.
    f. **#429, the first hand load,** goes through #1006, on Ben's PC. Two fresh downloads of 2026-12-26 are in Ben's folder; three team names need his team id. #551's switch stands on the load. F4 of #879 (should a load survive a held Chain) goes to Ben with the decision of i.
@@ -39,7 +39,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ### Lane board
 
-Three lanes, no fallback (Ben, 2026-12-26). Read ticket by ticket on 2026-12-24, 21:00Z; the changes since are in, to 2026-12-26, 16:20Z. The order and its reasons: #884 issuecomment-8046088876, with the additions of issuecomment-8070080540, issuecomment-8092449588 and issuecomment-8093189240.
+Three lanes, no fallback (Ben, 2026-12-26). Read ticket by ticket on 2026-12-24, 21:00Z; the changes since are in, to 2026-12-26, 16:15Z. The order and its reasons: #884 issuecomment-8046088876, with the additions of issuecomment-8070080540, issuecomment-8092449588 and issuecomment-8093189240.
 
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
@@ -94,7 +94,7 @@ Send to the `local_...` id; a clear keeps it.
 
 Since PR #958 (2026-12-25).
 
-- Ben, 2026-12-26, 16:10Z: the two old labels go (#884 issuecomment-8097470079); the hand load's files stay in his own folder (#1006 issuecomment-8097495221); PR #1017's two lines were fixed before its merge (its issuecomment-8097202800), and PR #1014 and PR #1017 merged on his word.
+- Ben, 2026-12-26, 16:09Z: the two old labels go (#884 issuecomment-8097470079); the hand load's files stay in his own folder (#1006 issuecomment-8097495221); PR #1017's two lines were fixed before its merge (its issuecomment-8097202800), and PR #1014 and PR #1017 merged on his word.
 - The planner, 2026-12-26, 16:05Z: #962's Chain, its open deadlines, and its first publication with the merge word (its issuecomment-8097271955); PR #1014 is no breach (its issuecomment-8097253315).
 - Ben, 2026-12-26, 15:50Z: pick owners are read daily, with a button step first; the unused poll table goes; #551's go at its turn (its issuecomment-8097036284). #394 is rewritten for it; #395 and #396 are closed as replaced.
 - Ben, 2026-12-26, 15:20Z: the monthly hand load runs on his PC by one command, not from a button (#1006 issuecomment-8096434823; #746 issuecomment-8096439292); a player who changes teams overnight reads as an inferred trade, and no Dead Money until it is settled (#551 issuecomment-8096524209). PR #1008, #1013 and #1010 merged on his word.
