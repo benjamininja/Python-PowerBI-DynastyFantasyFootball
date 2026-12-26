@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 16:35 UTC, session `b5b3ccce-097f-46bc-bd13-7519e9139ccd`, the lane's twenty-third. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,000 bytes; read list about 45,500 bytes.
+**Saved:** 2026-12-26, 16:39 UTC, session `b5b3ccce-097f-46bc-bd13-7519e9139ccd`, the lane's twenty-third. Working, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 55 lines, about 10,000 bytes; read list about 45,500 bytes.
 
 ### Next (in order)
 
@@ -38,8 +38,8 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e394-pick-owners`, #394 PR 1 (medium, not heavy): session `e201edfb-4829-4089-97a5-9ba2adf2b878`, dispatched 2026-12-26 at 16:20 UTC from `f61ae4c` (issuecomment-8097516067). Its merge is Ben's word: a workflow file changes and a secret is named. After the merge Ben starts the step once; then check that the 17 picks stand under their new owners in the data PR.
-- `e962-choices`, #962 (medium, heavy): session `334354e9-dff8-4027-bada-33b646bf4e96`, a fresh builder since 2026-12-26 (issuecomment-8097797181); **PR #1016** was at `faa0efb` at its start; `validate` and `storage-pg` are red (logs not read), the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) The builder's first job is the two red checks; it parks after two failed attempts. (2) dff-planner's read is done, no breach (issuecomment-8097271955); it lands the ADR-0008 line itself after the merge. (3) When green: the review by the supabase-auditor's list, two passes (over 600 lines). (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
+- `e394-pick-owners`, #394 PR 1 (medium, not heavy): session `e201edfb-4829-4089-97a5-9ba2adf2b878`, dispatched 2026-12-26 at 16:20 UTC from `f61ae4c` (issuecomment-8097516067). **PR #1018** is open at `26d8d4c`, Green, reviewed with no blocking finding (PR #1018 issuecomment-8098009267). **Next:** (1) dff-planner's read of the workflow change (label `waits:planner`, asked 2026-12-26); (2) Ben's merge word by button: a workflow file changes and a secret is named; (3) `tests` green on `main`'s newest commit, then merge, the pull by dff-docs-manager, closeout; (4) Ben starts `publish-pick-owners` once: a ready queue entry goes to dff-docs-manager; then check that the 17 picks stand under their new owners in the data PR. The three advisories go to PR 2 of #394.
+- `e962-choices`, #962 (medium, heavy): session `334354e9-dff8-4027-bada-33b646bf4e96`, a fresh builder since 2026-12-26 (issuecomment-8097797181); **PR #1016** was at `f30555f` at 16:39 UTC; `validate` and `storage-pg` are red (logs not read), the other checks green. It holds the turns for migrations, `docs/data_model.yml` and `scripts/run_pipeline.py`. **Next, in order:** (1) The builder's first job is the two red checks; it parks after two failed attempts. (2) dff-planner's read is done, no breach (issuecomment-8097271955); it lands the ADR-0008 line itself after the merge. (3) When green: the review by the supabase-auditor's list, two passes (over 600 lines). (4) Ben's merge question names the publication: the first Daily Run after the merge publishes both tables, 109 rows expected for 2026-2027, 30 of them `keep`, public since 2026-11-19.
 
 ### Peers
 
@@ -52,7 +52,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `f61ae4c` (PR #1014) was in progress at 16:25 UTC.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `f2f7332` was in progress at 16:39 UTC.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
 - 2026-12-26, 16:28 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
