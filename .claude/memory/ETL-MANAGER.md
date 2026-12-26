@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 15:20 UTC, session `7179059c-1a2a-44fc-a86e-82672ad6c08a`, the lane's twenty-second. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carried over dff-planner's resets of that day (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 51 lines, about 8,880 bytes.
+**Saved:** 2026-12-26, 15:20 UTC, session `7179059c-1a2a-44fc-a86e-82672ad6c08a`, the lane's twenty-second. In work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carried over dff-planner's resets of that day (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 52 lines, about 9,060 bytes.
 
 ### Next (in order)
 
@@ -46,6 +46,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
+- Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). The run on `4bd7384` was queued at 15:18 UTC; it also covers PR #1013 (`3ffedc2`), which the docs lane merged five seconds before.
 - For the planner's count on #746 by 2027-01-18: this lane made 4 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991) and #909 (PR #994), all merged with nothing wrong. #953 and #961 went on Ben's go.
 - 2026-12-26, 15:20 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
