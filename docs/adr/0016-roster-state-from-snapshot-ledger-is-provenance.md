@@ -23,7 +23,7 @@
 
 1. **Three streams, each with its own source of truth.**
    - **Roster State** (players, Roster Slot, salary, contract) comes from the roster snapshot.
-   - **Roster Moves** (claims, drops, trade legs with dates) come from the `04t` log. They feed provenance and Dead Money.
+   - **Roster Moves** (claims, drops, trade legs with dates) come from the `04t` log. They feed provenance and Dead Money. *Amended 2026-12-26 ([below](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551)): `04t` is gone; moves come from a download by hand and, once switched, from the daily roster.*
    - **Period Scoring** comes from the per-period roster plus live scoring (`04s`). Team attribution comes from the period roster, not the ledger. The grain is decided in #81. *Decided in the [2026-10-03 amendment](#amendment-2026-10-03-in-season-fact-model-81): `fact_period_scoring`, keyed `(season_id, period, team_key, scorer_id)`, with points by Unit.*
    - Replaying the ledger becomes a **reconciliation check**. Differences from the snapshot go to a `review_*` queue.
 2. **Roster Slot** is Starter / Bench / IR / Minors, mapped from Fantrax `statusId` (Active → Starter, Reserve → Bench). The NFL injury designation is a separate player attribute.
@@ -35,6 +35,7 @@
    - If the same team re-claims the player, the Dead Money stands and the claim starts fresh terms. A commissioner-reversed drop disappears from the log, so it never produces Dead Money.
    - *Built 2026-10-11 (#96). `02f` writes `fact_dead_money`, grain `(transaction_id, scorer_id, team_key, season_id)`, from the ledger's drops; the schedule is read from `dim_contract`. The contract at the drop is the ledger row's (`02d` reads it off Roster State, the preseason capture or the default). Only a drop that ends a stint is charged: a drop with no draft pick, claim or trade into that team before it (`contract_source = no_stint`) writes no row and is listed by a Review check (#96 decision 2). Preseason drops are charged, as Fantrax does. Measured on the ledger to 2026-10-01: 12 charged drops, 24 rows, 22,819,500 this season and 18,255,600 next; `300,000,000 − non-Minors salary − Dead Money` equals Fantrax's Salary Remaining of 2026-10-04 on 28 of 28 teams.*
 6. **Move identity** is the natural key `(txSetId, scorer_id, team_key, event_type)`. `event_seq` is a sort order only. Startup-draft rows keep their ADR-0004 key.
+   - *Amended 2026-12-26 ([below](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551)): a move worked out from the daily roster has no `txSetId`; its id starts with `diff:`.*
    - *Built 2026-10-04 (#96). `txSetId` is stored as `transaction_id`, and `fact_roster_transactions` has one grain for every row: `(transaction_id, scorer_id, team_key, event_type)`.*
    - *A startup-draft row does not keep its ADR-0004 key (owner's decision, 2026-10-04): that key ends in `event_seq`. Its `transaction_id` is the slot's `pick_ref` from `fact_draft_pick`, which a rebuild does not change either.*
    - *Each row also carries `period`, the Scoring Period Fantrax stamps the move with (1 on a draft pick, null on a move of another season).*
@@ -270,21 +271,21 @@
 
 ## Amendment 2026-12-26: Roster Moves from the daily roster (#551)
 
-- Amends decision 1 (where Roster Moves come from), decision 3 (the snapshot's source), decision 6 (the key of a move) and decision 7 (the cadence), and decision 4 of the 2026-10-03 amendment (what refreshes the current roster). It also ends the Change Poll of [ADR-0014](0014-supabase-system-of-record-static-serving.md) decision 4 and [ADR-0015](0015-etl-on-github-actions-owner-pii-confined.md) decisions 1 and 5.
+- Amends decision 1 (where Roster Moves come from), decision 3 (the snapshot's source), decision 6 (the key of a move) and decision 7 (the cadence), and decision 4 of the 2026-10-03 amendment (what refreshes the current roster). It also ends the Change Poll of [ADR-0014](0014-supabase-system-of-record-static-serving.md) decision 4 and [ADR-0015](0015-etl-on-github-actions-owner-pii-confined.md) decisions 1 and 5, and makes one exception to [ADR-0020](0020-daily-runs-weekly-finals.md) (decision 2 below).
 - Decided by the owner on 2026-12-26 ([#551](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/551), and [#93](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/93) for the poll), on the design of 2026-11-14 ([#526](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/526)). Not yet built. Decisions 2 to 7 are built in shadow first; the published ledger changes only on the owner's later word.
 
 ### Context
 
 - `04t` signed in to Fantrax. The sign-ins ended on 2026-11-28 (#760), so the ledger gets its moves only from a transaction file that the owner downloads by hand (#761). Its last move is of 2026-11-22, and the Dead Money that owners see is of that day.
 - The Change Poll was never built. Its purpose was to start `04t`, which is gone.
-- The daily run reads the current roster of all 28 teams from the public API with no sign-in, and `getLeagueInfo`, which it also reads, marks every player of a pool as taken or free agent.
+- The daily run reads the current roster of all 28 teams from the public API with no sign-in, and `getLeagueInfo`, which it also reads, marks every player of a pool as taken or free agent. The second is from the project's API notes; #551's capture step checks it against a live reply first.
 - Measured on the published ledger, 2026-06-11 to 2026-11-22, cut into days at five different hours: a player on one team one day and on another of his Conference the next was traded in 59 cases of 59. The quickest claim of a player that another team had dropped took 35.6 hours.
 
 ### Decision
 
 1. **The Change Poll is dropped.** The current roster refreshes with the daily run. `ops.change_poll_state`, which nothing reads or writes, is removed by a migration that stops if the table holds a row.
-2. **Each day's roster is kept for good** in a private table, one row per player and Conference at each read: his team, or no team, with Roster Slot, salary, contract and Fantrax's own status (taken or free agent). Free agency of a Conference is a place like a team.
-3. **The daily run compares two reads and writes the moves between them.**
+2. **Each day's roster is kept for good** in a private table, one row per player and Conference at each read: his team, or no team, with Roster Slot, salary, contract and Fantrax's own status (taken or free agent). Free agency of a Conference is a place like a team. This is an exception to [ADR-0020](0020-daily-runs-weekly-finals.md), which keeps no dailies: a move is worked out from two days, and a later score needs both of them. ADR-0020's reason does not apply, since the table is private and has no published copy to disagree with.
+3. **The daily run compares two reads and writes the moves between them** (Inferred Moves in [CONTEXT.md](../../CONTEXT.md); the mark `inferred` stands only on a trade).
    - From a team to free agency is a drop. From free agency to a team is a claim.
    - From one team to another of the same Conference is a **trade, marked `inferred`**, whether players went both ways or one.
    - A player on no roster whom Fantrax still calls taken is **held**: the two replies disagree, so no move is written, and he is compared with his last settled place at the next read.
@@ -299,6 +300,9 @@
 
 - A player whom one team adds and drops between two reads.
 - A player dropped and claimed by another team between two reads: he reads as an inferred trade.
+- A player dropped and re-claimed by the same team between two reads: nothing shows, though his Dead Money would stand (decision 5 of the first record).
+- Two trades of one player between two reads: he reads as one trade, from the first team to the last.
+- That a commissioner reversed a drop. If the reversal comes after the next read, it reads as a drop and then a claim, so once switched it would charge Dead Money until a download replaces both. The switch question names this case.
 - The hour of a move. It matters only at a lineup lock, where the move could fall in either Scoring Period.
 
 ### Alternatives considered

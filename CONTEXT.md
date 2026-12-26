@@ -100,7 +100,8 @@ _Avoid_: Minors (that's the slot), stash, minor-league contract
 **Roster Move**:
 One team gaining or losing one player — a claim, a drop, or one leg of a Trade.
 The record of *how* and *when* a player arrived or left. Identified by the
-Fantrax transaction it came from plus the player, team and kind of move. Each
+Fantrax transaction it came from plus the player, team and kind of move; an
+Inferred Move has no transaction and carries an id of its own. Each
 takes effect in one Scoring Period, which Fantrax records: a move made after a
 period's lineups lock takes effect in the next one.
 _Avoid_: transaction (Fantrax groups several moves under one), event
@@ -212,8 +213,8 @@ _Avoid_: backup, mirror, cache
 **Roster Capture**:
 One saved copy of all 28 rosters as the Daily Run read them, with one row per
 player and Conference, kept for good. A dropped player has a row with no team.
-_Avoid_: snapshot (that's the published data), Roster State (one per Scoring
-Period)
+_Avoid_: snapshot (that's the published data), Roster State (the current one
+and one per Scoring Period)
 
 **Inferred Move**:
 A claim, drop or trade worked out from two Roster Captures, not read from
