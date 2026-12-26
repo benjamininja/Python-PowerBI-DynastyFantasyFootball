@@ -46,6 +46,7 @@ if str(BACKEND_DIR) not in sys.path:
 import data_access as da  # noqa: E402 -- needs sys.path set up first
 from routers import assets as assets_router  # noqa: E402
 from routers import choices as choices_router  # noqa: E402
+from routers import contracts as contracts_router  # noqa: E402
 from routers import positional as positional_router  # noqa: E402
 from routers import team as team_router  # noqa: E402
 from routers import teams as teams_router  # noqa: E402
@@ -179,6 +180,14 @@ def export(out_dir: Path) -> None:
     total += _write_json(data_dir / "team_cap.json", team_cap)
     n_drops = sum(len(t["drops"]) for t in team_cap["teams"])
     print(f"[ok] team_cap.json              {n_drops} drops across {len(team_cap['teams'])} teams")
+
+    # GM Desk's Contracts page (#868): every team's roster with its contract, position
+    # group, FA price and due moves, beside its cap, from the published tables.
+    contracts_file = contracts_router.contracts()
+    total += _write_json(data_dir / "contracts.json", contracts_file)
+    n_players = sum(len(t["players"]) for t in contracts_file["teams"])
+    n_moves = sum(len(p["moves"]) for t in contracts_file["teams"] for p in t["players"])
+    print(f"[ok] contracts.json             {len(contracts_file['teams'])} teams, {n_players} players, {n_moves} moves")
 
     # The day the Dead Money inside every cap room figure is from (#927): read from
     # fact_fantasy_teams on each export, so a hand load moves it by itself. None when
