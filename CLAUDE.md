@@ -17,25 +17,26 @@ League details: [README.md](README.md). Branch/PR/commit conventions:
 
 ## Memory layout
 
-Two memory stores, different scopes:
+Three places, different scopes:
 
-- **`.claude/memory/` (this repo, project-specific)** — moved here 2026-06-13
-  from the global store:
-  - [MEMORY.md](.claude/memory/MEMORY.md) — project state index
-  - [data-model.md](.claude/memory/data-model.md) — full star-schema, table
+- **`docs/reference/` (this repo, the project's own notes)** — moved here
+  2026-12-26 (#633). A PR that changes what a note describes corrects the note:
+  - [data-model.md](docs/reference/data-model.md) — full star-schema, table
     grains, dynasty single-EAV-fact design, pipelines
-  - [powerbi-semantic-model.md](.claude/memory/powerbi-semantic-model.md) —
+  - [powerbi-semantic-model.md](docs/reference/powerbi-semantic-model.md) —
     TMDL naming, rename cascade, Prep-for-AI gates, dynasty measures
-  - [project-fantasy-football.md](.claude/memory/project-fantasy-football.md) —
+  - [project-fantasy-football.md](docs/reference/project-fantasy-football.md) —
     league context, notebook inventory, source registries, branch/secret state
-  - [mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md) — trade-bud tool
+  - [mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md) — trade-bud tool
     architecture, static exporter, Pareto engine
-  - [trade-bud-valuation.md](.claude/memory/trade-bud-valuation.md) — valuation engine,
+  - [trade-bud-valuation.md](docs/reference/trade-bud-valuation.md) — valuation engine,
     sqrt VOR position ceiling (`dim_position_ceiling`), age tilt, stance scalars
-  - [fantrax-players-grid.md](.claude/memory/fantrax-players-grid.md) — Fantrax API
+  - [fantrax-players-grid.md](docs/reference/fantrax-players-grid.md) — Fantrax API
     `getPlayerStats` grid capture design
-  - [startup-draft-board-05a.md](.claude/memory/startup-draft-board-05a.md) —
+  - [startup-draft-board-05a.md](docs/reference/startup-draft-board-05a.md) —
     the startup draft board CLI (`05a`)
+- **`.claude/memory/` (this repo, the sessions' own files)**:
+  - [MEMORY.md](.claude/memory/MEMORY.md) — the index, one line per file
   - `*-MANAGER.md` on each manager's state branch — where a lane's manager
     left off
   - [PLANNER.md](.claude/memory/PLANNER.md) — where the planner session
@@ -51,7 +52,7 @@ Two memory stores, different scopes:
     says when to read it
   - `MEMORY.md` — index across all of Ben's projects
 
-Read the relevant `.claude/memory/*.md` file before touching dynasty/PBI
+Read the relevant `docs/reference/*.md` note before touching dynasty/PBI
 tables — it has the grain, FK strategy, and FD rules that aren't obvious from
 the parquet alone.
 

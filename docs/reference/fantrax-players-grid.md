@@ -1,11 +1,8 @@
----
-name: fantrax-players-grid
-description: getDraftRanks is retired post-draft; the Players grid (getPlayerStats) is the live Fantrax universe source, and the old board truncated offense 3-5x; Rk is served per request timeframe (BY_DATE has none, so overall_rank is derived there)
-metadata:
-  type: project
----
-
 # Fantrax: the draft board is dead, the Players grid is live (2026-07-31)
+
+> Moved here from `.claude/memory/` on 2026-12-26 (#633). Parts of this note are
+> history and were not checked again in the move. Where it and the code disagree,
+> the code is right: correct the note in the PR that changes the code.
 
 `getDraftRanks` **stopped working the moment the startup draft completed** — it
 now returns only *"The draft has already been completed, thus you can no longer
@@ -86,4 +83,4 @@ vs in-season.
   (the table above). Without that, its first report on this bug blamed
   "in-season" for what was a `BY_DATE` effect.
 
-Related: [[trade-bud-valuation]], [[data-model]].
+Related: [trade-bud-valuation.md](trade-bud-valuation.md), [data-model.md](data-model.md).

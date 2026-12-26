@@ -22,7 +22,7 @@
   contract type that does not exist.
 - Scope: `notebooks/04v_minor_contracts.py`, `tests/test_04v_minor_contracts.py`,
   `data/review/`, the Yo-Yo Rule wording in `PLAN.md` and
-  `.claude/memory/data-model.md`
+  `docs/reference/data-model.md`
 
 ## Context
 

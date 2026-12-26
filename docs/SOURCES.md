@@ -8,7 +8,7 @@ How the project reads and publishes these sources: [DATA-USE.md](DATA-USE.md).
 
 **Scope — boundary only.** This file documents the *edge*. Internal lineage
 (which notebook builds which table, and downstream joins) already lives in
-[`.claude/memory/data-model.md`](../.claude/memory/data-model.md) (the `Source`
+[`docs/reference/data-model.md`](reference/data-model.md) (the `Source`
 column) and the [`notebooks/README.md`](../notebooks/README.md) inventory — not
 duplicated here. The **Feeds** column is the join between the two: it names the
 ingesting notebook → table so a removed/renamed notebook shows up as drift

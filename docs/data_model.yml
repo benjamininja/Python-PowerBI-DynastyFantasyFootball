@@ -22,7 +22,7 @@
 #             resolver = a bridge/crosswalk table whose whole job is routing
 #             identity between other tables (dim_fantrax_crosswalk,
 #             dim_dynasty_crosswalk, dim_player_alias, dim_roster_asset) —
-#             per .claude/memory/data-model.md, dim_roster_asset explicitly
+#             per docs/reference/data-model.md, dim_roster_asset explicitly
 #             "generalizes the crosswalks one level up".
 #   grain   : the natural key (informational — matches the memory doc's
 #             documented key, not re-derived from the parquet)
