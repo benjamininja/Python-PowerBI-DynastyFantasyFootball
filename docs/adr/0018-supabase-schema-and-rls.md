@@ -28,7 +28,7 @@
 1. **Three schemas, nothing in `public`.**
    - `football`: every dim and fact.
    - `shared`: `owner` now; leagues and people later (ADR-0014's per-sport target).
-   - `ops`: `etl_run_log`, `change_poll_state`, `review_*`.
+   - `ops`: `etl_run_log`, `change_poll_state`, `review_*`. *(2026-12-26: `change_poll_state` is dropped, #551.)*
    - *Amended 2026-11-15 by [ADR-0025](0025-owner-write-path-contract-choices.md) (#548): a fourth schema, `app`, holds the owners' choices table and share toggle, and `ops` also holds `choice_deadline`, the one source of the choice deadline.*
 2. **Table names equal the parquet file stems** (`football.dim_nfl_players`), keeping the `dim_`/`fact_` prefixes. The export is a 1:1 name→file map.
 3. **The registry generates the DDL.**
@@ -73,7 +73,7 @@
     - *Amended 2026-11-26 by the owner ([#675](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/675)): `etl_writer` has EXECUTE on five functions in `shared`: the three above, `shared.load_leagues` and `shared.load_teams` ([ADR-0026](0026-app-roles-commissioner-actions-and-phases.md) decision 2). It still holds no grant and no policy on any table of `shared`.*
 11. **`ops` tables.**
     - `etl_run_log`: `run_id` uuid PK, `trigger` (daily | poll | weekly | manual), `started_at`, `finished_at`, `status` (running | failed | committed | published), `git_sha`, `snapshot_commit_sha`, `rows_written` jsonb (`{table: n}`), `error`. Every run inserts a row, which is what keeps the project from pausing.
-    - `change_poll_state`: `team_key` PK → `dim_fantasy_teams`, `period`, `roster_hash`, `last_polled_at`, `hash_changed_at`, `pending_since` (debounce).
+    - `change_poll_state`: `team_key` PK → `dim_fantasy_teams`, `period`, `roster_hash`, `last_polled_at`, `hash_changed_at`, `pending_since` (debounce). *Dropped 2026-12-26 by the owner ([ADR-0016's amendment](0016-roster-state-from-snapshot-ledger-is-provenance.md#amendment-2026-12-26-roster-moves-from-the-daily-roster-551), #551): the table was never used, and a migration of its own removes it.*
     - **Review queues, interim until after cutover:**
       - Typed tables `review_fantrax_crosswalk`, `review_dynasty_crosswalk` and `review_fuzzy_matches` mirror today's CSV columns, plus `created_at`, `resolved_at` and `resolution`.
       - `review_check` (`check_name`, `table_name`, `row_key` jsonb, `detail` jsonb, `run_id`, `created_at`, `resolved_at`) holds post-run check findings and Drift. *Amended by [ADR-0008's amendment](0008-regression-testing-standard.md#amendment-2026-10-03-publish-gate-post-run-checks-ci-88) (decisions 8–9): it adds `last_seen_at`, a `pending` state for findings inside their grace, and a partial unique index giving one open row per `(check_name, table_name, row_key)`; rows auto-resolve when no longer seen.*

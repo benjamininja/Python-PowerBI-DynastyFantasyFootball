@@ -1,6 +1,6 @@
 # Roster State is read from the snapshot; the ledger is provenance; cap math is computed once
 
-- Status: accepted. Designed through HITL grilling on 2026-09-27 ([#82](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/82)); not yet built. **Amended 2026-10-03 ([#81](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/81))**: the in-season fact model, see [the amendment](#amendment-2026-10-03-in-season-fact-model-81). **Amended 2026-10-14 ([#97](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/97))**: the cap module, the current roster and the cap table, see [the amendment](#amendment-2026-10-14-the-cap-module-the-current-roster-and-the-cap-table-97). *The roster's season stays the anchor of every cap figure across the 2027 season rollover (#206 part 1, decision 4 of the #97 amendment below); see [ADR-0024](0024-season-rollover-2027.md) (#558).*
+- Status: accepted. Designed through HITL grilling on 2026-09-27 ([#82](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/82)); not yet built. **Amended 2026-10-03 ([#81](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/81))**: the in-season fact model, see [the amendment](#amendment-2026-10-03-in-season-fact-model-81). **Amended 2026-10-14 ([#97](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/97))**: the cap module, the current roster and the cap table, see [the amendment](#amendment-2026-10-14-the-cap-module-the-current-roster-and-the-cap-table-97). *The roster's season stays the anchor of every cap figure across the 2027 season rollover (#206 part 1, decision 4 of the #97 amendment below); see [ADR-0024](0024-season-rollover-2027.md) (#558).* **Amended 2026-12-26 ([#551](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/551))**: Roster Moves come from the daily roster, in shadow first, and the Change Poll is dropped, see [the amendment](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551).
 - Date: 2026-09-27
 - Amends:
   - [ADR-0003](0003-event-sourced-roster-transactions.md): the ledger stops being the source of *current rosters*. It stays the source of acquisition history. This ADR also closes ADR-0003's open "`dead_money` schedule by contract year".
@@ -27,7 +27,7 @@
    - **Period Scoring** comes from the per-period roster plus live scoring (`04s`). Team attribution comes from the period roster, not the ledger. The grain is decided in #81. *Decided in the [2026-10-03 amendment](#amendment-2026-10-03-in-season-fact-model-81): `fact_period_scoring`, keyed `(season_id, period, team_key, scorer_id)`, with points by Unit.*
    - Replaying the ledger becomes a **reconciliation check**. Differences from the snapshot go to a `review_*` queue.
 2. **Roster Slot** is Starter / Bench / IR / Minors, mapped from Fantrax `statusId` (Active → Starter, Reserve → Bench). The NFL injury designation is a separate player attribute.
-3. **Snapshot source.** When the Change Poll detects a change, it persists the public `getTeamRosters` it just hashed. That needs no login. This holds **only if #79 confirms** the public payload carries all four slots plus salary and contract. Otherwise the source is the authed `getTeamRosterInfo`.
+3. **Snapshot source.** When the Change Poll detects a change, it persists the public `getTeamRosters` it just hashed. That needs no login. This holds **only if #79 confirms** the public payload carries all four slots plus salary and contract. Otherwise the source is the authed `getTeamRosterInfo`. *Amended 2026-12-26 ([below](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551)): there is no Change Poll. The daily run reads the public roster and keeps each day's.*
 4. **History.** One current Roster State, overwritten on each change, plus one snapshot per Scoring Period that follows the Update-Set lifecycle (ADR-0015). A closed snapshot is frozen, and later differences raise Drift. *Amended 2026-10-03 (decisions 3–4 [below](#amendment-2026-10-03-in-season-fact-model-81)): the current Roster State is `fact_fantasy_teams`, kept all year; the per-period snapshots are `fact_roster_state`, regular-season periods only.*
 5. **Dead Money is its own fact** (`fact_dead_money`), derived from drops. It has one row per guaranteed-contract drop × charged contract year, charged to the dropping team, with the drop date.
    - **Schedule: the rest of the contract, by year.** Each remaining guaranteed contract year charges its own `cap_hit_pct × contract_value` in its own season. A 1st-year drop costs .50 now and .40 next season. A 2nd-year drop costs .40. A 3rd-year drop costs 0.
@@ -39,7 +39,7 @@
    - *A startup-draft row does not keep its ADR-0004 key (owner's decision, 2026-10-04): that key ends in `event_seq`. Its `transaction_id` is the slot's `pick_ref` from `fact_draft_pick`, which a rebuild does not change either.*
    - *Each row also carries `period`, the Scoring Period Fantrax stamps the move with (1 on a draft pick, null on a move of another season).*
    - *Measured on the ledger to 2026-10-01: the key is unique on all 1,267 rows. Only one `04t` capture exists, so `txSetId` staying the same from one capture to the next is not yet tested.*
-7. **Cadence.** Each run pulls the whole season from `04t` (the volume is small, and a full pull catches reversals), then runs `02d` and then Dead Money. This happens on **every debounced Change Poll trigger**, after the snapshot is saved, and again on the daily run. If spike #92 shows that frequent logins get challenged, fall back to the daily run only.
+7. **Cadence.** Each run pulls the whole season from `04t` (the volume is small, and a full pull catches reversals), then runs `02d` and then Dead Money. This happens on **every debounced Change Poll trigger**, after the snapshot is saved, and again on the daily run. If spike #92 shows that frequent logins get challenged, fall back to the daily run only. *Amended 2026-12-26 ([below](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551)): `04t` and the poll are gone. The daily run compares two days' rosters, in shadow first, and a download by hand replaces what it covers.*
 8. **Cap math is computed once, in the ETL.** The cap functions move out of `discord_bot/` into a shared module that the ETL calls. The ETL publishes:
    - `fact_fantasy_teams`: the snapshot rows plus `acquired_method` and date from the latest Roster Move into that team. *Per the [2026-10-03 amendment](#amendment-2026-10-03-in-season-fact-model-81), it is the current Roster State all year, and `roster_status` becomes `roster_slot`.*
    - a per-team × season cap table: current and next-year salary, Dead Money, and cap room.
@@ -62,7 +62,7 @@
 - `capmath.py`'s `remaining_cap_next_yr` must include next-season Dead Money. The trade-bud monkeypatch goes away.
   - *Built 2026-10-11 (#96): `capmath.teams_with_cap` reads `fact_dead_money` (this season's rows off current cap room, next season's off next-year room) and its `"Cut"` branch is gone. The monkeypatch and the move of the sum into the shared cap module stay with #97.*
   - *Built 2026-10-31 (#97 Brief 3): the monkeypatch is gone. trade-bud's `data_access.py` no longer puts `discord_bot/` on `sys.path` or imports `capmath` or `github_fetch`; it reads `dim_fantasy_teams`, `fact_team_cap` and `fact_fantasy_teams` itself, with the same merges and column names as the bot.*
-- `04t` joins `run_pipeline.py` (build #93). The Change Poll now writes Roster State as well as triggering.
+- `04t` joins `run_pipeline.py` (build #93). The Change Poll now writes Roster State as well as triggering. *(2026-12-26: neither stands, see [the amendment](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551).)*
 - #79 must confirm the public roster fields, including Roster Slot. #81 attributes Period Scoring from the period roster.
 - **Build acceptance:**
   - Replay and snapshot differ by 0 rows on a quiet day.
@@ -124,7 +124,7 @@
    - *`02e` stamped `roster_status` from the newest period, mapped back to the values the column had always carried (Starter → `Active`, Bench → `Reserve`, IR → `Inj Res`, Minors → `Minors`) until #110 renamed it (owner's decision, 2026-10-03). `04r` reads regular-season periods only, so the stamp stops moving after the last one.*
    - *`salary` is rounded to the cent: the public API serves some whole-dollar salaries a float hair off.*
 4. **The current Roster State is `fact_fantasy_teams`, all year** (decision 8).
-   - The Change Poll and the daily run refresh it through the playoffs and the off-season.
+   - The Change Poll and the daily run refresh it through the playoffs and the off-season. *(2026-12-26: the daily run alone, see [the amendment](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551).)*
    - While a regular-season period is open, its `fact_roster_state` rows mirror the current state. They freeze with the Update-Set.
 5. **`fact_period_scoring`**, with the same key as `fact_roster_state`.
    - One row per rostered player with a live-scoring entry, Starters and non-starters alike.
@@ -267,3 +267,50 @@
 - Power BI already exempts the `IR` slot in its measures; modelling `fact_team_cap` there is #140.
 
 *2026-11-05: the week key and `snapshot_date` anchor of the weekly-history tables, and the overwrite-in-place rule, are in [ADR-0020](0020-daily-runs-weekly-finals.md).*
+
+## Amendment 2026-12-26: Roster Moves from the daily roster (#551)
+
+- Amends decision 1 (where Roster Moves come from), decision 3 (the snapshot's source), decision 6 (the key of a move) and decision 7 (the cadence), and decision 4 of the 2026-10-03 amendment (what refreshes the current roster). It also ends the Change Poll of [ADR-0014](0014-supabase-system-of-record-static-serving.md) decision 4 and [ADR-0015](0015-etl-on-github-actions-owner-pii-confined.md) decisions 1 and 5.
+- Decided by the owner on 2026-12-26 ([#551](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/551), and [#93](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/93) for the poll), on the design of 2026-11-14 ([#526](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/526)). Not yet built. Decisions 2 to 7 are built in shadow first; the published ledger changes only on the owner's later word.
+
+### Context
+
+- `04t` signed in to Fantrax. The sign-ins ended on 2026-11-28 (#760), so the ledger gets its moves only from a transaction file that the owner downloads by hand (#761). Its last move is of 2026-11-22, and the Dead Money that owners see is of that day.
+- The Change Poll was never built. Its purpose was to start `04t`, which is gone.
+- The daily run reads the current roster of all 28 teams from the public API with no sign-in, and `getLeagueInfo`, which it also reads, marks every player of a pool as taken or free agent.
+- Measured on the published ledger, 2026-06-11 to 2026-11-22, cut into days at five different hours: a player on one team one day and on another of his Conference the next was traded in 59 cases of 59. The quickest claim of a player that another team had dropped took 35.6 hours.
+
+### Decision
+
+1. **The Change Poll is dropped.** The current roster refreshes with the daily run. `ops.change_poll_state`, which nothing reads or writes, is removed by a migration that stops if the table holds a row.
+2. **Each day's roster is kept for good** in a private table, one row per player and Conference at each read: his team, or no team, with Roster Slot, salary, contract and Fantrax's own status (taken or free agent). Free agency of a Conference is a place like a team.
+3. **The daily run compares two reads and writes the moves between them.**
+   - From a team to free agency is a drop. From free agency to a team is a claim.
+   - From one team to another of the same Conference is a **trade, marked `inferred`**, whether players went both ways or one.
+   - A player on no roster whom Fantrax still calls taken is **held**: the two replies disagree, so no move is written, and he is compared with his last settled place at the next read.
+   - A claim is paired with a drop only when that team has exactly one of each between the two reads.
+4. **An inferred trade on a guaranteed contract is unsettled.** It charges no Dead Money until a transaction file or a commissioner settles it.
+5. **Key and provenance.** A move worked out this way gets an id that starts with `diff:`, made from the read's instant, the team, the player and the direction, so a repeat run gives the same id. Its claim type is not known and its bid is empty. The ledger names the source of each move: startup, download or diff.
+6. **Order of sources.** Startup, then a download, then the daily comparison. A download's rows replace the `diff:` rows of the days it covers. Loaded history is never rewritten; the comparison builds only forward.
+7. **Shadow first.** The moves go to a private table and are scored against a download that covers at least three weeks of saved days. The switch of the published ledger is the owner's decision on those counts, and it needs a first download that reaches the first saved day.
+8. **Picks.** The daily run reads the current owner of each future pick from the public API (`getDraftPicks`, [#394](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/394)). Whether a pick trade also becomes a ledger entry from the daily read is decided after the first score.
+
+### What a daily read cannot see
+
+- A player whom one team adds and drops between two reads.
+- A player dropped and claimed by another team between two reads: he reads as an inferred trade.
+- The hour of a move. It matters only at a lineup lock, where the move could fall in either Scoring Period.
+
+### Alternatives considered
+
+- **Keep the 10-minute poll.** Rejected: it was the trigger of a sign-in that no longer exists, and one look a day was right in every case measured.
+- **Always a drop and a claim** when a player changes teams. Rejected: it would have been wrong 59 times of 59, and it charges Dead Money for a trade.
+- **A trade only when players go both ways.** Rejected: 9 or 10 of the 59, by the hour of the cut, went one way, for picks.
+- **The monthly download alone.** Rejected as the only source: Dead Money and the acquisition history would lag up to a month. It stays the exact source that settles the rest.
+- **Keep only the days on which a roster changed.** Rejected: a day without a change is also a fact, and the time between two reads bounds each move.
+
+### Consequences
+
+- Freshness is the daily run's. A move made after the run shows the next day.
+- The private roster table grows by about 1,130 rows a day.
+- ADR-0003's rule stands: the ledger is the acquisition history. What changes is who writes its newest days.

@@ -209,11 +209,17 @@ only thing Power BI, the bot and trade-bud read, so they keep serving if the
 database pauses.
 _Avoid_: backup, mirror, cache
 
-**Change Poll**:
-A check that hashes each team's current-period roster on Fantrax's published
-API, with no sign-in, and triggers the transaction ETL when a hash changes. It
-stands in for the webhooks Fantrax doesn't offer.
-_Avoid_: webhook, live sync
+**Roster Capture**:
+One saved copy of all 28 rosters as the Daily Run read them, with one row per
+player and Conference, kept for good. A dropped player has a row with no team.
+_Avoid_: snapshot (that's the published data), Roster State (one per Scoring
+Period)
+
+**Inferred Move**:
+A claim, drop or trade worked out from two Roster Captures, not read from
+Fantrax's transactions. Its id starts with `diff:`. A download by hand replaces
+it with the exact move.
+_Avoid_: estimated move, guess
 
 ### Checks
 
@@ -333,7 +339,7 @@ _Avoid_: correction (that's the normal change a closing period absorbs)
 
 **Daily Run**:
 The one scheduled run a day.
-_Avoid_: weekly run, the Change Poll (separate)
+_Avoid_: weekly run
 
 **Close Day**:
 The day after a Scoring Period ends (Eastern clock), or the league's fixed

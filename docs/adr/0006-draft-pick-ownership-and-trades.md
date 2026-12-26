@@ -10,6 +10,11 @@
 - **Amended 2026-09-27 by [ADR-0016](0016-roster-state-from-snapshot-ledger-is-provenance.md):**
   decision 5's surrogate `transaction_id` is replaced, for Fantrax Roster Moves, by
   the natural key `(txSetId, scorer_id, team_key, event_type)`.
+- **Amended 2026-12-26 by the owner ([#394](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/394)):**
+  wherever this record names `draftPicks.go` as the source of a future pick's
+  current owner (decisions 4 and 6), the source is the public API's
+  `getDraftPicks`, read by the daily run. `draftPicks.go` needs a sign-in and
+  was never captured.
 
 ## Context
 
