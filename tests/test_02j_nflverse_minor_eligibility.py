@@ -201,7 +201,8 @@ class TestMain:
     def env(self, tmp_path, monkeypatch):
         monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))
         root = Path(__file__).resolve().parents[1] / "data"
-        etl.write_table("dim_scoring_period", pd.read_parquet(root / "dim_scoring_period.parquet"))
+        published = pd.read_parquet(root / "dim_scoring_period.parquet")
+        etl.write_table("dim_scoring_period", published[published["season_id"] == "2026-2027"])
         dim = pd.read_parquet(root / "dim_nfl_players.parquet").iloc[:3].copy()
         dim["gsis_id"], dim["pfr_id"], dim["last_season"] = ["g1", "g2", "g3"], ["p1", "p2", None], 2026
         etl.write_table("dim_nfl_players", dim)
