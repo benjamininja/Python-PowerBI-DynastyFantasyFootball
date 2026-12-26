@@ -53,6 +53,11 @@ def test_x_costs_nothing_and_is_not_guaranteed(seed):
     assert not x["guaranteed"]
 
 
+def test_the_minor_note_gives_the_adr_0019_limit_of_20_games(seed):
+    note = seed.loc[seed["contract_id"] == "Minor", "notes"].iloc[0]
+    assert "GP > 20" in note and "GP > 19" not in note
+
+
 def test_every_contract_keeps_its_percentage_and_guarantee(seed):
     got = {r.contract_id: (r.cap_hit_pct, bool(r.guaranteed)) for r in seed.itertuples()}
     assert got == PENALTY_TABLE

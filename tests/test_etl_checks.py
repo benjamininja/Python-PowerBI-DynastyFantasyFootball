@@ -475,7 +475,7 @@ class TestDeadMoneyChecks:
 
     def test_a_charge_on_a_contract_that_is_not_guaranteed(self):
         dead = self.DEAD.copy()
-        dead.loc[1, ["charge_contract_id", "cap_hit_pct", "dead_money"]] = ["X", 0.5, 5e6]
+        dead.loc[1, ["charge_contract_id", "cap_hit_pct", "dead_money"]] = ["X", 0.0, 0.0]
         assert any("not a guaranteed dim_contract row" in e and "'X'" in e for e in self.errs(dead))
 
     def test_a_rate_that_is_not_the_one_in_dim_contract(self):
