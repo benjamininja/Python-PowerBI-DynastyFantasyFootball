@@ -1202,7 +1202,8 @@ tables:
       `3rd`, `X`, `FA` and `Minor` none. season_id is the season charged,
       contract_id the contract at the drop, charge_contract_id the schedule
       row that prices this season, drop_date and drop_period the ledger's
-      event_date and period (period is null on a drop of another season). A
+      event_date and period (period is null on a drop of a season that holds
+      no Roster State or preseason rows yet). A
       next-season charge uses the salary at the drop. Only a drop that ends a
       stint is charged: a drop with contract_source no_stint writes no row
       (#96 decision 2) and is listed by the stintless_drop Review check.
