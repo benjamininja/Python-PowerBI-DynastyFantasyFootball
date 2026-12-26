@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-26, 12:30 UTC, session `e76bad16-1767-4e83-9532-6e311ef8ad9c`, the lane's nineteenth. Not prepared; at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
+**Saved:** 2026-12-26, 12:05 UTC, session `e76bad16-1767-4e83-9532-6e311ef8ad9c`, the lane's nineteenth. Not prepared; at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-26; it carries over a reset by dff-planner only (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
 
 ### Next (in order)
 
@@ -43,7 +43,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At 12:30 UTC the run of `84393d0` was in progress.
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). At 12:08 UTC the run of `84393d0` was in progress.
 - For the planner's count on #746 by 2027-01-18: this lane made 3 no-go dispatches: #900 (PR #916) and #947 (PR #952), both merged with nothing wrong, and #988, in flight. #953 and #961 went on Ben's go.
 - count of worktrees, 2026-12-25 15:45 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: 0 in every bucket.
 
