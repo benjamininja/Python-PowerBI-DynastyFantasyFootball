@@ -14,7 +14,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 1. **#953:** the script is merged (PR #970). Left: **Ben's run of it,** by his own hand, never an agent's. Two tries stopped before any read, since no `.env` holds `SUPABASE_DB_URL` any more (#953 issuecomment-8069381178); how Ben gets the `etl_writer` URL or a new password: #953 issuecomment-8069749398 (a new one also goes in the `etl` environment's secret, or the daily run fails). dff-planner reports that `run.ps1` works on Ben's PC again since 2026-12-25, 15:08 UTC; the entry calls Python directly, which works either way. Read the queue entry first: a tick may not reach this chat. Next: his dry-run output, `--apply`, the clearing of the variable; then the table in the next data PR (422 rows, none of the three names), with the counts on #953. **#954** (low, the same go) starts once #953 is closed; Ben's word merges it.
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there.
-3. **#857** (medium; Ben's go: issuecomment-8036681896): in flight. It removes a workflow file: dff-planner reads the PR, and Ben's word merges it.
+3. **#857** (medium; Ben's go: issuecomment-8036681896): PR #993, head `89e9fe1`, CI green, merge state clean. +367 -3649, so two cold review passes (effort high; ruleset plus `supabase-auditor.md`, since `etl_helpers.py` changes), started 2026-12-26. dff-planner is asked for its read (label `waits:planner` on the PR). Next: one merged list of findings on the PR, the round if any is blocking, the re-proof, then Ben's merge word by button. It frees `notebooks/04a_fantrax_weekly_scrape.py` for #521. Its left-over list (`run_pipeline.py` clean-up, `pyotp`, lines in CLAUDE.md, CONTRIBUTING.md and ADRs) waits for dff-planner's tickets.
    **#968** (medium; Ben's go is given, behind the tickets with January dates): what PR #928 left open; it stands before the first real write of a hand load. The load stays in shadow. F4 (should a load survive a held Chain) goes to Ben with his decision on leaving the shadow.
 4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** #909 (low, trial): PR #994 is Green at `2683837`, no blocking finding (re-proof on the PR); it waits on Ben's merge word, asked by button in this chat on 2026-12-26. Then #962 (medium; Ben's go; by 2027-01-20; a migration, his), then #789 (medium; Ben's go: #789 issuecomment-8035215140; it merges together with PR #901 of the app lane, open and in conflict), then #558 brief 5 (merges by 2027-01-31), then #683 with #978 (both low), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307).
 5. **Beside that chain, sharing no file with it:**
@@ -25,14 +25,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: e76bad16-1767-4e83-9532-6e311ef8ad9c`). The delete of the scratch file of `e959-two-seasons` (entry sent to dff-builder-manager on 2026-12-26). Coming: the merge words for #857 and #909.
-- **On dff-planner:** the place of #551 and #553, which still need Ben's go.
+- **On Ben:** the run of #953's script (queue entry "Remove the 218 rookie-rank rows of RotoBaller, mystery_iono and FantasyCalc", `Session: e76bad16-1767-4e83-9532-6e311ef8ad9c`). The delete of the scratch file of `e959-two-seasons` (entry sent to dff-builder-manager on 2026-12-26). The merge word for PR #994 (#909), asked by button in this chat; it is no queue entry. Coming: the merge word for PR #993 (#857).
+- **On dff-planner:** its read of PR #993; the tier and place of #997; the place of #551 and #553, which still need Ben's go.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4, and #523 on #521 too. #111 is held until #523 and #789 are merged. #473 (the baseline) comes after the rollover; its parked work is draft PR #827, in conflict with `main`. #396 waits for February 2027, #403 for July 2027.
 
 ### In flight
 
 - `e909-adp-order`, session `a49af952-1a87-479b-bd2e-23fa14bb010f`, #909: low, no profile, not heavy, from `beb9cbd`. A no-go dispatch under the trial. Done; closeout after the merge.
-- `e857-signin-out`, session `b6a0dd11-5444-43a8-bba2-e741bfb5b2c2`, #857: medium, no profile, not heavy. It took over the branch at `500f9be` from a first builder that ended at its size limit (state-back: #857 issuecomment-8092789519).
+- `e857-signin-out`, session `b6a0dd11-5444-43a8-bba2-e741bfb5b2c2`, #857: medium, no profile, not heavy. PR #993 is open; it is idle and waits for the review.
 - `e959-two-seasons`, session `1e70d2c2-0ce5-4cee-97c3-1cee445381f2`, #959: merged (PR #985, `84393d0`). Closeout is left: its own scratch file `two_season_plugin.py` makes the script refuse, and its delete was refused to the builder (stopped since). Ben deletes it by the queue entry; then the closeout script, dry run and `--apply`.
 
 ### Peers
