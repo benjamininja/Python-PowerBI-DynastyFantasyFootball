@@ -27,9 +27,20 @@ def raw():
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
+OFFENSE = ("QB", "RB", "WR", "TE")
+DEFENSE = ("DL", "LB", "DB")
+
+
+def dim_position(lacking=()):
+    rows = [(p, "Offense" if p in OFFENSE else "Defense") for p in lg.LEAGUE_POSITIONS
+            if p not in lacking]
+    rows.append(("K", "Special Teams"))
+    return pd.DataFrame(rows, columns=["position_raw", "side_of_ball"])
+
+
 @pytest.fixture
 def rules(raw):
-    return lg.parse_scoring_rules(raw, SEASON, CAPTURED)
+    return lg.parse_scoring_rules(raw, SEASON, CAPTURED, dim_position())
 
 
 def points(rules, category_id, position):
@@ -62,10 +73,36 @@ class TestShape:
 
 
 class TestDefaultFill:
-    def test_a_category_without_an_override_scores_the_default_at_every_position(self, rules):
-        for position in lg.LEAGUE_POSITIONS:
+    def test_a_category_scores_the_default_on_its_blocks_side_only(self, rules):
+        for position in DEFENSE:
             assert points(rules, "3060", position) == 3.0      # Sacks
-            assert points(rules, "2870", position) == 0.04     # Passing yards
+            assert points(rules, "2870", position) == 0.0      # Passing yards
+        for position in OFFENSE:
+            assert points(rules, "3060", position) == 0.0
+            assert points(rules, "2870", position) == 0.04
+
+    def test_row_counts_on_the_fixture(self, rules):
+        assert len(rules) == 182
+        assert (rules["points"] == 0).sum() == 88
+        assert (rules["points"] != 0).sum() == 94
+
+    def test_solo_tackles_are_zero_on_offense(self, rules):
+        for position in OFFENSE:
+            assert points(rules, "3120", position) == 0.0
+
+    def test_receptions_are_zero_on_defense(self, rules):
+        for position in DEFENSE:
+            assert points(rules, "2900", position) == 0.0
+
+    def test_blocked_kicks_are_zero_on_offense(self, rules):
+        for position in OFFENSE:
+            assert points(rules, "256g", position) == 0.0
+
+    def test_a_position_on_the_other_side_gets_zero(self, raw):
+        side_less = pd.DataFrame({"position_raw": list(lg.LEAGUE_POSITIONS),
+                                  "side_of_ball": ["Offense"] * 7})
+        out = lg.parse_scoring_rules(raw, SEASON, CAPTURED, side_less)
+        assert points(out, "3060", "DL") == 0.0
 
     def test_short_names_that_collide_stay_apart(self, rules):
         assert points(rules, "2860", "QB") == 4.0      # TD: passing
@@ -77,7 +114,7 @@ class TestDefaultFill:
 class TestOverride:
     def test_override_replaces_the_default_for_its_position_only(self, rules):
         assert points(rules, "2900", "TE") == 1.5      # Receptions
-        for position in ("QB", "RB", "WR", "DL", "LB", "DB"):
+        for position in ("QB", "RB", "WR"):
             assert points(rules, "2900", position) == 1.0
 
     def test_defense_overrides_by_position(self, rules):
@@ -94,7 +131,8 @@ class TestOverride:
 class TestReturnYardsListedInBothGroups:
     def test_one_row_per_position(self, rules):
         assert (rules["category_id"] == "3218").sum() == len(lg.LEAGUE_POSITIONS)
-        assert points(rules, "3218", "WR") == 0.1
+        for position in lg.LEAGUE_POSITIONS:
+            assert points(rules, "3218", position) == 0.1
 
     def test_the_first_block_names_the_group(self, rules):
         assert set(rules.loc[rules["category_id"] == "3218", "scoring_group"]) == {"Offense"}
@@ -106,26 +144,30 @@ class TestReturnYardsListedInBothGroups:
                 if cfg["scoringCategory"]["id"] == "3218" and block["group"]["id"] == "1020":
                     cfg["points"] = 0.2
         with pytest.raises(ValueError, match="3218.*listed twice"):
-            lg.parse_scoring_rules(bad, SEASON, CAPTURED)
+            lg.parse_scoring_rules(bad, SEASON, CAPTURED, dim_position())
 
 
 class TestFailsLoud:
+    def test_league_position_missing_from_dim_position(self, raw):
+        with pytest.raises(ValueError, match=r"no row for league position.*TE"):
+            lg.parse_scoring_rules(raw, SEASON, CAPTURED, dim_position(lacking=("TE",)))
+
     def test_no_scoring_system(self, raw):
         bad = {k: v for k, v in raw.items() if k != "scoringSystem"}
         with pytest.raises(ValueError, match="scoringCategorySettings"):
-            lg.parse_scoring_rules(bad, SEASON, CAPTURED)
+            lg.parse_scoring_rules(bad, SEASON, CAPTURED, dim_position())
 
     def test_unknown_position_code(self, raw):
         bad = copy.deepcopy(raw)
         bad["scoringSystem"]["scoringCategorySettings"][0]["configs"][0]["position"]["code"] = "KICKER"
         with pytest.raises(ValueError, match="unknown position code KICKER"):
-            lg.parse_scoring_rules(bad, SEASON, CAPTURED)
+            lg.parse_scoring_rules(bad, SEASON, CAPTURED, dim_position())
 
     def test_unknown_group(self, raw):
         bad = copy.deepcopy(raw)
         bad["scoringSystem"]["scoringCategorySettings"][0]["group"]["id"] = "1030"
         with pytest.raises(ValueError, match="unknown group 1030"):
-            lg.parse_scoring_rules(bad, SEASON, CAPTURED)
+            lg.parse_scoring_rules(bad, SEASON, CAPTURED, dim_position())
 
     def test_category_with_no_default(self, raw):
         bad = copy.deepcopy(raw)
@@ -133,10 +175,10 @@ class TestFailsLoud:
             block["configs"] = [c for c in block["configs"] if not (
                 c["scoringCategory"]["id"] == "3120" and c["position"]["code"] == "DEFAULT")]
         with pytest.raises(ValueError, match="no DEFAULT points.*3120"):
-            lg.parse_scoring_rules(bad, SEASON, CAPTURED)
+            lg.parse_scoring_rules(bad, SEASON, CAPTURED, dim_position())
 
     def test_points_that_are_not_a_number(self, raw):
         bad = copy.deepcopy(raw)
         bad["scoringSystem"]["scoringCategorySettings"][0]["configs"][0]["points"] = "1.5"
         with pytest.raises(ValueError, match="not a number"):
-            lg.parse_scoring_rules(bad, SEASON, CAPTURED)
+            lg.parse_scoring_rules(bad, SEASON, CAPTURED, dim_position())
