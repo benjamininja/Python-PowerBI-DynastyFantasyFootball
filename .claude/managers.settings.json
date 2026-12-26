@@ -3,7 +3,7 @@
     "allow": [
       "Bash(gh pr view *)", "Bash(gh pr checks *)", "Bash(gh pr list*)", "Bash(gh pr comment *)",
       "Bash(gh pr create *)",
-      "Bash(gh pr merge * --squash --delete-branch --match-head-commit *)",
+      "Bash(gh pr merge * --squash --match-head-commit *)",
       "Bash(gh issue view *)", "Bash(gh issue list*)", "Bash(gh issue comment *)",
       "Bash(gh issue edit *)", "Bash(gh issue close *)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show *)",
