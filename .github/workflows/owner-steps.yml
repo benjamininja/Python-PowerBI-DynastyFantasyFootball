@@ -6,7 +6,10 @@
 # (scripts/delete_rejected_sources.py), and the publish of dim_contract (#559:
 # the notebook 01b against the store, then run_pipeline.py --publish-manual,
 # which lands the table by a data PR with the GitHub App token, as the Daily Run
-# does). It is not a Daily Run: it has its own concurrency group, apart from the
+# does), and the publish of fact_draft_pick_future (#394: the notebook 04u reads
+# the owner of every future pick from Fantrax's public API into the store, the
+# one step that holds the Fantrax API key, then the same publish-manual). It is
+# not a Daily Run: it has its own concurrency group, apart from the
 # Daily Run's (GitHub keeps one waiting run per group and drops the older one, so
 # a shared group could drop a waiting Daily Run, #451), and its first step stops
 # the run when a Daily Run is not finished. The repository is public, so the run
@@ -31,6 +34,7 @@ on:
           - count-removed-sources
           - delete-removed-sources
           - publish-contract-table
+          - publish-pick-owners
 
 permissions:
   contents: read
@@ -96,9 +100,17 @@ jobs:
           fi
           echo "The dim_contract seed notebook ran."
 
+      - name: Read the pick owners into the store
+        if: inputs.step == 'publish-pick-owners'
+        env:
+          ETL_STORAGE: postgres
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FANTRAX_API_KEY_FOOTBALL: ${{ secrets.FANTRAX_API_KEY_FOOTBALL }}
+        run: python notebooks/04u_fantrax_public_api.py
+
       - name: Mint the data-PR token
         id: app-token
-        if: inputs.step == 'publish-contract-table'
+        if: inputs.step == 'publish-contract-table' || inputs.step == 'publish-pick-owners'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: ${{ vars.ETL_APP_CLIENT_ID }}
@@ -108,7 +120,7 @@ jobs:
           permission-pull-requests: write
 
       - name: Set the git identity and the push URL
-        if: inputs.step == 'publish-contract-table'
+        if: inputs.step == 'publish-contract-table' || inputs.step == 'publish-pick-owners'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -125,3 +137,11 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: python scripts/run_pipeline.py --publish-manual dim_contract
+
+      - name: Publish fact_draft_pick_future
+        if: inputs.step == 'publish-pick-owners'
+        env:
+          ETL_STORAGE: postgres
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: python scripts/run_pipeline.py --publish-manual fact_draft_pick_future
