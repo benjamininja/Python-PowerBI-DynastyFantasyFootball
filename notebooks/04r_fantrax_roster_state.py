@@ -52,13 +52,11 @@ import pandas as pd
 for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
     if (_p / "etl_helpers.py").exists():
         sys.path.insert(0, str(_p)); break
-from etl_helpers import DATA, fantrax_public_get, read_table, table_exists, write_table
+from etl_helpers import CFG as FX_CFG, DATA, fantrax_public_get, read_table, table_exists, write_table
 
-# league_id/raw_dir live on 04a's own LeagueConfig. The season id, the league
-# clock and the Update-Set states are 04p's.
-fx = importlib.import_module("04a_fantrax_weekly_scrape")
+# fantrax_league_id/raw_dir live on etl_helpers' LeagueConfig. The season id, the
+# league clock and the Update-Set states are 04p's.
 lg = importlib.import_module("04p_fantrax_league_info")
-FX_CFG = fx.CFG
 
 STATE_PATH = DATA / "fact_roster_state.parquet"
 RAW_NAME = "fantrax_public_rosters_{year}_p{period:02d}.json"
@@ -224,7 +222,7 @@ def main() -> int:
     # The season is the league's own (getLeagueInfo.seasonYear), not a config
     # value: a league id carried into a new season must never write its
     # rosters under the old season's periods.
-    info = fantrax_public_get("getLeagueInfo", FX_CFG.league_id, expect=("seasonYear",))
+    info = fantrax_public_get("getLeagueInfo", FX_CFG.fantrax_league_id, expect=("seasonYear",))
     season_id = lg.season_id_of(info)
     year = int(info["seasonYear"])
     periods = read_table("dim_scoring_period") if table_exists("dim_scoring_period") else None
@@ -241,7 +239,7 @@ def main() -> int:
             time.sleep(random.uniform(*PULL_DELAY_S))
         calls += 1
         params = {} if period is None else {"period": period}
-        reply = fantrax_public_get("getTeamRosters", FX_CFG.league_id,
+        reply = fantrax_public_get("getTeamRosters", FX_CFG.fantrax_league_id,
                                    expect=("period", "rosters"), **params)
         # Saved before any check, under the period the reply echoes, so a
         # reply that fails a check is still on disk to look at. The no-period

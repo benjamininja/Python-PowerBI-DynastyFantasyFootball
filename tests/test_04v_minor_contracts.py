@@ -1,20 +1,17 @@
 """Unit tests for 04v_minor_contracts.py.
 
-Per ADR-0008: eligibility_to_frame and _header_index are I/O-free (the
-Playwright pull is a separate function), so they get unit tests on minimal
-payloads. load_eligibility runs against a tmp dir, and run() against a
-stand-in browser with the pull patched, so neither needs Playwright or a login.
+Per ADR-0008: eligibility_to_frame and _header_index are I/O-free, so they get
+unit tests on minimal payloads. load_eligibility runs against a tmp dir. No
+test needs Playwright or a login: the pull and its sign-in are gone (#857).
 
 The former TestBuildWorklist class is gone: ADR-0011 retired 04v's
 eligibility-vs-contract diff and its write-side apply path, and ADR-0019 kept
-them retired (Fantrax sets the `Minor` contract itself). 04v captures minors
+them retired (Fantrax sets the `Minor` contract itself). 04v reads minors
 eligibility only; Roster Slots, contracts and salaries are 04r's
 (tests/test_04r_roster_state.py).
 """
 import importlib
 import sys
-import types
-from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -96,59 +93,7 @@ class TestLoadEligibility:
             "03": {"2026-09-24"}, "04": {"2026-10-02"}}
 
 
-class _FakeBrowser:
-    """Stands in for playwright's sync_playwright(). run() only opens a
-    persistent context and a page and hands both to fetch_eligibility, which
-    the test patches, so one object plays every role."""
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-    chromium = property(lambda self: self)
-
-    def launch_persistent_context(self, *args, **kwargs):
-        return self
-
-    def new_page(self):
-        return self
-
-    def set_default_timeout(self, ms):
-        pass
-
-    def close(self):
-        pass
-
-
-class TestRun:
-    def test_one_capture_date_per_run(self, tmp_path, monkeypatch):
-        class Clock:
-            reads = 0
-
-            @classmethod
-            def today(cls):
-                cls.reads += 1
-                return date(2026, 10, 3 + cls.reads)          # a later day on every read
-
-        cfg = SimpleNamespace(snapshot_season=2026, snapshot_week=4,
-                              data_dir=str(tmp_path), raw_dir=str(tmp_path / "raw"),
-                              user_data_dir=str(tmp_path / "profile"),
-                              headless=True, nav_timeout_ms=1000)
-        playwright = types.ModuleType("playwright.sync_api")
-        playwright.sync_playwright = _FakeBrowser
-        monkeypatch.setitem(sys.modules, "playwright.sync_api", playwright)
-        monkeypatch.setattr(mv, "CFG", cfg)
-        monkeypatch.setattr(mv.etl.CFG, "data_dir", str(tmp_path))   # where the seam writes
-        monkeypatch.setattr(mv, "date", Clock)
-        monkeypatch.setattr(mv, "fetch_eligibility", lambda scraper, ctx, page, meta=None: PULLS)
-
-        elig = mv.run()
-
-        assert Clock.reads == 1
-        landed = pd.read_parquet(tmp_path / "fact_minor_eligibility.parquet")
-        assert len(landed) == len(elig) == 2
-        assert set(landed["capture_date"]) == {"2026-10-04"}
-        assert (landed["week"] == "04").all()
-        assert (tmp_path / "raw" / "fantrax_minor_eligibility_2026_wk04.json").exists()
+class TestNoSignIn:
+    def test_the_pull_and_its_login_are_gone(self):
+        for name in ("run", "fetch_eligibility", "eligibility_payload", "_post_healed"):
+            assert not hasattr(mv, name), name

@@ -43,7 +43,6 @@
 # **Run:**  python notebooks/04p_fantrax_league_info.py
 
 # %%
-import importlib
 import json
 import sys
 from pathlib import Path
@@ -55,12 +54,9 @@ for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
         sys.path.insert(0, str(_p)); break
 import etl_checks as ec
 from etl_cap import LEAGUE_TZ
-from etl_helpers import DATA, fantrax_public_get, read_table, table_exists, write_table
+from etl_helpers import CFG as FX_CFG, DATA, fantrax_public_get, read_table, table_exists, write_table
 
-# league_id/raw_dir live on 04a's own LeagueConfig -- same import-by-file
-# pattern 04u and 04w use.
-fx = importlib.import_module("04a_fantrax_weekly_scrape")
-FX_CFG = fx.CFG
+# fantrax_league_id/raw_dir live on etl_helpers' LeagueConfig.
 
 PERIODS_PATH = DATA / "dim_scoring_period.parquet"
 DIVISION_PATH = DATA / "dim_division.parquet"
@@ -306,7 +302,7 @@ def parse_scoring_rules(info: dict, season_id: str, captured_at) -> pd.DataFrame
 # %%
 def main() -> int:
     info = fantrax_public_get(
-        "getLeagueInfo", FX_CFG.league_id,
+        "getLeagueInfo", FX_CFG.fantrax_league_id,
         expect=("seasonYear", "scoringPeriods", "playoffs", "teamInfo", "scoringSystem"))
     raw_dir = Path(FX_CFG.raw_dir)
     raw_dir.mkdir(parents=True, exist_ok=True)

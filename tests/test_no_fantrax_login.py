@@ -158,6 +158,50 @@ def test_both_runners_start_only_the_orchestrator():
         assert not any(name in text for name in rp.LOGIN_SCRIPTS), path.name
 
 
+SIGN_IN_MARKERS = re.compile(
+    r"launch_persistent_context|fantrax\.com/login|formcontrolname|WARNING_NOT_LOGGED_IN"
+    r"|FANTRAX_(?:EMAIL|PASSWORD|TOTP_SECRET)|\bpyotp\b|pw_profile|two-factor-key"
+    r"|FantraxScraper|\b_login\(", re.IGNORECASE)
+SIGN_IN_DIRS = ("notebooks", "scripts", ".github/workflows")
+SIGN_IN_SUFFIXES = {".py", ".ipynb", ".yml", ".yaml", ".sh", ".ps1", ".md", ".json", ".txt"}
+
+
+def _files_that_can_sign_in():
+    found = []
+    for folder in SIGN_IN_DIRS:
+        for path in sorted((REPO / folder).rglob("*")):
+            if (not path.is_file() or path.suffix not in SIGN_IN_SUFFIXES
+                    or "__pycache__" in path.parts):
+                continue
+            hits = sorted({m.group(0) for m in
+                           SIGN_IN_MARKERS.finditer(path.read_text(encoding="utf-8", errors="ignore"))})
+            if hits:
+                found.append((path.relative_to(REPO).as_posix(), hits))
+    return found
+
+
+def test_no_file_in_notebooks_scripts_or_workflows_can_sign_in_to_fantrax():
+    """#857: the sign-in and the browser capture are removed from the code. A
+    marker of one (the browser profile call, the login address and form, the
+    login secrets' names, the second-factor key, the scraper class) in any file
+    of these folders fails here. The words may stay in a test or a document."""
+    assert _files_that_can_sign_in() == []
+
+
+def test_the_sign_in_markers_catch_each_kind_of_sign_in():
+    for text in ("p.chromium.launch_persistent_context(d)", "goto('https://www.fantrax.com/login')",
+                 "input[formcontrolname='password']", "WARNING_NOT_LOGGED_IN", "os.getenv('FANTRAX_PASSWORD')",
+                 "os.getenv('FANTRAX_TOTP_SECRET')", "import pyotp", "data/.pw_profile",
+                 "FantraxScraper(CFG)", "self._login(page)"):
+        assert SIGN_IN_MARKERS.search(text), text
+    assert not SIGN_IN_MARKERS.search("secrets.FANTRAX_API_KEY_FOOTBALL")
+
+
+def test_the_spike_workflow_and_script_are_gone():
+    assert not (REPO / ".github" / "workflows" / "fantrax-runner-spike.yml").exists()
+    assert not (REPO / "scripts" / "runner_spike.py").exists()
+
+
 FANTRAX_NAME = re.compile(r"FANTRAX_\w*", re.IGNORECASE)
 
 

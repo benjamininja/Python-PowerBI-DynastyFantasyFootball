@@ -356,38 +356,8 @@ class TestMatchups:
         assert {c: str(t) for c, t in df.dtypes.items()} == _schema("fact_matchup")
 
 
-class TestCaptureRequests:
-    """What 04s asks Fantrax per period (#118). No browser: `post` is faked."""
-
+class TestLiveCounts:
     OK = {"responses": [{"data": {}}]}
-    BAD = {"responses": [{"pageError": {"code": "X", "text": "no"}}]}
-
-    def test_bench_view_is_sent(self):
-        method, data, _ = fs.period_requests(3)["live_scoring"]
-        assert method == "getLiveScoringStats"
-        assert data == {"period": 3, "playerViewType": "2"}
-
-    def test_one_standings_request(self):
-        # The plain call only: kept raw for #97, never loaded. The by-period
-        # probes went once #118 decided not to build a standings table.
-        asked = fs.period_requests(3)
-        assert set(asked) == {"standings", "live_scoring"}
-        method, data, _ = asked["standings"]
-        assert (method, data) == ("getStandings", {"view": "COMBINED", "period": 3})
-
-    def test_no_roster_call(self):
-        calls = []
-        snap = fs.period_snapshot(3, lambda m, d, r: calls.append(m) or self.OK)
-        assert sorted(calls) == ["getLiveScoringStats", "getStandings"]
-        assert set(snap) == {"period", "live_scoring", "standings"}
-        assert snap["period"] == 3
-
-    @pytest.mark.parametrize("bad_method", ["getLiveScoringStats", "getStandings"])
-    def test_payload_error_raises(self, bad_method):
-        def post(method, data, ref):
-            return self.BAD if method == bad_method else self.OK
-        with pytest.raises(fs.PageError, match="pageError X: no"):
-            fs.period_snapshot(3, post)
 
     def test_live_counts_skip_group_totals(self):
         live = {"responses": [{"data": {"statsPerTeam": {"allTeamsStats": {
@@ -397,12 +367,6 @@ class TestCaptureRequests:
         }}}}]}
         assert fs.live_counts(live) == {"teams": 2, "ACTIVE": 3, "BENCH": 1}
         assert fs.live_counts(self.OK) == {"teams": 0, "ACTIVE": 0, "BENCH": 0}
-
-    def test_saved_file_is_stamped(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(fs, "out_path", lambda suffix: tmp_path / f"{suffix}.json")
-        body = json.loads(fs.save("p03", {"period": 3}).read_text(encoding="utf-8"))
-        assert list(body) == ["captured_at", "period"]
-        assert body["captured_at"].endswith("+00:00")
 
 
 def _team_lut(team_ids):
