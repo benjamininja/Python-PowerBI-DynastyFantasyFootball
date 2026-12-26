@@ -444,7 +444,7 @@ def _dead(*rows):
 _CONTRACTS = pd.DataFrame({"contract_id": ["1st", "2nd", "X", "FA"],
                            "contract_type": ["initial", "initial", "expiring", "fa"],
                            "contract_year": [1, 2, 1, 1],
-                           "cap_hit_pct": [0.5, 0.4, 0.5, 0.0],
+                           "cap_hit_pct": [0.5, 0.4, 0.0, 0.0],
                            "guaranteed": [True, True, False, False]})
 
 
