@@ -17,6 +17,15 @@ team the player left and a `trade` row on the team he joined, under one
 - A trade read on a contract `dim_contract` marks guaranteed is `unsettled`:
   nothing may charge Dead Money on it until a download or a commissioner
   settles it. The list is passed in (`guaranteed_contract_ids`), never typed.
+- A drop or a trade whose two captures lie in two seasons (the `season_id` of
+  the row it leaves differs from the new capture's) is `unsettled` too: its
+  day is only known to lie between them, so it charges no Dead Money before a
+  download gives its day. A claim is never marked for it. `counts` holds these
+  apart from the trades on a guaranteed contract. A capture's `season_id` is the
+  `dim_season` season of its `capture_date` (ADR-0024, point 1; brief 3 sets it).
+- `no_stint` (`02d`'s mark on a drop by a team whose join the ledger lacks) is
+  not set here: it needs the ledger, which the shadow never reads. It is the
+  switch's to set, and `contract_source` here is `roster_state` or empty.
 - Contract and salary come from the place left for a drop and a trade, and
   from the new capture for a claim.
 - A claim and a drop pair (`paired_with`) only for a team with exactly one of
@@ -196,7 +205,8 @@ def diff_captures(settled: pd.DataFrame, capture: pd.DataFrame, guaranteed_ids) 
 
     Raises `ValueError`, naming the fault and a count and never a row value,
     for: a capture with no rows or with more than one instant; a capture
-    earlier than the newest instant `settled` holds; a `settled` row with no
+    earlier than the newest instant `settled` holds; a non-empty `settled`
+    whose Conferences are not those of the capture; a `settled` row with no
     team and a pool status other than `FA` (the raw capture of a held player is
     not a settled place: pass `DiffResult.settled`)."""
     guaranteed = frozenset(guaranteed_ids)
@@ -211,6 +221,12 @@ def diff_captures(settled: pd.DataFrame, capture: pd.DataFrame, guaranteed_ids) 
     if stray:
         raise ValueError(f"settled holds {stray} row(s) with no team and a pool status "
                          f"other than {POOL_FREE_AGENT}: a held player's row is not a settled place")
+    if old_rows:
+        only_settled = {r["conference"] for r in old_rows} - {r["conference"] for r in new_rows}
+        only_capture = {r["conference"] for r in new_rows} - {r["conference"] for r in old_rows}
+        if only_settled or only_capture:
+            raise ValueError(f"settled and capture hold different Conferences: {len(only_settled)} "
+                             f"only in settled, {len(only_capture)} only in capture")
     seeded = not old_rows
     old = {(r["conference"], r["scorer_id"]): r for r in old_rows}
     prev_instant = max((r["captured_at"] for r in old_rows), key=_instant) if old_rows else None
@@ -218,6 +234,7 @@ def diff_captures(settled: pd.DataFrame, capture: pd.DataFrame, guaranteed_ids) 
         raise ValueError("capture is earlier than the newest instant settled holds")
 
     moves, held, kept = [], [], {}
+    n_guaranteed = n_season = 0
     for new in new_rows:
         key = (new["conference"], new["scorer_id"])
         was = old.get(key)
@@ -234,15 +251,21 @@ def diff_captures(settled: pd.DataFrame, capture: pd.DataFrame, guaranteed_ids) 
         if left is None:
             txn = move_id(new["captured_at"], new["team_key"], new["scorer_id"], CLAIM_EVENT)
             moves.append(_move_row(txn, CLAIM_EVENT, new["team_key"], new, new, from_instant))
-        elif new["team_key"] is None:
+            continue
+        across = (not _empty(was["season_id"]) and not _empty(new["season_id"])
+                  and was["season_id"] != new["season_id"])
+        if new["team_key"] is None:
             txn = move_id(new["captured_at"], left, new["scorer_id"], DROP_EVENT)
-            moves.append(_move_row(txn, DROP_EVENT, left, was, new, from_instant))
+            moves.append(_move_row(txn, DROP_EVENT, left, was, new, from_instant, unsettled=across))
+            n_season += across
         else:
             txn = move_id(new["captured_at"], new["team_key"], new["scorer_id"], TRADE_IN)
-            unsettled = not _empty(was["contract_id"]) and was["contract_id"] in guaranteed
+            guarded = not _empty(was["contract_id"]) and was["contract_id"] in guaranteed
             for event_type, team in ((TRADE_AWAY, left), (TRADE_IN, new["team_key"])):
                 moves.append(_move_row(txn, event_type, team, was, new, from_instant,
-                                       mark=MARK_INFERRED, unsettled=unsettled))
+                                       mark=MARK_INFERRED, unsettled=guarded or across))
+            n_guaranteed += guarded
+            n_season += across
 
     new_keys = {(r["conference"], r["scorer_id"]) for r in new_rows}
     missing = 0
@@ -262,7 +285,8 @@ def diff_captures(settled: pd.DataFrame, capture: pd.DataFrame, guaranteed_ids) 
     counts = {"claim": int((ledger_rows == CLAIM_EVENT).sum()),
               "drop": int((ledger_rows == DROP_EVENT).sum()),
               "trade": int((ledger_rows == TRADE_IN).sum()),
-              "unsettled": int(((ledger_rows == TRADE_IN) & out["unsettled"]).sum()),
+              "unsettled": int(((ledger_rows != TRADE_AWAY) & out["unsettled"]).sum()),
+              "unsettled_guaranteed": n_guaranteed, "unsettled_season": n_season,
               "paired": pairs, "held": len(held), "missing": missing,
               "seeded": len(new_rows) - len(held) if seeded else 0}
     places = pd.DataFrame([kept[k] for k in sorted(kept)], columns=CAPTURE_COLS)

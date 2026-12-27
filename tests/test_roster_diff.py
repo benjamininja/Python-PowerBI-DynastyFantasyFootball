@@ -16,11 +16,11 @@ GUARANTEED = frozenset({"1st", "2nd", "Tag"})
 EAST, WEST = "East", "West"
 
 
-def capture(at, *places):
+def capture(at, *places, season="2026-2027"):
     """One capture. A place is (conference, scorer_id, team_key, contract_id, salary, pool_status);
     team_key None is free agency."""
     rows = [{"captured_at": pd.Timestamp(at), "capture_date": pd.Timestamp(at).date(),
-             "season_id": "2026-2027", "conference": conf, "scorer_id": sid, "team_key": team,
+             "season_id": season, "conference": conf, "scorer_id": sid, "team_key": team,
              "roster_slot": "Active" if team else None, "salary": salary, "contract_id": contract,
              "pool_status": status}
             for conf, sid, team, contract, salary, status in places]
@@ -365,3 +365,49 @@ def test_the_moves_replayed_through_the_cap_replay_leave_the_roster_the_capture_
     on_roster = places[places["team_key"].notna()]
     assert set(zip(stints["team_key"], stints["scorer_id"])) == set(zip(on_roster["team_key"],
                                                                          on_roster["scorer_id"]))
+
+
+NEXT_SEASON = "2027-2028"
+
+
+def test_a_drop_from_one_season_to_the_next_is_unsettled():
+    before = capture(DAY1, on(EAST, "p1", "E1", "3rd", 5.0))
+    after = capture(DAY2, free(EAST, "p1"), season=NEXT_SEASON)
+    res = diff(before, after)
+    drop = res.moves.iloc[0]
+    assert drop.event_type == "drop" and drop.unsettled
+    assert res.counts["unsettled"] == 1 and res.counts["unsettled_season"] == 1
+    assert res.counts["unsettled_guaranteed"] == 0
+
+
+def test_a_trade_from_one_season_to_the_next_is_unsettled():
+    before = capture(DAY1, on(EAST, "p1", "E1", "3rd", 5.0), on(EAST, "p2", "E1", "1st", 9.0))
+    after = capture(DAY2, on(EAST, "p1", "E2", "3rd", 5.0), on(EAST, "p2", "E2", "1st", 9.0),
+                    season=NEXT_SEASON)
+    res = diff(before, after)
+    assert res.moves["unsettled"].all() and len(res.moves) == 4
+    assert res.counts["unsettled"] == 2
+    assert res.counts["unsettled_season"] == 2 and res.counts["unsettled_guaranteed"] == 1
+
+
+def test_a_claim_from_one_season_to_the_next_is_not_marked():
+    before = capture(DAY1, free(EAST, "p1"), on(EAST, "p9", "E9"))
+    after = capture(DAY2, on(EAST, "p1", "E2", "FA", 1.0), on(EAST, "p9", "E9"), season=NEXT_SEASON)
+    res = diff(before, after)
+    assert list(res.moves["event_type"]) == ["claim"]
+    assert not res.moves.iloc[0].unsettled
+    assert res.counts["unsettled"] == 0 and res.counts["unsettled_season"] == 0
+
+
+def test_settled_holding_a_conference_the_capture_lacks_is_refused():
+    before = capture(DAY1, on(EAST, "p1", "E1"), on(WEST, "p2", "W1"))
+    after = capture(DAY2, on(EAST, "p1", "E1"))
+    with pytest.raises(ValueError, match="1 only in settled, 0 only in capture"):
+        diff(before, after)
+
+
+def test_a_capture_holding_a_conference_settled_lacks_is_refused():
+    before = capture(DAY1, on(EAST, "p1", "E1"))
+    after = capture(DAY2, on(EAST, "p1", "E1"), on(WEST, "p2", "W1"))
+    with pytest.raises(ValueError, match="0 only in settled, 1 only in capture"):
+        diff(before, after)
