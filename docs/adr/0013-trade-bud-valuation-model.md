@@ -29,6 +29,30 @@ The original trade-bud asset valuation blended offensive percentile ranks (acros
 4. **Pick / Player Commensuration via Quantile Mapping** — **BUILT** (grilled and signed off 2026-08-01, [#47](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/47); implemented 2026-08-01, [#49](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/49)).
    *Supersedes the linear-rescale mechanism recorded (in error, no code written) on 2026-07-31.*
 
+   *Noted 2026-12-27: KeepTradeCut (KTC) is no source any more
+   ([ADR-0022](0022-source-terms-and-licences.md), [#423](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/423)),
+   and no price reads it since 2026-11-08 ([#468](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/468)). `S` is
+   DraftSharks alone, so nothing is blended: its curve holds the draft years
+   2027 and 2028, rounds 1 to 5, and a later round gets the price of round 5.
+   A draft year the curve does not hold gets the neutral 50 times the stance
+   scalar. The mapping, the scalars and the clamp below stand; every KTC
+   number is history.*
+
+   *Noted 2026-12-27, replacing the sentence above on the neutral 50 for a
+   draft year the curve does not hold
+   ([#1050](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1050),
+   Ben's answer of the same day): a pick of a year a source has no price for
+   costs what a pick of the same round and slot costs in the last year that
+   source covers, for every stance. A 2029 second costs what a 2028 second
+   does. A year before the first covered one takes the first. The year is
+   looked up per source, in its newest curve, and no draft year is written in
+   the code. Each pick carries the year it is priced from
+   (`priced_year`), and the trade page says that a year has no price of its
+   own yet. The years the curve holds keep their prices. The neutral 50 stays
+   only where there is no curve or no usable player pool. It is an estimate,
+   probably a little high, since 2028 picks are already priced slightly under
+   2027 ones.*
+
    For a pick priced by source `S` (KTC or DraftSharks) with curve value `v`:
    find `v`'s percentile rank within `S`'s covered player pool (KTC `value` /
    DS `ds_value` on `fact_dynasty_ranking_metrics` — 463 / 256 players), then

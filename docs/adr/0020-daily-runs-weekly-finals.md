@@ -7,7 +7,7 @@
   - the scheduled run and its per-step cadence
   - the week key and `snapshot_date` of the weekly-history tables
   - `fact_fantrax_adp` and `fact_minor_eligibility`
-  - `CONTEXT.md` (Time)
+  - `GLOSSARY.md` (Time)
 
 ## Context
 

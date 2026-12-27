@@ -22,7 +22,7 @@
 #             resolver = a bridge/crosswalk table whose whole job is routing
 #             identity between other tables (dim_fantrax_crosswalk,
 #             dim_dynasty_crosswalk, dim_player_alias, dim_roster_asset) —
-#             per .claude/memory/data-model.md, dim_roster_asset explicitly
+#             per docs/reference/data-model.md, dim_roster_asset explicitly
 #             "generalizes the crosswalks one level up".
 #   grain   : the natural key (informational — matches the memory doc's
 #             documented key, not re-derived from the parquet)
@@ -130,7 +130,9 @@
 # notebooks/etl_checks.py):
 #   chain         : the publish unit that writes this table — fantrax_core |
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
-#                   dim_fantasy_teams alone, #614). Absent = manual-only
+#                   dim_fantasy_teams alone, #614) | contract_choices (02l,
+#                   fact_contract_choices and dim_choice_window, #962).
+#                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
 #                   the same tag.
@@ -565,8 +567,11 @@ tables:
       category, one row per category and league position (QB, RB, WR, TE, DL,
       LB, DB), from public getLeagueInfo.scoringSystem.scoringCategorySettings
       (04p; #473 brief 2, ADR-0023). Rules are Fantrax's, read every run,
-      never typed. A category's default points fill every position without
-      an override, so a reader joins on position with no special value.
+      never typed. A category's default points fill the positions on the
+      side of the ball (dim_position.side_of_ball) of each block that lists
+      the category, and an override is kept as Fantrax gives it. Every other
+      pair is 0: points 0 means Fantrax does not pay the pair, so a reader
+      joins on position with no special value.
       category_id is Fantrax's category id, the middle part of a live-scoring
       stat id (for example 3218, 256g). scoring_group is the Fantrax block
       the category is listed in, Offense or Defense; a category listed in
@@ -602,7 +607,7 @@ tables:
       group_sort_order. category_code, category_name and the Fantrax block
       are read from dim_fantrax_scoring_rule's newest season, never typed.
       unit is Special Teams for the Special teams group (return yards,
-      blocked kicks), else the Fantrax block (CONTEXT.md, Unit).
+      blocked kicks), else the Fantrax block (GLOSSARY.md, Unit).
       nflverse_columns names the load_player_stats columns whose sum is the
       count, joined by a plus sign; it is null for a count nflverse's season
       file is not known to hold, and the baseline scores such a category 0.
@@ -1105,7 +1110,10 @@ tables:
       never changes a row's key. event_seq is sort order only: it renumbers
       whenever a capture adds or removes a move, and 02e's replay sorts by it.
       period is the Scoring Period the move takes effect in (Fantrax's own
-      stamp; 1 on a draft pick; null on a move of another season).
+      stamp; 1 on a draft pick; null on a move of a season that holds no
+      Roster State or preseason rows yet: 02d reads no stint there and the
+      move takes the default contract. The startup season always counts as
+      held; any other is held from the run that finds its first row).
       contract_id is observed, never derived (ADR-0019 decision 6): 02d reads
       it off fact_roster_state, by the Scoring Period Fantrax says the move
       takes effect in. A draft pick (period 1) and a claim read the first
@@ -1119,6 +1127,13 @@ tables:
       capture on either side of the move (Fantrax's fact_minor_eligibility
       through its newest capture, nflverse's count after it, #524), else the
       contract the copy already held, else `1st` (draft) or `FA` (claim).
+      Until a season has an eligibility list of its own, the last list of
+      the season before decides the default (ADR-0024 decision 6). Once it
+      has one, that list decides every player it can place, and a player it
+      cannot place keeps his last verdict, which can be nflverse's (ADR-0019,
+      amendment of 2026-12-25). A `Minor` that graduated in the season before
+      the move's is on `2nd` in the new season; one that graduates in the
+      move's own season is on `1st`, and a move of 2026-27 keeps `1st`.
       contract_source says where the contract was read: roster_state,
       preseason or default. An eligible player's `Minor` is default, whether
       or not the capture shows the stint. A trade or a drop with no Roster
@@ -1187,7 +1202,8 @@ tables:
       `3rd`, `X`, `FA` and `Minor` none. season_id is the season charged,
       contract_id the contract at the drop, charge_contract_id the schedule
       row that prices this season, drop_date and drop_period the ledger's
-      event_date and period (period is null on a drop of another season). A
+      event_date and period (period is null on a drop of a season that holds
+      no Roster State or preseason rows yet). A
       next-season charge uses the salary at the drop. Only a drop that ends a
       stint is charged: a drop with contract_source no_stint writes no row
       (#96 decision 2) and is listed by the stintless_drop Review check.
@@ -1650,7 +1666,6 @@ tables:
       - { name: nfl_team, dtype: str, sql_type: text }
       - { name: is_rookie, dtype: bool, sql_type: boolean }
       - { name: overall_rank, dtype: float64, sql_type: "double precision" }
-      - { name: adp, dtype: float64, sql_type: "double precision" }
       - { name: salary, dtype: float64, sql_type: "double precision" }
       - { name: percent_drafted, dtype: float64, sql_type: "double precision" }
       - { name: fpts, dtype: float64, sql_type: "double precision" }
@@ -1659,6 +1674,8 @@ tables:
       - { name: age, dtype: float64, sql_type: "double precision" }
       - { name: gsis_id, dtype: str, sql_type: text }
       - { name: player_key, dtype: str, sql_type: text }
+    drops:
+      - { column: adp, ticket: 521 }
     edges:
       - { to: dim_fantrax_crosswalk, via: direct, on: scorer_id }
       - { to: dim_nfl_players, via: dim_fantrax_crosswalk, on: scorer_id }
@@ -1701,10 +1718,72 @@ tables:
       - { to: dim_rookie_prospect, via: dim_dynasty_crosswalk, on: source_uid }
       - { to: dim_dynasty_metric, via: direct, on: metric_key }
 
+  # The owners' contract choices, published once their deadline has passed, and
+  # every deadline, open ones too (ADR-0025 decision 3, #962). Step 02l reads app.contract_choices
+  # and ops.choice_deadline as etl_writer, whose policy shows a choice only after
+  # its deadline, and copies what it sees. Never published: changed_by,
+  # locked_value (the price stands in fact_salary_price_list, ADR-0026 decision 9)
+  # and anything of a commissioner's action but the `origin` value.
+  - name: fact_contract_choices
+    type: fact
+    grain: "(season_id, team_key, scorer_id, choice_kind)"
+    pk: [season_id, team_key, scorer_id, choice_kind]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "origin IN ('loader', 'app', 'commissioner')"
+      - "(choice_kind = 'resign' AND choice IN ('resign', 'decline')) OR (choice_kind = 'fa_keep' AND choice IN ('keep', 'let_go'))"
+    chain: contract_choices
+    required_keys: [season_id, team_key, scorer_id, choice_kind, choice, origin, changed_at]
+    columns:
+      - { name: season_id, dtype: str, sql_type: text }
+      - { name: team_key, dtype: str, sql_type: text }
+      - { name: scorer_id, dtype: str, sql_type: text }
+      - { name: choice_kind, dtype: str, sql_type: text }
+      - { name: choice, dtype: str, sql_type: text }
+      - { name: origin, dtype: str, sql_type: text }
+      - { name: changed_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges:
+      - { to: dim_season, via: direct, on: season_id }
+      - { to: dim_fantasy_teams, via: direct, on: team_key }
+    notes: >
+      One row per owner choice whose deadline has passed (#962): a re-sign
+      decision (`resign`: resign or decline) or an FA keep (`fa_keep`: keep or
+      let_go). `origin` is loader, app or commissioner. `changed_at` is the
+      instant of the last change, in UTC. A published choice is never
+      unpublished; a commissioner's correction after the deadline carries to the
+      next run. No row means no choice made.
+
+  - name: dim_choice_window
+    type: dim
+    grain: "(season_id, choice_kind)"
+    pk: [season_id, choice_kind]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "final_at > deadline_at"
+    chain: contract_choices
+    required_keys: [season_id, choice_kind, deadline_at, final_at]
+    columns:
+      - { name: season_id, dtype: str, sql_type: text }
+      - { name: choice_kind, dtype: str, sql_type: text }
+      - { name: deadline_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: final_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges:
+      - { to: dim_season, via: direct, on: season_id }
+    notes: >
+      The published copy of ops.choice_deadline (#962): when each choice window
+      closes to owners (`deadline_at`) and when it is final (`final_at`), both in
+      UTC. A deadline is public. ops.choice_deadline stays the one source.
+
 # Tables with no parquet file (ADR-0018 decisions 10 and 11, #108). Only the
-# migration generator reads this section: the seam, the publish gate and the
-# drift check read `tables` alone, so nothing here is writable through the
-# seam or checked against a snapshot. An entry has name, schema, columns
+# migration generator reads this section: the publish gate and the drift check
+# read `tables` alone, and the seam writes `tables` alone; a source table here
+# is read through `etl.read_source` (#962), as etl_writer, and never written.
+# An entry has name, schema, columns
 # (name + sql_type, no dtype), pk, and optionally required_keys, fk, checks
 # and indexes. A column is nullable unless it is in the pk or required_keys.
 other_tables:

@@ -47,15 +47,19 @@ def _team(key, name, conference, division, current, nxt):
             "remaining_cap_current_yr": current, "remaining_cap_next_yr": nxt}
 
 
-def _row(team_key, group, rank, label, side, order):
-    return {"team_key": team_key, "position_group": group, "rank": rank, "n_teams": 3, "label": label,
-            "position_count": 4, "side_of_ball_sort_order": side, "position_sort_order": order}
+def _row(team_key, group, rank, label, side, order, has_values=None):
+    row = {"team_key": team_key, "position_group": group, "rank": rank, "n_teams": 3, "label": label,
+           "position_count": 4, "side_of_ball_sort_order": side, "position_sort_order": order}
+    if has_values is not None:
+        row["has_values"] = has_values
+    return row
 
 
 def _profile(mode):
     return {"team_key": "x", "mode": mode, "stance": "Balanced", "stance_confidence": "high",
             "avg_roster_age": 25.5, "risk_threshold": RISK, "risk_confidence": "low", "cap_room_pct": 0.25,
             "trade_activity": "high", "trade_activity_confidence": "medium", "trade_count": 2,
+            "trade_pieces_out": 5, "trade_pieces_in": 4,
             "waiver_activity": "low", "waiver_activity_confidence": "high", "waiver_count": 3,
             "free_agent_activity": "medium", "free_agent_activity_confidence": "low", "free_agent_count": 1}
 
@@ -66,20 +70,48 @@ def _player(asset_id, name):
             "cap_exempt": False, "next_season_salary": 10.0, "age": 25.0, "values": STANCES}
 
 
-def _pick():
-    return {"asset_type": "pick", "asset_id": "2027-R1-A02", "draft_season": 2027, "round": 1,
-            "is_slotted": False, "side_of_ball_sort_order": 9, "position_sort_order": 9, "cap_hit": 0.0,
+def _pick(year=2027, priced_year=2027):
+    return {"asset_type": "pick", "asset_id": f"{year}-R1-A02", "draft_season": year, "priced_year": priced_year,
+            "round": 1, "is_slotted": False, "side_of_ball_sort_order": 9, "position_sort_order": 9, "cap_hit": 0.0,
             "next_season_salary": 0.0, "cap_exempt": True, "values": PICK_STANCES}
 
 
-def _league():
-    rows = [
-        _row(KEY_ONE, "QB", 1, "surplus", 1, 1), _row(KEY_TWO, "QB", 2, "neutral", 1, 1),
-        _row(KEY_THREE, "QB", 3, "need", 1, 1),
-        _row(KEY_ONE, POSITION, 3, LABEL, 2, 1), _row(KEY_TWO, POSITION, 1, "surplus", 2, 1),
-        _row(KEY_THREE, POSITION, 2, "neutral", 2, 1),
-    ]
-    return {"contending": rows, "balanced": rows, "future": rows}
+LABELS = {1: "surplus", 2: "neutral", 3: "need"}
+KEYS = (KEY_ONE, KEY_TWO, KEY_THREE)
+NAMES = (TEAM_ONE, TEAM_TWO, TEAM_THREE)
+
+CONTRACT_QB = {"contending": (2, 1, 3), "balanced": (1, 2, 3), "future": (3, 2, 1)}
+CONTRACT_POS = (3, 1, 2)
+ALL_QB = {"contending": (1, 3, 2), "balanced": (3, 1, 2), "future": (2, 3, 1)}
+ALL_POS = (1, 3, 2)
+
+
+def _league(qb, pos, no_values=(), plain=()):
+    """One file: ranks per stance, `qb` by stance and `pos` for all; `no_values` groups say has_values false,
+    every other group says true, except those in `plain`, which carry no field at all."""
+    def rows(qb_ranks):
+        out = []
+        for group, ranks, side in (("QB", qb_ranks, 1), (POSITION, pos, 2)):
+            flag = None if group in plain else group not in no_values
+            for key, rank in zip(KEYS, ranks):
+                label = LABEL if group == POSITION and rank == 3 else LABELS[rank]
+                out.append(_row(key, group, rank, label, side, 1, flag))
+        return out
+    return {stance: rows(qb[stance]) for stance in qb}
+
+
+def _grid(qb, pos):
+    return {name: [str(q), str(p)] for name, q, p in zip(NAMES, qb, pos)}
+
+
+CONTRACT = {s: _grid(CONTRACT_QB[s], CONTRACT_POS) for s in CONTRACT_QB}
+ALL = {s: _grid(ALL_QB[s], ALL_POS) for s in ALL_QB}
+CONTRACT_LINE = "Players on an FA contract are left out of the ranks."
+ALL_LINE = "Every rostered player counts in the ranks, those on an FA contract too."
+TWO_CONTRACT = "Ranks count contract players only. Change it on Positional Overview."
+TWO_ALL = "Ranks count all rostered players. Change it on Positional Overview."
+CONTRACT_FILE = "positional-league-contract.json"
+ALL_FILE = "positional-league.json"
 
 
 DATA = {
@@ -89,7 +121,8 @@ DATA = {
         _team(KEY_TWO, TEAM_TWO, "East", DIVISION_ONE, 90.0, 190.0),
         _team(KEY_THREE, TEAM_THREE, "West", DIVISION_TWO, 80.0, 180.0),
     ],
-    "positional-league.json": _league(),
+    ALL_FILE: _league(ALL_QB, ALL_POS, plain=("QB", POSITION)),
+    CONTRACT_FILE: _league(CONTRACT_QB, CONTRACT_POS),
     "profiles.json": {k: {"my": _profile("my"), "counterparty": _profile("counterparty")}
                       for k in (KEY_ONE, KEY_TWO, KEY_THREE)},
     f"assets/{KEY_ONE}.json": {"players": [_player(PLAYER_ID, PLAYER)], "picks": []},
@@ -206,7 +239,8 @@ def test_the_overview_shows_every_name_as_written(tab, site):
     assert page.locator("#myTeam option").nth(1).get_attribute("value") == KEY_ONE
     assert _texts(page, "#overviewFilterChips .chip") == ["All Teams", DIVISION_ONE, DIVISION_TWO]
     assert _texts(page, "#overviewStanceChips .chip") == ["Contending", "Balanced", "Future-Focused"]
-    heads = _texts(page, "#overviewTable thead th")
+    assert _texts(page, "#overviewPlayersChips .chip") == ["Contract players only", "All players"]
+    heads =_texts(page, "#overviewTable thead th")
     assert heads[:2] == ["Team ▲", "Cap $ Remaining"] and sorted(heads[2:]) == sorted([POSITION, "QB"])
     first_column = _texts(page, "#overviewTable tbody tr td:first-child")
     assert sorted(first_column) == sorted([TEAM_ONE, TEAM_TWO, TEAM_THREE])
@@ -277,6 +311,9 @@ def test_the_profile_cards_show_their_values_as_written_and_the_stance_chips_wor
     body = page.locator("#myProfileBody")
     assert RISK in body.text_content()
     assert body.locator("b").count() == 5
+    lines = _texts(page, "#myProfileBody .signal-line")
+    assert lines[0].startswith("Avg age on contract: 25.5")
+    assert "2 trade(s), pieces out 5, in 4 this season" in lines[3]
     assert _texts(page, "#myProfileBody .chip") == ["Contending", "Balanced", "Future-Focused"]
     assert "selected" in body.locator(".chip").nth(1).get_attribute("class")
     body.locator(".chip", has_text="Contending").click()
@@ -376,6 +413,36 @@ def test_players_with_no_id_can_be_added_to_a_trade_and_removed(tab, site, monke
     assert _texts(page, "#receiveBasket") == ["empty"]
     assert page.locator("#receiveAssets tr.picked").count() == 0
     assert _texts(page, "#diagnostic") == ["Add assets to both sides to see the trade diagnostic."]
+    _clean(page, said, requested, site)
+
+
+PICK_YEAR_LINE = "No price for 2029 picks yet. They are priced like 2028 picks."
+
+
+def test_a_line_names_a_pick_year_with_no_price_of_its_own_and_is_not_there_without_one(tab, site, monkeypatch):
+    page, said, requested = tab
+    assert _texts(page, "#pickYearNote") == [""]
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [], "picks": [_pick(2027, 2027), _pick(2029, 2028)]})
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.locator("#navBtn-analysis").click()
+    page.wait_for_selector("#receiveAssets tr >> nth=1")
+    assert sorted(_texts(page, "#receiveAssets tr td:first-child")) == ["2027 R1 (future)", "2029 R1 (future)"]
+    assert _texts(page, "#pickYearNote") == [PICK_YEAR_LINE]
+
+    page.select_option("#cpTeam", value="")
+    assert page.locator("#receiveAssets tr").count() == 0
+    assert _texts(page, "#pickYearNote") == [""]
+
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [], "picks": [_pick(2027, 2027)]})
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.locator("#navBtn-analysis").click()
+    page.wait_for_selector("#receiveAssets tr")
+    assert _texts(page, "#receiveAssets tr td:first-child") == ["2027 R1 (future)"]
+    assert _texts(page, "#pickYearNote") == [""]
     _clean(page, said, requested, site)
 
 
@@ -520,3 +587,283 @@ def test_a_failed_load_says_so_in_text(browser, site):
     page.wait_for_function("document.getElementById('dataStatus').textContent !== ''")
     assert page.locator("#dataStatus").text_content() == "● could not load data files"
     context.close()
+
+
+def _grid_of(page):
+    rows = (r.locator("td").all_text_contents() for r in page.locator("#overviewTable tbody tr").all())
+    return {cells[0]: cells[2:] for cells in rows}
+
+
+def _small(page, side):
+    return [r.locator("td").all_text_contents() for r in page.locator(f"#posTable-{side} tbody tr").all()]
+
+
+def _set_chip(page, label):
+    page.locator("#overviewPlayersChips .chip", has_text=label).click()
+
+
+def _first_column(page):
+    return _texts(page, "#overviewTable tbody tr td:first-child")
+
+
+def _pick_two_teams(page):
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.wait_for_selector("#cpProfileBody .chip", state="attached")
+    page.wait_for_selector("#giveAssets tr", state="attached")
+    page.wait_for_selector("#receiveAssets tr", state="attached")
+
+
+def test_the_page_opens_on_contract_players_only_between_the_division_and_the_stance_chips(tab, site):
+    page, said, requested = tab
+    assert _texts(page, "#tab-overview label") == ["Players counted", "Valuing on"]
+    assert _texts(page, "#overviewPlayersChips .chip") == ["Contract players only", "All players"]
+    assert _texts(page, "#overviewPlayersChips .chip.selected") == ["Contract players only"]
+    assert _texts(page, "#overviewPlayersNote") == [CONTRACT_LINE]
+    assert _grid_of(page) == CONTRACT["balanced"]
+    def top(selector):
+        return page.locator(selector).first.bounding_box()["y"]
+
+    assert top("#overviewFilterChips .chip") < top("#overviewPlayersChips .chip") < top("#overviewStanceChips .chip")
+    _clean(page, said, requested, site)
+
+
+def test_a_click_on_all_players_shows_the_other_files_ranks_and_a_click_back_the_first(tab, site):
+    page, said, requested = tab
+    _set_chip(page, "All players")
+    assert _grid_of(page) == ALL["balanced"]
+    assert _texts(page, "#overviewPlayersChips .chip.selected") == ["All players"]
+    assert _texts(page, "#overviewPlayersNote") == [ALL_LINE]
+    _set_chip(page, "Contract players only")
+    assert _grid_of(page) == CONTRACT["balanced"]
+    assert _texts(page, "#overviewPlayersChips .chip.selected") == ["Contract players only"]
+    assert _texts(page, "#overviewPlayersNote") == [CONTRACT_LINE]
+    _clean(page, said, requested, site)
+
+
+def test_the_stance_the_division_and_the_sort_stay_when_the_set_changes_and_the_set_stays_when_the_stance_changes(tab, site):
+    page, said, requested = tab
+    page.locator("#overviewStanceChips .chip", has_text="Contending").click()
+    page.locator("#overviewFilterChips .chip").nth(1).click()
+    qb = page.locator("#overviewTable thead th", has_text="QB")
+    qb.click()
+    qb.click()
+    both = (TEAM_ONE, TEAM_TWO)
+    assert _first_column(page) == [TEAM_ONE, TEAM_TWO]
+    assert _grid_of(page) == {n: CONTRACT["contending"][n] for n in both}
+
+    _set_chip(page, "All players")
+    assert _grid_of(page) == {n: ALL["contending"][n] for n in both}
+    assert _first_column(page) == [TEAM_TWO, TEAM_ONE]
+    assert _texts(page, "#overviewStanceChips .chip.selected") == ["Contending"]
+    assert _texts(page, "#overviewFilterChips .chip.selected") == [DIVISION_ONE]
+    assert _texts(page, "#overviewTable thead th")[2] == "QB ▼"
+
+    page.locator("#overviewStanceChips .chip", has_text="Balanced").click()
+    assert _texts(page, "#overviewPlayersChips .chip.selected") == ["All players"]
+    assert _texts(page, "#overviewFilterChips .chip.selected") == [DIVISION_ONE]
+    assert _grid_of(page) == {n: ALL["balanced"][n] for n in both}
+    assert _first_column(page) == [TEAM_ONE, TEAM_TWO]
+    assert _texts(page, "#overviewTable thead th")[2] == "QB ▼"
+
+    _set_chip(page, "Contract players only")
+    assert _grid_of(page) == {n: CONTRACT["balanced"][n] for n in both}
+    assert _first_column(page) == [TEAM_TWO, TEAM_ONE]
+    assert _texts(page, "#overviewStanceChips .chip.selected") == ["Balanced"]
+    _clean(page, said, requested, site)
+
+
+def test_the_two_small_tables_follow_the_set_and_a_line_under_them_names_it(tab, site):
+    page, said, requested = tab
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "3 / 3", "4", LABEL]]
+    assert _small(page, "cp") == [["QB", "2 / 3", "4", "neutral"], [POSITION, "1 / 3", "4", "surplus"]]
+    assert _texts(page, "#posSetNote") == [TWO_CONTRACT]
+
+    page.locator("#navBtn-overview").click()
+    _set_chip(page, "All players")
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my") == [["QB", "3 / 3", "4", "need"], [POSITION, "1 / 3", "4", "surplus"]]
+    assert _small(page, "cp") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "3 / 3", "4", LABEL]]
+    assert _texts(page, "#posSetNote") == [TWO_ALL]
+    assert _texts(page, "#giveAssets tr td:last-child") == ["40.0"]
+    assert _texts(page, "#capCard-my .cap-line")[0] == "Cap Room: $100"
+
+    page.locator("#myProfileBody .chip", has_text="Contending").click()
+    assert _small(page, "my") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "1 / 3", "4", "surplus"]]
+    assert _small(page, "cp") == [["QB", "3 / 3", "4", "need"], [POSITION, "3 / 3", "4", LABEL]]
+    assert _texts(page, "#posSetNote") == [TWO_ALL]
+    page.locator("#navBtn-overview").click()
+    assert _texts(page, "#overviewPlayersChips .chip.selected") == ["All players"]
+    assert _texts(page, "#overviewStanceChips .chip.selected") == ["Contending"]
+
+    page.locator("#navBtn-analysis").click()
+    page.locator("#myProfileBody .chip", has_text="Balanced").click()
+    page.locator("#navBtn-overview").click()
+    _set_chip(page, "Contract players only")
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "3 / 3", "4", LABEL]]
+    assert _texts(page, "#posSetNote") == [TWO_CONTRACT]
+    assert _texts(page, "#giveAssets tr td:last-child") == ["40.0"]
+    assert _texts(page, "#capCard-my .cap-line")[0] == "Cap Room: $100"
+    _clean(page, said, requested, site)
+
+
+def test_the_two_small_tables_empty_with_no_my_team_and_follow_the_set_when_one_is_chosen_again(tab, site):
+    page, said, requested = tab
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my") and _small(page, "cp")
+
+    page.select_option("#myTeam", value="")
+    page.locator("#navBtn-overview").click()
+    _set_chip(page, "All players")
+    page.locator("#navBtn-analysis").click()
+    assert _texts(page, "#posLabel-my") == [""] and _texts(page, "#posLabel-cp") == [""]
+    assert _small(page, "my") == [] and _small(page, "cp") == []
+    assert _texts(page, "#posSetNote") == [""]
+
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    assert _small(page, "my") == [["QB", "3 / 3", "4", "need"], [POSITION, "1 / 3", "4", "surplus"]]
+    assert _texts(page, "#posSetNote") == [TWO_ALL]
+    _clean(page, said, requested, site)
+
+
+def _order(page, side):
+    return [cells[0] for cells in _small(page, side)]
+
+
+def _sort_small(page, side, heading):
+    page.locator(f"#posTable-{side} thead th", has_text=heading).click()
+
+
+def test_a_dash_sorts_as_the_worst_value_in_the_two_small_tables(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=(POSITION,), plain=("QB",)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _order(page, "my") == ["QB", POSITION] and _order(page, "cp") == ["QB", POSITION]
+    for side in ("my", "cp"):
+        for heading in ("Rank", "Signal"):
+            _sort_small(page, side, heading)
+            assert _order(page, side) == ["QB", POSITION]
+            _sort_small(page, side, heading)
+            assert _order(page, side) == [POSITION, "QB"]
+    _clean(page, said, requested, site)
+
+
+def test_two_dashes_in_a_small_table_keep_the_order_of_the_positions(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=("QB", POSITION)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    for heading in ("Rank", "Signal"):
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == ["QB", POSITION]
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == ["QB", POSITION]
+    _clean(page, said, requested, site)
+
+
+def test_a_position_with_no_player_values_shows_dashes_and_a_line_names_it(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=(POSITION,), plain=("QB",)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    assert _grid_of(page) == {n: [g[0], "-"] for n, g in CONTRACT["balanced"].items()}
+    assert page.locator("#overviewTable tbody td:nth-child(3) .tag").count() == 3
+    assert page.locator("#overviewTable tbody td:nth-child(4) .tag").count() == 0
+    assert _texts(page, "#overviewValuesNote") == [f"No player values for {POSITION}: no rank is shown there."]
+    page.locator("#overviewTable thead th").last.click()
+    assert page.locator("#overviewTable tbody tr").count() == 3
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "-", "4", "-"]]
+    assert _small(page, "cp") == [["QB", "2 / 3", "4", "neutral"], [POSITION, "-", "4", "-"]]
+    assert page.locator("#posTable-my tbody tr:nth-child(2) .tag").count() == 0
+
+    page.locator("#navBtn-overview").click()
+    _set_chip(page, "All players")
+    assert _grid_of(page) == {n: ALL["balanced"][n] for n in (TEAM_ONE, TEAM_TWO)}
+    assert _texts(page, "#overviewValuesNote") == [""]
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my")[1] == [POSITION, "1 / 3", "4", "surplus"]
+    _clean(page, said, requested, site)
+
+
+def test_player_values_missing_at_every_position_say_so_and_show_no_rank(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=("QB", POSITION)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    assert _grid_of(page) == {n: ["-", "-"] for n in NAMES}
+    assert page.locator("#overviewTable .tag").count() == 0
+    assert _texts(page, "#overviewValuesNote") == ["The player values could not be read, so no rank is shown."]
+    _pick_two_teams(page)
+    assert _small(page, "my") == [["QB", "-", "4", "-"], [POSITION, "-", "4", "-"]]
+    assert page.locator("#posTable-my .tag, #posTable-cp .tag").count() == 0
+    _clean(page, said, requested, site)
+
+
+@pytest.mark.parametrize("name", [CONTRACT_FILE, ALL_FILE])
+def test_one_of_the_two_files_missing_says_the_load_failed_and_shows_no_rank(browser, site, monkeypatch, name):
+    monkeypatch.delitem(DATA, name)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(site)
+    sync_api.expect(page.locator("#dataStatus")).to_have_text("● could not load data files")
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.evaluate("setOverviewPlayers('all')")
+    assert page.locator("#overviewTable .tag, #posTable-my .tag, #posTable-cp .tag").count() == 0
+    assert page.locator("#posTable-my tbody tr").count() == 0
+    assert page.locator("#posTable-cp tbody tr").count() == 0
+    assert page.locator("#dataStatus").text_content() == "● could not load data files"
+    context.close()
+
+
+def test_the_page_asks_for_each_of_the_two_files_once(browser, site):
+    context = browser.new_context()
+    page = context.new_page()
+    paths = []
+    page.on("request", lambda r: paths.append(urlparse(r.url).path))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    _set_chip(page, "All players")
+    page.locator("#overviewStanceChips .chip", has_text="Future").click()
+    _set_chip(page, "Contract players only")
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    _set_chip(page, "All players")
+    assert paths.count(f"/data/{CONTRACT_FILE}") == 1
+    assert paths.count(f"/data/{ALL_FILE}") == 1
+    context.close()
+
+
+def test_at_390_pixels_the_chips_stay_inside_the_screen(browser, site):
+    context = browser.new_context(viewport={"width": 390, "height": 800})
+    page = context.new_page()
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    for chip in page.locator("#overviewPlayersChips .chip").all():
+        box = chip.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 390, box
+    assert page.evaluate("(() => { const e = document.getElementById('overviewPlayersChips'); return e.scrollWidth <= e.clientWidth; })()")
+    note = page.locator("#overviewPlayersNote").bounding_box()
+    assert note["x"] >= 0 and note["x"] + note["width"] <= 390, note
+    context.close()
+
+
+@pytest.mark.parametrize("query", ["?players=nobody", "?players=toString", "?players=", ""])
+def test_an_unknown_set_throws_as_an_unknown_path_does(tab, query):
+    page, _, _ = tab
+    path = f"/positional-strength/league{query}"
+    assert page.evaluate("p => api(p).then(() => 'answered', e => e.message)", path) == f"no static payload for {path}"

@@ -114,6 +114,7 @@ def team_assets(team_key: str) -> dict:
                 "asset_type": "pick",
                 "asset_id": r["pick_ref"],
                 "draft_season": r["draft_season"],
+                "priced_year": pv.priced_year(int(str(r["draft_season"]).split("-")[0])),
                 "round": int(r["round"]),
                 "is_slotted": bool(r["is_slotted"]),
                 "side_of_ball_sort_order": int(pick_sort["side_of_ball_sort_order"]),

@@ -66,6 +66,13 @@ launcher so they always use the project venv:
 A notebook runs the same way (`.\run.ps1 notebooks\01c_dim_fantasy_teams_seed.ipynb`
 executes it in place through nbconvert).
 
+If Windows answers "running scripts is disabled on this system", allow local
+scripts once, for your own user only (#976):
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
 A hand run writes only `data/*.parquet` unless it is told to use the store
 (ADR-0014). `-Store`, written before the script, loads `ETL_STORAGE` and
 `SUPABASE_DB_URL` from the environment or `.env` into that one run's process,
@@ -118,11 +125,12 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 | 02e | `02e_fact_fantasy_teams_derive.py` | `fact_fantasy_teams`, grain `(team_key, scorer_id)`: the current roster, from the newest `getTeamRosters` reply 04r saved (`roster_slot`, salary and contract are Fantrax's; Starter / Bench / IR / Minors, as in `fact_roster_state`). The ledger adds `acquired_method` / `acquired_date` from the move that opened the copy's open stint, else `unknown`. `etl_cap` stamps `cap_hit` and `cap_exempt` (the Minors and IR slots are exempt; ADR-0016's #97 amendment). Fails in season with no saved reply; out of season builds from the ledger replay with slots blank. `--raw-dir` reads the replies from another folder. Written through the storage seam; no network |
 | 02h | `02h_fact_team_cap.py` | `fact_team_cap`, grain `(season_id, team_key)`: the published cap table, this season and next (ADR-0016's #97 amendment), with `etl_cap`'s rules. This season is the `season` on `fact_fantasy_teams`, never the calendar. Each season's row carries only that season's Dead Money. Fantrax's Salary Remaining sits on the current-season row, from the newest `standings` reply `04s` saved for that season; the Review check `salary_remaining` compares it on Fantrax's basis on the same league day. `--raw-dir` reads the replies from another folder. Rewrites the whole table; no network |
 | 02k | `02k_fact_contract_move.py` | `fact_contract_move`, grain `(list_name, team_key, scorer_id)`: the commissioners' three contract lists (#545), built by `etl_contract_moves` off the current roster. Minor to 1st both ways (a Minor past 20 games, or an eligible draft pick or dropped Minor on `1st` or `FA`; eligibility is Fantrax's newest list, or nflverse's count once that is newer, and the reason names which says a copy is due), Expiring (`X`, `6th`, `Tag`) and the re-sign Decision table (`2nd`, `FA`). A row exists only inside its window (7 days before its date, and past it for Minor to 1st and Expiring; a Decision row ends on the re-sign deadline day, none after it), so the table may hold zero rows (`shrinks_by_design`). It needs `02e` alone and runs every day, reading the ledger and 04v's eligibility as stored (a copy on `FA` now whose open stint on the ledger holds another label is left out of the move back to Minor, and the run logs the count). Dates are `LeagueConfig` settings. Fails and writes nothing when the roster, Fantrax's eligibility capture or the teams are empty or missing. Rewrites the whole table; no network |
+| 02l | `02l_contract_choices.py` | `fact_contract_choices`, grain `(season_id, team_key, scorer_id, choice_kind)`, and `dim_choice_window`, grain `(season_id, choice_kind)`: the owners' choices, public once their deadline has passed, and every deadline, open ones too (ADR-0025 decision 3, #962). It reads `app.contract_choices` and `ops.choice_deadline` through `etl.read_source` as `etl_writer`, whose policy shows a choice only after its deadline, so the step has no filter of its own; it never reads `changed_by` or `locked_value`. It writes only the rows that are new or differ (a commissioner's correction is carried; a run with nothing changed writes nothing). A published choice is never unpublished: if one is gone from the source, if the source no longer shows a deadline for a window whose choices are published, or if it shows no deadline at all, it fails and writes nothing. A deadline is copied as it stands: the database refuses to move or delete one that has passed. With no database it says so and exits 0. Runs every day in its own `contract_choices` Chain, so a failure holds only these two tables, not the rosters. The first publication is the first Daily Run after the owner's merge: both tables are tracked as empty snapshots, so that run fills and publishes them by its data PR, with no hand run of `scripts/export_tables.py` |
 | 03b | `03b_walterfootball_rankings.ipynb` | WalterFootball positional ranks (scraped) |
 | 03d | `03d_draftsharks_rankings.ipynb` | DraftSharks top-90 (scraped) |
 | 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc (Excel) |
-| 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews) |
-| 03z | `03z_apply_fuzzy_review.ipynb` | Applies `data/review/review_fuzzy_matches.csv` decisions |
+| 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews). Not run any more: it would remove the decisions made on the review page; #392 archives it |
+| 03z | `03z_apply_fuzzy_review.ipynb` | Applies the review page's decisions on `ops.review_fuzzy_matches` (scheduled as `scripts/apply_fuzzy_review.py`) |
 | 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` — **not run since 2026-11-28** (#760). The sign-in and browser capture were removed 2026-12-26 (#857). What stays: the parser of saved Players-grid JSON (`player_stats_to_frame`, `check_universe`, `load_fact`), the config (`CFG`) and the week label (`derive_week_label`) that `run_pipeline.py`, `04s`, `04v` read |
 | 04c | `04c_dim_dynasty_metric.ipynb` | `dim_dynasty_metric` — curated index for `metric_key` (label/group/order/direction); matrix column axis. A Close Day step of the `dynasty_profile` Chain, before `04h` (its `dsros_` keys have a foreign key to this table) |
 | 04d | `04d_draftpick_value_curve.ipynb` | `dim_pick_value_curve` — DraftSharks dynasty TE-premium-SF (flat per-round) pick-value buckets by `(snapshot_date, source_name, draft_year, round, tier)`. Not part of the player-identity EAV — mouserat_trade-bud pick valuation, resolved to real `fact_draft_pick` rows in that project's backend |
@@ -138,7 +146,7 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 | 04x | `04x_manual_dynasty_rankings.ipynb` | ↑ same dynasty tables ← DynastySharks (SF/TEPP) from `data/raw/DynastyRankings_2026_ManualExtraction.xlsx` |
 | 04z | `04z_fantrax_crosswalk.ipynb` | `dim_fantrax_crosswalk`; back-fills fact FKs. Name and NFL team come from Fantrax's published `getPlayerIds` call, not 04a's grid; league eligibility (`position_raw`) and `is_rookie` still come from 04a until it is retired (#519, #523) |
 
-The `.py` rows (`02d`, `02e`, `02f`, `02h`, `02k`, `04a`, `04m`, `04p`, `04r`, `04s`, `04v`, `04w`) are the headless Fantrax
+The `.py` rows (`02d`, `02e`, `02f`, `02h`, `02k`, `02l`, `04a`, `04m`, `04p`, `04r`, `04s`, `04v`, `04w`) are the headless Fantrax
 replay and public-API cluster — launched via `run.ps1` (see above), not notebooks. None of them signs in to Fantrax
 (#857), and `tests/test_no_fantrax_login.py` holds that.
 
@@ -151,7 +159,7 @@ tables keep their last published rows.
 The weekly refresh runs through `scripts/run_pipeline.py`, a **phase-aware
 orchestrator** (INSEASON / PRESEASON / OFFSEASON, derived from 04a's week
 label + the season calendar). It runs, in dependency order:
-`01f → 04p → 04r → (04m, in-season) → 01e → 02a → (02g, in-season) → 02j → 02e → 02h → 02k`; the Fantrax logged-in steps `04s`, `04a`, `04t`, `04z`, `04a --backfill-gp`, `04v`, `02d` and `02f` are retired (#760) and the orchestrator names them without running them,
+`01f → 04p → 04r → (04m, in-season) → 01e → 02a → (02g, in-season) → 02j → 02e → 02h → 02k → 02l`; the Fantrax logged-in steps `04s`, `04a`, `04t`, `04z`, `04a --backfill-gp`, `04v`, `02d` and `02f` are retired (#760) and the orchestrator names them without running them,
 then the Close Day steps `03b → 03d → 04c → 04h`,
 surfaces review-queue row counts, commits refreshed
 `data/*.parquet` (allowlisted data-only commit — see CONTRIBUTING.md), and
@@ -170,14 +178,66 @@ status) against the list the previous good run published (#545).
   [--steps a,b] [--no-commit] [--no-push]`.
 - `--profile dynasty` appends `04y` (`04c` and `04h` now run on each Close
   Day without it).
-- **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files), the
-  03-group rookie chain (manual Excel gates), and review applies (`03z`).
-  A Fantrax crosswalk review row is decided from GitHub, not on the PC:
-  Actions → Record a crosswalk override → Run workflow (on `main`), then
+- **Review queues** (#789): a row of `ops.review_fuzzy_matches`,
+  `ops.review_fantrax_crosswalk` or `ops.review_dynasty_crosswalk` is decided on the
+  review page, which writes `app.review_decision`; no file carries a decision. Each
+  daily run applies the live decisions on the open rows, in one transaction that locks
+  the rows first: `03z_apply_fuzzy_review` (`scripts/apply_fuzzy_review.py`, the
+  `03z` notebook is the same call by hand; it runs before `03b`) writes
+  `dim_rookie_prospect` and `dim_player_alias`, and `04z_apply_review`
+  (`scripts/apply_fantrax_crosswalk_review.py`) writes
+  `dim_fantrax_crosswalk_override`, which `04z` reads first. `04h_apply_review`
+  (`scripts/apply_dynasty_crosswalk_review.py`, before `04c` and `04h`) keeps a
+  decision on the player's own row of `dim_dynasty_crosswalk` (`match_method`
+  `manual`, or `new` for a player in no registry); `04h` and `04x` read those rows
+  first (`etl.stored_manual_overrides`), a name in their own `MANUAL_OVERRIDES` winning
+  over a stored row, so the next rebuild keeps the decision. A dynasty row has no guess
+  id, so `same_player` is refused there: the page's decision names a candidate. A
+  decision the checks refuse leaves its row open. The run log is public, so it holds
+  each kind of reason with how many decisions it stopped and no value of a row (no
+  key, name, source id or gsis_id); which row it is, a person sees on the review page.
+  The run's summary keeps the count line, and the weekly digest shows, per queue, the
+  decisions that stand refused at that run (a refused row is counted again each day,
+  so it is no sum) and says that the reasons are in the run log; an unreadable count
+  reads "not read", never 0. One clean name is one rookie: a `new_player` whose clean
+  name a prospect already has is refused, and so are two decisions of one run that give
+  one clean name two different players (of two `new_player` rows, the one that names a
+  school makes the prospect). A stored `new` stops the fuzzy guess and gives way to an
+  exact name match the registry gained since; a stored `manual` id stays until a
+  notebook's `MANUAL_OVERRIDES` replaces it. A withdrawn decision, and one on a row a
+  changed guess closed, is never applied. A decision stamped `applied:` whose write is
+  no longer in its target table (a held Chain reloaded the table from the snapshot, a
+  step failed past its commit, a run never published) is applied again by the same
+  step at its next start, whichever run stamped it: the newest applied decision of a
+  target key only, never one whose key has an open row (a person is asked again on the
+  page), with the checks run again (a refusal opens the row), and the count line says
+  how many it applied again. A rookie decision is lost when `dim_player_alias` lacks
+  its name and position or points back where an older decision of it pointed; a
+  prospect missing while his alias stands was removed by `01a`, and stays removed. A
+  dynasty decision is lost when the player's row is `review` or `unmatched` again or
+  gone; a Fantrax one when `dim_fantrax_crosswalk_override` has no row for the
+  `scorer_id`. The apply steps print "nothing applied" without a database.
+  The same transaction of `04h_apply_review` sets the chosen id on the
+  `fact_dynasty_ranking_metrics` rows already loaded (#1040), so a dynasty decision shows in
+  the rankings at the next daily run: the rows of the review row's `source` and
+  `source_player_id` in that source's newest `snapshot_date` whose `gsis_id` is empty, and
+  only that column. A row that holds an id, an older snapshot, a `new_player`, a refused,
+  a withdrawn and a `not_sure` decision are left alone, and the dynasty count line ends
+  with how many ranking rows it corrected. The ranking rows share the Chain of the
+  crosswalk row, so a held Chain that is reloaded loses both and the decision applied
+  again corrects both; the rule of what is lost is the crosswalk's alone. No run files `review_fantrax_crosswalk` today (04z needs the retired
+  Fantrax pulls); its stored open rows stay decidable.
+- **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files) and the
+  manual-Excel rookie steps (`03x`, `03y`).
+  The Record a crosswalk override workflow stays for a Fantrax `scorer_id` that is
+  not in the queue: Actions → Record a crosswalk override → Run workflow (on `main`), then
   enter the Fantrax `scorer_id` and a registry `gsis_id` (or `new`); tick
   `replace` to change a decision that already exists. It writes one row to
-  `dim_fantrax_crosswalk_override`, and the next Daily Run's `04z` reads it
-  (`scripts/record_crosswalk_override.py`). No step writes to Fantrax — the one
+  `dim_fantrax_crosswalk_override`; the row is stored, and `04z` uses it once `04z`
+  runs again (#523): it is off the schedule since #760. The same holds for a Fantrax
+  decision made on the review page
+  (`scripts/record_crosswalk_override.py`; its check is `etl.crosswalk_override_problems`,
+  the one the apply step uses). No step writes to Fantrax — the one
   write-side path (`04v --apply`) was removed along with its contract
   worklist (ADR-0011).
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v2PDOV5gwsiu5o1l2zrRyyzhw6bhBZz8VY4UBwerx8I='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4bFQXBVvY6b1asowvcB54/6he2huAOdHm//Vqiao8Cg='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -133,9 +133,13 @@
   <div class="panel">
     <h2>Positional Overview</h2>
     <div class="chip-row" id="overviewFilterChips"></div>
+    <label>Players counted</label>
+    <div class="chip-row" id="overviewPlayersChips"></div>
+    <div class="signal-line muted" id="overviewPlayersNote"></div>
     <label>Valuing on</label>
     <div class="chip-row" id="overviewStanceChips"></div>
     <div id="overviewWrap" class="scroll-x"><table id="overviewTable"><thead></thead><tbody></tbody></table></div>
+    <div class="signal-line muted" id="overviewValuesNote"></div>
     <div class="muted" id="deadMoneyAsOf"></div>
   </div>
 </div>
@@ -169,6 +173,7 @@
         <table id="posTable-cp"><thead></thead><tbody></tbody></table>
       </div>
     </div>
+    <div class="signal-line muted" id="posSetNote"></div>
   </div>
 
   <div class="panel">
@@ -187,6 +192,7 @@
         <div class="basket" id="receiveBasket"></div>
       </div>
     </div>
+    <div class="signal-line muted" id="pickYearNote"></div>
 
     <div class="bar-wrap">
       <div class="bar-label"><span>Give: <span id="giveTotal">0</span></span><span>Receive: <span id="receiveTotal">0</span></span></div>
@@ -216,8 +222,9 @@ let state = {
   cpAssets: {players: [], picks: []},
   give: [],   // assets from myTeam going to cpTeam
   receive: [], // assets from cpTeam coming to myTeam
-  overviewByStance: {},  // stance key -> rows, straight from positional-league.json
-  overviewRows: [],      // the currently-selected stance's slice of the above
+  overviewFiles: {},     // player set -> stance key -> rows, straight from the two league files
+  overviewRows: [],      // the rows of the selected set and stance, from pickOverviewRows
+  overviewPlayers: 'contract', // 'contract' | 'all'
   overviewStance: 'balanced',
   overviewFilter: { type: 'all', value: null } // 'all' | 'division' | 'team'
 };
@@ -255,6 +262,7 @@ const ACTIONS = {
   tab: d => showTab(d.name),
   filter: d => setOverviewFilter(d.type, d.value),
   ovstance: d => setOverviewStance(d.key),
+  ovplayers: d => setOverviewPlayers(d.key),
   ovsort: d => setOverviewSort(d.table, d.col),
   possort: d => setPosSort(d.side, d.col),
   stance: d => setStance(d.mode, d.stance),
@@ -288,6 +296,9 @@ function fetchJson(rel) {
   return _fileCache[rel];
 }
 
+// The league's position ranks come in two files, one per player set.
+const LEAGUE_FILES = new Map([['contract', 'positional-league-contract.json'], ['all', 'positional-league.json']]);
+
 // This app is served as static JSON precomputed from the repo's committed
 // parquet by mouserat_trade-bud/export_static.py -- there is no backend.
 // api() keeps the original endpoint paths as its calling convention so every
@@ -295,7 +306,11 @@ function fetchJson(rel) {
 async function api(path) {
   const [route, query] = path.split('?');
   if (route === '/teams') return fetchJson('teams.json');
-  if (route === '/positional-strength/league') return fetchJson('positional-league.json');
+  if (route === '/positional-strength/league') {
+    const file = LEAGUE_FILES.get(new URLSearchParams(query || '').get('players'));
+    if (!file) throw new Error(`no static payload for ${path}`);
+    return fetchJson(file);
+  }
 
   const m = route.match(/^\/teams\/([^/]+)\/(profile|assets)$/);
   if (m) {
@@ -322,6 +337,12 @@ function deadMoneyLine() {
 
 const teamOptions = teams => h`<option value="">-- select --</option>${teams.map(t => h`<option value="${t.team_key}">${t.team_name}</option>`)}`;
 
+function showLoadFailed() {
+  const statusEl = document.getElementById('dataStatus');
+  statusEl.textContent = '● could not load data files';
+  statusEl.style.color = '#ff5c7a';
+}
+
 async function init() {
   document.getElementById('myTeam').addEventListener('change', () => onTeamChange('my'));
   document.getElementById('cpTeam').addEventListener('change', () => onTeamChange('counterparty'));
@@ -330,8 +351,7 @@ async function init() {
   try {
     meta = await fetchJson('meta.json');
   } catch (e) {
-    statusEl.textContent = '● could not load data files';
-    statusEl.style.color = '#ff5c7a';
+    showLoadFailed();
     return;
   }
   const when = new Date(meta.generated_at);
@@ -423,8 +443,55 @@ function renderOverviewFilterChips() {
     const k = STANCE_KEY[s];
     return h`<div class="chip ${k === state.overviewStance ? 'selected' : ''}" data-act="ovstance" data-key="${k}">${s}</div>`;
   });
+  const playerChips = PLAYER_SETS.map(s =>
+    h`<div class="chip ${s.key === state.overviewPlayers ? 'selected' : ''}" data-act="ovplayers" data-key="${s.key}">${s.label}</div>`);
   put(document.getElementById('overviewFilterChips'), h`${chips}`);
+  put(document.getElementById('overviewPlayersChips'), h`${playerChips}`);
   put(document.getElementById('overviewStanceChips'), h`${stanceChips}`);
+}
+
+// Which players the ranks count. The files hold the ranks; the page only picks.
+const PLAYER_SETS = [
+  { key: 'contract', label: 'Contract players only', two: 'contract players only',
+    note: 'Players on an FA contract are left out of the ranks.' },
+  { key: 'all', label: 'All players', two: 'all rostered players',
+    note: 'Every rostered player counts in the ranks, those on an FA contract too.' },
+];
+
+// The one place the rows are picked, from the set and the stance. Both
+// setters call it; neither touches the division filter or the sorts.
+function pickOverviewRows() {
+  state.overviewRows = (state.overviewFiles[state.overviewPlayers] || {})[state.overviewStance] || [];
+}
+
+// A position whose rows say has_values false has no player value behind its
+// ranks, so no rank is shown there. A row with no such field counts as true.
+const hasValues = r => r.has_values !== false;
+
+function orderedPositions(rows) {
+  const sortOrderFor = {};
+  rows.forEach(r => { sortOrderFor[r.position_group] = [r.side_of_ball_sort_order, r.position_sort_order]; });
+  return [...new Set(rows.map(r => r.position_group))]
+    .sort((a, b) => sortOrderFor[a][0] - sortOrderFor[b][0] || sortOrderFor[a][1] - sortOrderFor[b][1]);
+}
+
+function renderOverviewNotes() {
+  const set = PLAYER_SETS.find(s => s.key === state.overviewPlayers);
+  put(document.getElementById('overviewPlayersNote'), h`${set.note}`);
+  const rows = state.overviewRows;
+  const positions = orderedPositions(rows);
+  const missing = positions.filter(p => rows.some(r => r.position_group === p && !hasValues(r)));
+  const line = !missing.length ? ''
+    : missing.length === positions.length ? 'The player values could not be read, so no rank is shown.'
+    : `No player values for ${missing.join(', ')}: no rank is shown there.`;
+  put(document.getElementById('overviewValuesNote'), h`${line}`);
+}
+
+function renderOverview() {
+  renderOverviewFilterChips();
+  renderOverviewNotes();
+  renderOverviewTable('overviewTable', state.overviewRows, state.teams.map(t => t.team_key));
+  renderTwoTeamOverview();
 }
 
 function setOverviewFilter(type, value) {
@@ -435,16 +502,31 @@ function setOverviewFilter(type, value) {
 
 function setOverviewStance(stanceKey) {
   state.overviewStance = stanceKey;
-  state.overviewRows = state.overviewByStance[stanceKey] || [];
-  renderOverviewFilterChips();
-  renderOverviewTable('overviewTable', state.overviewRows, state.teams.map(t => t.team_key));
-  renderTwoTeamOverview();
+  pickOverviewRows();
+  renderOverview();
+}
+
+function setOverviewPlayers(key) {
+  if (!LEAGUE_FILES.has(key)) return;
+  state.overviewPlayers = key;
+  pickOverviewRows();
+  renderOverview();
 }
 
 async function loadOverview() {
-  // positional-league.json is keyed by stance since the valuation redesign;
-  // all three ship in one file so switching costs no round trip.
-  state.overviewByStance = await api('/positional-strength/league');
+  // Each file is keyed by stance and read once, here, so that a click costs no
+  // round trip and no late answer can overwrite a newer click.
+  try {
+    const [contract, all] = await Promise.all([
+      api('/positional-strength/league?players=contract'),
+      api('/positional-strength/league?players=all'),
+    ]);
+    state.overviewFiles = { contract, all };
+  } catch (e) {
+    state.overviewFiles = {};
+    showLoadFailed();
+    return;
+  }
   setOverviewStance(state.overviewStance);
 }
 
@@ -468,16 +550,13 @@ function renderOverviewTable(tableId, rows, teamKeys) {
     return t && t.remaining_cap_current_yr != null ? t.remaining_cap_current_yr : null;
   };
   const fmtCap = v => v == null ? '-' : '$' + Math.round(v).toLocaleString();
-  const sortOrderFor = {};
-  rows.forEach(r => { sortOrderFor[r.position_group] = [r.side_of_ball_sort_order, r.position_sort_order]; });
-  const positions = [...new Set(rows.map(r => r.position_group))]
-    .sort((a, b) => sortOrderFor[a][0] - sortOrderFor[b][0] || sortOrderFor[a][1] - sortOrderFor[b][1]);
+  const positions = orderedPositions(rows);
   const byTeam = {};
   rows.forEach(r => {
     byTeam[r.team_key] = byTeam[r.team_key] || {};
     byTeam[r.team_key][r.position_group] = r;
   });
-  const rankFor = (tk, p) => { const r = (byTeam[tk] || {})[p]; return r ? r.rank : Infinity; };
+  const rankFor = (tk, p) => { const r = (byTeam[tk] || {})[p]; return r && hasValues(r) ? r.rank : Infinity; };
 
   const f = state.overviewFilter || { type: 'all' };
   const filteredKeys = teamKeys.filter(tk => {
@@ -500,13 +579,16 @@ function renderOverviewTable(tableId, rows, teamKeys) {
       let cmp;
       if (overviewSort.col === 'Team') cmp = teamName(a).localeCompare(teamName(b));
       else if (overviewSort.col === CAP_COL) cmp = (capFor(a) ?? -Infinity) - (capFor(b) ?? -Infinity);
-      else cmp = rankFor(a, overviewSort.col) - rankFor(b, overviewSort.col);
+      else {
+        const ra = rankFor(a, overviewSort.col), rb = rankFor(b, overviewSort.col);
+        cmp = ra === rb ? 0 : ra - rb;
+      }
       return cmp * overviewSort.dir;
     })
     .map(tk => {
       const cells = positions.map(p => {
         const r = (byTeam[tk] || {})[p];
-        return r ? h`<td><span class="tag ${r.label}">${r.rank}</span></td>` : h`<td>-</td>`;
+        return r && hasValues(r) ? h`<td><span class="tag ${r.label}">${r.rank}</span></td>` : h`<td>-</td>`;
       });
       return h`<tr><td>${teamName(tk)}</td><td>${fmtCap(capFor(tk))}</td>${cells}</tr>`;
     })}`);
@@ -523,11 +605,19 @@ function renderOverviewTable(tableId, rows, teamKeys) {
 // not alphabetical. Count is the multi-position-aware headcount: a
 // dual-eligible player (e.g. DL,LB per dim_fantrax_crosswalk.position_raw)
 // is counted at every position they qualify for, not just one.
+const byPosition = (a, b) => a.side_of_ball_sort_order - b.side_of_ball_sort_order || a.position_sort_order - b.position_sort_order;
+// A dash (no player values) counts as the worst value, as in the big table: last
+// with the arrow up, first with the arrow down. Two dashes tie.
+const dashLast = (a, b, key) => {
+  const da = !hasValues(a), db = !hasValues(b);
+  if (da || db) return da && db ? 0 : (da ? 1 : -1);
+  return key(a, b);
+};
 const POS_COLS = [
-  { key: 'Pos', get: r => r.position_group, sort: (a, b) => a.side_of_ball_sort_order - b.side_of_ball_sort_order || a.position_sort_order - b.position_sort_order },
-  { key: 'Rank', get: r => `${r.rank} / ${r.n_teams}`, sort: (a, b) => a.rank - b.rank },
+  { key: 'Pos', get: r => r.position_group, sort: byPosition },
+  { key: 'Rank', get: r => hasValues(r) ? `${r.rank} / ${r.n_teams}` : '-', sort: (a, b) => dashLast(a, b, (x, y) => x.rank - y.rank) },
   { key: 'Count', get: r => r.position_count, sort: (a, b) => a.position_count - b.position_count },
-  { key: 'Signal', get: r => h`<span class="tag ${r.label}">${r.label}</span>`, sort: (a, b) => a.label.localeCompare(b.label) },
+  { key: 'Signal', get: r => hasValues(r) ? h`<span class="tag ${r.label}">${r.label}</span>` : '-', sort: (a, b) => dashLast(a, b, (x, y) => x.label.localeCompare(y.label)) },
 ];
 
 let posSort = { my: { col: 'Pos', dir: 1 }, cp: { col: 'Pos', dir: 1 } };
@@ -550,7 +640,7 @@ function renderPositional(side, rows, teamName) {
   })}</tr>`);
 
   const col = POS_COLS.find(c => c.key === s.col);
-  const sorted = rows.slice().sort((a, b) => col.sort(a, b) * s.dir);
+  const sorted = rows.slice().sort(byPosition).sort((a, b) => col.sort(a, b) * s.dir);
   put(document.querySelector(`#${tableId} tbody`), h`${sorted.map(r => h`
     <tr>${POS_COLS.map(c => h`<td>${c.get(r)}</td>`)}</tr>
   `)}`);
@@ -559,7 +649,17 @@ function renderPositional(side, rows, teamName) {
 function renderTwoTeamOverview() {
   const myTeam = state.teams.find(t => t.team_key === state.myTeam);
   const cpTeam = state.teams.find(t => t.team_key === state.cpTeam);
-  if (!myTeam || state.overviewRows.length === 0) return;
+  if (!myTeam || state.overviewRows.length === 0) {
+    ['my', 'cp'].forEach(side => {
+      document.getElementById(`posLabel-${side}`).textContent = '';
+      document.querySelector(`#posTable-${side} thead`).textContent = '';
+      document.querySelector(`#posTable-${side} tbody`).textContent = '';
+    });
+    document.getElementById('posSetNote').textContent = '';
+    return;
+  }
+  const set = PLAYER_SETS.find(s => s.key === state.overviewPlayers);
+  put(document.getElementById('posSetNote'), h`Ranks count ${set.two}. Change it on Positional Overview.`);
   const rowsFor = tk => state.overviewRows.filter(r => r.team_key === tk);
   renderPositional('my', rowsFor(state.myTeam), myTeam.team_name);
   if (cpTeam) {
@@ -582,10 +682,10 @@ function renderProfile(mode, profile) {
   const html = h`
     <label>Stance (click to change)</label>
     <div class="chip-row">${chips}</div>
-    <div class="signal-line">Avg roster age: <b>${profile.avg_roster_age ? profile.avg_roster_age.toFixed(1) : 'n/a'}</b>: ${badge(profile.stance_confidence)}</div>
+    <div class="signal-line">Avg age on contract: <b>${profile.avg_roster_age ? profile.avg_roster_age.toFixed(1) : 'n/a'}</b>: ${badge(profile.stance_confidence)}</div>
     <div class="signal-line">Risk threshold: <b>${profile.risk_threshold}</b> — cap room ${profile.cap_room_pct != null ? (profile.cap_room_pct * 100).toFixed(1) + '%' : 'n/a'}: ${badge(profile.risk_confidence)}</div>
     <div class="signal-line muted">${deadMoneyLine()}</div>
-    <div class="signal-line">Trade activity: <b>${profile.trade_activity}</b> — ${profile.trade_count} trade(s) this season: ${badge(profile.trade_activity_confidence)}</div>
+    <div class="signal-line">Trade activity: <b>${profile.trade_activity}</b> — ${profile.trade_count} trade(s), pieces out ${profile.trade_pieces_out}, in ${profile.trade_pieces_in} this season: ${badge(profile.trade_activity_confidence)}</div>
     <div class="signal-line">Waiver activity: <b>${profile.waiver_activity}</b> — ${profile.waiver_count} waiver move(s) this season: ${badge(profile.waiver_activity_confidence)}</div>
     <div class="signal-line">Free-agency activity: <b>${profile.free_agent_activity}</b> — ${profile.free_agent_count} free-agent move(s) this season: ${badge(profile.free_agent_activity_confidence)}</div>
   `;
@@ -670,9 +770,23 @@ function renderAssetTable(basketKey, assets) {
   `)}`);
 }
 
+const pickYear = a => parseInt(String(a.draft_season), 10);
+
+function renderPickYearNote() {
+  const unpriced = new Map();
+  [...state.myAssets.picks, ...state.cpAssets.picks].forEach(a => {
+    const year = pickYear(a);
+    if (a.priced_year != null && Number.isFinite(year) && a.priced_year !== year) unpriced.set(year, a.priced_year);
+  });
+  const lines = [...unpriced.entries()].sort((a, b) => a[0] - b[0])
+    .map(([year, from]) => `No price for ${year} picks yet. They are priced like ${from} picks.`);
+  document.getElementById('pickYearNote').textContent = lines.join(' ');
+}
+
 function renderAssetLists() {
   renderAssetTable('give', [...state.myAssets.players, ...state.myAssets.picks]);
   renderAssetTable('receive', [...state.cpAssets.players, ...state.cpAssets.picks]);
+  renderPickYearNote();
 }
 
 function toggleAsset(basketKey, rowKey) {

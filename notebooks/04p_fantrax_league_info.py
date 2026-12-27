@@ -10,7 +10,7 @@
 # - `teamInfo[].division` -> `dim_division`: the season's Division name per
 #   Conference, taken from Fantrax instead of the Sheet (retires `01g`).
 #
-# **Update-Set state** (CONTEXT.md): `open` while the period is in play,
+# **Update-Set state** (GLOSSARY.md): `open` while the period is in play,
 # `closing` once it has ended on the league's clock, `closed` once the
 # following period has ended and its Close checks pass. Future and playoff
 # periods have none (null). A `closed` period stays closed: there is no
@@ -27,8 +27,9 @@
 #
 # - `scoringSystem.scoringCategorySettings` -> `dim_fantrax_scoring_rule`:
 #   the league's scoring rules, one row per category and position. A
-#   category's default points fill every position without an override
-#   (#473 brief 2; ADR-0023).
+#   category's default points fill the positions on the side of the ball of
+#   the block that lists it, and 0 means Fantrax does not pay the pair
+#   (#473 brief 2 and 4a; ADR-0023).
 #
 # **Division Gate:** each Fantrax division must map to exactly one Conference
 # and each Conference to one division. A violation raises here, so the step
@@ -236,18 +237,41 @@ def parse_divisions(info: dict, teams: pd.DataFrame, season_id: str) -> pd.DataF
     return df[DIVISION_COLUMNS]
 
 
-def parse_scoring_rules(info: dict, season_id: str, captured_at) -> pd.DataFrame:
+def position_sides(dim_position: pd.DataFrame) -> dict[str, str]:
+    """League position -> its side of the ball, from dim_position.
+    Raises, naming them, on a league position the dim lacks or one whose
+    side is not a Fantrax block's side."""
+    side_of = dict(zip(dim_position["position_raw"].astype(str).str.upper(),
+                       dim_position["side_of_ball"]))
+    lacking = [p for p in LEAGUE_POSITIONS if p not in side_of]
+    if lacking:
+        raise ValueError(f"dim_position has no row for league position(s) {lacking}")
+    odd = [p for p in LEAGUE_POSITIONS if side_of[p] not in RULE_GROUP.values()]
+    if odd:
+        raise ValueError(f"dim_position side_of_ball of {odd} is not Offense or Defense")
+    return {p: side_of[p] for p in LEAGUE_POSITIONS}
+
+
+def parse_scoring_rules(info: dict, season_id: str, captured_at,
+                        dim_position: pd.DataFrame) -> pd.DataFrame:
     """getLeagueInfo.scoringSystem.scoringCategorySettings -> dim_fantrax_scoring_rule.
 
     One row per category and league position. A category's DEFAULT points
-    fill every position without an override. Raises on a group or position
-    code it does not know, a category with no default, a category listed
-    twice with different points, or a non-numeric points value.
+    fill the positions on the side of the ball of each block that lists the
+    category (a block pays only its own side); every other position gets 0.0,
+    which means Fantrax does not pay that pair. An override is written as
+    Fantrax gives it, on either side. A category listed in both blocks keeps
+    its points at all seven. The side of a position is dim_position's
+    side_of_ball. Raises on a group or position code it does not know, a
+    category with no default, a category listed twice with different points,
+    a non-numeric points value, or a league position dim_position lacks.
     """
+    side_of = position_sides(dim_position)
     blocks = (info.get("scoringSystem") or {}).get("scoringCategorySettings")
     if not blocks:
         raise ValueError("getLeagueInfo.scoringSystem has no scoringCategorySettings")
 
+    sides: dict[str, set[str]] = {}
     meta: dict[str, tuple[str, str, str]] = {}
     default: dict[str, float] = {}
     override: dict[tuple[str, str], float] = {}
@@ -258,6 +282,7 @@ def parse_scoring_rules(info: dict, season_id: str, captured_at) -> pd.DataFrame
         for cfg in block["configs"]:
             cat = cfg["scoringCategory"]
             cid = str(cat["id"])
+            sides.setdefault(cid, set()).add(RULE_GROUP[group_id])
             pos_code = cfg["position"]["code"]
             points = cfg["points"]
             if isinstance(points, bool) or not isinstance(points, (int, float)):
@@ -291,8 +316,13 @@ def parse_scoring_rules(info: dict, season_id: str, captured_at) -> pd.DataFrame
     for cid in sorted(meta):
         code, name, group = meta[cid]
         for pos in LEAGUE_POSITIONS:
-            rows.append((season_id, cid, code, name, group, pos,
-                         override.get((cid, pos), default[cid]), captured_at))
+            if (cid, pos) in override:
+                pts = override[(cid, pos)]
+            elif side_of[pos] in sides[cid]:
+                pts = default[cid]
+            else:
+                pts = 0.0
+            rows.append((season_id, cid, code, name, group, pos, pts, captured_at))
     df = pd.DataFrame(rows, columns=RULE_COLUMNS)
     df["points"] = df["points"].astype("float64")
     df["captured_at"] = pd.to_datetime(df["captured_at"], utc=True).dt.as_unit("us")
@@ -326,7 +356,7 @@ def main() -> int:
         raise ValueError(f"season {season_id} is not in dim_season -- run 01f first")
     divisions = parse_divisions(
         info, read_table("dim_fantasy_teams"), season_id)
-    rules = parse_scoring_rules(info, season_id, now)
+    rules = parse_scoring_rules(info, season_id, now, read_table("dim_position"))
 
     n_periods = write_table("dim_scoring_period", periods, mode="replace_partition", keys=("season_id",))
     n_divisions = write_table("dim_division", divisions, mode="replace_partition", keys=("season_id",))
@@ -345,8 +375,9 @@ def main() -> int:
     print(f"[ok] dim_division: {len(divisions)} divisions for {season_id} "
           f"-> {n_divisions} total rows -> {DIVISION_PATH.name}")
     print(f"[ok] dim_fantrax_scoring_rule: {rules['category_id'].nunique()} categories x "
-          f"{len(LEAGUE_POSITIONS)} positions for {season_id} "
-          f"-> {n_rules} total rows -> {RULES_PATH.name}")
+          f"{len(LEAGUE_POSITIONS)} positions for {season_id}, "
+          f"{int((rules['points'] == 0).sum())} of {len(rules)} rows 0 "
+          f"(Fantrax pays no points) -> {n_rules} total rows -> {RULES_PATH.name}")
     return 0
 
 

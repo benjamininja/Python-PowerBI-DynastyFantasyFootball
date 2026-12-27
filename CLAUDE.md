@@ -17,25 +17,26 @@ League details: [README.md](README.md). Branch/PR/commit conventions:
 
 ## Memory layout
 
-Two memory stores, different scopes:
+Three places, different scopes:
 
-- **`.claude/memory/` (this repo, project-specific)** — moved here 2026-06-13
-  from the global store:
-  - [MEMORY.md](.claude/memory/MEMORY.md) — project state index
-  - [data-model.md](.claude/memory/data-model.md) — full star-schema, table
+- **`docs/reference/` (this repo, the project's own notes)** — moved here
+  2026-12-26 (#633). A PR that changes what a note describes corrects the note:
+  - [data-model.md](docs/reference/data-model.md) — full star-schema, table
     grains, dynasty single-EAV-fact design, pipelines
-  - [powerbi-semantic-model.md](.claude/memory/powerbi-semantic-model.md) —
+  - [powerbi-semantic-model.md](docs/reference/powerbi-semantic-model.md) —
     TMDL naming, rename cascade, Prep-for-AI gates, dynasty measures
-  - [project-fantasy-football.md](.claude/memory/project-fantasy-football.md) —
+  - [project-fantasy-football.md](docs/reference/project-fantasy-football.md) —
     league context, notebook inventory, source registries, branch/secret state
-  - [mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md) — trade-bud tool
+  - [mouserat-trade-bud.md](docs/reference/mouserat-trade-bud.md) — trade-bud tool
     architecture, static exporter, Pareto engine
-  - [trade-bud-valuation.md](.claude/memory/trade-bud-valuation.md) — valuation engine,
+  - [trade-bud-valuation.md](docs/reference/trade-bud-valuation.md) — valuation engine,
     sqrt VOR position ceiling (`dim_position_ceiling`), age tilt, stance scalars
-  - [fantrax-players-grid.md](.claude/memory/fantrax-players-grid.md) — Fantrax API
+  - [fantrax-players-grid.md](docs/reference/fantrax-players-grid.md) — Fantrax API
     `getPlayerStats` grid capture design
-  - [startup-draft-board-05a.md](.claude/memory/startup-draft-board-05a.md) —
+  - [startup-draft-board-05a.md](docs/reference/startup-draft-board-05a.md) —
     the startup draft board CLI (`05a`)
+- **`.claude/memory/` (this repo, the sessions' own files)**:
+  - [MEMORY.md](.claude/memory/MEMORY.md) — the index, one line per file
   - `*-MANAGER.md` on each manager's state branch — where a lane's manager
     left off
   - [PLANNER.md](.claude/memory/PLANNER.md) — where the planner session
@@ -51,7 +52,7 @@ Two memory stores, different scopes:
     says when to read it
   - `MEMORY.md` — index across all of Ben's projects
 
-Read the relevant `.claude/memory/*.md` file before touching dynasty/PBI
+Read the relevant `docs/reference/*.md` note before touching dynasty/PBI
 tables — it has the grain, FK strategy, and FD rules that aren't obvious from
 the parquet alone.
 
@@ -129,9 +130,9 @@ the parquet alone.
   ~125K–150K tokens) — see
   [ADR-0001](docs/adr/0001-token-gated-grill-execute-loop.md). `PLAN.md` is the
   heartbeat, updated every seam; ADR/CONTEXT/memory crystallize on real signal.
-- **Git**: feature branch → `main` via PR, squash-merge,
-  `--delete-branch`. One logical change per PR. The owner's commits use the
-  GitHub noreply author email
+- **Git**: feature branch → `main` via PR, squash-merge without
+  `--delete-branch` (GitHub deletes the branch). One logical change per PR.
+  The owner's commits use the GitHub noreply author email
   (`38588919+benjamininja@users.noreply.github.com`) — `user.email` is set to
   it in the owner's checkout; a contributor uses their own. Commit only when asked. **One codified
   exception**: `scripts/run_pipeline.py` (the scheduled orchestrator) lands the
@@ -152,11 +153,10 @@ the parquet alone.
 ## `notebooks/` & `scripts/` — Python / ETL standards
 
 - **Format**: `.ipynb` for every ETL notebook. Bare `.py` only for: a
-  scheduled headless script (`04a_fantrax_weekly_scrape.py`, Task Scheduler),
-  a CLI consumer (`05a_startup_draft_board.py`), or standalone
-  apply/review utilities in `scripts/` (e.g.
-  `record_crosswalk_override.py`, run by the Record a crosswalk override
-  workflow) — these share `etl_helpers` like notebooks do.
+  script the Daily Run starts (`04p_fantrax_league_info.py`), a CLI consumer
+  (`05a_startup_draft_board.py`), or an apply/review utility in `scripts/`
+  (`record_crosswalk_override.py`, run by its workflow). These share
+  `etl_helpers` like notebooks do.
 - **Naming**: `NN<letter>_name` — `01`=dim seeds, `02`=core facts,
   `03`=rookie-ranking pipeline, `04`=dynasty-ranking pipeline (incl. Fantrax).
   Letter = order within group; `x`/`y`/`z` reserved for late-stage/apply/
@@ -300,10 +300,13 @@ server of its own and no secret.
 - **One source of truth**: `export_static.py` precomputes every GET endpoint by
   **calling the router functions directly**. Never reimplement endpoint logic
   in the exporter or in JS — `positional_strength.py`, `profiles.py`,
-  `pick_value.py`, `pareto.py` and `routers/*.py` own every number. The lone
-  deliberate exception is `evaluateTradeLocal()`, ~6 lines mirroring
-  `pareto.evaluate_trade`'s summation, because it takes live user input;
-  valuation stays in Python.
+  `pick_value.py`, `pareto.py` and `routers/*.py` own every number. Three
+  deliberate exceptions, each because its input is live:
+  `evaluateTradeLocal()`, ~6 lines mirroring `pareto.evaluate_trade`'s
+  summation; the trade page's two `whatIf...` cap room functions (ADR-0016's
+  #97 amendment, decision 7); and `contracts.js`, which takes the prices of the
+  free agents an owner keeps off next season's published `cap_room`. Valuation
+  stays in Python.
 - **Generated JSON must be browser-valid**: sanitize non-finite floats to
   `null` and dump with `allow_nan=False`. `json.dumps` writes a bare `NaN`
   literal that `JSON.parse` rejects *wholesale*, and Python's `json.load`
@@ -313,17 +316,17 @@ server of its own and no secret.
   into `data_access.py` would make the long-lived dev server serve stale data
   after a pipeline run.
 - **The trade-bud page is one dependency-free `trade.html`** — no framework,
-  no build step, and its entire network layer is the single `api(path)`
-  function. Keep both properties.
+  no build step, and all its data calls go through `api(path)`, apart from
+  `init()`'s read of `meta.json`. Keep both properties.
 - **The app's pages** (`app.html`, `app.js`) sign a person in with Discord
   through Supabase Auth and keep the session for the tab only. They load one
   pinned `supabase-js` build with an integrity hash, their content security
   policy names the one backend, every value is written as text, and they read
   no Discord id. Row-level security is the boundary, never the page.
-  `tests/test_app_page.py` holds these. GM Desk's first page, the owners'
-  contract choices (`choices.html`, `choices.js`, #682), holds the same, takes
-  its candidates and locked prices from `routers/choices.py` through
-  `data/choices.json`, and leaves the sign-in to `app.html`. `app.html` is the
+  `tests/test_app_page.py` holds these. GM Desk's Contracts page
+  (`contracts.html`, `contracts.js`, #868, `tests/test_contracts_page.py`), holds the
+  same, takes its rosters, prices and cap figures from `routers/contracts.py` through
+  `data/contracts.json`, and leaves the sign-in to `app.html`. `app.html` is the
   site's front page; `index.html` only sends the visitor on to it.
 - **CI installs `docs/site/requirements.lock`, which is made from
   `backend/requirements.txt`** (and `docs/site/requirements.txt`), so

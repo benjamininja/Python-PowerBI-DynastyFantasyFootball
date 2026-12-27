@@ -93,8 +93,8 @@ class TestPlayerStats:
         assert df.loc["060sm", "fpts"] == pytest.approx(78.15)    # offense page's row
         # Rk at header index 0 shifts every column; shortName mapping still holds.
         row = df.loc["06jdy"]
-        assert (row["adp"], row["percent_drafted"], row["games_played"], row["age"]) == (
-            pytest.approx(54.2), 100.0, 17, 23)
+        assert (row["percent_drafted"], row["games_played"], row["age"]) == (100.0, 17, 23)
+        assert "adp" not in df.columns
 
     def test_fpts_rank_rule(self):
         # Zero / missing FPts are unranked; ties keep input order.

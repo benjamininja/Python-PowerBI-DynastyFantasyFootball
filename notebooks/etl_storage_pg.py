@@ -187,6 +187,8 @@ def _series(values: list, sql_type: str, declared: str) -> pd.Series:
     if declared in _TEXT_DTYPES:
         if sql_type == "date":
             values = [None if v is None else v.isoformat() for v in values]
+        elif sql_type == "uuid":
+            values = [None if v is None else str(v) for v in values]
         return pd.Series(values)
     return pd.Series(values, dtype=object)
 
@@ -223,6 +225,47 @@ def read_on(conn, entry: dict, columns=None):
     by_column = list(zip(*rows))
     return pd.DataFrame({name: _series(list(by_column[i]), sql_types[name], declared[name])
                          for i, name in enumerate(wanted)})
+
+
+_SOURCE_DTYPES = {"text": "str", "uuid": "str", "date": "str", "jsonb": "str",
+                  "timestamptz": "datetime64[us, UTC]", "timestamp": "datetime64[us]",
+                  "double precision": "float64", "integer": "float64", "boolean": "bool"}
+
+
+def read_source(schema: str, name: str, columns=None):
+    """`read_source_on` on a connection of its own."""
+    with _db_errors(f"{schema}.{name}"), _connect() as conn:
+        return read_source_on(conn, schema, name, columns)
+
+
+def read_source_on(conn, schema: str, name: str, columns=None):
+    """A table that another writer owns and the seam never writes (the `app`
+    and `ops` tables of `other_tables`, #962), read as the connection's role, so
+    its row-level security decides which rows come back. Its columns carry no
+    dtype in the registry, so each takes the one its `sql_type` names
+    (`_SOURCE_DTYPES`); the table is found by schema and name in
+    registry_state.json. Rows by primary key, None when there are none. A uuid
+    comes back as text; an integer as float64, so a null stays a null."""
+    spec = _state().get(name)
+    if spec is None or spec["schema"] != schema:
+        raise WriteRefused(f"{schema}.{name}: not in {Path(STATE_PATH).name}")
+    sql_types = {c["name"]: c["sql_type"] for c in spec["columns"]}
+    asked = sql_types if columns is None else list(columns)
+    untyped = sorted({sql_types[c] for c in asked if c in sql_types} - set(_SOURCE_DTYPES))
+    if untyped:
+        raise WriteRefused(f"{schema}.{name}: no dtype for sql type {untyped}")
+    declared = {c: _SOURCE_DTYPES.get(t, "object") for c, t in sql_types.items()}
+    entry = {"name": name, "columns": [{"name": c, "dtype": d} for c, d in declared.items()]}
+    frame = read_on(conn, entry, columns)
+    if frame is None:
+        return None
+    for c in frame.columns:
+        dtype = declared[c]
+        if dtype == "float64":
+            frame[c] = pd.to_numeric(frame[c]).astype("float64")
+        elif dtype == "bool":
+            frame[c] = frame[c].astype("boolean" if frame[c].isna().any() else "bool")
+    return frame
 
 
 def _python(value, sql_type: str, where: str):
@@ -307,6 +350,17 @@ def _keys_delete(cur, spec: dict, columns: list[str], df: pd.DataFrame, keys) ->
 def write(entry: dict, df: pd.DataFrame, mode: str, keys, partition) -> int:
     """Apply `mode` in one transaction and return the table's row count after.
     `df` is checked and cast already; `keys` is set for upsert."""
+    spec = _spec(entry)
+    with _db_errors(f"{spec['schema']}.{spec['name']}"), _connect() as conn:
+        with conn.transaction():
+            bound_locks(conn)
+            return write_on(conn, entry, df, mode, keys, partition)
+
+
+def write_on(conn, entry: dict, df: pd.DataFrame, mode: str, keys, partition) -> int:
+    """`write`'s statements on an open connection inside the caller's
+    transaction, so several tables can change together. Returns the table's row
+    count after, counted before the commit."""
     _, sql = _psycopg()
     spec = _spec(entry)
     columns = _check_columns(entry, spec)
@@ -317,22 +371,58 @@ def write(entry: dict, df: pd.DataFrame, mode: str, keys, partition) -> int:
             raise WriteRefused(f"{entry['name']}: keys not in the table: {missing}")
     if mode == "upsert":
         df = df.drop_duplicates(subset=keys, keep="last")
-    with _db_errors(f"{spec['schema']}.{spec['name']}"), _connect() as conn:
+    with conn.cursor() as cur:
+        if mode == "replace":
+            batch = stage(cur, spec, columns, df)
+            cur.execute(sql.SQL("DELETE FROM {}").format(_table(spec)))
+            insert_staged(cur, spec, columns, batch)
+        elif mode == "replace_partition" and partition is not None:
+            batch = stage(cur, spec, columns, df)
+            _partition_delete(cur, spec, partition)
+            insert_staged(cur, spec, columns, batch)
+        elif len(df):
+            _keys_delete(cur, spec, columns, df, keys)
+        count = cur.execute(sql.SQL("SELECT count(*) FROM {}").format(_table(spec))).fetchone()[0]
+    return int(count)
+
+
+def apply_decided(review: dict, reads: dict, plan, decisions=("app", "review_decision")):
+    """Apply the decisions on a review table in ONE transaction (#789).
+
+    The open rows of `review` (a registry entry) are locked FOR UPDATE first,
+    then, in later statements, the rows are read, the live decisions of
+    `decisions` are read on this connection (`read_source_on`), and every table
+    of `reads` (`{name: (registry entry, columns or None)}`, the tables the
+    plan writes or checks against) is locked SHARE ROW EXCLUSIVE and read.
+    A withdrawal waits on the row lock (the guard's FOR SHARE), so a withdrawal
+    is either seen by the read or refused once the stamp has committed.
+    `plan(open_rows, live_decisions, stored)` returns an object with `.writes`
+    (a list of `(registry entry, frame, mode, keys)`) and `.stamps` (the review
+    rows, stamped, to upsert); both are made before the commit. Returns what
+    `plan` returned."""
+    _, sql = _psycopg()
+    spec = _spec(review)
+    where = f"{spec['schema']}.{spec['name']}"
+    with _db_errors(where), _connect() as conn:
         with conn.transaction():
             bound_locks(conn)
-            with conn.cursor() as cur:
-                if mode == "replace":
-                    batch = stage(cur, spec, columns, df)
-                    cur.execute(sql.SQL("DELETE FROM {}").format(_table(spec)))
-                    insert_staged(cur, spec, columns, batch)
-                elif mode == "replace_partition" and partition is not None:
-                    batch = stage(cur, spec, columns, df)
-                    _partition_delete(cur, spec, partition)
-                    insert_staged(cur, spec, columns, batch)
-                elif len(df):
-                    _keys_delete(cur, spec, columns, df, keys)
-                count = cur.execute(sql.SQL("SELECT count(*) FROM {}").format(_table(spec))).fetchone()[0]
-    return int(count)
+            with _waiting_on(where):
+                conn.execute(sql.SQL("SELECT 1 FROM {} WHERE resolved_at IS NULL FOR UPDATE")
+                             .format(_table(spec))).fetchall()
+            for name in sorted(reads):
+                read_spec = _spec(reads[name][0])
+                with _waiting_on(f"{read_spec['schema']}.{name}"):
+                    conn.execute(sql.SQL("LOCK TABLE {} IN SHARE ROW EXCLUSIVE MODE")
+                                 .format(_table(read_spec)))
+            rows = read_on(conn, review)
+            live = read_source_on(conn, decisions[0], decisions[1])
+            stored = {name: read_on(conn, entry, cols) for name, (entry, cols) in reads.items()}
+            result = plan(rows, live, stored)
+            for entry, frame, mode, keys in result.writes:
+                write_on(conn, entry, frame, mode, keys, None)
+            if len(result.stamps):
+                write_on(conn, review, result.stamps, "upsert", spec["pk"], None)
+            return result
 
 
 def write_checked(entry: dict, df: pd.DataFrame, keys, reads: dict, check,

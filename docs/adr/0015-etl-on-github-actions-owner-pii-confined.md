@@ -16,6 +16,7 @@
 - The authed Fantrax steps (`04a`/`04s`/`04t`) log in with a headless Playwright browser from `FANTRAX_EMAIL`/`FANTRAX_PASSWORD`. The code already warns about a Cloudflare/captcha gate, which is more likely from a datacenter IP.
 - The repo is **public**: Actions minutes are free, and `GITHUB_TOKEN` can commit the snapshot to `main` natively.
   - *Amended 2026-11-05 (#361, PR #364; recorded by #365): the snapshot does not reach `main` by a direct commit or push. The pipeline lands it by its own data PR, gated by `pii-scan`, `tests` and `bot-tests`, and merges that PR itself, with no push to `main` and no bypass. The run log reads `published` only after the merge, with the landed sha.*
+  - *Noted 2026-12-27 (#731, 2026-11-27): the data PR waits for all six checks that `main` requires now, here and in decision 4: `pii-scan`, `tests`, `bot-tests`, `checks`, `storage-pg` and `validate`. The list is kept in [CONTRIBUTING.md](../../CONTRIBUTING.md#required-checks).*
 - GitHub disables scheduled workflows in a public repo after **60 days without repository activity**. A quiet off-season with change-detected commits can reach that.
 - The owner scoped confidentiality to one thing: **Owner PII** (human names, emails, Fantrax usernames). Everything else is league data. At decision time 24 manager emails were found in a tracked notebook's saved outputs, and the owner sheet is link-readable with its ID committed.
 

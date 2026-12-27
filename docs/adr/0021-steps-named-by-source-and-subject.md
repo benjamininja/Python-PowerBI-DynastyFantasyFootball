@@ -7,7 +7,7 @@
   - the names and folders of pipeline steps
   - `docs/steps.yml`, the registry of every flow
   - how Run Tier, Chain and Source are shown
-  - `CONTEXT.md` (Domain, Source, Depends On, Run Tier, Cadence)
+  - `GLOSSARY.md` (Domain, Source, Depends On, Run Tier, Cadence)
 
 ## Context
 

@@ -87,6 +87,33 @@
   .move-status, .commissioners, .private { color: var(--muted); font-size: 13px; }
   .choice-title { margin-right: 6px; color: var(--muted); }
   .choice-shown { font-weight: 600; }
+  .choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0; }
+  .choice-actions button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .choice-actions button:disabled, label.share input:disabled { cursor: not-allowed; opacity: 0.6; }
+  .status { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+  .status.good { color: var(--good); }
+  .status.bad { color: var(--bad); }
+  .next-room { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  label.share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 14px; }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  button.filter[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.filter .count { margin-left: 2px; font-weight: 600; }
+  .search { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .search input {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 8px; font-size: 14px; max-width: 100%;
+  }
+  .range-note { margin: 2px 0 0; }
+  table.league td, table.league th { text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  table.league ul.moves li { padding: 2px 0; }
+  @media (max-width: 600px) {
+    table.league, table.league tbody, table.league tr, table.league td { display: block; }
+    table.league thead { display: none; }
+    table.league tr { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; background: var(--panel); }
+    table.league td { border-top: none; padding: 2px 0; }
+    table.league td::before { content: attr(data-label) ": "; color: var(--muted); font-size: 13px; }
+    table.league td[data-cell="due"]::before { display: block; }
+  }
   details { margin-bottom: 14px; }
   summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
   li.drop { padding: 8px 0; border-top: 1px solid var(--border); }
@@ -128,6 +155,10 @@
     </section>
     <section class="panel window-line" id="window-line"></section>
     <section class="panel" id="overview"></section>
+    <section class="panel filters" id="filters">
+      <div class="filter-bar" id="filter-buttons" role="group" aria-label="Filters"></div>
+      <div class="search" id="search-wrap"></div>
+    </section>
     <div id="cards"></div>
     <div id="dead-money"></div>
   </div>

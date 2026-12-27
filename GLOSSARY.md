@@ -34,8 +34,9 @@ pick.
 _Avoid_: drafting team, holder
 
 **Current Owner**:
-The team that holds a Draft Pick now, after any trades. Moves via Trade; **not**
-part of the pick's identity. Equals the Original Owner until the pick is traded.
+The team that holds a Draft Pick now. Moves via Trade, or by a Dispersal Draft;
+**not** part of the pick's identity. Equals the Original Owner until the pick
+first moves.
 _Avoid_: original owner (that's the fixed allocation)
 
 ### Asset transitions
@@ -109,8 +110,8 @@ _Avoid_: transaction (Fantrax groups several moves under one), event
 **Stint**:
 One unbroken stay of a player copy on a team. It starts with the Roster Move
 that brings the copy in (a draft pick, a claim or a trade) and ends with the
-next one that takes it out (a drop or a trade away). A re-claim by the same
-team starts a new stint.
+next one that takes it out (a drop, a trade away, or a roster handed in to a
+Dispersal Draft). A re-claim by the same team starts a new stint.
 _Avoid_: tenure, ownership period
 
 **Period Scoring**:
@@ -135,9 +136,10 @@ the rest of the contract: each remaining guaranteed contract year charges its ow
 rate in its own season, to the dropping team, even if the player is later
 re-claimed. Trades never create it. Only a drop that ends a stint creates it: a
 drop by a team the ledger never saw acquire the player charges nothing.
-Dropping a player from the IR slot still creates it. Stored in
-`fact_dead_money`, one row per season charged, and a season's cap figures
-carry only that season's rows.
+Dropping a player from the IR slot still creates it. Handing in a roster to a
+Dispersal Draft doesn't, and earlier Dead Money stays with the team, also under
+a new owner. Stored in `fact_dead_money`, one row per season charged, and a
+season's cap figures carry only that season's rows.
 _Avoid_: cut penalty, cap hit (that's a rostered player's charge)
 
 **Cap Hit**:
@@ -159,8 +161,21 @@ _Avoid_: remaining cap, cap space
 
 **Draft**:
 A transaction that moves players to teams by pick: the Startup draft once, a
-Rookie draft each year.
+Rookie Draft each year, and a Dispersal Draft when one is held.
 _Avoid_: auction (that's the FA Auction, by bid)
+
+**Rookie Draft**:
+The yearly draft of new NFL players, five rounds (in 2027 from June). The order is
+the same in every round. A picked rookie is on the team, on `Minor`, from the
+pick; there is no signing.
+_Avoid_: snake (that is the order of the Startup draft and of a Dispersal Draft)
+
+**Dispersal Draft**:
+A draft among the teams that choose to join it, when a team has lost its owner and
+enough teams want it. The pool is the rosters and picks of those teams and of the
+team with no owner, and every free agent. A player from a roster keeps his salary
+and contract years.
+_Avoid_: redraft, expansion draft
 
 **Skipped Pick**:
 A draft slot whose turn passed with no player.
@@ -169,9 +184,15 @@ A draft slot whose turn passed with no player.
 A completed draft, never rewritten.
 
 **FA Auction**:
-The annual Fantrax auction after the Rookie draft, where free agents are won by
-bid.
+The annual Fantrax auction after the Rookie Draft, where free agents are won by
+bid. A win is a new 3-year contract at the bid, or `Minor` if the player is still
+eligible, whatever contract he was dropped on.
 _Avoid_: draft
+
+**Cut Day**:
+The last day to release a player into the FA Auction. A release on it is an
+ordinary drop at the usual rate.
+_Avoid_: free release, amnesty
 
 ### Results
 
@@ -218,8 +239,12 @@ and one per Scoring Period)
 
 **Inferred Move**:
 A claim, drop or trade worked out from two Roster Captures, not read from
-Fantrax's transactions. Its id starts with `diff:`. A download by hand replaces
-it with the exact move.
+Fantrax's transactions. Its id starts with `diff:`. It is **covered** once the
+older file of a download by hand was made after the later capture, unless the
+loader left out a row that names the player. Until then it is **pending**. A
+covered move is **confirmed** (the file holds the same move), **corrected** (the
+file explains the change by other moves) or **unconfirmed** (it explains
+nothing). The file's rows replace the first two (ADR-0016).
 _Avoid_: estimated move, guess
 
 ### Checks

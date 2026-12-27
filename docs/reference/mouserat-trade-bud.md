@@ -27,7 +27,7 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   [subfolder README](../../mouserat_trade-bud/README.md).
 - The backend imports nothing from `discord_bot/` and computes no cap total: it
   reads `dim_fantasy_teams`, `fact_team_cap`, `fact_fantasy_teams` and, for GM
-  Desk's team page, `fact_dead_money`. It does work
+  Desk's Contracts page, `fact_dead_money`. It does work
   out each player's next-season salary from `dim_contract`, with a copy of the ETL's
   `carries_next_season` rule (`data_access.py`; a test holds the two equal).
 - **Production is static JSON, no server, no secret**
@@ -100,24 +100,57 @@ RB, WR, TE, DL, LB and DB by the mean value of its rostered players there, in
 one pass on one scale. A team with no player at a position ranks last. The top
 third of ranks is `surplus`, the bottom third `need`, the rest `neutral`. A
 dual-eligible player counts toward every position he qualifies for in
-`position_count`.
+`position_count`. The ranks are worked on one of two player sets (PR #1011):
+`all` roster copies, or `contract` players only (a copy on an `FA` contract is
+left out; one with no label counts). The set is picked once, on
+`fact_fantasy_teams`. The exporter writes `positional-league.json` (`all`) and
+`positional-league-contract.json`, and the trade page opens on `contract`. A
+row's `has_values` is false where no copy at a position has a value; its rank
+is then not shown. A filter on Positional Overview switches the set, and the
+two small tables of Trade Analysis follow it. They show a dash for Rank and
+Signal where a position has no player values, and sort it as the worst value,
+as the big table does. Each row also carries `valued_count`: the copies of the set
+whose own `position_group` is the position, the ones the average is taken over
+(`position_count` still credits a dual-eligible player at every position).
+
+**GM Desk's overview file** (`routers/overview.py`, `data/overview.json`, #999) holds
+every number the overview page shows, so the page works out none: per team the cap
+room of this season and the next (`fact_team_cap`), the activity level and its
+four counts, and, for each set (`contract`, `all`), the age, the copies counted and
+per position the rank, the value, its distance from the median of the league
+(`from_middle`), `count`, `valued_count`, `top_third` (the rows labelled `surplus`) and
+`has_values`. The ranks are those of `league_positional_strength` on the balanced
+setting. Where `has_values` is false the rank, value and distance are null.
 
 **Profile** (`profiles.py`):
 
-- Stance comes from mean roster age alone: under 25.0 Future-Focused, over 27.5
-  Contending, else Balanced; under 23.0 or over 30.0 is high confidence. No
-  standings signal is used.
+- Stance comes from the mean age on contract alone (#999): the average over a
+  team's rostered copies that are not on an `FA` contract (`1st`, `Minor` and
+  every later label count), the set `contract` of `league_avg_age`. Under 25.0
+  Future-Focused, over 27.5 Contending, else Balanced; under 23.0 or over 30.0 is
+  high confidence. No standings signal is used. The profile's line reads Avg age
+  on contract.
 - Risk threshold comes from this season's remaining cap room as a share of the
   original cap: under 0.10 low, over 0.30 high, else medium. A tighter cap lowers the
   threshold.
-- Trade activity counts the distinct trades a team is party to in
-  `fact_trade_log` (`transaction_id`): 4 or more active, 1 to 3 occasional, 0
-  inactive. It is a raw count over whatever history exists, not per season.
+- Every activity count takes the roster's season only (#999): the newest `season`
+  of `fact_fantasy_teams`. The roster ledger is read by `season_id`; `fact_trade_log`
+  by `event_date`, from the first to the last day of that season in `dim_season`
+  (`season_fantasy_start_date`, `season_fantasy_end_date`), both days whole.
+- Trade activity is ranked on the pieces a team gave plus got (`team_key_from` rows
+  plus `team_key_to` rows of `fact_trade_log`), so a trade of 12 pieces weighs like
+  six of 2. The profile also shows `trade_count`, the distinct trades
+  (`transaction_id`), and `trade_pieces_out` and `trade_pieces_in`.
 - Waiver and free-agent activity count the team's claim and drop rows on the
-  roster ledger by `claim_method`. The tier is the team's rank in the league:
-  none is inactive; a count at or above the last team of the top third is
-  active, ties included; the rest occasional. A drop made with a claim counts
-  with it; a drop on its own counts for neither.
+  roster ledger by `claim_method`. A drop made with a claim counts with it; a drop
+  on its own counts for neither.
+- All three signals take one tier rule: none is inactive; a count at or above the
+  last team of the top third is active, ties included; the rest occasional.
+- The overview page's level (`league_activity`, in `data/overview.json`) ranks each
+  team on each of the three counts as a league share (ties share their average
+  rank); the score is the mean of the three, so the three weigh the same. No move of
+  any kind is inactive; a score at or above that of the last team of the top third
+  is active; the rest occasional. The profile keeps its three lines.
 - A count of 0 is low confidence: it cannot tell a quiet owner from one with no
   target yet. `risk_tolerance` and `injury_tolerance` have no data source and are
   always low confidence.
@@ -154,23 +187,19 @@ asset's value comes from Python. `POST /trade/evaluate` also refuses an unknown
 team, a cross-conference trade, an asset its side does not own and an unknown
 stance.
 
-## Fantrax's trade history call
+## Fantrax's trade history (saved files)
 
-`notebooks/04t_fantrax_transaction_history.py` posts the internal `fxpa/req` call
-`getTransactionDetailsHistory`; no public REST endpoint for it was found. It is out of
-the daily run: it signs in, and no scheduled run signs in to Fantrax since
-2026-11-28 ([#760](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/760)).
-The call fed two tables, `fact_trade_log` and `fact_roster_transactions`, so the
-waiver and free-agent counts stand still too, until Ben loads history by hand with
-`scripts/load_fantrax_history.py`.
+The history came from the internal `fxpa/req` call `getTransactionDetailsHistory`
+(no public REST endpoint exists for it). `04t`, which made the call, signed in, and
+nothing signs in to Fantrax since 2026-11-28
+([#760](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/760));
+its capture was removed (#857) and the file is an exit notice. The saved pages
+`data/raw/fantrax_txn_history_{season}.json` (never committed) are still read by `02d`
+into `fact_trade_log` and `fact_roster_transactions`. The history stands still, and
+so do the waiver and free-agent counts, until Ben loads it by hand with
+`scripts/load_fantrax_history.py`. The saved pages hold two result sets, `"TRADE"`
+and `"CLAIM_DROP"`, for every division.
 
-- `team: "ALL"` returns every division in one call.
-- `view` is required and is a filter, not a default: `"TRADE"` and
-  `"CLAIM_DROP"` are separate result sets, and a call without it returns
-  whichever the account's page last showed. The script loops both, paging each
-  with `maxResultsPerPage: "500"` and `pageNumber` up to `totalNumPages`.
-- Output is the verbatim pages in `data/raw/fantrax_txn_history_{season}.json`,
-  never committed.
 - Rows are one per traded asset. `txSetId` groups a trade's legs and is the
   `transaction_id`. A trade leg has a null `transactionCode`; `CLAIM` and `DROP`
   mark free-agency rows. The `from` and `to` cells carry a real Fantrax team id,
@@ -190,9 +219,9 @@ waiver and free-agent counts stand still too, until Ben loads history by hand wi
 
 ## Open items
 
-- Stance uses roster age alone. `fact_matchup` holds the two scores of each
+- Stance uses age on contract alone. `fact_matchup` holds the two scores of each
   matchup (`fpts_for`, `fpts_against`); a win is derived from them, so a standings
   signal could be built; nothing reads it.
-- Trade-activity tiers are a raw count. Revisit the cut points once several
-  seasons of `fact_trade_log` exist.
+- The activity counts take the roster's one season. A third season (#560) and the
+  value of a trade's pieces (#941) are not read.
 - `risk_tolerance` and `injury_tolerance` have no source.

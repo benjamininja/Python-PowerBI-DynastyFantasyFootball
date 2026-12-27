@@ -1,6 +1,6 @@
 # Roster State is read from the snapshot; the ledger is provenance; cap math is computed once
 
-- Status: accepted. Designed through HITL grilling on 2026-09-27 ([#82](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/82)); not yet built. **Amended 2026-10-03 ([#81](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/81))**: the in-season fact model, see [the amendment](#amendment-2026-10-03-in-season-fact-model-81). **Amended 2026-10-14 ([#97](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/97))**: the cap module, the current roster and the cap table, see [the amendment](#amendment-2026-10-14-the-cap-module-the-current-roster-and-the-cap-table-97). *The roster's season stays the anchor of every cap figure across the 2027 season rollover (#206 part 1, decision 4 of the #97 amendment below); see [ADR-0024](0024-season-rollover-2027.md) (#558).* **Amended 2026-12-26 ([#551](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/551))**: Roster Moves come from the daily roster, in shadow first, and the Change Poll is dropped, see [the amendment](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551).
+- Status: accepted. Designed through HITL grilling on 2026-09-27 ([#82](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/82)); not yet built. **Amended 2026-10-03 ([#81](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/81))**: the in-season fact model, see [the amendment](#amendment-2026-10-03-in-season-fact-model-81). **Amended 2026-10-14 ([#97](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/97))**: the cap module, the current roster and the cap table, see [the amendment](#amendment-2026-10-14-the-cap-module-the-current-roster-and-the-cap-table-97). *The roster's season stays the anchor of every cap figure across the 2027 season rollover (#206 part 1, decision 4 of the #97 amendment below); see [ADR-0024](0024-season-rollover-2027.md) (#558).* **Amended 2026-12-26 ([#551](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/551))**: Roster Moves come from the daily roster, in shadow first, and the Change Poll is dropped, see [the amendment](#amendment-2026-12-26-roster-moves-from-the-daily-roster-551); on 2026-12-27 its decision 6 was made exact, see [how a download settles an inferred move](#how-a-download-settles-an-inferred-move-2026-12-27).
 - Date: 2026-09-27
 - Amends:
   - [ADR-0003](0003-event-sourced-roster-transactions.md): the ledger stops being the source of *current rosters*. It stays the source of acquisition history. This ADR also closes ADR-0003's open "`dead_money` schedule by contract year".
@@ -155,7 +155,7 @@
       - *`rank`: Fantrax's rank as of a period equals win percentage descending, then points for descending, worked out from `fact_matchup`, for 28 of 28 teams in periods 1, 2 and 3. Record, points for and points against match too. The rank runs across both Conferences, 1 to 28. No two teams have yet tied on record and points (the closest gap inside a record group was 0.07), so a tiebreak past points for is unobserved, and Fantrax serves no tiebreak setting. The by-period standings view serves any past period on demand, so Fantrax's own rank can be asked for again.*
       - *`playoff_odds`: dropped. It is not parsed, not stored and has no ticket. Fantrax serves it for the current standings only, with no history, and it was filled for the 14 teams of one Conference and blank for the other in all five captures.*
       - *`salary_remaining`: Fantrax serves the current value in every reply, never a past period's. It goes to #97: `04s` still saves the plain standings reply in each period's raw file, and #97 parses it there for the Review check above. Measured: Salary Remaining plus non-Minors salary is the 300,000,000 cap for 20 of 28 teams; the other 8 show 1.0M to 7.45M less room, most likely Fantrax's dead-money charge.*
-      - ***Standings** is a derived term ([CONTEXT.md](../../CONTEXT.md)): the teams ordered as of a Scoring Period by win percentage, then points for, from Matchups. Nothing is stored, and #118 adds no helper or measure for it.*
+      - ***Standings** is a derived term ([GLOSSARY.md](../../GLOSSARY.md)): the teams ordered as of a Scoring Period by win percentage, then points for, from Matchups. Nothing is stored, and #118 adds no helper or measure for it.*
       - *`04s` asks for the plain `COMBINED` standings only. The two by-period probes it sent on 2026-10-04 are gone.*
 12. **Division by join.**
     - Facts carry `team_key`. Conference comes from `dim_fantasy_teams`, and the Division name from `dim_division (season_id, conference)`.
@@ -280,19 +280,20 @@
 - The Change Poll was never built. Its purpose was to start `04t`, which is gone.
 - The daily run reads the current roster of all 28 teams from the public API with no sign-in, and `getLeagueInfo`, which it also reads, marks every player of a pool as taken or free agent. The second is from the project's API notes; #551's capture step checks it against a live reply first.
 - Measured on the published ledger, 2026-06-11 to 2026-11-22, cut into days at five different hours: a player on one team one day and on another of his Conference the next was traded in 59 cases of 59. The quickest claim of a player that another team had dropped took 35.6 hours.
+  - *Note 2026-12-27: with the transaction file of 2026-12-26 it is 75 of 76. One, in December, was a drop and another team's claim 4.7 hours later, on a guaranteed contract. Decision 4 covers that case: the move is unsettled and charges nothing until the file comes.*
 
 ### Decision
 
 1. **The Change Poll is dropped.** The current roster refreshes with the daily run. `ops.change_poll_state`, which nothing reads or writes, is removed by a migration that stops if the table holds a row.
 2. **Each day's roster is kept for good** in a private table, one row per player and Conference at each read: his team, or no team, with Roster Slot, salary, contract and Fantrax's own status (taken or free agent). Free agency of a Conference is a place like a team. This is an exception to [ADR-0020](0020-daily-runs-weekly-finals.md), which keeps no dailies: a move is worked out from two days, and a later score needs both of them. ADR-0020's reason does not apply, since the table is private and has no published copy to disagree with.
-3. **The daily run compares two reads and writes the moves between them** (Inferred Moves in [CONTEXT.md](../../CONTEXT.md); the mark `inferred` stands only on a trade).
+3. **The daily run compares two reads and writes the moves between them** (Inferred Moves in [GLOSSARY.md](../../GLOSSARY.md); the mark `inferred` stands only on a trade).
    - From a team to free agency is a drop. From free agency to a team is a claim.
    - From one team to another of the same Conference is a **trade, marked `inferred`**, whether players went both ways or one.
    - A player on no roster whom Fantrax still calls taken is **held**: the two replies disagree, so no move is written, and he is compared with his last settled place at the next read.
    - A claim is paired with a drop only when that team has exactly one of each between the two reads.
-4. **An inferred trade on a guaranteed contract is unsettled.** It charges no Dead Money until a transaction file or a commissioner settles it.
+4. **An inferred trade on a guaranteed contract is unsettled.** It charges no Dead Money until a transaction file or a commissioner settles it. *Added 2026-12-27: so is a drop or a trade whose two reads lie in two seasons, because its day is only known to lie between them.*
 5. **Key and provenance.** A move worked out this way gets an id that starts with `diff:`, made from the read's instant, the team, the player and the direction, so a repeat run gives the same id. Its claim type is not known and its bid is empty. The ledger names the source of each move: startup, download or diff.
-6. **Order of sources.** Startup, then a download, then the daily comparison. A download's rows replace the `diff:` rows of the days it covers. Loaded history is never rewritten; the comparison builds only forward.
+6. **Order of sources.** Startup, then a download, then the daily comparison. A download's rows replace the `diff:` rows of the days it covers (*made exact 2026-12-27, [below](#how-a-download-settles-an-inferred-move-2026-12-27)*). Loaded history is never rewritten; the comparison builds only forward.
 7. **Shadow first.** The moves go to a private table and are scored against a download that covers at least three weeks of saved days. The switch of the published ledger is the owner's decision on those counts, and it needs a first download that reaches the first saved day.
 8. **Picks.** The daily run reads the current owner of each future pick from the public API (`getDraftPicks`, [#394](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/394)). Whether a pick trade also becomes a ledger entry from the daily read is decided after the first score.
 
@@ -304,6 +305,25 @@
 - Two trades of one player between two reads: he reads as one trade, from the first team to the last.
 - That a commissioner reversed a drop. If the reversal comes after the next read, it reads as a drop and then a claim, so once switched it would charge Dead Money until a download replaces both. The switch question names this case.
 - The hour of a move. It matters only at a lineup lock, where the move could fall in either Scoring Period.
+- *Added 2026-12-27:* that a move is made but not in effect yet. A trade stamped for the next week reaches the roster at a later read than its time in the file.
+
+### How a download settles an inferred move (2026-12-27)
+
+Decision 6 did not say what happens to an inferred move that the file does not hold. The owner approved this rule on 2026-12-27; the evidence is on [#551](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/551#issuecomment-8124156137), counts only.
+
+1. **Coverage decides, never age.** A move is covered when its later read was made before the older of the two downloaded files. A player named in a row that the loader left out is not covered. A move that is not covered is **pending** and stays as it is.
+2. **Matching goes by order, not by interval.** Per player and Conference, the file's moves are walked in time order. A file move that no roster has shown yet stays open and may explain a later change, and it explains one change only. So a late move is neither missed nor written twice, which would charge Dead Money twice.
+3. **A covered move that the file explains** leaves the ledger, and the file's rows take its place. It is **confirmed** when the file holds the same move, and **corrected** when other moves of the file explain the roster change.
+4. **A covered move that the file does not explain is unconfirmed,** and the roster decides:
+   - the player is back on the place held before the move (a reversed drop, a bad read): the move leaves the ledger, charges nothing, and stays in the private record with that reason;
+   - the player is still on the place the daily read gave: the move stays in the ledger, marked, charges no Dead Money until the owner or a commissioner settles it, and goes on the owner's review list. **This is a working rule.** The shadow score counts these cases apart, and the owner confirms or changes the rule together with the switch (decision 7).
+5. **The private record keeps every inferred move for good,** also after the switch.
+
+**Measured, read-only:** 288 roster changes between the period rosters 2 to 12, and 216 between 21 saved reads of the current roster from 2026-10-14 to 2026-12-26. Matched by order, the file explains every one: 286 and 208 confirmed, 2 and 8 corrected, none unconfirmed. When 84 file rows were left out for three team names that were not resolved yet, 14 of the 288 looked unconfirmed, and all 14 were false. That is the reason for the second sentence of point 1.
+
+**Not built.** Today's loader refuses a load that would meet inferred moves. What it needs is [#1072](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1072), held until the owner has the score.
+
+**Rejected:** removing an inferred move after a number of days. A monthly file leaves moves pending for up to 31 days, and an old move is as likely to be right as a new one.
 
 ### Alternatives considered
 

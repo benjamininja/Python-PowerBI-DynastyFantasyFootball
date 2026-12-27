@@ -111,7 +111,7 @@ sources:
       access: owner_login
       permission: null
     locator: "https://www.fantrax.com/fxpa/req?leagueId=v744203wmmvjqzv6 (method getPlayerStats; getDraftRanks retired 2026-07-31)"
-    purpose: "Full active-roster universe: FPts, FP/G, GP, ADP, %D, salary. Codes: `PROJECTION_0_23l_SEASON` (preseason), `SEASON_23l_YEAR_TO_DATE` (in-season / YTD), `SEASON_23l_BY_DATE` + ISO startDate/endDate (rebuilt a missed week; the `--rebuild-week` command was removed 2026-12-26, #857)"
+    purpose: "Full active-roster universe: FPts, FP/G, GP, %D, salary. Codes: `PROJECTION_0_23l_SEASON` (preseason), `SEASON_23l_YEAR_TO_DATE` (in-season / YTD), `SEASON_23l_BY_DATE` + ISO startDate/endDate (rebuilt a missed week; the `--rebuild-week` command was removed 2026-12-26, #857)"
     auth: "Not used since 2026-11-28 (#760); the sign-in and browser code was removed 2026-12-26 (#857). Before that: Fantrax account login, env-stored; persistent Playwright profile"
     cadence: "Stopped by the owner's ruling of 2026-11-28 (#760): the project no longer signs in to Fantrax; the table keeps its last published rows. 04a keeps only the parser of saved Players-grid files, the config and the week label"
     feeds:

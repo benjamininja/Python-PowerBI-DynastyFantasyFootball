@@ -1,6 +1,6 @@
 # `Minor` is a pre-1st contract stage
 
-- Status: accepted. *Amended 2026-11-14 (#544): the eligibility limit is 20 games, and a pure free-agent claim stays `FA`; see the amendment below. Amended 2026-12-23 (#524): after Fantrax's last list, nflverse's count is the verdict; see the last amendment.* Designed through HITL grilling on 2026-10-02. Built 2026-10-03 (#113): the `dim_contract` row and `02d` contract sourcing. *Decision 4's contract-mismatch check is built (#545): the Review check `minor_contract` files both directions, from the same rows as the commissioners' Minor to 1st list (`fact_contract_move`).* The `contract_year` clock is still unbuilt. *The season rollover is recorded in [ADR-0024](0024-season-rollover-2027.md) (#558).*
+- Status: accepted. *Amended 2026-11-14 (#544): the eligibility limit is 20 games, and a pure free-agent claim stays `FA`; see the amendment below. Amended 2026-12-23 (#524): after Fantrax's last list, nflverse's count is the verdict; see the last amendment. Amended 2026-12-25 (#967): the last verdict carries across a season; see the last amendment.* Designed through HITL grilling on 2026-10-02. Built 2026-10-03 (#113): the `dim_contract` row and `02d` contract sourcing. *Decision 4's contract-mismatch check is built (#545): the Review check `minor_contract` files both directions, from the same rows as the commissioners' Minor to 1st list (`fact_contract_move`).* The `contract_year` clock is still unbuilt. *The season rollover is recorded in [ADR-0024](0024-season-rollover-2027.md) (#558).*
 - Date: 2026-10-02
 - **Supersedes the headline of** [ADR-0011](0011-minors-is-placement-not-contract.md) ("there is no Minor contract type"). The rest of ADR-0011 stands: `04v` is read-only, the repo has no Fantrax write path, IR charges full salary, and only the Minors slot is cap-exempt. *2026-10-14 (#97): the IR part no longer stands. By the owner's ruling of 2026-10-12 the IR slot is cap-exempt too; dropping an IR player still creates Dead Money ([ADR-0016's #97 amendment](0016-roster-state-from-snapshot-ledger-is-provenance.md#amendment-2026-10-14-the-cap-module-the-current-roster-and-the-cap-table-97), decision 3).*
 - [ADR-0010](0010-minors-stash-season-boundary.md) stays superseded. Its stash rule does not come back (decision 5).
@@ -9,7 +9,7 @@
   - `notebooks/01b_dim_contract_seed.ipynb` (`dim_contract`)
   - `notebooks/02d_fact_roster_transactions.py` (contract on each Roster Move)
   - the #88 post-run checks
-  - `CONTEXT.md`
+  - `GLOSSARY.md`
 
 ## Context
 
@@ -97,6 +97,7 @@ The owner's answer of 2026-11-29 on #524, option A ("q1. A (nflverse)"), after t
 1. **Fantrax's lists stand for the days they cover.** A move or a day on or before Fantrax's newest capture reads what it read before. No published ledger row changes.
 2. **After Fantrax's newest capture, nflverse's count is the verdict:** eligible through 20 career regular-season games (the amendment of 2026-11-14), counted by `02j`'s rule.
 3. **A player nflverse cannot place keeps Fantrax's last verdict:** a scorer with no `gsis_id` in `dim_fantrax_crosswalk`, or a `gsis_id` outside nflverse's pool on that capture.
+   - *Amended 2026-12-25 (planner's ruling on N1 of PR #938, #558): in a new season the last verdict is the last merged one, so it can be nflverse's. The new season's own list decides every player it can place. A player it cannot place keeps the verdict he had on the last entry of the season before.*
 4. **Every reader follows the same rule, from one function** (`etl_minor_eligibility`): `02d`'s default contract, the commissioners' contract lists (`02k`, the xlsx, the daily post and the bot) and the `minor_contract` check. The list stays one set of eligible scorer ids per capture day, so `eligible_at` is unchanged; nflverse adds one entry per capture day after Fantrax's newest, and `stale_capture` measures from the newest entry. The Minor to 1st reason names the source that says a copy is due.
 5. **`minor_drift` is unchanged.** It compares the two sources on Fantrax's newest day, so with no nflverse capture within a day of 2026-11-22 it reads "not compared", files nothing and clears nothing.
 

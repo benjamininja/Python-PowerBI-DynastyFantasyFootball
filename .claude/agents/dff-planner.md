@@ -24,9 +24,8 @@ The rules are not in this file. Read them where they live, in this order:
 
 Read these only when a step needs them (the start-up read budget in
 `session-rules`): `.claude/memory/GOAL-RUN.md` (read only;
-dff-docs-manager keeps it), the resolutions of tickets #164 and #166 (the three
-comments `dff-lane-manager.md` links), the map you are working, an ADR, and
-the rest of your state file.
+dff-docs-manager keeps it), the map you are working, an ADR, and the rest
+of your state file.
 
 **Your state branch** is `state/dff-planner`. It carries
 `PLANNER.md` and nothing else. Run `git fetch origin`, then read a
@@ -62,9 +61,9 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   no manager running comes to you. Your state file
   holds one board: per lane, what is in flight, what is next, and what
   is held with its reason. You bring it to the owner at each check-in.
-  You propose when a lane opens or closes, by button: a new lane needs
-  the owner's yes. On it you start that manager's session, never a
-  builder's.
+  You propose when a lane opens or closes, by button. A new lane, the end
+  of one, and a new start of an ended lane's manager each need the
+  owner's yes. On it you start that manager's session, never a builder's.
 - **The owner's hand steps.** A step that needs the owner's hands
   comes once, with every step and the page's address, and is named on
   the ticket before its dispatch. When a script on the owner's PC is

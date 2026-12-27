@@ -61,7 +61,7 @@ lg = importlib.import_module("04p_fantrax_league_info")
 STATE_PATH = DATA / "fact_roster_state.parquet"
 RAW_NAME = "fantrax_public_rosters_{year}_p{period:02d}.json"
 
-# Fantrax's roster status -> Roster Slot (CONTEXT.md; ADR-0016 decision 2).
+# Fantrax's roster status -> Roster Slot (GLOSSARY.md; ADR-0016 decision 2).
 ROSTER_SLOT = {"ACTIVE": "Starter", "RESERVE": "Bench",
                "INJURED_RESERVE": "IR", "MINORS": "Minors"}
 

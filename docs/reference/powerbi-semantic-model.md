@@ -1,5 +1,9 @@
 # Power BI Semantic Model & Report (PBIP / TMDL / PBIR)
 
+> Moved here from `.claude/memory/` on 2026-12-26 (#633). Parts of this note are
+> history and were not checked again in the move. Where it and the code disagree,
+> the code is right: correct the note in the PR that changes the code.
+
 The dynasty project has a **PBIP project** (source-control format) alongside the
 legacy binary. Established/standardized 2026-06-07 (merged to `main`, PRs #4+#5).
 
