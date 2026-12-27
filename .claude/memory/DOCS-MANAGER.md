@@ -77,8 +77,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Next (in order)
 
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-27, about 14:57Z, at the closeout of #1044: every open ticket is on the board and no column needs a repair; #988 shows as `held-closed`, but it waits for a daily run, so its line is right. Next: at the next closeout.
-2. **The pull of the main checkout** at each merge of another lane, on its manager's line. dff-etl-manager merges PR #1064 next and sends a line when `main` is green: no merge of this lane until then, then pull. Done after PR #1063 (`1506fd2`). Open PRs of other lanes: #1061 and #1066 (app), #1062 and #1064 (etl).
-3. **#1044 is done:** PR #1063 merged on Ben's word (PR #1063 issuecomment-8123106640), builder closed out, sweep empty. Left: read that `main`'s `tests` run at `1506fd2` ended green. dff-app-manager was told that PR #1061 takes `main` in.
+2. **The pull of the main checkout** at each merge of another lane, on its manager's line. Done after PR #1064 (`2fc27eb`). Open PRs of other lanes: #1061 and #1066 (app), #1062 (etl).
+3. **#1044 is done:** PR #1063 merged on Ben's word (PR #1063 issuecomment-8123106640), builder closed out, sweep empty. `main`'s `tests` run at `1506fd2` is green. dff-app-manager was told that PR #1061 takes `main` in.
 4. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); `CONTEXT.md` in the docs row is `GLOSSARY.md` now (#1029 is merged); in `GOAL-RUN-MERGE.md`, the row of `checks` gains "and the front page and the contributor guide match the repository" (PR #1048 is merged; issuecomment-8120866038). #633 stays open for this alone (#633 issuecomment-8100279390).
 5. **#1053** (medium; Ben's go stands in its body) waits for #868 alone; #788 and #998 are done. When #868 closes, ask for no new go.
 6. **#895** waits for PR #865, which changes `CLAUDE.md`; then it needs Ben's go. #237 has no open box. The order of all work: #884 issuecomment-8046088876, issuecomment-8070080540 and issuecomment-8120512475.
@@ -92,7 +92,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - Builders of this manager: none.
 - Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
-- `main` is `1506fd2` (PR #1063) and the main checkout is pulled to it.
+- `main` is `2fc27eb` (PR #1064, etl lane; its tests ran at the save) and the main checkout is pulled to it.
 
 ### The ground
 
