@@ -6,17 +6,17 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 14:15 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. No background command is running. `main` stands at `b786e8a`, its `tests` run green. Current block: about 68 lines and 10,000 bytes. Worktrees of this lane: `a788-review`, `a1050-pick-year` and the state worktree.
+**Saved:** 2026-12-27, 14:27 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. One background command waits for `main`'s runs on `e0405f8`. Current block: about 68 lines and 10,500 bytes. Worktrees of this lane: `a1050-pick-year` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#788**, PR #901, the review queue page: Green and clean at `c4823af`, and **Ben's word for the merge and the closeout is given** (PR #901 issuecomment-8122040328), for that head. PR #1036 has merged, so it is next: `main`'s newest `tests` run green, Green at the head once more, the merge, the live page, the closeout of `a788-review` (`5ffb2f3b`). #1040 (etl lane) follows and changes one sentence of the page.
-2. **#1050 with #1058**, prices for the 2029 picks and the two small rank tables (low, `venv: light`, **heavy**), in one PR: dispatched 2026-12-27 as `a1050-pick-year` (#1050 issuecomment-8122365738). Next: its PR, the code review, the re-proof, then Ben's word by button. The re-proof compares the price of each of the 280 picks in the export of `main` and of the head. Before #394's PR 2 (etl lane).
-3. **#868 PR 2**, the retirement of the two old pages (medium, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374); the brief is #868 issuecomment-8121005411. **Dispatch when PR #901 has merged.** `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
+1. **PR #1061** (#1050 and #1058, prices for the 2029 picks and the two small rank tables; low, heavy), head `deb26ac`: its CI was still running at this save, and `app-browser` is the first run of its new browser tests. At the builder's report: one full code review at low, the price of each of the 280 picks compared in the export of `main` and of the head, the re-proof, then Ben's word by button (site and ADR-0013). Before #394's PR 2 (etl lane).
+2. **#1057**, Ben's live test of the review queue page: dff-planner puts the steps in his queue (asked on the ticket, both PRs are live). After it: the counts of the next Daily Run go on #1057, with no name.
+3. **#868 PR 2**, the retirement of the two old pages (medium, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374); the brief is #868 issuecomment-8121005411. **Dispatch when the PR of #1040 (etl lane, builder `e1040-rank-ids`) has merged:** both change `tests/test_review_page.py` and `tests/test_review_page_browser.py`. Its card must stand in Ready (asked, #868 issuecomment-8122603389). `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
    **#1059**, the local preview of GM Desk for a batch of Ben's updates: dff-planner asked Ben, and the question is in his queue (#1059 issuecomment-8122290597), and this lane does not ask again. The answer, the tier and the brief come there. Nothing is built before that.
-4. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 after the PR of #1050 has merged** (same `trade.html`), once its card is in Ready (asked on the ticket); PR 2 after PR 1. Ben's word merges each.
+4. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 after PR #1061 has merged** (same `trade.html`), once its card is in Ready (asked on the ticket); PR 2 after PR 1. Ben's word merges each.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 7. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI.
@@ -24,13 +24,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** nothing from this lane. No queue entry is open.
-- **On the planner:** #1059, Ben's answer with tier and brief; #999's card to Ready (asked on the ticket). Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
-- **On the other lanes:** nothing. PR #1036 merged on 2026-12-27 as `63357ab`.
+- **On the planner:** #1059, Ben's answer with tier and brief; the cards of #868 and #999 to Ready (asked on the tickets); the queue entry of #1057. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On the other lanes:** the PR of #1040 (dff-etl-manager). Until it has merged, no PR of this lane changes `review.js`, `tests/test_review_page.py` or `tests/test_review_page_browser.py`.
 
 ### In flight
 
-- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: at work.
-- `a788-review` (#788, medium, not heavy), session `5ffb2f3b-e4fd-4ee2-a5e5-27cc26a21758`, branch `worktree-a788-review`: its work is pushed; it stays until PR #901 has merged.
+- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: PR #1061 is open, CI running.
 
 ### Peers
 
@@ -61,7 +60,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
-- Ben, 2026-12-27: his words for the merge and closeout of PR #1052 (#998, issuecomment-8122144075), done, live as `b786e8a` (#998 issuecomment-8122239808), and of PR #901 (issuecomment-8122040328), which waits for PR #1036. His override of the heavy hold was for #998's start only.
+- Ben, 2026-12-27: his words for the merge and closeout of PR #1052 (#998, issuecomment-8122144075), done, live as `b786e8a` (#998 issuecomment-8122239808), and of PR #901 (issuecomment-8122040328), done, live as `e0405f8` (#788 issuecomment-8122602917). His override of the heavy hold was for #998's start only.
 - Ben, 2026-12-27, by the pane: the live Contracts page is right and the two old pages go (#868 issuecomment-8120860374).
 - Ben, 2026-12-27: his word for the merge and closeout of PR #1043 (#868 1c, issuecomment-8120632314); done, live as `325ff96`. The planner, the same day: the menu link goes into PR #901, and PR #1036 merges first (PR #901 issuecomment-8120496695).
 - Ben, 2026-12-26: his word for the merge and closeout of PR #1028 (#868 1b-2, issuecomment-8100230431); done. The planner, the same day: every filter but All, and the search, read the whole roster (PR #1028 issuecomment-8099256874).
