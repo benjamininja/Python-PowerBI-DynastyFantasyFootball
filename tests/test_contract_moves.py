@@ -650,10 +650,10 @@ class TestTheStep:
 
 
 class TestTheShrinkFlag:
-    def test_exactly_one_table_is_exempt_from_the_shrink_gate(self):
+    def test_exactly_two_tables_are_exempt_from_the_shrink_gate(self):
         import etl_checks
         flagged = [n for n, e in etl_checks.load_registry().items() if e.get("shrinks_by_design")]
-        assert flagged == ["fact_contract_move"]
+        assert sorted(flagged) == ["dim_choice_window", "fact_contract_move"]
 
 
 class TestConfig:

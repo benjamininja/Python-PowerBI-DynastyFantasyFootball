@@ -14,7 +14,7 @@ on or after CFG.digest_weekday when none has posted since, counting from the las
 summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
-(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices — each step
+(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices, rollover_label — each step
 and each registry table carries one). After the steps, notebooks/etl_checks.py runs
 the Gate checks on every table of each Chain that ran. A Chain with a failed
 or skipped step or a failed Gate is held: its tracked parquet is restored
@@ -390,6 +390,15 @@ def build_steps(profile: str | None) -> list[dict]:
         # the source) holds only its two tables, never the rosters. Needs nothing.
         {"name": "02l_contract_choices", "cmd": _script("02l_contract_choices.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "contract_choices", "group": "pre_season"},
+        # Each rostered copy's expected 2027-28 label and salary (no network, no
+        # sign-in; #559, ADR-0024): the roster (02e) with the choices and
+        # deadlines 02l left, the price list and the minors eligibility, all
+        # read as stored. It needs 02e alone, so a failure of 02l never stops it
+        # (a published choice stays published). A Chain of its own, so a failure
+        # of this step holds only fact_rollover_label, never the rosters or the
+        # choices. It builds only while the roster holds season 2026-2027.
+        {"name": "02m_rollover_label", "cmd": _script("02m_fact_rollover_label.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["02e_derive"], "chain": "rollover_label", "group": "regular_season"},
         # Rookie chain (auto-safe scrapes only): 03b and 03d ingest expert
         # sources directly. 03x (manual Excel) and 03y need a human in the
         # loop, per notebooks/README.md, and are never added to this
