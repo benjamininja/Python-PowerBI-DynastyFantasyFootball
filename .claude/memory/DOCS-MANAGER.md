@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-27, about 12:46Z, session `cfe9e799-57ec-42b0-b307-7b325b2981d6`. At work, not prepared; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-27, about 12:48Z, session `cfe9e799-57ec-42b0-b307-7b325b2981d6`. At work, not prepared; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
@@ -83,12 +83,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** the Action "Change one line in the hook settings, so that the glossary rename can finish" (#1029 issuecomment-8120641759), `Session:` `cfe9e799-57ec-42b0-b307-7b325b2981d6`. When it is done: check the line in the worktree of `d1029-glossary`, then tell the builder to commit it, run the hook over the branch and write `Closes #1029`. Also in the queue: the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `5c013b3a-e411-48e0-9d1f-b2c32764e93b`.
+- **On Ben:** no entry of this manager. In the queue, two of others: the Decision "Look at the live Contracts page, then say if the two old pages can go" (#868, dff-app-manager, `Session:` `0b4438db-ba77-4ecd-9f47-1b46fbbf8709`), and the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006, dff-planner, whose take-over keeps its `Session:` line current).
 - **On dff-planner:** nothing for a dispatch. Its own two text PRs are not written yet (#884 issuecomment-8100278925); they come to this manager for the merge question.
 
 ### In flight
 
-- Builders, all from `8aadcf2`, 2026-12-27, `venv: light`, no profile: `d1042-personas` (#1042, medium), session `c555da23-8426-4c50-ba94-df96b2ac2e6f`; `d1029-glossary` (#1029, low), session `da8bb3b9-d448-4d87-9cec-8ff29c82df36`, opens its PR without the hook pin, which waits for Ben; `d1031-public-texts` (#1031, medium), session `09ab6b27-def9-498d-a992-73f1e1a25d17`. No PR yet.
+- Builders, all from `8aadcf2`, 2026-12-27, `venv: light`, no profile: `d1042-personas` (#1042, medium), session `c555da23-8426-4c50-ba94-df96b2ac2e6f`; `d1029-glossary` (#1029, low), session `da8bb3b9-d448-4d87-9cec-8ff29c82df36`, PR #1047: Ben changed the hook pin by hand (#1029 issuecomment-8120672165), and the builder commits it, reruns the security review and reports green; `d1031-public-texts` (#1031, medium), session `09ab6b27-def9-498d-a992-73f1e1a25d17`. The other two have no PR yet. Reviewer for #1047: `pr-code-reviewer`, low, with `mrp-dff-code-review` and the supabase-auditor's file (`docs/data_model.yml`).
 - Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036 (etl lane), #901 (app lane), #827 (draft, #473, parked).
 - Background tasks: none. No reviewer runs.
 - `main` is `325ff96` (PR #1043), and the main checkout is pulled to it; its `tests` run was still going at the save.
