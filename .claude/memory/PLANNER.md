@@ -51,9 +51,9 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue:** this planner's action "Give the PC its database login back, then run the first count of the monthly load" (#1006), `Session: a11aed3d-395c-4da6-9cd4-92c0a561e848` (the entry follows a clear by itself; look that it did).
+**On Ben, in the queue:** two actions of this planner, "Give the PC its database login back, then run the first count of the monthly load" (#1006) and "Add one line so that builders may run the script that drops a column" (PR #1049 issuecomment-8121202741; then dff-docs-manager makes the PR), both `Session: a11aed3d-395c-4da6-9cd4-92c0a561e848` (the entries follow a clear by themselves; look that they did).
 
-**On Ben, by hand:** the builders' line for `drop_snapshot_column.py` in `.claude/builders.settings.json` (his yes and the text: PR #1049 issuecomment-8121202741; dff-docs-manager makes the PR; not in the file at this save); what the commissioners still set for the bylaws: the number of teams that makes a Dispersal Draft go ahead, the date of cut day, the days of the auction, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
+**On Ben, by hand:** what the commissioners still set for the bylaws: the number of teams that makes a Dispersal Draft go ahead, the date of cut day, the days of the auction, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
 **On others.** The Tools planner takes this planner's three answers (tools #212 issuecomment-8094400203, #486 issuecomment-8094400570, PR #480 issuecomment-8094400878) to Ben.
 
