@@ -13,7 +13,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ### Next (in order)
 
-**The managers:** none was prepared at 14:50Z; all three were at work, so none was reset. Read `references/reset.md` again first. Reset one when it says that it is prepared and it has work; look at its chat (`list_events`) first, and send the start line two minutes after the clear. Send to the `local_...` id.
+**The managers:** dff-etl-manager was reset at 14:45Z and runs; the other two were at work at 14:43Z, not prepared. Read `references/reset.md` again first. Reset one when it says that it is prepared and it has work; look at its chat (`list_events`) first, and send the start line two minutes after the clear. Send to the `local_...` id.
 
 1. **First, in this order:**
    - **Look at the queue file itself first** for an `Answer:` line on this planner's entries: the claim moved no entry at the last two starts (tools #426 issuecomment-8122870967).
