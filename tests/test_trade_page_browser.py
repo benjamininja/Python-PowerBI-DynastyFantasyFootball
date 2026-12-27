@@ -59,6 +59,7 @@ def _profile(mode):
     return {"team_key": "x", "mode": mode, "stance": "Balanced", "stance_confidence": "high",
             "avg_roster_age": 25.5, "risk_threshold": RISK, "risk_confidence": "low", "cap_room_pct": 0.25,
             "trade_activity": "high", "trade_activity_confidence": "medium", "trade_count": 2,
+            "trade_pieces_out": 5, "trade_pieces_in": 4,
             "waiver_activity": "low", "waiver_activity_confidence": "high", "waiver_count": 3,
             "free_agent_activity": "medium", "free_agent_activity_confidence": "low", "free_agent_count": 1}
 
@@ -310,6 +311,9 @@ def test_the_profile_cards_show_their_values_as_written_and_the_stance_chips_wor
     body = page.locator("#myProfileBody")
     assert RISK in body.text_content()
     assert body.locator("b").count() == 5
+    lines = _texts(page, "#myProfileBody .signal-line")
+    assert lines[0].startswith("Avg age on contract: 25.5")
+    assert "2 trade(s), pieces out 5, in 4 this season" in lines[3]
     assert _texts(page, "#myProfileBody .chip") == ["Contending", "Balanced", "Future-Focused"]
     assert "selected" in body.locator(".chip").nth(1).get_attribute("class")
     body.locator(".chip", has_text="Contending").click()
