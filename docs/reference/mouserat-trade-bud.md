@@ -100,7 +100,13 @@ RB, WR, TE, DL, LB and DB by the mean value of its rostered players there, in
 one pass on one scale. A team with no player at a position ranks last. The top
 third of ranks is `surplus`, the bottom third `need`, the rest `neutral`. A
 dual-eligible player counts toward every position he qualifies for in
-`position_count`.
+`position_count`. The ranks are worked on one of two player sets (PR #1011):
+`all` roster copies, or `contract` players only (a copy on an `FA` contract is
+left out; one with no label counts). The set is picked once, on
+`fact_fantasy_teams`. The exporter writes `positional-league.json` (`all`) and
+`positional-league-contract.json`, and the trade page opens on `contract`. A
+row's `has_values` is false where no copy at a position has a value; its rank
+is then not shown.
 
 **Profile** (`profiles.py`):
 
@@ -154,23 +160,19 @@ asset's value comes from Python. `POST /trade/evaluate` also refuses an unknown
 team, a cross-conference trade, an asset its side does not own and an unknown
 stance.
 
-## Fantrax's trade history call
+## Fantrax's trade history (saved files)
 
-`notebooks/04t_fantrax_transaction_history.py` posts the internal `fxpa/req` call
-`getTransactionDetailsHistory`; no public REST endpoint for it was found. It is out of
-the daily run: it signs in, and no scheduled run signs in to Fantrax since
-2026-11-28 ([#760](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/760)).
-The call fed two tables, `fact_trade_log` and `fact_roster_transactions`, so the
-waiver and free-agent counts stand still too, until Ben loads history by hand with
-`scripts/load_fantrax_history.py`.
+The history came from the internal `fxpa/req` call `getTransactionDetailsHistory`
+(no public REST endpoint exists for it). `04t`, which made the call, signed in, and
+nothing signs in to Fantrax since 2026-11-28
+([#760](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/760));
+its capture was removed (#857) and the file is an exit notice. The saved pages
+`data/raw/fantrax_txn_history_{season}.json` (never committed) are still read by `02d`
+into `fact_trade_log` and `fact_roster_transactions`. The history stands still, and
+so do the waiver and free-agent counts, until Ben loads it by hand with
+`scripts/load_fantrax_history.py`. The saved pages hold two result sets, `"TRADE"`
+and `"CLAIM_DROP"`, for every division.
 
-- `team: "ALL"` returns every division in one call.
-- `view` is required and is a filter, not a default: `"TRADE"` and
-  `"CLAIM_DROP"` are separate result sets, and a call without it returns
-  whichever the account's page last showed. The script loops both, paging each
-  with `maxResultsPerPage: "500"` and `pageNumber` up to `totalNumPages`.
-- Output is the verbatim pages in `data/raw/fantrax_txn_history_{season}.json`,
-  never committed.
 - Rows are one per traded asset. `txSetId` groups a trade's legs and is the
   `transaction_id`. A trade leg has a null `transactionCode`; `CLAIM` and `DROP`
   mark free-agency rows. The `from` and `to` cells carry a real Fantrax team id,
