@@ -100,6 +100,17 @@ class TestWhenItPosts:
         post(frame(row(), row(scorer="s2")), frame(row()), sender)
         assert sender.calls == []
 
+    def test_decision_rows_leaving_at_the_deadline_alone_post_nothing(self):
+        sender = Sender()
+        minor = row(list_name="minor-to-1st", scorer="s9", status=NOW)
+        out = post(frame(minor, row(scorer="s1"), row(scorer="s2", status=NOW)), frame(minor), sender)
+        assert sender.calls == [] and "no new row" in out
+
+    def test_decision_rows_leaving_with_nothing_else_due_post_nothing(self):
+        sender = Sender()
+        out = post(frame(row(scorer="s1"), row(scorer="s2", status=NOW)), ecm.empty(), sender)
+        assert sender.calls == [] and "no post" in out
+
     def test_the_first_run_posts_everything(self):
         sender = Sender()
         current = frame(row(scorer="s1"), row(scorer="s2", conf="B", team="t2"), row(scorer="s3"))

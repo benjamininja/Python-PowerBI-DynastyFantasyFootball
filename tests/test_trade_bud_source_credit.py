@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 INDEX = (
-    Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "index.html"
+    Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend" / "trade.html"
 ).read_text(encoding="utf-8")
 
 DATA_USE = "https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/docs/DATA-USE.md"

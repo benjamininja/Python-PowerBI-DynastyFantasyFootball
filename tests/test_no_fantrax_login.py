@@ -29,9 +29,9 @@ PHASES = ("INSEASON", "PRESEASON", "OFFSEASON")
 PROFILES = (None, "dynasty")
 SIGNED_IN = {"04s_scoring", "04a_scrape", "04t_txn_history", "04a_backfill_gp",
              "04v_minor_contracts"}
-NEEDS_SIGNED_IN = {"04z_crosswalk", "02d_ledger", "02f_dead_money", "02e_derive",
-                   "02h_team_cap", "02k_contract_moves"}
+NEEDS_SIGNED_IN = {"04z_crosswalk", "02d_ledger", "02f_dead_money"}
 PUBLIC_FXEA = {"04p_league_info", "04r_roster_state"}
+PUBLIC_ROSTER = {"02e_derive", "02h_team_cap", "02k_contract_moves"}
 
 
 def _run(monkeypatch, steps, phase, only=None, groups=None):
@@ -98,6 +98,34 @@ def test_the_public_fxea_steps_still_run(monkeypatch, phase):
 
 
 @pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("profile", PROFILES)
+def test_the_roster_and_cap_run_after_04r_with_no_sign_in(monkeypatch, phase, profile):
+    """#926: 02e builds from the reply 04r saved, 02h from 02e; #961: 02k from
+    02e. All three run daily."""
+    steps = rp.build_steps(profile)
+    by_name = {s["name"]: s for s in steps}
+    assert by_name["02e_derive"]["needs"] == ["04r_roster_state"]
+    assert by_name["02h_team_cap"]["needs"] == ["02e_derive"]
+    assert by_name["02k_contract_moves"]["needs"] == ["02e_derive"]
+    for name in PUBLIC_ROSTER:
+        assert not by_name[name]["retired"] and not rp.signs_in(by_name[name])
+    results, started = _run(monkeypatch, steps, phase)
+    ran = [r["name"] for r in results if r["status"] == "ok"]
+    assert PUBLIC_ROSTER <= set(ran)
+    assert ran.index("04r_roster_state") < ran.index("02e_derive") < ran.index("02h_team_cap")
+    assert ran.index("02e_derive") < ran.index("02k_contract_moves")
+    assert [c for c in started if _names_a_login_script(c)] == []
+
+
+@pytest.mark.parametrize("phase", PHASES)
+def test_the_dry_run_plans_the_roster_and_cap_after_04r(phase):
+    results = rp.run_steps(rp.build_steps(None), phase, None, dry_run=True)
+    planned = [r["name"] for r in results if r["status"] == "dry-run"]
+    assert planned.index("04r_roster_state") < planned.index("02e_derive") < planned.index("02h_team_cap")
+    assert not any(n in planned for n in SIGNED_IN | NEEDS_SIGNED_IN)
+
+
+@pytest.mark.parametrize("phase", PHASES)
 def test_the_run_is_not_red_because_the_retired_steps_are_gone(monkeypatch, phase):
     steps = rp.build_steps(None)
     results, _ = _run(monkeypatch, steps, phase)
@@ -128,6 +156,50 @@ def test_both_runners_start_only_the_orchestrator():
         text = path.read_text(encoding="utf-8")
         assert "run_pipeline.py" in text
         assert not any(name in text for name in rp.LOGIN_SCRIPTS), path.name
+
+
+SIGN_IN_MARKERS = re.compile(
+    r"launch_persistent_context|fantrax\.com/login|formcontrolname|WARNING_NOT_LOGGED_IN"
+    r"|FANTRAX_(?:EMAIL|PASSWORD|TOTP_SECRET)|\bpyotp\b|pw_profile|two-factor-key"
+    r"|FantraxScraper|\b_login\(", re.IGNORECASE)
+SIGN_IN_DIRS = ("notebooks", "scripts", ".github/workflows")
+SIGN_IN_SUFFIXES = {".py", ".ipynb", ".yml", ".yaml", ".sh", ".ps1", ".md", ".json", ".txt"}
+
+
+def _files_that_can_sign_in():
+    found = []
+    for folder in SIGN_IN_DIRS:
+        for path in sorted((REPO / folder).rglob("*")):
+            if (not path.is_file() or path.suffix not in SIGN_IN_SUFFIXES
+                    or "__pycache__" in path.parts):
+                continue
+            hits = sorted({m.group(0) for m in
+                           SIGN_IN_MARKERS.finditer(path.read_text(encoding="utf-8", errors="ignore"))})
+            if hits:
+                found.append((path.relative_to(REPO).as_posix(), hits))
+    return found
+
+
+def test_no_file_in_notebooks_scripts_or_workflows_can_sign_in_to_fantrax():
+    """#857: the sign-in and the browser capture are removed from the code. A
+    marker of one (the browser profile call, the login address and form, the
+    login secrets' names, the second-factor key, the scraper class) in any file
+    of these folders fails here. The words may stay in a test or a document."""
+    assert _files_that_can_sign_in() == []
+
+
+def test_the_sign_in_markers_catch_each_kind_of_sign_in():
+    for text in ("p.chromium.launch_persistent_context(d)", "goto('https://www.fantrax.com/login')",
+                 "input[formcontrolname='password']", "WARNING_NOT_LOGGED_IN", "os.getenv('FANTRAX_PASSWORD')",
+                 "os.getenv('FANTRAX_TOTP_SECRET')", "import pyotp", "data/.pw_profile",
+                 "FantraxScraper(CFG)", "self._login(page)"):
+        assert SIGN_IN_MARKERS.search(text), text
+    assert not SIGN_IN_MARKERS.search("secrets.FANTRAX_API_KEY_FOOTBALL")
+
+
+def test_the_spike_workflow_and_script_are_gone():
+    assert not (REPO / ".github" / "workflows" / "fantrax-runner-spike.yml").exists()
+    assert not (REPO / "scripts" / "runner_spike.py").exists()
 
 
 FANTRAX_NAME = re.compile(r"FANTRAX_\w*", re.IGNORECASE)

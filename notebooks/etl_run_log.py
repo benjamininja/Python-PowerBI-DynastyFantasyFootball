@@ -15,6 +15,7 @@ CONNECT_TIMEOUT_S = 10
 STATEMENT_TIMEOUT_MS = 10000
 LINE_LIMIT = 200
 PAUSED_HINT = "The Supabase project may be paused; resume it from the dashboard."
+NOT_WRITTEN = "⚠️ run log not written"
 
 INSERT = ("INSERT INTO ops.etl_run_log (run_id, trigger, started_at, status, git_sha) "
           "VALUES (%s, %s, %s, 'running', %s)")
@@ -204,7 +205,7 @@ class RunLog:
         self.warning: str | None = None
 
     def _failed(self, exc: BaseException) -> None:
-        self.warning = f"⚠️ run log not written: {first_line(exc)}. {PAUSED_HINT}"
+        self.warning = f"{NOT_WRITTEN}: {first_line(exc)}. {PAUSED_HINT}"
         print(f"[warn] {self.warning}")
 
     def start(self, git_sha: str | None) -> None:

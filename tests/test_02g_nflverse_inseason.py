@@ -117,7 +117,7 @@ class TestMain:
     def env(self, tmp_path, monkeypatch):
         monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))      # where the seam reads and writes
         published = pd.read_parquet(Path(__file__).resolve().parents[1] / "data" / "dim_scoring_period.parquet")
-        etl.write_table("dim_scoring_period", published)
+        etl.write_table("dim_scoring_period", published[published["season_id"] == "2026-2027"])
         players = pd.read_parquet(
             Path(__file__).resolve().parents[1] / "data" / "dim_nfl_players.parquet").iloc[:2].copy()
         players["gsis_id"] = ["g1", "g2"]                             # g3 is not a known player

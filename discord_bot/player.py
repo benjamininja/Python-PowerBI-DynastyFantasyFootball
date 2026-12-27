@@ -27,10 +27,13 @@ _METRICS_PATH = "data/fact_dynasty_ranking_metrics.parquet"
 _PLAYERS_PATH = "data/dim_nfl_players.parquet"
 _OWNERSHIP_PATH = "data/fact_fantasy_teams.parquet"
 _TEAMS_PATH = "data/dim_fantasy_teams.parquet"
+_CROSSWALK_PATH = "data/dim_dynasty_crosswalk.parquet"
 
-# position_group → the format whose ranks make sense for that player. Defense is
-# only ranked in IDP; offense defaults to Superflex (the league's primary board).
+# position_group → the format whose ranks make sense for that player. Defense
+# reads DraftSharks' dynasty board in the league's format (TEPP); offense
+# defaults to Superflex.
 _DEFENSE = {"DL", "LB", "DB"}
+_DEFENSE_FORMAT = "TEPP"
 _DEFAULT_OFFENSE_FORMAT = "SF"
 
 # Source → (positional_rank key, overall_rank key, value key | None).
@@ -85,7 +88,29 @@ def _metric_lookup(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
     }
 
 
-def _dynasty_lines(metrics: dict, fmt: str) -> list[str]:
+def _source_positions(cfg: Config, shown: pd.DataFrame) -> dict[str, str]:
+    try:
+        ranked = {
+            (r.source_name, str(r.source_player_id))
+            for r in shown.itertuples()
+            if r.source_name in _SOURCE_KEYS
+            and r.metric_key == _SOURCE_KEYS[r.source_name][0]
+            and not pd.isna(r.metric_num)
+            and not pd.isna(r.source_player_id)
+        }
+        xwalk = fetch_parquet(_CROSSWALK_PATH, cfg)
+        return {
+            r.source: re.sub(r"\d+", "", r.source_position).strip().upper()
+            for r in xwalk.itertuples()
+            if (r.source, str(r.source_player_id)) in ranked
+            and isinstance(r.source_position, str)
+        }
+    except Exception:
+        log.warning("source position unavailable for player card", exc_info=True)
+        return {}
+
+
+def _dynasty_lines(metrics: dict, fmt: str, source_pos: dict[str, str] | None = None) -> list[str]:
     lines: list[str] = []
     for source, (pos_key, ovr_key, val_key) in _SOURCE_KEYS.items():
         pos = metrics.get((source, pos_key))
@@ -94,7 +119,8 @@ def _dynasty_lines(metrics: dict, fmt: str) -> list[str]:
             continue
         parts = [f"{source:<13}"]
         if pos is not None:
-            parts.append(f"pos {int(pos)}")
+            label = (source_pos or {}).get(source)
+            parts.append(f"pos {label} {int(pos)}" if label else f"pos {int(pos)}")
         if ovr is not None:
             parts.append(f"ovr {int(ovr)}")
         if val_key and (val := metrics.get((source, val_key))) is not None:
@@ -108,7 +134,7 @@ def build_player_embeds(cfg: Config, name: str) -> list[discord.Embed]:
     p = _resolve_player(players, name)
     gsis = p["gsis_id"]
     pos_group = render.safe_str(p["position_group"]) or "?"
-    fmt = "IDP" if pos_group in _DEFENSE else _DEFAULT_OFFENSE_FORMAT
+    fmt = _DEFENSE_FORMAT if pos_group in _DEFENSE else _DEFAULT_OFFENSE_FORMAT
 
     # Dynasty block — this player's rows for the chosen format, latest snapshot.
     eav = fetch_parquet(_METRICS_PATH, cfg)
@@ -128,7 +154,7 @@ def build_player_embeds(cfg: Config, name: str) -> list[discord.Embed]:
         bits.append(render.safe_str(p["college_name"]))
     identity = " · ".join(bits) or "—"
 
-    fields: list[tuple[str, str]] = [(f"Dynasty ({fmt})", render.mono_block(_dynasty_lines(metrics, fmt)))]
+    fields: list[tuple[str, str]] = [(f"Dynasty ({fmt})", render.mono_block(_dynasty_lines(metrics, fmt, _source_positions(cfg, mine))))]
     if composite_adp is not None:
         fields.append(("ADP", render.mono_block([f"Composite ADP  {composite_adp:.1f}"])))
 

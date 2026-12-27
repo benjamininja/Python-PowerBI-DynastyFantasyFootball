@@ -1,9 +1,12 @@
 """The `rankings` command — a format-scoped, per-position dynasty board.
 
-Data grain reality (see the skill's data-model.md): no single format+source spans
-all positions. SF/TEPP hold offense (QB/RB/WR/TE); IDP has no ranking source
-yet. So the board is scoped to ONE format, and the source defaults to the
-primary one available for that format.
+Data grain reality (see the skill's data-model.md): a board is scoped to ONE
+format, and the source defaults to the primary one available for that format.
+DraftSharks' dynasty board holds offense (QB/RB/WR/TE) and IDP (DL/LB/DB) in
+both SF and TEPP. A player stands on the board of the league's `position_group`,
+in the order of DraftSharks' `ds_overall_rank`, numbered 1..N within the group
+(ADR-0002). Only the dynasty `ds_` rows are read, so the redraft (`dsr_`) and
+rest-of-season (`dsros_`) boards that share TEPP never reach a reply.
 
 Layout/pagination and privacy delivery are shared (render.py / delivery.py); this
 module is just the query + column mapping.
@@ -40,10 +43,11 @@ _POSITION_ORDER = ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
 # Preferred source per format when the user doesn't specify one.
 _PREFERRED_SOURCE = {"SF": "DynastySharks", "TEPP": "DynastySharks"}
 
-_IDP_FORMAT = "IDP"
+_DEFENSE = {"DL", "LB", "DB"}
 _IDP_MESSAGE = "No IDP ranking source yet."
 
 _DEFAULT_FORMAT = "SF"
+_DEFENSE_FORMAT = "TEPP"
 _DEFAULT_LIMIT = 10
 _MAX_LIMIT = 25
 
@@ -80,30 +84,42 @@ def _format_field(rows: pd.DataFrame) -> str:
     return render.mono_block(lines)
 
 
+def _holds_defense(rank_rows: pd.DataFrame, players: pd.DataFrame) -> bool:
+    if rank_rows.empty:
+        return False
+    latest = rank_rows[rank_rows["snapshot_date"] == rank_rows["snapshot_date"].max()]
+    group = players.loc[players["gsis_id"].isin(latest["gsis_id"]), "position_group"]
+    return bool(group.isin(_DEFENSE).any())
+
+
 def build_rankings_embeds(
     cfg: Config,
-    fmt: str = _DEFAULT_FORMAT,
+    fmt: str | None = None,
     source: str | None = None,
     position: str | None = None,
     limit: int = _DEFAULT_LIMIT,
 ) -> list[discord.Embed]:
-    fmt = fmt.upper()
+    asks_defense = bool(position) and position.upper() in _DEFENSE
+    fmt = fmt.upper() if fmt else (_DEFENSE_FORMAT if asks_defense else _DEFAULT_FORMAT)
     limit = max(1, min(limit, _MAX_LIMIT))
 
     eav = fetch_parquet(_METRICS_PATH, cfg)
     players = fetch_parquet(_PLAYERS_PATH, cfg)
 
-    formats = sorted(set(eav["format"].dropna().unique()) | {_IDP_FORMAT})
+    formats = sorted(eav["format"].dropna().unique())
     if fmt not in formats:
         raise CommandError(f"Unknown format **{fmt}**. Available: {', '.join(formats)}.")
 
     # Pull just each source's positional-rank rows for this format — one row per
-    # player per source. metric_num carries the rank.
+    # player per source — to say who is on the board. The order comes from the
+    # source's overall-rank rows, read below.
     rank_keys = {f"{p}_positional_rank" for p in _SOURCE_PREFIX.values()}
-    ranks = eav[(eav["format"] == fmt) & (eav["metric_key"].isin(rank_keys))]
+    overall_keys = {f"{p}_overall_rank" for p in _SOURCE_PREFIX.values()}
+    all_ranks = eav[eav["metric_key"].isin(rank_keys)]
+    if asks_defense and not _holds_defense(all_ranks, players):
+        raise CommandError(_IDP_MESSAGE)
+    ranks = all_ranks[all_ranks["format"] == fmt]
     if ranks.empty:
-        if fmt == _IDP_FORMAT:
-            raise CommandError(_IDP_MESSAGE)
         raise CommandError(f"No rankings found for **{fmt}** yet.")
 
     # Latest snapshot only — the fact is a manual-cadence time series.
@@ -121,30 +137,36 @@ def build_rankings_embeds(
             "pipeline likely needs its post-refactor re-run."
         )
     ident = players[["gsis_id", "display_name", "position_group", "team_abbr"]]
-    board = ranks.merge(ident, on="gsis_id", how="inner")
+    board = ranks[["gsis_id"]].merge(ident, on="gsis_id", how="inner")
+
+    overall = eav[
+        eav["metric_key"].isin(overall_keys)
+        & (eav["format"] == fmt)
+        & (eav["snapshot_date"] == latest)
+        & (eav["source_name"] == src)
+    ][["gsis_id", "metric_num"]].rename(columns={"metric_num": "overall_rank"})
+    board = board.merge(overall.drop_duplicates("gsis_id"), on="gsis_id", how="left")
 
     board = board.rename(
         columns={
-            "metric_num": "positional_rank",
             "display_name": "player_name",
             "team_abbr": "nfl_team",
             "position_group": "position",
         }
     )
-    # Tie-break after positional_rank: player_name, then gsis_id (stable).
+    # Order by the source's overall rank, one list across positions; tie-break
+    # (and a player with no overall row, last): player_name, then gsis_id.
     board = board.sort_values(
-        ["positional_rank", "player_name", "gsis_id"], kind="stable"
+        ["overall_rank", "player_name", "gsis_id"], kind="stable"
     ).drop_duplicates("gsis_id")
     if board.empty:
         raise CommandError(f"No rankings to show for {fmt}/{src}.")
 
-    # Re-rank 1..N within each displayed group. A source can rank sub-positions
-    # separately (e.g. DE and DT on their own), which would show
-    # co-ranked #1s once merged into the registry's DL/LB/DB groups; ranking by
-    # the source order within the group yields a clean sequence. No-op for offense.
-    board["positional_rank"] = (
-        board.groupby("position")["positional_rank"].rank(method="first").astype(int)
-    )
+    # Number 1..N within each displayed group, in that order. The group is the
+    # league's position_group, which can differ from the position the source
+    # ranks a player in; the source's own positional rank is not shown, so two
+    # rank lists that each start at 1 are never mixed (ADR-0002).
+    board["positional_rank"] = board.groupby("position").cumcount() + 1
 
     if position:
         position = position.upper()
@@ -186,7 +208,7 @@ class Rankings(commands.Cog):
         description="Per-position dynasty board (private to you unless you share).",
     )
     @discord.app_commands.describe(
-        fmt="League format: SF (default), TEPP, or IDP.",
+        fmt="League format: SF (default) or TEPP.",
         position="Filter to one position (e.g. QB, LB). Omit for all.",
         source="Ranking source override (DynastySharks).",
         limit="Players per position (default 10, max 25).",
@@ -195,7 +217,7 @@ class Rankings(commands.Cog):
     async def rankings(
         self,
         ctx: commands.Context,
-        fmt: str = _DEFAULT_FORMAT,
+        fmt: str | None = None,
         position: str | None = None,
         source: str | None = None,
         limit: int = _DEFAULT_LIMIT,

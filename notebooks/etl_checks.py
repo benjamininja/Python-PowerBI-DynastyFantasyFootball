@@ -640,18 +640,22 @@ def minor_drift_findings(fantrax: pd.DataFrame, computed: pd.DataFrame,
 def minor_contract_findings(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame,
                             fantrax: pd.DataFrame, computed: pd.DataFrame,
                             ledger: pd.DataFrame,
-                            links: pd.DataFrame | None = None) -> list[tuple[str, str]]:
+                            links: pd.DataFrame | None = None,
+                            crosswalk: pd.DataFrame | None = None) -> list[tuple[str, str]]:
     """ADR-0019 decision 4 (#545): a contract that disagrees with eligibility on
     the current Roster State, in both directions. One finding per copy, keyed by
     team, scorer and the contract it should hold, from the rows of the Minor to
     1st list that are due now (the 19-or-20-games rows are a heads-up, not a
-    mismatch). The list is the one the xlsx and the bot show, so they agree.
+    mismatch). The list is the one the xlsx and the bot show, so they agree, and
+    so is the eligibility: Fantrax's newest list, or nflverse's count after it
+    (#524; `crosswalk` lets nflverse decide).
     Findings name the scorer id and the team key, never a player."""
     if fantrax.empty:
         raise NotComparable("fact_minor_eligibility holds no capture")
     copies = contract_moves.roster_copies(roster, teams, players, fantrax,
-                                          contract_moves.nflverse_games(computed), links)
-    rows = contract_moves.minor_rows(copies, contract_moves.fantrax_listed(fantrax), teams, ledger)
+                                          contract_moves.nflverse_games(computed, links), links)
+    rows = contract_moves.minor_rows(
+        copies, contract_moves.eligibility(fantrax, computed, crosswalk, links), teams, ledger)
     rows = rows[rows["status"] == contract_moves.DUE_NOW]
     out = []
     for r in rows.itertuples():
@@ -704,7 +708,8 @@ def _optional(load: Callable[[str], pd.DataFrame], name: str) -> pd.DataFrame | 
 
 def _nflverse_or_empty(load: Callable[[str], pd.DataFrame]) -> pd.DataFrame:
     """nflverse's eligibility table, or an empty one where this store has none
-    (the games are a reference column; the Fantrax list decides the check)."""
+    (with none, Fantrax's list alone decides the check and the games stay a
+    reference column)."""
     got = _optional(load, "fact_nfl_minor_eligibility")
     return got if got is not None else pd.DataFrame(columns=["gsis_id", "capture_date", "career_games"])
 
@@ -788,7 +793,7 @@ DOMAIN_CHECKS = [
                     load("fact_fantasy_teams"), load("dim_fantasy_teams"),
                     load("dim_nfl_players"), load("fact_minor_eligibility"),
                     _nflverse_or_empty(load), load("fact_roster_transactions"),
-                    _optional(load, "dim_gsis_link"))),
+                    _optional(load, "dim_gsis_link"), load("dim_fantrax_crosswalk"))),
     DomainCheck("team_cap", "gate", "fact_team_cap",
                 lambda load: team_cap_errors(load("fact_team_cap"), load("fact_fantasy_teams"),
                                              load("fact_dead_money"), load("dim_fantasy_teams"),
@@ -815,10 +820,29 @@ class Result:
     ran: bool = True               # False: the check raised before it could look
 
 
+def describe_read_error(exc: BaseException) -> str:
+    """A failed read in the words every other database error uses
+    (`etl_storage_pg.describe`): the driver's own error is found down the
+    `__cause__` chain, because the seam re-raises it as a StorageError holding
+    its first line, which can name a host or a login role."""
+    try:
+        import etl_storage_pg as pg
+        psycopg, _ = pg._psycopg()
+    except ImportError:
+        return type(exc).__name__
+    seen, err = set(), exc
+    while err is not None and id(err) not in seen:
+        if isinstance(err, psycopg.Error):
+            return pg.describe(err)
+        seen.add(id(err))
+        err = err.__cause__
+    return pg.describe(exc)
+
+
 def run_suite(tables: Iterable[str] | None = None,
               accepted_shrink: Iterable[str] = (),
               registry: dict[str, dict] | None = None,
-              data_dir: Path = DATA,
+              data_dir: Path | None = DATA,
               head_rows: Callable[[str], int | None] = head_row_count) -> list[Result]:
     """Run every Table Gate and domain check for `tables` (default: every
     registered table). Never raises on bad data — failures come back as
@@ -846,7 +870,8 @@ def run_suite(tables: Iterable[str] | None = None,
         try:
             df = load(name)
         except Exception as e:   # missing or unreadable parquet blocks the Chain
-            add("schema", "gate", [f"cannot read data/{name}.parquet: {e}"])
+            where = "store" if data_dir is None else "snapshot"
+            add("schema", "gate", [f"cannot read {where} table {name}: {describe_read_error(e)}"])
             continue
 
         add("schema", "gate", schema_errors(entry, {c: str(d) for c, d in df.dtypes.items()}))
@@ -879,7 +904,7 @@ def run_suite(tables: Iterable[str] | None = None,
             # A Review check that cannot run is reported, files nothing and
             # clears nothing (`ran` False); a Gate that cannot run blocks.
             results.append(Result(dc.name, dc.table, chain, dc.tier, False,
-                                  f"check raised: {e}", ran=False))
+                                  f"check raised: {describe_read_error(e)}", ran=False))
             continue
         if dc.tier == "review":
             results.append(Result(dc.name, dc.table, chain, dc.tier, not found,

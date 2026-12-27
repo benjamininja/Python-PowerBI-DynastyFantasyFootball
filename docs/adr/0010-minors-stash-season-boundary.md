@@ -22,7 +22,7 @@
 - Scope: `notebooks/02d_fact_roster_transactions.py` (`derive_minor_events`),
   `notebooks/04v_minor_contracts.py` (doc only), `fact_roster_transactions`
 - **Corrects** the Yo-Yo Rule wording carried in `PLAN.md` and
-  `.claude/memory/data-model.md`; builds on
+  `docs/reference/data-model.md`; builds on
   [ADR-0003](0003-event-sourced-roster-transactions.md)'s event-sourced ledger.
 
 ## Context

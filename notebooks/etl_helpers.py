@@ -58,6 +58,7 @@ class LeagueConfig:
     fa_minimum_salary: int = 2_000_000
     data_dir: str = "data"
     review_dir: str = "data/review"
+    raw_dir: str = "data/raw"
     fuzzy_auto_threshold: int = 90
     fuzzy_review_threshold: int = 70
     # Optional extras used by specific notebooks:
@@ -67,7 +68,8 @@ class LeagueConfig:
     app_roles_sheet_gid: str = "1489461039"
     league_assoc_sheet_gid: str = "294450686"
     # The football league's Fantrax id: the one copy. 04a's LeagueConfig.league_id
-    # and 01c's league filter both read it from here.
+    # and 01c's league filter both read it from here, and so do 04m, 04p, 04r and
+    # 04u (with raw_dir above).
     fantrax_league_id: str = "v744203wmmvjqzv6"
     # The football league's key in shared.league (ADR-0026 decision 2 as amended
     # 2026-11-26, #675): the League Associations tab's Sport, lowercased, for the row
@@ -108,6 +110,8 @@ class LeagueConfig:
             self.data_dir = str(_ROOT / self.data_dir)
         if not Path(self.review_dir).is_absolute():
             self.review_dir = str(_ROOT / self.review_dir)
+        if not Path(self.raw_dir).is_absolute():
+            self.raw_dir = str(_ROOT / self.raw_dir)
 
     def path(self, name: str) -> str:
         # Absolute parquet path for a table name (data_dir is repo-root-anchored).
@@ -1493,6 +1497,53 @@ def read_table(name: str, columns: Sequence[str] | None = None) -> pd.DataFrame:
     return _coerce(df, entry)
 
 
+def source_available() -> bool:
+    """Is there a database to read a source table from (ETL_STORAGE=postgres)?"""
+    return _backend() is not None
+
+
+def _source_columns(schema: str, name: str) -> list[str]:
+    """The declared column names of `schema.name`, a table of docs/data_model.yml's
+    `tables` or `other_tables` outside the football schema; StorageError if it
+    is not declared."""
+    import yaml
+    with Path(REGISTRY_PATH).open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    for section in ("tables", "other_tables"):
+        for entry in data.get(section) or []:
+            if entry["name"] == name and entry.get("schema") == schema:
+                return [c["name"] for c in entry["columns"]]
+    raise StorageError(f"{schema}.{name}: not declared in {Path(REGISTRY_PATH).name}")
+
+
+def read_source(schema: str, name: str, columns: Sequence[str] | None = None) -> pd.DataFrame:
+    """A table another writer owns, in schema `app` or `ops`, read as the
+    seam's database role (#962). The role's row-level security decides which
+    rows come back, and this adds no filter of its own. The columns come in
+    the order asked, or the registry's; each is typed by its `sql_type`
+    (text and uuid as str, timestamptz as datetime64[us, UTC], double
+    precision and integer as float64). Rows by primary key.
+
+    Raises StorageError under parquet (the source is the database alone) and
+    TableNotFound when the role sees no rows. Never writes. `columns` should
+    leave out what the caller must not hold, as `read_table`'s projection does."""
+    known = _source_columns(schema, name)
+    wanted = known if columns is None else list(columns)
+    unknown = [c for c in wanted if c not in known]
+    if unknown:
+        raise StorageError(f"{schema}.{name}: no such column {unknown}")
+    pg = _backend()
+    if pg is None:
+        raise StorageError(f"{schema}.{name}: read from the database only; ETL_STORAGE is not postgres")
+    try:
+        df = pg.read_source(schema, name, wanted)
+    except pg.WriteRefused as exc:
+        raise StorageError(f"{schema}.{name}: {exc}") from exc
+    if df is None:
+        raise TableNotFound(f"{schema}.{name}: no rows visible to the database role")
+    return df
+
+
 def empty_frame(entry: dict) -> pd.DataFrame:
     """No rows, the registry's columns and dtypes: what an empty table reads as
     where a parquet file with no rows would."""
@@ -1561,21 +1612,26 @@ class Checked(NamedTuple):
 
 def write_table_checked(name: str, df: pd.DataFrame, *,
                         reads: Mapping[str, Sequence[str] | None],
-                        check: Callable[[dict[str, pd.DataFrame | None]], list[str]]) -> Checked:
-    """Upsert `df` into `name` on its registry grain only if `check` finds no
-    problem (#451).
+                        check: Callable[[dict[str, pd.DataFrame | None]], list[str]],
+                        mode: str = "upsert") -> Checked:
+    """Write `df` into `name` only if `check` finds no problem (#451).
 
-    `reads` maps each table the check needs to a column projection (None = all
-    columns). `check` gets `{table: frame}`, cast to the registry as
-    `read_table` casts, with None for a table that holds no rows, and returns
-    the problems as a list of strings; it must not write.
+    `mode` is "upsert" (insert-or-replace on the registry grain, the default)
+    or "replace" (the whole table := df, #879). `reads` maps each table the
+    check needs to a column projection (None = all columns). `check` gets
+    `{table: frame}`, cast to the registry as `read_table` casts, with None for
+    a table that holds no rows, and returns the problems as a list of strings;
+    it must not write.
 
-    Under Postgres the lock on `name`, the reads, the check and the upsert are
+    Under Postgres the lock on `name`, the reads, the check and the write are
     ONE transaction: a second writer waits (LockWaitTimeout past the database's
-    lock_timeout) and then checks against the first writer's committed row.
-    Under parquet, or in capture mode, the reads, the check and the write run
-    in turn with no lock.
+    lock_timeout) and then checks against the first writer's committed rows. A
+    problem rolls back and the table is as it was. Under parquet, or in capture
+    mode, the reads, the check and the write run in turn with no lock; a
+    problem writes nothing.
     """
+    if mode not in ("upsert", "replace"):
+        raise StorageError(f"a checked write takes upsert or replace, not {mode!r}")
     entry = _table_entry(name)
     pg = None if _capture_dir is not None else _backend()
     if pg is None:
@@ -1586,7 +1642,7 @@ def write_table_checked(name: str, df: pd.DataFrame, *,
         problems = list(check(stored))
         if problems:
             return Checked(problems, None)
-        return Checked([], write_table(name, df, mode="upsert"))
+        return Checked([], write_table(name, df, mode=mode))
     df = _check_batch(df, entry)
     entries = {table: (_table_entry(table), None if columns is None else list(columns))
                for table, columns in reads.items()}
@@ -1596,7 +1652,7 @@ def write_table_checked(name: str, df: pd.DataFrame, *,
                       for table, frame in raw.items()})
 
     try:
-        problems, total = pg.write_checked(entry, df, table_grain(entry), entries, cast_then_check)
+        problems, total = pg.write_checked(entry, df, table_grain(entry), entries, cast_then_check, mode)
     except pg.LockTimeout as exc:
         raise LockWaitTimeout(f"{name}: {exc}") from exc
     except pg.WriteRefused as exc:

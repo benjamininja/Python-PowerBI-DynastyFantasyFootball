@@ -1,37 +1,32 @@
 # %% [markdown]
-# # 04s_fantrax_inseason_capture  (Playwright — in-season league payloads)
+# # 04s_fantrax_inseason_capture  (load from saved raw files; no sign-in)
 #
-# **Purpose:** Capture the authenticated in-season Fantrax payloads for
-# league `v744203wmmvjqzv6` (#78, map #70; #118), and load Period Scoring
-# and Matchups from them: matchup scores and every rostered player's points
-# per Scoring Period. The public `fxea` API exposes none of the
-# scores/points (#80), so this rides the internal `fxpa/req` RPC like
-# 04a/04t/04v/04w. Endpoint map probed live 2026-09-26 — see #78.
+# **Purpose:** Load Period Scoring and Matchups from saved in-season Fantrax
+# payloads for league `v744203wmmvjqzv6` (#78, map #70; #118): matchup scores
+# and every rostered player's points per Scoring Period. The public `fxea` API
+# exposes none of the scores/points (#80).
 #
-# **Requests** (all POST `fxpa/req?leagueId=...`):
-# - `getStandings {view: "SCHEDULE"}` — one call, every week's matchups:
+# **Retired 2026-12-26 (#857) — the capture.** The browser capture and its
+# sign-in are removed: nothing signs in to Fantrax since 2026-11-28 (#760).
+# What stays reads the raw files the capture wrote, so `--from-raw` is now the
+# only route and the flag is kept only so the commands in the docs still work.
+# The #522 work replaces the points.
+#
+# **Requests the saved files hold** (POST `fxpa/req?leagueId=...`):
+# - `getStandings {view: "SCHEDULE"}` — every week's matchups:
 #   `tableList[]` one table per week, rows = away teamId+FPts, home teamId+FPts.
-# - Per period, `period_requests(n)`:
+# - Per period:
 #   - `getLiveScoringStats {period, playerViewType: "2"}` —
 #     `statsPerTeam.allTeamsStats[teamId].{ACTIVE,BENCH}`: Starters under
 #     `ACTIVE`; Bench, IR and Minors under `BENCH`.
 #     `statsMap[scorer_id].object2[] = {scipId, sv, av, fpts}`.
-#     **`period` is required** — omitted, it returns only today's live slice.
-#     Without `playerViewType` only Starters come back.
 #   - `getStandings {view: "COMBINED", period}` — the *current* standings:
-#     Fantrax ignores `period` here (measured 2026-10-04, #118). Saved raw
-#     and never loaded: it carries Fantrax's Salary Remaining per team,
-#     which #97 reads. No standings table is built (ADR-0016 amendment
-#     decision 11): Standings are derived from Matchups.
-# Roster State is 04r's job (public `getTeamRosters`); the 28 logged-in
-# `getTeamRosterInfo` calls per period were dropped (#118). Trades, claims
-# and drops are 04t's job.
+#     Fantrax ignores `period` here (measured 2026-10-04, #118). Never loaded:
+#     it carries Fantrax's Salary Remaining per team, which #97 reads. No
+#     standings table is built (ADR-0016 amendment decision 11): Standings are
+#     derived from Matchups.
 #
-# **Errors:** Fantrax answers bad requests with HTTP 200 + `pageError`. The
-# schedule call raises on one. A period that gets one writes no file, is
-# reported, and the run carries on and exits 1.
-#
-# **Raw output:**
+# **Raw input:**
 # - `data/raw/fantrax_inseason_{season}_schedule.json` =
 #   `{"captured_at", "responses", ...}`
 # - `data/raw/fantrax_inseason_{season}_p{NN}.json` =
@@ -39,7 +34,7 @@
 # `captured_at` is the UTC time the file was written. A file captured on
 # 2026-10-04 also holds two by-period standings probes; the load ignores them.
 #
-# **Load** (after the capture, or alone with `--from-raw`): a period loads
+# **Load:** a period loads
 # once its games are final (`allEventsFinished`), even while its Update-Set
 # is still `open`; it is replaced whole on every run until it is `closed`
 # (ADR-0016 amendment decisions 1, 5, 9 and 15).
@@ -52,9 +47,8 @@
 # the raw file was written.
 #
 # **Which periods:** the regular-season periods that have started and are
-# not `closed` in `dim_scoring_period`. `--periods` captures any period
-# asked for, but a period outside that list is never loaded. Fantrax answers
-# for a period that has not started with 28 teams and no entries.
+# not `closed` in `dim_scoring_period`. `--periods` names any period, but a
+# period outside that list is never loaded.
 #
 # **The load fails, and writes nothing, when:** a raw file is missing or has
 # no `captured_at`; a reply's teams are not exactly dim_fantasy_teams' teams;
@@ -69,11 +63,9 @@
 import argparse
 import importlib
 import json
-import random
 import re
 import sys
-import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -90,8 +82,6 @@ lg = importlib.import_module("04p_fantrax_league_info")
 rs = importlib.import_module("04r_fantrax_roster_state")
 CFG = fx.CFG
 
-LEAGUE_URL = f"https://www.fantrax.com/fantasy/league/{CFG.league_id}"
-PULL_DELAY_S = (0.5, 1.5)     # between read pulls, same pacing as 04v
 LIVE_GROUPS = ("ACTIVE", "BENCH")
 STARTER_GROUP = "ACTIVE"
 
@@ -113,32 +103,11 @@ MATCHUP_COLUMNS = ["season_id", "period", "team_key", "opponent_team_key", "is_h
                    "fpts_for", "fpts_against", "capture_date"]
 
 
-class PageError(RuntimeError):
-    """Fantrax's HTTP-200 error reply to one request."""
-
-
 def out_path(suffix: str) -> Path:
     return Path(CFG.raw_dir) / f"fantrax_inseason_{CFG.snapshot_season}_{suffix}.json"
 
 
-def save(suffix: str, body: dict) -> Path:
-    """Write one raw file, stamped with the UTC time it was written."""
-    path = out_path(suffix)
-    stamped = {"captured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **body}
-    path.write_text(json.dumps(stamped, indent=2), encoding="utf-8")
-    return path
-
-
 # %%
-def payload(method: str, data: dict, ref: str) -> dict:
-    return {
-        "msgs": [{"method": method, "data": {"leagueId": CFG.league_id, **data}}],
-        "uiv": CFG.ui_version,
-        "refUrl": f"{LEAGUE_URL}/{ref}",
-        "dt": 0, "at": 0, "tz": CFG.timezone, "v": CFG.api_version,
-    }
-
-
 def page_error(raw: dict):
     """Fantrax's HTTP-200 error channel: top-level or per-response pageError."""
     if raw.get("pageError"):
@@ -170,28 +139,6 @@ def schedule_team_ids(schedule: dict) -> list[str]:
 def parse_periods(spec: str) -> list[int]:
     lo, _, hi = spec.partition("-")
     return list(range(int(lo), int(hi or lo) + 1))
-
-
-def period_requests(n: int) -> dict[str, tuple[str, dict, str]]:
-    """One period's requests: raw-file key -> (method, data, refUrl page)."""
-    return {
-        "standings": ("getStandings", {"view": "COMBINED", "period": n}, "standings"),
-        "live_scoring": (
-            "getLiveScoringStats", {"period": n, "playerViewType": "2"}, "livescoring"),
-    }
-
-
-def period_snapshot(n: int, post) -> dict:
-    """One period's raw-file body. `post(method, data, ref)` returns the raw
-    reply. A pageError on either request raises PageError."""
-    snap = {"period": n}
-    for key, (method, data, ref) in period_requests(n).items():
-        raw = post(method, data, ref)
-        err = page_error(raw)
-        if err:
-            raise PageError(f"{method} {data} -> pageError {err.get('code')}: {err.get('text')}")
-        snap[key] = raw
-    return snap
 
 
 def _data(raw: dict) -> dict:
@@ -420,61 +367,15 @@ def load(periods: list[int], teams: pd.DataFrame, season_id: str) -> int:
 
 
 # %%
-def capture(periods: list[int]) -> None:
-    from playwright.sync_api import sync_playwright
-
-    scraper = fx.FantraxScraper(CFG)
-    failed: dict[int, str] = {}
-
-    with sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(CFG.user_data_dir, headless=CFG.headless)
-        try:
-            page = ctx.new_page()
-            page.set_default_timeout(CFG.nav_timeout_ms)
-
-            def post(method: str, data: dict, ref: str) -> dict:
-                raw = scraper._post_authed(ctx, page, payload(method, data, ref),
-                                           f"{method} {data}")
-                time.sleep(random.uniform(*PULL_DELAY_S))
-                return raw
-
-            schedule = post("getStandings", {"view": "SCHEDULE"}, "standings")
-            err = page_error(schedule)
-            if err:
-                raise PageError(f"getStandings SCHEDULE -> pageError {err.get('code')}: {err.get('text')}")
-            path = save("schedule", schedule)
-            weeks = schedule_periods(schedule)
-            teams = schedule_team_ids(schedule)
-            print(f"[ok] schedule: {len(weeks)} week(s), {len(teams)} team(s) -> {path}")
-
-            for n in periods:
-                # One bad period must not cost the others; a dead session still aborts.
-                try:
-                    snap = period_snapshot(n, post)
-                except PageError as e:
-                    failed[n] = str(e)
-                    print(f"[fail] period {n}: {e}")
-                    continue
-                path = save(f"p{n:02d}", snap)
-                live = live_counts(snap["live_scoring"])
-                print(f"[ok] period {n}: live_scoring {live['teams']} teams, "
-                      f"{live['ACTIVE']} ACTIVE, {live['BENCH']} BENCH -> {path}")
-        finally:
-            ctx.close()
-
-    if failed:
-        raise SystemExit(f"[fail] {len(failed)} period(s) not captured: {sorted(failed)}")
-
-
-# %%
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        description="Capture the in-season Fantrax payloads, then load Period Scoring "
-                    "and Matchups for every period whose games are final.")
+        description="Load Period Scoring and Matchups from the saved raw files for "
+                    "every period whose games are final. No browser, no login.")
     ap.add_argument("--periods", help="e.g. 3 or 1-3; default: every regular-season "
                                       "period that has started and is not closed")
     ap.add_argument("--from-raw", action="store_true",
-                    help="load from the saved raw files: no browser, no login")
+                    help="kept for old commands; loading from the saved raw files is "
+                         "the only route")
     args = ap.parse_args(argv)
 
     now = pd.Timestamp.now(tz="UTC")
@@ -491,9 +392,6 @@ def main(argv: list[str] | None = None) -> int:
     due = periods_to_load(periods[periods["season_id"] == season_id], now)
     asked = parse_periods(args.periods) if args.periods else due
     teams = read_table("dim_fantasy_teams")
-
-    if not args.from_raw and asked:
-        capture(asked)
     not_due = [n for n in asked if n not in due]
     if not_due:
         print(f"[skip] period(s) {not_due}: not a started, open regular-season period, "

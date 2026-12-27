@@ -29,8 +29,8 @@ puts in an owner's hands. See
   rollover. It answers league questions from the published tables, with
   replies private unless the person chooses to share.
 - **Trade tool.** Positional surplus and need, mixed player and pick baskets,
-  and live cap impact for a proposed trade. It lives at the
-  [root of this site](../).
+  and live cap impact for a proposed trade. It is an open page of GM Desk,
+  [the front page of this site](../).
 
 ## In this site
 

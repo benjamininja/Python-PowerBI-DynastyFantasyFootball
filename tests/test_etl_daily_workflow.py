@@ -86,6 +86,63 @@ def test_run_step_env_and_command():
     assert env["GH_TOKEN"] == "${{ steps.app-token.outputs.token }}"
 
 
+def _keepalive() -> dict:
+    return _load()["jobs"]["keepalive"]
+
+
+def _keepalive_step() -> dict:
+    steps = _keepalive()["steps"]
+    assert len(steps) == 1
+    return steps[0]
+
+
+def _keepalive_files() -> list[str]:
+    return _keepalive_step()["env"]["WORKFLOW_FILES"].split()
+
+
+def test_keepalive_job_exists_beside_daily():
+    jobs = _load()["jobs"]
+    assert set(jobs) == {"daily", "keepalive"}
+    kj = jobs["keepalive"]
+    assert "needs" not in kj
+    assert "environment" not in kj
+    assert 0 < kj["timeout-minutes"] <= 10
+
+
+def test_keepalive_holds_only_actions_write():
+    assert _keepalive()["permissions"] == {"actions": "write"}
+
+
+def test_keepalive_reads_no_secret_but_github_token():
+    text = yaml.safe_dump(_keepalive())
+    assert set(re.findall(r"secrets\.(\w+)", text)) == {"GITHUB_TOKEN"}
+    assert "vars.ETL_APP" not in text
+    assert "uses" not in _keepalive_step()
+
+
+def test_keepalive_if_equals_daily_if():
+    wf = _load()
+    assert wf["jobs"]["keepalive"]["if"] == wf["jobs"]["daily"]["if"]
+
+
+def test_keepalive_calls_the_enable_endpoint_for_each_listed_file():
+    run = _keepalive_step()["run"]
+    assert "for file in ${WORKFLOW_FILES}" in run
+    assert 'gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${file}/enable"' in run
+    assert _keepalive_files()
+    assert all(f.endswith(".yml") and (WORKFLOW.parent / f).exists() for f in _keepalive_files())
+
+
+def test_keepalive_list_names_every_scheduled_workflow():
+    scheduled = set()
+    for path in WORKFLOW.parent.glob("*.y*ml"):
+        on = _triggers(yaml.safe_load(path.read_text(encoding="utf-8")))
+        if isinstance(on, dict) and "schedule" in on:
+            scheduled.add(path.name)
+    assert "etl-daily.yml" in scheduled
+    assert set(_keepalive_files()) == scheduled
+
+
 FANTRAX_NAME = re.compile(r"FANTRAX_\w*", re.IGNORECASE)
 
 

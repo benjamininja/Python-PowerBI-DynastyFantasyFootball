@@ -53,3 +53,10 @@ so it cannot be reconstructed.
   Hunter, registry CB → `DB`, appears in a small DB field on the SF board).
 - **Do not revert grouping to `position`** — it is a known regression that
   produces fragmented, duplicate-ranked fields.
+
+## Amendment
+
+- 2026-12-25: groups stay `position_group`; the order within a group is the
+  source's overall rank (`ds_overall_rank`), not its positional rank, by Ben's
+  answer on #485, PR #982
+  (https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/982#issuecomment-8070215440).

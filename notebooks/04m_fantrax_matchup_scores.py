@@ -54,14 +54,12 @@ import pandas as pd
 for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
     if (_p / "etl_helpers.py").exists():
         sys.path.insert(0, str(_p)); break
-from etl_helpers import DATA, fantrax_public_get, read_table, table_exists, write_table
+from etl_helpers import CFG as FX_CFG, DATA, fantrax_public_get, read_table, table_exists, write_table
 
-# league_id/raw_dir are 04a's; the season id and Update-Set states 04p's;
-# the league clock 04r's.
-fx = importlib.import_module("04a_fantrax_weekly_scrape")
+# fantrax_league_id/raw_dir are etl_helpers'; the season id and Update-Set states
+# 04p's; the league clock 04r's.
 lg = importlib.import_module("04p_fantrax_league_info")
 rs = importlib.import_module("04r_fantrax_roster_state")
-FX_CFG = fx.CFG
 
 MATCHUP_PATH = DATA / "fact_matchup.parquet"
 RAW_NAME = "fantrax_fxea_matchupscores_{year}_p{period:02d}.json"
@@ -224,7 +222,7 @@ def run(asked: list[int], due: list[int], teams: pd.DataFrame, season_id: str, y
     for i, period in enumerate(asked):
         if i:
             time.sleep(random.uniform(*PULL_DELAY_S))
-        reply = fantrax_public_get("getMatchupScores", FX_CFG.league_id,
+        reply = fantrax_public_get("getMatchupScores", FX_CFG.fantrax_league_id,
                                    expect=("period", "matchups"), period=period)
         stamped = {"captured_at": now.isoformat(), "season_id": season_id, **reply}
         (raw_dir / RAW_NAME.format(year=year, period=period)).write_text(
@@ -284,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         teams, periods = dims()
         now = pd.Timestamp.now(tz="UTC")
-        info = fantrax_public_get("getLeagueInfo", FX_CFG.league_id, expect=("seasonYear",))
+        info = fantrax_public_get("getLeagueInfo", FX_CFG.fantrax_league_id, expect=("seasonYear",))
         season_id, year = lg.season_id_of(info), int(info["seasonYear"])
         if periods is None or season_id not in set(periods["season_id"]):
             raise ValueError(f"season {season_id} is not in dim_scoring_period -- run 04p first")
