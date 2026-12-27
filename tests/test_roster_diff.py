@@ -269,3 +269,99 @@ def test_the_id_changes_with_the_instant_the_team_the_player_and_the_direction()
     others = {rd.move_id(DAY3, "E1", "p1", "drop"), rd.move_id(DAY2, "E2", "p1", "drop"),
               rd.move_id(DAY2, "E1", "p2", "drop"), rd.move_id(DAY2, "E1", "p1", "claim")}
     assert base not in others and len(others) == 4
+
+
+DAY4 = "2026-12-29T12:00:00Z"
+
+
+def test_a_claim_of_a_player_dropped_earlier_lies_between_the_two_captures_before_it():
+    one = diff(capture(DAY1), capture(DAY1, on(EAST, "p1", "E1"), on(EAST, "p9", "E9")))
+    two = diff(one.settled, capture(DAY2, free(EAST, "p1"), on(EAST, "p9", "E9")))
+    assert list(two.moves["event_type"]) == ["drop"]
+    three = diff(two.settled, capture(DAY3, on(EAST, "p9", "E9")))
+    assert three.moves.empty
+    four = diff(three.settled, capture(DAY4, on(EAST, "p1", "E2", "FA", 1.0), on(EAST, "p9", "E9")))
+    claim = four.moves.iloc[0]
+    assert claim.event_type == "claim" and claim.team_key == "E2"
+    assert claim.capture_from == pd.Timestamp(DAY3) and claim.capture_to == pd.Timestamp(DAY4)
+
+
+def test_a_claim_and_a_drop_in_different_intervals_are_not_paired():
+    one = diff(capture(DAY1), capture(DAY1, on(EAST, "p1", "E1"), free(EAST, "p2")))
+    two = diff(one.settled, capture(DAY2, free(EAST, "p1", "T"), free(EAST, "p2")))
+    assert two.moves.empty and two.counts["held"] == 1
+    three = diff(two.settled, capture(DAY3, free(EAST, "p1"), on(EAST, "p2", "E1", "FA", 1.0)))
+    drop, claim = rows_of(three, "drop").iloc[0], rows_of(three, "claim").iloc[0]
+    assert drop.capture_from == pd.Timestamp(DAY1) and claim.capture_from == pd.Timestamp(DAY2)
+    assert pd.isna(drop.paired_with) and pd.isna(claim.paired_with)
+    assert three.counts["paired"] == 0
+
+
+def test_a_claim_of_one_team_and_a_drop_of_another_are_not_paired():
+    before = capture(DAY1, on(EAST, "p1", "E1"), free(EAST, "p2"))
+    after = capture(DAY2, free(EAST, "p1"), on(EAST, "p2", "E2", "FA", 1.0))
+    res = diff(before, after)
+    assert sorted(res.moves["event_type"]) == ["claim", "drop"]
+    assert res.moves["paired_with"].isna().all() and res.counts["paired"] == 0
+
+
+def test_on_a_team_then_held_then_on_another_team_is_a_trade_from_the_first():
+    one = diff(capture(DAY1), capture(DAY1, on(EAST, "p1", "E1", "2nd", 8.0)))
+    two = diff(one.settled, capture(DAY2, free(EAST, "p1", "T")))
+    assert two.moves.empty
+    three = diff(two.settled, capture(DAY3, on(EAST, "p1", "E2", "FA", 1.0)))
+    legs = three.moves.set_index("event_type")
+    assert (legs.loc["trade_away", "team_key"], legs.loc["trade", "team_key"]) == ("E1", "E2")
+    assert (legs["contract_id"] == "2nd").all() and legs["unsettled"].all()
+    assert (legs["capture_from"] == pd.Timestamp(DAY1)).all()
+
+
+@pytest.mark.parametrize("nothing", [None, float("nan"), pd.NA, "", "  "])
+def test_an_empty_team_key_reads_the_same_whatever_its_null(nothing):
+    before = capture(DAY1, on(EAST, "p1", "E1"), free(EAST, "p2"))
+    after = capture(DAY2, free(EAST, "p1"), on(EAST, "p2", "E2", "FA", 1.0))
+    expected = diff(before, after)
+    before["team_key"] = before["team_key"].astype(object).where(before["team_key"].notna(), nothing)
+    after["team_key"] = after["team_key"].astype(object).where(after["team_key"].notna(), nothing)
+    pd.testing.assert_frame_equal(diff(before, after).moves, expected.moves)
+
+
+def test_a_capture_with_no_rows_a_second_instant_or_an_earlier_one_is_refused():
+    before = capture(DAY1, on(EAST, "p1", "E1"))
+    with pytest.raises(ValueError, match="capture holds no rows"):
+        diff(before, capture(DAY2))
+    mixed = pd.concat([capture(DAY2, on(EAST, "p1", "E1")), capture(DAY3, on(EAST, "p2", "E1"))])
+    with pytest.raises(ValueError, match="capture holds 2 distinct captured_at instants"):
+        diff(before, mixed)
+    with pytest.raises(ValueError, match="capture is earlier than the newest instant settled holds"):
+        diff(capture(DAY2, on(EAST, "p1", "E1")), capture(DAY1, on(EAST, "p1", "E2")))
+
+
+def test_the_raw_capture_of_a_held_player_is_not_a_settled_place():
+    raw = capture(DAY1, on(EAST, "p1", "E1"), free(EAST, "p2", "T"))
+    with pytest.raises(ValueError, match=r"settled holds 1 row\(s\) with no team and a pool status other than FA"):
+        diff(raw, capture(DAY2, on(EAST, "p1", "E1"), free(EAST, "p2")))
+
+
+def test_the_moves_replayed_through_the_cap_replay_leave_the_roster_the_capture_shows():
+    from etl_cap import open_stints
+
+    days = [capture(DAY1, on(EAST, "p1", "E1"), on(EAST, "p2", "E2"), on(EAST, "p3", "E1"),
+                    free(EAST, "p4")),
+            capture(DAY2, free(EAST, "p1"), on(EAST, "p2", "E1"), on(EAST, "p3", "E1"),
+                    on(EAST, "p4", "E2", "FA", 1.0)),
+            capture(DAY3, on(EAST, "p1", "E2", "FA", 1.0), on(EAST, "p2", "E1"), free(EAST, "p3"),
+                    on(EAST, "p4", "E2", "FA", 1.0))]
+    seeded = diff(capture(DAY1), days[0])
+    ledger = pd.DataFrame({"event_type": "startup_draft", "team_key": seeded.settled["team_key"],
+                           "scorer_id": seeded.settled["scorer_id"]}).dropna(subset=["team_key"])
+    places = seeded.settled
+    for day in days[1:]:
+        res = diff(places, day)
+        places = res.settled
+        ledger = pd.concat([ledger, res.moves[["event_type", "team_key", "scorer_id"]]], ignore_index=True)
+    ledger["event_seq"] = range(len(ledger))
+    stints = open_stints(ledger)
+    on_roster = places[places["team_key"].notna()]
+    assert set(zip(stints["team_key"], stints["scorer_id"])) == set(zip(on_roster["team_key"],
+                                                                         on_roster["scorer_id"]))

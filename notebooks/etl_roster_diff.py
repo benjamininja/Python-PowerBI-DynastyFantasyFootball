@@ -27,6 +27,13 @@ team the player left and a `trade` row on the team he joined, under one
   team, the player and the direction: the same two inputs give the same ids.
   `capture_from` and `capture_to` are the two instants a move lies between.
 
+The rows are not the whole ledger. They lack `asset_id`, `event_seq`,
+`contract_year`, `status`, `gsis_id`, `draft_round`, `pick_in_round` and
+`pick_overall` (`02d`'s `LEDGER_COLS`): the caller fills them (the asset bridge,
+the sequence, dim_contract's year), and a replay of these rows by
+`etl_cap.open_stints` needs `event_seq` first. They add `conference`, `mark`,
+`unsettled`, `paired_with`, `capture_from` and `capture_to`.
+
 Pure functions: frames in, a `DiffResult` out. Nothing here reads or writes a
 table, a file or the network.
 """
@@ -138,7 +145,9 @@ def _move_row(txn_id, event_type, team_key, held_on, new, from_instant, mark=Non
 
 def _pair(moves: list) -> int:
     """Set `paired_with` on the claim and the drop of each team that has exactly
-    one of each. Returns the number of pairs."""
+    one of each, and only when both lie between the same two captures (a drop
+    of a player held over an earlier capture lies in a longer interval than a
+    claim of a player who was free at it). Returns the number of pairs."""
     by_team = {}
     for m in moves:
         if m["event_type"] in (CLAIM_EVENT, DROP_EVENT):
@@ -147,6 +156,8 @@ def _pair(moves: list) -> int:
     for kinds in by_team.values():
         if len(kinds[CLAIM_EVENT]) == 1 and len(kinds[DROP_EVENT]) == 1:
             claim, drop = kinds[CLAIM_EVENT][0], kinds[DROP_EVENT][0]
+            if (claim["capture_from"], claim["capture_to"]) != (drop["capture_from"], drop["capture_to"]):
+                continue
             claim["paired_with"], drop["paired_with"] = drop["transaction_id"], claim["transaction_id"]
             pairs += 1
     return pairs
@@ -179,13 +190,32 @@ def diff_captures(settled: pd.DataFrame, capture: pd.DataFrame, guaranteed_ids) 
     (the capture keeps rows for rostered and just-dropped players only). An
     empty `settled` is a first capture: it seeds the places and writes no move.
     A player `settled` holds on a team and the capture lacks is carried forward
-    and counted as missing: no move can be read."""
+    and counted as missing: no move can be read. One `settled` holds in free
+    agency and the capture lacks still stands there, so his row takes this
+    capture's instant: a claim at the next capture lies between the two.
+
+    Raises `ValueError`, naming the fault and a count and never a row value,
+    for: a capture with no rows or with more than one instant; a capture
+    earlier than the newest instant `settled` holds; a `settled` row with no
+    team and a pool status other than `FA` (the raw capture of a held player is
+    not a settled place: pass `DiffResult.settled`)."""
     guaranteed = frozenset(guaranteed_ids)
     old_rows = _rows(settled, "settled") if settled is not None and len(settled) else []
     new_rows = _rows(capture, "capture")
+    if not new_rows:
+        raise ValueError("capture holds no rows")
+    instants = {_instant(r["captured_at"]) for r in new_rows}
+    if len(instants) != 1:
+        raise ValueError(f"capture holds {len(instants)} distinct captured_at instants, expected 1")
+    stray = sum(r["team_key"] is None and not _is_free_agent(r["pool_status"]) for r in old_rows)
+    if stray:
+        raise ValueError(f"settled holds {stray} row(s) with no team and a pool status "
+                         f"other than {POOL_FREE_AGENT}: a held player's row is not a settled place")
     seeded = not old_rows
     old = {(r["conference"], r["scorer_id"]): r for r in old_rows}
     prev_instant = max((r["captured_at"] for r in old_rows), key=_instant) if old_rows else None
+    if prev_instant is not None and next(iter(instants)) < _instant(prev_instant):
+        raise ValueError("capture is earlier than the newest instant settled holds")
 
     moves, held, kept = [], [], {}
     for new in new_rows:
@@ -218,8 +248,13 @@ def diff_captures(settled: pd.DataFrame, capture: pd.DataFrame, guaranteed_ids) 
     missing = 0
     for key, was in old.items():
         if key not in new_keys:
-            kept[key] = was
-            missing += was["team_key"] is not None
+            if was["team_key"] is None:
+                kept[key] = {**was, "captured_at": new_rows[0]["captured_at"],
+                             "capture_date": new_rows[0]["capture_date"],
+                             "season_id": new_rows[0]["season_id"]}
+            else:
+                kept[key] = was
+                missing += 1
 
     pairs = _pair(moves)
     out = _frame(moves)
