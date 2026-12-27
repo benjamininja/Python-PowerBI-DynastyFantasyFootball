@@ -12,7 +12,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 **First: PR #1062 (#559 PR 2).** F10 is closed. F14 is upheld (issuecomment-8124996588) and dff-planner has ruled it with F15 to F18 (issuecomment-8125164163): two memory columns, `contract_was` and `salary_was`, and the migration is generated again. The builder `e559-rollover` was sent on at 16:47 UTC. Then: a fresh reviewer reads this delta alone (from `8136a7e`); the re-proof, with `validate` at the new head; Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. After the first run: the counts on #559, the new one included (copies with a stored choice of their own team and a label other than `FA`).
 
-**PR of #1076** (low, a hook pin): builder `e1076-hook-pin` at work. A hook is a gate: Ben's word merges it, so ask it by button together with PR #1062 if both are ready.
+**#1076** (low, a hook pin): parked (its newest comment). The builder may not edit `.pre-commit-config.yaml`, as on #1029, so Ben changes the line with one command from his queue. When the entry is done: read the diff in `e1076-hook-pin`'s checkout (that one line, nothing else), send the builder on (commit, proof, PR), then the review. A hook is a gate: Ben's word merges it, so ask it by button together with PR #1062 if both are ready.
 
 **PR #1067 (#1060): two start times.** Green, reviewed, no breach, the re-proof is posted. **Ben's word is given for `7dcafe2`** (button in this chat, 16:09 UTC; PR #1067 issuecomment-8124632951). Merge once the Daily Run of 2026-12-27 has started (look with `gh run list --workflow etl-daily.yml --limit 1`), and not between 05:47 and 11:17 UTC. Then the closeout of `e1060-daily-start`.
 
@@ -44,7 +44,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### Waiting
 
-- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
+- **On Ben:** "Move the pin of the check-in-hygiene hook with one command" (#1076), sent to dff-docs-manager for the queue, `Session:` `b414f2e1-3543-48b2-a985-01c024f07c90`. The entry of #1006 is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
 - **On dff-planner:** a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
@@ -52,7 +52,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 - **`e559-rollover`,** session `b0b1b27f-2856-4624-98ac-ccc0a42409fa`, the second on this branch: PR #1062 for #559 PR 2, medium, dispatched 2026-12-27, 15:18 UTC (#559 issuecomment-8123517676); at work on the ruling of F14. It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
 - **`e1060-daily-start`,** session `3cd34b4c-5ca4-4f30-ad56-b3df9ab8f887`, the second on this branch: PR #1067, low, dispatched 2026-12-27, 15:48 UTC; done and idle.
-- **`e1076-hook-pin`,** session `bb244b2d-c3a0-44a6-a157-128ae63ef9f8`: #1076, low, dispatched 2026-12-27, 16:50 UTC, with no separate go (the trial).
+- **`e1076-hook-pin`,** session `bb244b2d-c3a0-44a6-a157-128ae63ef9f8`: #1076, low, dispatched 2026-12-27, 16:50 UTC, with no separate go (the trial); idle, parked on Ben's step.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -68,7 +68,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
-- For the planner's count on #746 by 2027-01-18: this lane made 6 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (at work). #953 and #961 went on Ben's go.
+- For the planner's count on #746 by 2027-01-18: this lane made 6 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name). #953 and #961 went on Ben's go.
 - 2026-12-27, 16:27 UTC: `e551-roster-diff` is closed out; count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
