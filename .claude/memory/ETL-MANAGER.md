@@ -6,17 +6,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 14:28 UTC, session `111a421a-6948-4859-a728-938b563a4f5d`, the lane's twenty-ninth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `e0405f8` (PR #901, 14:25 UTC); its `tests` run had just started. The Daily Run of 2026-12-27 had not started then.
+**Saved:** 2026-12-27, 14:43 UTC, session `111a421a-6948-4859-a728-938b563a4f5d`, the lane's twenty-ninth. **Prepared for a clear** at about 305,000 tokens; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `e0405f8` (PR #901) and its `tests` run is green. The Daily Run of 2026-12-27 had not started then.
 
 ### Next (in order)
 
-**First: the two builders at work** (In flight): re-prove and review each PR when its builder reports it green. The merge of PR #1036 (`63357ab`) left `main` green.
+**First: PR #1062 (#559 PR 2) and PR #1064 (#1040).** Both are open and neither has been read by this manager. At 14:43 UTC `tests` was red on PR #1062 at `e99d55d`, with its builder still at work; PR #1064 was at `377f1a3` with `storage-pg` running. When each is green: the review (`references/code-review.md`), then the re-proof, then Ben's merge word by button. PR #1062 adds a table and a migration, so its reviewer packet also names the cap-ledger-auditor's and the supabase-auditor's files, and Ben's question names that `dim_choice_window` leaves the shrink Gate. The plan it is held against: #559 issuecomment-8122490990, plus the header note on `shrinks_by_design`, which the manager asked for. PR #1064 changes one sentence of the app lane's `review.js`.
 
 **After the first Daily Run that holds the three new apply steps** (`03z_apply_fuzzy_review`, `04z_apply_review`, `04h_apply_review`): read that each passed and that its Chain published, and post it on #789.
 
-**#1040 is at work** (see In flight; Ben's go: #1040 issuecomment-8120308642), before #790. Its merge needs Ben's word. After it, read the first daily run that applied a dynasty decision and post the count there.
+**After the merge of PR #1064:** read the first daily run that applied a dynasty decision and post the count on #1040. **#1060** (low; Ben's go: #1060 issuecomment-8122756737, found in dff-planner's transcript) takes the first builder's place that is free: its body is the brief, it needs no turn on `scripts/run_pipeline.py`, its PR says Refs, dff-planner reads it and Ben's word merges it. Two weeks after the merge the manager posts the start times there.
 
-**#559 PR 2 is at work** (see In flight), first on `scripts/run_pipeline.py` and on migrations (dff-planner's order of 2026-12-27: #884 issuecomment-8120512475). Then #558 brief 5, then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration and waits for #559 PR 2 only on `docs/data_model.yml`.
+**After #559 PR 2,** which is first on `scripts/run_pipeline.py` and on migrations (dff-planner's order of 2026-12-27: #884 issuecomment-8120512475): #558 brief 5, then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration and waits for #559 PR 2 only on `docs/data_model.yml`.
 
 **On 2026-12-27, after the Daily Run:** read `fantrax_core` passed, and the data PR's `dim_fantrax_scoring_rule` with 182 rows, 88 of them 0 (post on #473); and #962's first publish (item 4).
 
@@ -32,24 +32,23 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 2. **#988**: PR #991 is merged (`753b2b9`, 2026-12-26, on Ben's word: #988 issuecomment-8092956087) and its builder closed out. The ticket stays open until a daily run in which all four gsis Chains pass publishes `nflverse` (next about 2027-01-01); post that run there. The run of 2026-12-26 published `nflverse` but had only three Chains (issuecomment-8098487498).
 3. **F4 of #879** (should a hand load survive a held Chain) goes to Ben with his decision on leaving the shadow; #968 is done (PR #1002). The next PR that changes `scripts/load_fantrax_history.py` makes `newest_at` of `build_unit` a required argument (PR #1002 issuecomment-8094581413).
 4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** **#962** is merged (PR #1016, `ab1cc4f`, #962 issuecomment-8098686983); the ticket closes when the first Daily Run after it (2026-12-27) has published 109 rows, 30 of them `keep`, and 1 deadline: read it and post it there. **#789** is merged (PR #1036); #559 PR 2 is at work, then #558 brief 5 (merges from 2027-01-08 and by 2027-01-31), then #683 with #978 and #1041 (all low; one builder may take them one PR after the other), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
-5. **Beside that chain, sharing no file with it:**
-   - **#521** is done and closed (issuecomment-8120669239).
-6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` after #962, in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low; #909 is merged; first check that #413's first Close Day run is posted; it edits a comment and a help text of `scripts/run_pipeline.py`, so it goes behind #962), with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium; rewritten 2026-12-27) has no go: Ben is asked again once #1040 and #1060 are settled. **#1045** (medium: F6, F7 and F12 of PR #1036) after #1040 and #484; read there whether it has Ben's go.
+5. **Beside that chain, sharing no file with it:** nothing is left (#521 is closed: issuecomment-8120669239).
+6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` after #962, in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low; #909 is merged; first check that #413's first Close Day run is posted; it edits a comment and a help text of `scripts/run_pipeline.py`, so it goes behind #962), with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium; rewritten 2026-12-27) has no go until #1040 is live; then Ben is asked again. **#1045** (medium: F6, F7 and F12 of PR #1036) after #1040 and #484; read there whether it has Ben's go.
 7. **#559** (Ben's go): PR 1 is merged and its table published and checked (issuecomment-8098975545). PR 2 after #962, by 2027-01-31, with a fresh builder; then **#553** (medium; Ben's go: #553 issuecomment-8094993930; on `main` before 2027-03-01; it touches an ADR, so Ben's word merges it; the cap-ledger-auditor reads it); then **#963** after #559's PR 2 and #558 brief 4, by 2027-02-28.
 8. **#551** (high): **Ben's go is given, at its turn:** after #962, #559 and #558 brief 5. The final briefs and his answers: issuecomment-8097036284, which replaces the scoping's. dff-planner writes brief 1 itself. Read the briefs there for the turns on migrations and `scripts/run_pipeline.py`; the migration that drops `ops.change_poll_state` stops if the table holds a row, and its PR merges on Ben's word.
 9. **#391** (medium) after the chain of item 4, then #392, #393, and #906 (held until #392 has split `01a`).
 
 ### Waiting
 
-- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's, and so is the queue Decision "When should the daily run start?", which holds **#1060** (low, held). By its count GitHub starts the daily run 2 to 22 hours late, so no check that waits for a Daily Run counts on an hour.
+- **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
 - **On dff-planner:** whether #1044 takes more stale places (#1044 issuecomment-8120220876); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- **`e559-rollover`,** session `9a3f549c-34ea-4f20-8ba4-f2fbdd0f76d0`, on PR 2 of #559, medium, dispatched 2026-12-27, 14:17 UTC, from `63357ab` (#559 issuecomment-8122396026). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations. At its re-proof: the cap-ledger-auditor's and the supabase-auditor's rules, and Ben's word. Its plan holds (issuecomment-8122490990): a Chain of its own, `rollover_label`.
-- **`e1040-rank-ids`,** session `22822260-b440-4c9b-8cd6-e81862305510`, on #1040, medium, dispatched 2026-12-27, 14:27 UTC, from `e0405f8` (#1040 issuecomment-8122583924). It changes one sentence of the app lane's `review.js` and its two tests; dff-app-manager was told.
-- `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
+- **`e559-rollover`,** session `9a3f549c-34ea-4f20-8ba4-f2fbdd0f76d0`: PR #1062 for #559 PR 2, medium, dispatched 2026-12-27, 14:17 UTC (#559 issuecomment-8122396026). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
+- **`e1040-rank-ids`,** session `22822260-b440-4c9b-8cd6-e81862305510`: PR #1064 for #1040, medium, dispatched 2026-12-27, 14:27 UTC (#1040 issuecomment-8122583924). dff-app-manager keeps `review.js` and its two tests free until the merge.
+- `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
 
@@ -62,9 +61,10 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - At the first merge of a migration with another migration PR open: whether `stale-prs` posts its failing `validate` status on that PR; post what was seen on #826 (closed).
 - At each merge of a migration: read the advisors right before and right after, and compare the two reads; no baseline is kept (#884 issuecomment-8045324747).
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
-- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule).
+- Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
+- At a dispatch the ticket's card moves to In Progress with `tools/board.py status` of the central repository. This file does not have the board's number: ask dff-planner once, and write it here.
 - For the planner's count on #746 by 2027-01-18: this lane made 5 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-27, 14:18 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-27, 14:41 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
