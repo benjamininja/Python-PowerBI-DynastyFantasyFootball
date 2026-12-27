@@ -12,7 +12,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 **First: PR #1062 (#559 PR 2).** F1 closed; F10 blocking, pushed at `32b7211`; dff-planner answered F11 with a code change (PR #1062 issuecomment-8124511523), sent to its builder at 16:07 UTC. The builder posts its one answer. Then a fresh reviewer re-checks F10 and what F11 changed, and nothing else (first re-check: issuecomment-8123905330). Then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Ben has ruled that a keep goes with a traded player (#559 issuecomment-8124155741): it changes nothing in this PR.
 
-**PR #1067 (#1060): two start times, `7dcafe2`.** Green, reviewed, dff-planner reads no breach, the re-proof is posted. Ben's merge word is asked in this chat (16:07 UTC). Merge only after the Daily Run of 2026-12-27 has started (a background wait in this chat tells it; a clear drops the wait), and not between 05:47 and 11:17 UTC. Then the closeout of `e1060-daily-start`.
+**PR #1067 (#1060): two start times, `7dcafe2`.** Green, reviewed, dff-planner reads no breach, the re-proof is posted. **Ben's word is given for `7dcafe2`** (button in this chat, 16:09 UTC; recorded on the PR). Merge only after the Daily Run of 2026-12-27 has started (a background wait in this chat tells it; a clear drops the wait), and not between 05:47 and 11:17 UTC. Then the closeout of `e1060-daily-start`.
 
 **PR #1070 (#551 brief 2).** First review: issuecomment-8124282406 (F1 and F2 blocking and upheld). dff-planner answered F3 and the six readings with two small changes (issuecomment-8124511508), sent to its builder at 16:07 UTC. After its one answer a fresh reviewer re-checks F1, F2 and those two. Both files are on the closed list, so it merges on Green alone. Briefs 3 and 4 have new lines: #551 issuecomment-8124511534.
 
@@ -73,6 +73,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ### Decided since the last merged state PR
 
+- 2026-12-27: Ben, "Merge #1067", at `7dcafe2`, once the Daily Run of that day has started.
 - 2026-12-27: Ben, "Merge #1064" (PR #1064 issuecomment-8123459159).
 - 2026-12-27: Ben, "Merge #1036 now (Recommended)" (PR #1036 issuecomment-8122010547).
 - 2026-12-27: Ben, "Show it the next day": #1040 is built (#1040 issuecomment-8120308642).
