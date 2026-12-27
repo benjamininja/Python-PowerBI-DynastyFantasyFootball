@@ -300,10 +300,12 @@ server of its own and no secret.
 - **One source of truth**: `export_static.py` precomputes every GET endpoint by
   **calling the router functions directly**. Never reimplement endpoint logic
   in the exporter or in JS — `positional_strength.py`, `profiles.py`,
-  `pick_value.py`, `pareto.py` and `routers/*.py` own every number. The lone
-  deliberate exception is `evaluateTradeLocal()`, ~6 lines mirroring
-  `pareto.evaluate_trade`'s summation, because it takes live user input;
-  valuation stays in Python.
+  `pick_value.py`, `pareto.py` and `routers/*.py` own every number. Two
+  deliberate exceptions, each because its input is live:
+  `evaluateTradeLocal()`, ~6 lines mirroring `pareto.evaluate_trade`'s
+  summation, and `contracts.js`, which takes the prices of the free agents an
+  owner keeps off next season's published `cap_room`. Valuation stays in
+  Python.
 - **Generated JSON must be browser-valid**: sanitize non-finite floats to
   `null` and dump with `allow_nan=False`. `json.dumps` writes a bare `NaN`
   literal that `JSON.parse` rejects *wholesale*, and Python's `json.load`
