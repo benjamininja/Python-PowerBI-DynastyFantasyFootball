@@ -113,6 +113,8 @@ Not built for 2027, because no 2027 move reaches it:
 
   The grill comes before the 2027 trade deadline.
 - **[#561](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561):** the 2027-28 ledger's new events: the rookie draft, the auction and cut day. The grill comes after 2026-12-03. `02d` knows none of these move kinds yet.
+  - *Grilled and closed 2026-12-26 (Ben's answers: [#561](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561#issuecomment-8099360282)). The Rookie Draft starts in June 2027. What each event means in the ledger is in [ADR-0003](0003-event-sourced-roster-transactions.md)'s amendment of that day, and the order of the Rookie picks in [ADR-0006](0006-draft-pick-ownership-and-trades.md)'s. The builds are [#393](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/393) and [#566](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/566), both by 2027-06-01, and [#1038](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1038), only if a Dispersal Draft is held in May 2027.*
+  - *One row of the ladder above has an exception (bylaws 11.3, the same grill): an owner who takes over a team without a Dispersal Draft names players once, and each is cut at 25% in place of 50% or 40%. Every later drop costs the table's rate. It is built only when a takeover needs it ([#1039](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1039)).*
 
 ## How the pipeline reads a season
 
@@ -126,7 +128,7 @@ Three points, settled. None is open in this ADR.
 
 Why the three fit: with the hold in both directions, the roster's season and the run date's season are equal on every run that publishes. They differ only during a hold, when the Fantrax Chain publishes nothing, so no cap figure is built from a roster of the other season.
 
-`CFG.draft_year` stays the startup season, 2026, for good. `02d` uses it only for the startup draft; the 2027 rookie draft is the grill of #561. `04a`'s `snapshot_season` and `week1_thursday` stay outside #558; a separate ticket for the 2027 preseason is tied to [#523](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/523).
+`CFG.draft_year` stays the startup season, 2026, for good. `02d` uses it only for the startup draft; the 2027 rookie draft was the grill of #561, and its build is [#566](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/566). `04a`'s `snapshot_season` and `week1_thursday` stay outside #558; a separate ticket for the 2027 preseason is tied to [#523](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/523).
 
 ## Alternatives considered
 

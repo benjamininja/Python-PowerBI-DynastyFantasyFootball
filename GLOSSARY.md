@@ -135,9 +135,10 @@ the rest of the contract: each remaining guaranteed contract year charges its ow
 rate in its own season, to the dropping team, even if the player is later
 re-claimed. Trades never create it. Only a drop that ends a stint creates it: a
 drop by a team the ledger never saw acquire the player charges nothing.
-Dropping a player from the IR slot still creates it. Stored in
-`fact_dead_money`, one row per season charged, and a season's cap figures
-carry only that season's rows.
+Dropping a player from the IR slot still creates it. Handing in a roster to a
+Dispersal Draft doesn't, and earlier Dead Money stays with the team, also under
+a new owner. Stored in `fact_dead_money`, one row per season charged, and a
+season's cap figures carry only that season's rows.
 _Avoid_: cut penalty, cap hit (that's a rostered player's charge)
 
 **Cap Hit**:
@@ -159,8 +160,21 @@ _Avoid_: remaining cap, cap space
 
 **Draft**:
 A transaction that moves players to teams by pick: the Startup draft once, a
-Rookie draft each year.
+Rookie Draft each year, and a Dispersal Draft when one is held.
 _Avoid_: auction (that's the FA Auction, by bid)
+
+**Rookie Draft**:
+The yearly draft of new NFL players, five rounds, from June. The order is the same
+in every round. A picked rookie is on the team, on `Minor`, from the pick; there
+is no signing.
+_Avoid_: snake (that was the Startup draft)
+
+**Dispersal Draft**:
+A draft among the teams that choose to join it, when a team has lost its owner and
+enough teams want it. The pool is the rosters and picks of those teams and of the
+team with no owner, and every free agent. A player from a roster keeps his salary
+and contract years.
+_Avoid_: redraft, expansion draft
 
 **Skipped Pick**:
 A draft slot whose turn passed with no player.
@@ -169,9 +183,15 @@ A draft slot whose turn passed with no player.
 A completed draft, never rewritten.
 
 **FA Auction**:
-The annual Fantrax auction after the Rookie draft, where free agents are won by
-bid.
+The annual Fantrax auction after the Rookie Draft, where free agents are won by
+bid. A win is a new 3-year contract at the bid, or `Minor` if the player is still
+eligible, whatever contract he was dropped on.
 _Avoid_: draft
+
+**Cut Day**:
+The last day to release a player into the FA Auction. A release on it is an
+ordinary drop at the usual rate.
+_Avoid_: free release, amnesty
 
 ### Results
 
