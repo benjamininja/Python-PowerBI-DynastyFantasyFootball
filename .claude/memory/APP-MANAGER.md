@@ -6,13 +6,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 16:49 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, **prepared for a clear,** at the size alarm (about 320,000 tokens). Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. No background command is running. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510); if it has stopped, Ben's queue entry holds the command. Current block: 65 lines, about 10,800 bytes. Worktrees of this lane: `a999-overview` and the state worktree.
+**Saved:** 2026-12-27, 17:05 UTC, by session `071a5970-e8dc-46c6-9132-06806ba91e85`, **at work, not prepared.** Ben typed `session-dispatch` in this chat on 2026-12-27, after the clear. It has not compacted since its clear. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510); if it has stopped, Ben's queue entry holds the command. Worktrees of this lane: `a1082-one-season` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **PR #1077** (#999 PR 1, the overview page's backend; medium, heavy) is open at `75b3a19`, not read against its brief yet; only `storage-pg` was still running. Next, in order (PR #1077 issuecomment-8125424983): **two cold review passes** at high by `pr-code-reviewer` (982 lines, ruleset `mrp-dff-code-review`; the packet's shape is in `references/code-review.md`; ticket #999, brief issuecomment-8120591613, worktree `a999-overview`); the re-proof (the `docs-build` log already says `overview.json`: 28 teams, 7 positions; the counts of stance and activity are to be checked); **Ben's word by button**; the merge once `main`'s newest `tests` run is green; the closeout. Then PR 2, the page, from its brief in the same comment, on Ben's go for both (#999 issuecomment-8120730645), with `-Ticket 999 -Heavy`.
+1. **#999 PR 2**, the overview page (medium, heavy; brief issuecomment-8120591613; Ben's go for both PRs issuecomment-8120730645). PR 1 is merged, live and checked (#999 issuecomment-8125718878). The dry run is good; the dispatch waits for the heavy slot, held by `a293-follow-ups` of dugout-standard-app. Name `a999-overview-page`, `-Tier medium -Ticket 999 -Heavy`. The brief file is PR 2's text plus the facts that PR #1077 is `2f78bc7` and that PR #1068 has merged. The dispatch line goes on #999 first; the card stands in In Progress.
+   **#1082** (low, no go needed): its builder runs, see In flight.
 2. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. PR #1068 has merged, so its builder starts when the list is there and dff-planner has set its place beside #999.
 3. **#1057**, the live test of the review queue page: Ben has tested it (issuecomment-8125351319, read only in part). After the next Daily Run has applied the decisions, this lane posts the counts per list on #1057, with no name; that comment says what the run should do. #1079, the fix he found, is the etl lane's.
 4. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
@@ -21,13 +22,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes" in his queue, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
+- **On Ben:** his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes" in his queue, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`, the id from before the clear). His first line in this chat was not the start line, so the queue pane did not move the role: he was given `/owner role manager state/dff-app-manager` to type.
 - **On the planner:** nothing that holds this lane. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
-- **On the other lanes:** nothing. `main` stood at `091d1d6` (docs lane), its `tests` run going at this save.
+- **On the other lanes:** nothing. `main` stands at `2f78bc7`, this lane's merge; its `tests` run was going at this save.
+- **Background:** one command of this session waits until `a293-follow-ups` is idle on two looks 30 seconds apart; then PR 2 of #999 is dispatched.
 
 ### In flight
 
-- `a999-overview` (#999 PR 1, medium, heavy), session `22451d2f-7643-4fa0-a614-b8354fc0e438`, branch `worktree-a999-overview`: PR #1077 at `75b3a19`; it waits for `storage-pg`, then sends this manager a line.
+- `a1082-one-season` (#1082, low, not heavy), session `c70d6db0-ec03-4201-8fd9-657265c3fae5`, branch `worktree-a1082-one-season`, dispatched 2026-12-27 from `2f78bc7`. It changes `tests/` alone, so its PR merges on Green with no word of Ben's; one review pass at low.
 
 ### Peers
 
@@ -41,7 +43,6 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Merge:** `main`'s newest `tests` run is read in a call of its own, then the merge in the next, with `--match-head-commit` and **without `--delete-branch`** (tools #389 issuecomment-8035645691). A wait for `main`'s run is one background `gh run watch <id> --exit-status`; `storage-pg` took up to 20 minutes on 2026-12-27. The Pages deploy takes about a minute; `data/meta.json` on the site names its commit.
 - The merge rules stand in `GOAL-RUN-MERGE.md`, read right before a merge.
 - **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch.
-- **The heavy slot, 2026-12-27:** `a999-overview` of this lane holds it.
 - **The heavy slot:** at a hold, one background command that ends when the holding builder is idle for two looks 30 seconds apart; the idle notice of a message can be an old one. A dry run that passes says `an apply run would pass`.
 - **A signed-in live check** of the app was not possible on 2026-12-26: the pane's trade page tab holds no session. Ben may look at `contracts.html` himself and name changes.
 - **Planner's label:** `waits:planner` exists since 2026-12-26; it goes on the ticket when the lane stands still for the planner.
@@ -55,10 +56,11 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
 - **Reviewers:** a packet says that the ticket's link is not opened. `security-review` gets the PR's two commits by name. While one runs, this session does not switch worktrees, so near the size limit it starts none.
 - **Ben's browser tabs** (his words, 2026-12-25): the trade page and GM Desk, signed in, are open in the in-app browser. A live check uses those two, reloads only to see a new version, and never signs out.
-- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058). None marked wrong.
+- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082. None marked wrong.
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-27: his word for the merge and closeout of PR #1077 at `75b3a19` (issuecomment-8125675429), done, live as `2f78bc7` (#999 issuecomment-8125718878).
 - Ben, 2026-12-27: his word for the merge and closeout of PR #1068 at `d3adea4` (issuecomment-8124552552), done, live as `0a5f036`; #868 is closed (issuecomment-8124813119).
 - Ben, 2026-12-27: his word for the merge and closeout of PR #1061 (issuecomment-8123327395), done, live as `f096313` (issuecomment-8123925808); of PR #1066 at `9130ef4` (issuecomment-8123602087), merged as `7bcd6d3`; yes to the local preview, by the pane (#1059 issuecomment-8122802485); his go for both PRs of #999 (issuecomment-8120730645).
 - Ben, 2026-12-27: his words for the merge and closeout of PR #1052 (#998, issuecomment-8122144075), done, live as `b786e8a` (#998 issuecomment-8122239808), and of PR #901 (issuecomment-8122040328), done, live as `e0405f8` (#788 issuecomment-8122602917). His override of the heavy hold was for #998's start only.
