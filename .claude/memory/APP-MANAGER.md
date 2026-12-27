@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 14:35 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. No background command is running. `main` stands at `e0405f8`, green. Current block: about 68 lines and 10,500 bytes. Worktrees of this lane: `a1050-pick-year` and the state worktree.
+**Saved:** 2026-12-27, 14:37 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. No background command is running. `main` stands at `e0405f8`, green. Current block: about 68 lines and 10,500 bytes. Worktrees of this lane: `a1050-pick-year` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -43,6 +43,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Merge:** `main`'s newest `tests` run is read in a call of its own, then the merge in the next, with `--match-head-commit` and **without `--delete-branch`** (tools #389 issuecomment-8035645691). The Pages deploy takes about a minute; `data/meta.json` on the site names its commit.
 - The merge rules stand in `GOAL-RUN-MERGE.md`, read right before a merge.
 - **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch.
+- **The heavy slot, promised on 2026-12-27:** after `a1050-pick-year` it goes to #66 of `benjamininja/Dugout-Standard-App` (its issuecomment-8122433983). No heavy builder of this lane starts before dugout-standard-app-manager says that #66 has started. Whether #999 PR 1 or that project's #293 follows is Ben's answer, asked by that manager.
 - **The heavy slot:** at a hold, one background command that ends when the holding builder is idle for two looks 30 seconds apart; the idle notice of a message can be an old one. A dry run that passes says `an apply run would pass`.
 - **A signed-in live check** of the app was not possible on 2026-12-26: the pane's trade page tab holds no session. Ben may look at `contracts.html` himself and name changes.
 - **Planner's label:** `waits:planner` exists since 2026-12-26; it goes on the ticket when the lane stands still for the planner.
