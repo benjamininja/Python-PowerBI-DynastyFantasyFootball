@@ -173,11 +173,22 @@ owner too, and holds no edge over other owners
 - **In GM Desk:** sign in; the shell lists "Commissioner" and the league
   ([`app.js`](../../mouserat_trade-bud/frontend/app.js)); the owner pages for any team the
   commissioner also owns. Built.
-- **The review-queue page is not on `main`.** The database half is built: the
-  four open-review views and `app.review_decision`
-  ([migration](../../supabase/migrations/20261129190000_review_read_and_decision.sql);
+- **On the review-queue page,** a commissioner of the football league opens
+  "Review queue" from the GM Desk shell
+  ([`app.js`](../../mouserat_trade-bud/frontend/app.js);
+  [`review.html`](../../mouserat_trade-bud/frontend/review.html)). The page lists
+  the open rows of three queues: new rookie names, Fantrax players and dynasty
+  ranking players. Each row shows the new name, the best candidate and its
+  score. Same player, New player and Not sure save with one click; Same player
+  can't be pressed on a row with no guess. Pick another opens a search by name,
+  and a click on a player found there saves. The page also lists the
+  open review findings, read only. A decision is stored at the next daily run;
+  until then the commissioner may undo their own
+  ([`review.js`](../../mouserat_trade-bud/frontend/review.js);
   [#788](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/788), "What is live").
-  The page itself is open work.
+  Built. The database half is the four open-review views and
+  `app.review_decision`
+  ([migration](../../supabase/migrations/20261129190000_review_read_and_decision.sql)).
 - **The commissioner's action is not built,** database half or page. Both
   are held
   ([#663](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/663),
@@ -194,7 +205,9 @@ owner too, and holds no edge over other owners
   decided may withdraw a decision until a run has applied it
   ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 6, amended 2026-11-29;
   [ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 10 point 1).
-  Database built; page not.
+  Built: database and page. The page lets in a commissioner of the football
+  league and an app admin, and no one else
+  ([`review.js`](../../mouserat_trade-bud/frontend/review.js), `isResolver`).
 - Enter or change a team's choices through an action while the window is `open`
   or `passed`: one team, one season, one reason from a list, one note that may
   not be empty
@@ -267,9 +280,15 @@ decision 2, amended 2026-11-26).
 
 - **Sign in** and see "App admin, all leagues" among their roles
   ([`app.js`](../../mouserat_trade-bud/frontend/app.js)). Built.
-- **Write a decision on a review-queue row,** in the database only: the page is
-  not on `main`
-  ([#788](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/788)).
+- **Settle review-queue rows on the review-queue page,** opened from "Review
+  queue" in the GM Desk shell
+  ([`review.html`](../../mouserat_trade-bud/frontend/review.html);
+  [`app.js`](../../mouserat_trade-bud/frontend/app.js);
+  [#788](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/788)).
+  The steps are the commissioner's: Same player, Pick another, New player or
+  Not sure on each open row. An app admin may also undo any decision, and a
+  row marked Not sure stays open for the app admin
+  ([`review.js`](../../mouserat_trade-bud/frontend/review.js)). Built.
 - **The masked view-as is not built.** The database half
   ([#664](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/664))
   and the page half
@@ -284,7 +303,8 @@ decision 2, amended 2026-11-26).
   has applied it
   ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 6, amended 2026-11-29;
   [ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 10 point 1).
-  Database built.
+  Built: database and page, which lets in an app admin
+  ([`review.js`](../../mouserat_trade-bud/frontend/review.js), `isResolver`).
 - Read a masked view of a team: how many identities are linked, how many have
   signed in, each window's state and how many choice rows exist
   ([ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 3). Decided; not built.
