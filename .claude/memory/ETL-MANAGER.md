@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 13:38 UTC, session `499b932b-f770-43f9-bafb-7eed9c7e269c`, the lane's twenty-eighth. **Prepared for a clear** at about 305,000 tokens; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `9fcad55`; its `tests` run was still going at 13:38 UTC. The Daily Run of 2026-12-27 had not started then.
+**Saved:** 2026-12-27, 13:45 UTC, session `111a421a-6948-4859-a728-938b563a4f5d`, the lane's twenty-ninth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `bea59b5`; its `tests` run was still going at 13:44 UTC. The Daily Run of 2026-12-27 had not started then.
 
 ### Next (in order)
 
-**First: dispatch a sixth `e789-review-apply` for N1 of PR #1036** (#789, medium, not heavy; the same go of Ben, #789 issuecomment-8035215140), on its worktree and branch at `a855d7a`, pushed and green. The fifth has ended at its size limit and has not started N1; its state-back is #789 issuecomment-8121642660. Stop session `ed09b1f7` first, check that its row is gone, then `dispatch.ps1` with the same name and `-NoSetup` (`dispatch.md`, "Follow up"). The brief is dff-planner's ruling, whole: PR #1036 issuecomment-8121631547 (an exception to bound 2, rookie queue only, three tests); the gap is issuecomment-8121587127. The files are `notebooks/etl_review_apply.py`, `tests/test_review_apply.py` and the PR body where it describes bound 2; it takes `origin/main` in.
+**First: the sixth `e789-review-apply` is at work on N1 of PR #1036** (#789, medium, not heavy; Ben's go: #789 issuecomment-8035215140), dispatched 2026-12-27, 13:43 UTC, from `a855d7a` (#789 issuecomment-8121756651). Its brief is dff-planner's ruling, whole: PR #1036 issuecomment-8121631547 (an exception to bound 2, rookie queue only, three tests); the gap is issuecomment-8121587127. Wait for its one line that the PR is green.
 
 **Then PR #1036 itself.** F1 to F5 are closed: the manager read the F1 fix against the ruling (issuecomment-8121587127). There is no second review round. Next: check N1 against dff-planner's comment; post the ruling table with F1 closed and N1, then the re-proof at the new head; then Ben's merge word by button, since the PR changes `scripts/run_pipeline.py` and `docs/site/stages.yml`. It closes #789 only. It merges first, and PR #901 of the app lane right after it (open, clean at `c4823af`): tell dff-app-manager when PR #1036 is Green.
 
@@ -47,7 +47,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- **PR #1036,** head `a855d7a`: green, held by N1 alone. Its fifth builder, session `ed09b1f7-fc63-4db2-966b-c8ac1d9395a4`, has ended and is still listed; no builder of this lane is at work. #789 holds the turn on `scripts/run_pipeline.py` until the merge.
+- **PR #1036,** head `a855d7a`: green, held by N1 alone. Its sixth builder, session `c478c56d-c864-4b34-ae7a-96258543fd07`, is at work on N1; the fifth is stopped. #789 holds the turn on `scripts/run_pipeline.py` until the merge.
 - **The turn for `docs/data_model.yml`** is free again (PR #1047 of #1029 is merged, `0395abc`; `CONTEXT.md` is now `GLOSSARY.md`), and so is **the turn for migrations**; #559 PR 2 is next on both. `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
 
 ### Peers
