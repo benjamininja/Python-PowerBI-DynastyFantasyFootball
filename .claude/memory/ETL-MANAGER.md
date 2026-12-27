@@ -6,17 +6,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 17:54 UTC, session `b2d34c8f-d6a7-45d6-a83e-e03a44bfb20d`, the lane's thirty-fourth, reset by dff-planner. Not prepared; no compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and the three conditions were checked at this reset. The chat's folder is the main checkout. `main` is at `1b10dd3` (PR #1083); its `tests` run was going at 17:53 UTC.
+**Saved:** 2026-12-27, 18:02 UTC, session `b2d34c8f-d6a7-45d6-a83e-e03a44bfb20d`, the lane's thirty-fourth, reset by dff-planner. Not prepared; no compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and the three conditions were checked at this reset. The chat's folder is the main checkout. `main` is at `38ecd3d` (PR #1089); its `tests` run was going at the save.
 
 ### Next (in order)
 
-**First: PR #1089** (#1076) at `10ff4e0`, once `main`'s newest `tests` run has ended green (the lane rule): Green, reviewed, re-proved; Ben's word is on the PR (issuecomment-8126347927). Read the head and the merge state right before, and merge with `--match-head-commit`. Closeout: `e1076-hook-pin`, then one line on https://github.com/benjamininja/skills-plugins-hooks-agents/issues/410 that this pin has moved, with the review's two advisories on the hook (PR #1089 issuecomment-8126277467). dff-app-manager (PR #1086) and dff-docs-manager (PR #1085) were asked to hold their merges until it is in.
+**First: PR #1091** (#1090) at `3e5969b`: the review found nothing (PR #1091 issuecomment-8126794862). Left: `tests` and `storage-pg` at the head, the re-proof, then Ben's merge word by button (a workflow and an ADR). The merge waits for a green `main`, as each one does; dff-app-manager (PR #1086) and dff-docs-manager (PR #1085) have their turn now. After it: one line to dff-planner, who puts Ben's two starts for #953 in the queue. Closeout: `e1090-accept-shrink`.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
 
-**Then dispatch #1079** (medium; Ben's go: issuecomment-8126104333) as `e1079-new-player`, as soon as `e1076-hook-pin` is closed out: the PC had 79 MB above the memory floor at 17:52 UTC. The dry run passed. Before #1045, never beside #1056; its PR says `Part of #1079`. After the first Daily Run with it, post there that the 6 rows are gone. **#1087** (low, no go needed) may start too, since PR #1062 is on `main`; on `main` before 2027-03-01.
+**#1079** runs (In flight). Its PR says `Part of #1079`; before #1045, never beside #1056. After the first Daily Run with it, post there that the 6 rows are gone. **#1087** (low, no go needed) takes the next free builder slot; on `main` before 2027-03-01.
 
-**#953:** the ruling is route (c), as **#1090** (#953 issuecomment-8126597883): an input `accept_shrink` on `etl-daily.yml`. Its builder runs (In flight). GitHub refuses a builder's push of a workflow file: read that change against the brief, then push that commit. Ben's word merges the PR. Then dff-planner puts Ben's two starts in the queue (the delete, then at once the Daily Run with the input). #953 closes when the published table holds none of the three sources and every other source has its rows; #954 waits for that.
+**#953:** the ruling is route (c), as **#1090** (#953 issuecomment-8126597883): an input `accept_shrink` on `etl-daily.yml`. Its PR is #1091 (First). Then dff-planner puts Ben's two starts in the queue (the delete, then at once the Daily Run with the input). #953 closes when the published table holds none of the three sources and every other source has its rows; #954 waits for that.
 
 **After the next Daily Run** (due 2026-12-28, 05:47 UTC; GitHub starts it hours late):
 
@@ -54,8 +54,8 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- **`e1090-accept-shrink`,** session `c082c7ab-12dc-4473-a136-b787c7de72a9`: #1090, low, dispatched 2026-12-27, 17:51 UTC, with no separate go (the trial).
-- **`e1076-hook-pin`,** session `bb244b2d-c3a0-44a6-a157-128ae63ef9f8`: #1076, low, dispatched 2026-12-27, 16:50 UTC, with no separate go (the trial); idle, done; waits for the merge.
+- **`e1090-accept-shrink`,** session `c082c7ab-12dc-4473-a136-b787c7de72a9`: #1090, low, dispatched 2026-12-27, 17:51 UTC, with no separate go (the trial); PR #1091, idle, done.
+- **`e1079-new-player`,** session `761b1d03-c746-4e0f-9dc3-90ade3bf31cc`: #1079, medium, on Ben's go, dispatched 2026-12-27, 18:01 UTC.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -71,12 +71,12 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
-- For the planner's count on #746 by 2027-01-18: this lane made 7 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (running). #953 and #961 went on Ben's go.
+- For the planner's count on #746 by 2027-01-18: this lane made 7 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091, nothing wrong so far). #953 and #961 went on Ben's go.
 - 2026-12-27, 17:44 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: merged 1 (not this lane's; dff-docs-manager sweeps), 0 in every other class.
 
 ### Decided since the last merged state PR
 
-- 2026-12-27: Ben, "Merge #1089 (Recommended)" at `10ff4e0`.
+- 2026-12-27: Ben, "Merge #1089 (Recommended)" at `10ff4e0`: merged (`38ecd3d`).
 - 2026-12-27: Ben, "Merge #1062 (Recommended)" at `5df6a93` (PR #1062 issuecomment-8126096708): merged (`98b9833`); and "As soon as it is Green" for PR #1083 (#558 issuecomment-8126097253): merged (`1b10dd3`).
 - 2026-12-27: Ben, "Merge #1067", at `7dcafe2`: merged (`3e40424`).
 - 2026-12-27: Ben, "Merge #1064" (PR #1064 issuecomment-8123459159).
