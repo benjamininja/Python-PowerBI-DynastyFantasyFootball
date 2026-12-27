@@ -192,6 +192,7 @@
         <div class="basket" id="receiveBasket"></div>
       </div>
     </div>
+    <div class="signal-line muted" id="pickYearNote"></div>
 
     <div class="bar-wrap">
       <div class="bar-label"><span>Give: <span id="giveTotal">0</span></span><span>Receive: <span id="receiveTotal">0</span></span></div>
@@ -753,9 +754,23 @@ function renderAssetTable(basketKey, assets) {
   `)}`);
 }
 
+const pickYear = a => parseInt(String(a.draft_season), 10);
+
+function renderPickYearNote() {
+  const unpriced = new Map();
+  [...state.myAssets.picks, ...state.cpAssets.picks].forEach(a => {
+    const year = pickYear(a);
+    if (a.priced_year != null && Number.isFinite(year) && a.priced_year !== year) unpriced.set(year, a.priced_year);
+  });
+  const lines = [...unpriced.entries()].sort((a, b) => a[0] - b[0])
+    .map(([year, from]) => `No price for ${year} picks yet. They are priced like ${from} picks.`);
+  document.getElementById('pickYearNote').textContent = lines.join(' ');
+}
+
 function renderAssetLists() {
   renderAssetTable('give', [...state.myAssets.players, ...state.myAssets.picks]);
   renderAssetTable('receive', [...state.cpAssets.players, ...state.cpAssets.picks]);
+  renderPickYearNote();
 }
 
 function toggleAsset(basketKey, rowKey) {

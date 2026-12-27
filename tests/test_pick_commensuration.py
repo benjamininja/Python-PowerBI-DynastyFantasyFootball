@@ -80,6 +80,78 @@ def test_clamp_lowers_a_price_the_stance_scalar_lifts_over_its_pool(monkeypatch)
     assert price == pytest.approx(80.0)
 
 
+def _two_year_curve():
+    rows = []
+    for year, values in ((2027, (28.0, 22.0)), (2028, (26.0, 14.0))):
+        for rnd, value in enumerate(values, start=1):
+            rows.append({"snapshot_date": "2026-01-01", "draft_year": year, "source_name": "DraftSharks",
+                         "round": rnd, "tier": "All", "value": value})
+    return pd.DataFrame(rows)
+
+
+def _made_up(monkeypatch):
+    pool = (np.array([10.0, 20.0, 30.0]), np.array([20.0, 50.0, 80.0]), 80.0)
+    monkeypatch.setattr(pv, "_latest_curve", _two_year_curve)
+    monkeypatch.setattr(pv, "_source_pool", lambda source, stance: pool)
+
+
+@pytest.mark.parametrize("stance", da.STANCES)
+@pytest.mark.parametrize("round_num", [1, 2, 3, 5])
+def test_a_year_past_the_curve_costs_what_the_last_covered_year_costs(monkeypatch, stance, round_num):
+    _made_up(monkeypatch)
+    last = pv.resolve_pick_value(2028, round_num, 3, 14, stance)
+    for year in (2029, 2035):
+        assert pv.resolve_pick_value(year, round_num, 3, 14, stance) == pytest.approx(last)
+        assert pv.priced_year(year) == 2028
+    assert last != pytest.approx(50.0 * pv._STANCE_SCALAR[stance])
+
+
+@pytest.mark.parametrize("stance", da.STANCES)
+@pytest.mark.parametrize("round_num", [1, 2, 3])
+def test_a_year_before_the_curve_costs_what_the_first_covered_year_costs(monkeypatch, stance, round_num):
+    _made_up(monkeypatch)
+    first = pv.resolve_pick_value(2027, round_num, 3, 14, stance)
+    assert pv.resolve_pick_value(2025, round_num, 3, 14, stance) == pytest.approx(first)
+    assert pv.priced_year(2025) == 2027
+
+
+@pytest.mark.parametrize("stance", da.STANCES)
+def test_the_covered_years_keep_their_own_prices(monkeypatch, stance):
+    _made_up(monkeypatch)
+    scalar = pv._STANCE_SCALAR[stance]
+    # pool: raw 10/20/30 -> our 20/50/80, so curve values 28, 22, 26 and 14 map to 74, 56, 68 and 32
+    expected = {(2027, 1): 74.0, (2027, 2): 56.0, (2028, 1): 68.0, (2028, 2): 32.0}
+    for (year, rnd), mapped in expected.items():
+        assert pv.resolve_pick_value(year, rnd, 1, 14, stance) == pytest.approx(min(mapped * scalar, 80.0))
+        assert pv.priced_year(year) == year
+
+
+def test_a_pick_with_no_curve_or_no_pool_stays_at_the_neutral_price(monkeypatch):
+    monkeypatch.setattr(pv, "_latest_curve", lambda: _two_year_curve().iloc[0:0])
+    assert pv.resolve_pick_value(2029, 1, 1, 14, "balanced") == 50.0
+    assert pv.priced_year(2029) == 2029
+    monkeypatch.setattr(pv, "_latest_curve", _two_year_curve)
+    monkeypatch.setattr(pv, "_source_pool", lambda source, stance: (np.array([]), np.array([]), 0.0))
+    assert pv.resolve_pick_value(2029, 1, 1, 14, "balanced") == 50.0
+
+
+@pytest.mark.parametrize("stance", da.STANCES)
+def test_every_pick_of_a_covered_year_in_the_published_table_is_priced_from_its_own_year(stance):
+    """The export's price for a pick of a year the curve holds is what the exact-year lookup of
+    `main` gave: the pick is priced from its own year, so the path is the same one."""
+    inventory = da.draft_pick_inventory()
+    covered = {int(y) for y in pv._latest_curve()["draft_year"].unique()}
+    checked = 0
+    for _, row in inventory.iterrows():
+        year = int(str(row["draft_season"]).split("-")[0])
+        if year not in covered:
+            continue
+        assert pv.priced_year(year) == year
+        assert pv.value_for_pick_row(row, inventory, stance) != 50.0 * pv._STANCE_SCALAR[stance]
+        checked += 1
+    assert checked > 0
+
+
 @pytest.mark.parametrize("stance", da.STANCES)
 def test_no_player_value_exceeds_its_position_ceiling(stance):
     """No player value can exceed its position's ceiling, under any stance

@@ -69,9 +69,9 @@ def _player(asset_id, name):
             "cap_exempt": False, "next_season_salary": 10.0, "age": 25.0, "values": STANCES}
 
 
-def _pick():
-    return {"asset_type": "pick", "asset_id": "2027-R1-A02", "draft_season": 2027, "round": 1,
-            "is_slotted": False, "side_of_ball_sort_order": 9, "position_sort_order": 9, "cap_hit": 0.0,
+def _pick(year=2027, priced_year=2027):
+    return {"asset_type": "pick", "asset_id": f"{year}-R1-A02", "draft_season": year, "priced_year": priced_year,
+            "round": 1, "is_slotted": False, "side_of_ball_sort_order": 9, "position_sort_order": 9, "cap_hit": 0.0,
             "next_season_salary": 0.0, "cap_exempt": True, "values": PICK_STANCES}
 
 
@@ -409,6 +409,32 @@ def test_players_with_no_id_can_be_added_to_a_trade_and_removed(tab, site, monke
     assert _texts(page, "#receiveBasket") == ["empty"]
     assert page.locator("#receiveAssets tr.picked").count() == 0
     assert _texts(page, "#diagnostic") == ["Add assets to both sides to see the trade diagnostic."]
+    _clean(page, said, requested, site)
+
+
+PICK_YEAR_LINE = "No price for 2029 picks yet. They are priced like 2028 picks."
+
+
+def test_a_line_names_a_pick_year_with_no_price_of_its_own_and_is_not_there_without_one(tab, site, monkeypatch):
+    page, said, requested = tab
+    assert _texts(page, "#pickYearNote") == [""]
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [], "picks": [_pick(2027, 2027), _pick(2029, 2028)]})
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.locator("#navBtn-analysis").click()
+    page.wait_for_selector("#receiveAssets tr >> nth=1")
+    assert sorted(_texts(page, "#receiveAssets tr td:first-child")) == ["2027 R1 (future)", "2029 R1 (future)"]
+    assert _texts(page, "#pickYearNote") == [PICK_YEAR_LINE]
+
+    page.select_option("#cpTeam", value="")
+    assert page.locator("#receiveAssets tr").count() == 0
+    assert _texts(page, "#pickYearNote") == [""]
+
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [], "picks": [_pick(2027, 2027)]})
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.wait_for_selector("#receiveAssets tr")
+    assert _texts(page, "#receiveAssets tr td:first-child") == ["2027 R1 (future)"]
+    assert _texts(page, "#pickYearNote") == [""]
     _clean(page, said, requested, site)
 
 
