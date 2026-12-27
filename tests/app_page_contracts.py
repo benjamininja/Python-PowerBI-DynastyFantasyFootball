@@ -93,6 +93,16 @@ CONTRACTS = {"season_id": SEASON, "price_season": 2027, "dead_money_as_of": "202
              "expiring_opens_on": "2026-12-31", "salary_range": SALARY_RANGE, "teams": _teams()}
 
 
+BACK_TO_MINOR = move("minor-to-1st", "Minor", "Under 20 games", "Due now")
+
+
+def with_players(extra, **top):
+    """A copy of the file with more players on some teams, e.g. {"T1": [player(...)]}; the base
+    fixture stays as it is, so the tests of the older parts of the page keep their counts."""
+    teams = [dict(t, players=list(t["players"]) + list(extra.get(t["team_key"], []))) for t in CONTRACTS["teams"]]
+    return {**CONTRACTS, **top, "teams": teams}
+
+
 def windows(fa_keep="open"):
     if fa_keep == "none":
         return {}

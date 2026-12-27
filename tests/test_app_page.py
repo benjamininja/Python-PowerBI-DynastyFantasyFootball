@@ -132,6 +132,14 @@ def _scripts(html):
     return re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.S)
 
 
+def test_the_signed_in_section_links_to_contracts_beside_the_two_old_pages():
+    (section,) = re.findall(r'<section class="panel" id="signed-in"[^>]*>(.*?)</section>', HTML, flags=re.S)
+    links = re.findall(r'<a href="([a-z]+\.html)" id="([a-z-]+)">', section)
+    assert links == [("contracts.html", "contracts-link"), ("choices.html", "choices-link"), ("team.html", "team-link")]
+    assert '<p><a href="contracts.html" id="contracts-link">Contracts</a></p>' in section
+    assert "contracts.html" not in re.search(r'<nav class="panel" id="open-pages">(.*?)</nav>', HTML, flags=re.S).group(1)
+
+
 def test_the_choices_page_policy_is_the_shell_policy_with_its_own_origin_for_the_static_file():
     csp, shell = _csp_of(CH_HTML), _csp()
     assert csp["default-src"] == ["'none'"]
