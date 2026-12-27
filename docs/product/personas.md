@@ -64,23 +64,27 @@ person may own more than one team
 - **Sign in with Discord** and open the pages their roles allow
   ([`app.html`](../../mouserat_trade-bud/frontend/app.html)). Built.
 - **Make and change contract choices,** share a team's choices, and read other
-  teams' shared or passed choices
-  ([`choices.html`](../../mouserat_trade-bud/frontend/choices.html);
-  [ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 3). Built.
+  teams' shared or passed choices, on two pages: the choices page
+  ([`choices.html`](../../mouserat_trade-bud/frontend/choices.html)) and the
+  Contracts page ([`contracts.js`](../../mouserat_trade-bud/frontend/contracts.js))
+  ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 3). Built.
   No window is open to test it live today: the live test waits for the first
   open window
   ([#1030](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1030)).
 - **Read their team's cap and dead money, this season and the next**
   ([`team.html`](../../mouserat_trade-bud/frontend/team.html),
   [#867](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/867)). Built.
-- **Read contracts** for own teams, any team or the whole league, read only
-  ([`contracts.html`](../../mouserat_trade-bud/frontend/contracts.html); the page is not
-  finished: [#868](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/868),
-  [#964](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/964)). Built, in part.
+- **Read contracts** for own teams, any team or the whole league
+  ([`contracts.html`](../../mouserat_trade-bud/frontend/contracts.html)). Built. Two
+  pieces are still open: the retirement of the two older pages
+  ([#868](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/868))
+  and the locked decisions and next season's contracts
+  ([#964](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/964)).
 - **Use the trade tool,** with no sign-in
   ([`trade.html`](../../mouserat_trade-bud/frontend/trade.html)). Built.
-- **Ask the bot** for rankings, a player, the cap or a roster
-  ([`discord_bot/README.md`](../../discord_bot/README.md)). The bot has been offline
+- **Ask the bot** for rankings, a player, the cap, a roster or contract moves
+  ([`discord_bot/README.md`](../../discord_bot/README.md);
+  [`contract_cmd.py`](../../discord_bot/contract_cmd.py)). The bot has been offline
   since December 2026
   ([CLAUDE.md](../../CLAUDE.md), the `discord_bot/` section).
 
@@ -127,7 +131,7 @@ person may own more than one team
    [ADR-0013](../adr/0013-trade-bud-valuation-model.md)), not what an owner
    comes to settle.
 4. **Whether the owner needs the bot now that it is offline,** and which of its
-   four commands an owner used. Not in the record
+   five commands an owner used. Not in the record
    ([#875](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/875) decides where it runs).
 
 ## Commissioner

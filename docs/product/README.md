@@ -17,9 +17,9 @@ whose pages are under `docs/site/pages/`.
 
 | Page | What it holds | State | Ticket |
 |---|---|---|---|
-| [README.md](README.md) | This outline | In the PR of #1042 | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
-| [context.md](context.md) | What the three tools are, who uses them, their limits, and the league's principles they keep | In the PR of #1042 | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
-| [personas.md](personas.md) | One part per role: need, today, may, may not, open questions | In the PR of #1042 | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
+| [README.md](README.md) | This outline | Written | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
+| [context.md](context.md) | What the three tools are, who uses them, their limits, and the league's principles they keep | Written | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
+| [personas.md](personas.md) | One part per role: need, today, may, may not, open questions | Written | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
 | Journeys | What each role does, step by step, in each tool | Planned, as a ticket of its own after #1042 | Not filed |
 | Tests per journey | One check for each journey | Only if the journeys prove useful | Not filed |
 
