@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 12:30 UTC, session `0418d74b-52e5-470f-836d-2deafdffbdc8`, the lane's twenty-seventh. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
+**Saved:** 2026-12-27, 12:31 UTC, session `0418d74b-52e5-470f-836d-2deafdffbdc8`, the lane's twenty-seventh. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout.
 
 ### Next (in order)
 
@@ -14,7 +14,9 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 **Then PR #1036** (#789). dff-planner's word on F2 to F5 and F8 is in (PR #1036 issuecomment-8120162303); a fresh builder answers the review once, see In flight. On its message: a fresh `pr-code-reviewer` re-checks F1 to F5 at the new head, then the rulings and the re-proof. It merges together with PR #901 of the app lane (head `eec3371`, in conflict with `main`), on Ben's word: tell dff-app-manager when it is Green.
 
-**The next builder** waits for dff-planner's order (#884 issuecomment-8120349118): #559 PR 2 also needs the turn on `scripts/run_pipeline.py`, proposed right after #789 and before #558 brief 5. #980 waits for PR #1043 of the app lane (`contracts.js`).
+**Right after that pair: #1040** (medium; Ben's go of 2026-12-27, "Show it the next day": #1040 issuecomment-8120308642; find it in dff-planner's chat before the dispatch). Its body is the brief; a PR of its own, no turn on `scripts/run_pipeline.py`, before #790. It changes `review.js` and its two tests, so tell dff-app-manager before the dispatch. Ben's word merges it.
+
+**The next builder beside it** waits for dff-planner's order (#884 issuecomment-8120349118): #559 PR 2 also needs the turn on `scripts/run_pipeline.py`, proposed right after #789 and before #558 brief 5. #980 waits for PR #1043 of the app lane (`contracts.js`).
 
 **On 2026-12-27, after the Daily Run:** read `fantrax_core` passed, and the data PR's `dim_fantrax_scoring_rule` with 182 rows, 88 of them 0 (post on #473); and #962's first publish (item 4).
 
@@ -32,7 +34,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** **#962** is merged (PR #1016, `ab1cc4f`, #962 issuecomment-8098686983); the ticket closes when the first Daily Run after it (2026-12-27) has published 109 rows, 30 of them `keep`, and 1 deadline: read it and post it there. **#789** (medium; Ben's go: #789 issuecomment-8035215140) is dispatched, see In flight; it merges together with PR #901 of the app lane, open and in conflict; then #558 brief 5 (merges by 2027-01-31), then #683 with #978 and #1041 (all low; one builder may take them one PR after the other), then #981 (medium; Ben's go; after #789 and before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
 5. **Beside that chain, sharing no file with it:**
    - **#521** (medium): merged, see First.
-6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` after #962, in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low; #909 is merged; first check that #413's first Close Day run is posted; it edits a comment and a help text of `scripts/run_pipeline.py`, so it goes behind #962), with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium) after #789, and Ben's go is asked again.
+6. **#980** (medium; Ben's go) takes the turn for `docs/data_model.yml` after #962, in step with #521; it lands before the first tier of 2027-28. **#558 brief 3** (low): after item 1. **#484** (low; #909 is merged; first check that #413's first Close Day run is posted; it edits a comment and a help text of `scripts/run_pipeline.py`, so it goes behind #962), with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium) after #789 and #1040, and Ben's go is asked again.
 7. **#559** (Ben's go): PR 1 is merged and its table published and checked (issuecomment-8098975545). PR 2 after #962, by 2027-01-31, with a fresh builder; then **#553** (medium; Ben's go: #553 issuecomment-8094993930; on `main` before 2027-03-01; it touches an ADR, so Ben's word merges it; the cap-ledger-auditor reads it); then **#963** after #559's PR 2 and #558 brief 4, by 2027-02-28.
 8. **#551** (high): **Ben's go is given, at its turn:** after #962, #559 and #558 brief 5. The final briefs and his answers: issuecomment-8097036284, which replaces the scoping's. dff-planner writes brief 1 itself. Read the briefs there for the turns on migrations and `scripts/run_pipeline.py`; the migration that drops `ops.change_poll_state` stops if the table holds a row, and its PR merges on Ben's word.
 9. **#391** (medium) after the chain of item 4, then #392, #393, and #906 (held until #392 has split `01a`).
@@ -40,7 +42,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** his approval of the `migrate` run 52108322457 (asked in this chat, 2026-12-27). The entry of #1006 is dff-planner's.
-- **On dff-planner:** the order of #559 PR 2 (#884 issuecomment-8120349118); whether #1044 takes three more stale places (#1044 issuecomment-8120220876); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it. #1040, the follow-up of #789, is held for an answer of Ben that dff-planner asks for.
+- **On dff-planner:** the order of #559 PR 2 (#884 issuecomment-8120349118); whether #1044 takes three more stale places (#1044 issuecomment-8120220876); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
@@ -65,6 +67,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ### Decided since the last merged state PR
 
+- 2026-12-27: Ben, "Show it the next day": #1040 is built (#1040 issuecomment-8120308642).
 - 2026-12-27: Ben, "Merge #1037 (Recommended)" (PR #1037 issuecomment-8120272531): the playoff line of #429 does not hold #521.
 - 2026-12-26: Ben, "Merge #1035 (Recommended)" (PR #1035 issuecomment-8099403525), and "On the player's row (Recommended)" for #789 (issuecomment-8099305248).
 - 2026-12-26: Ben, "Merge #1016 (Recommended)" (#962 issuecomment-8098686983).
