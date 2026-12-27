@@ -6,16 +6,16 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 15:05 UTC, by session `10e4e011-9267-48da-a600-292b8a0a611f`, at work. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. No background command is running. `main` stands at `1506fd2`; its `tests` run was still going at this save. Worktrees of this lane: `a1050-pick-year`, `a1059-preview` and the state worktree.
+**Saved:** 2026-12-27, 15:16 UTC, by session `10e4e011-9267-48da-a600-292b8a0a611f`, at work. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. `main` stands at `2fc27eb`; a background command waits for its `tests` run. Worktrees of this lane: `a1050-pick-year`, `a1059-preview`, `a868-retire` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **PR #1061** (#1050 and #1058; low, heavy) is Green at `f19c4a0` (issuecomment-8123320004) and **has Ben's word at that head, for the merge and the closeout** (issuecomment-8123327395). Left: PR #1064 on `main` with `main`'s `tests` green (dff-etl-manager sends a line; it asked this lane to merge nothing before), then the merge with `--match-head-commit`, the live trade page, the closeout of `a1050-pick-year`. PR #1064 shares no file with it. Before #394's PR 2 (etl lane).
-2. **#1059**, the local preview of GM Desk (medium, not heavy): PR #1066. The code review is over at `2c5f06d`, two passes, no blocking finding, five advisory (PR #1066 issuecomment-8123309903); its builder `a1059-preview` fixes all five in one push. The live part of the re-proof passed at `2c5f06d` (#1059 issuecomment-8123315266). At its report: read the push, look at the preview again for what changed, post the re-proof, then **Ben's word by button.** Then **#1065**, Ben's batch of page updates, blocked by it: his list goes there, and dff-planner sorts it.
+1. **PR #1061** (#1050 and #1058; low, heavy) is Green at `f19c4a0` (issuecomment-8123320004) and **has Ben's word at that head, for the merge and the closeout** (issuecomment-8123327395). PR #1064 has merged (`2fc27eb`). Left: `main`'s `tests` green on that commit, then the merge with `--match-head-commit`, the live trade page, the closeout of `a1050-pick-year`. PR #1064 shares no file with it. Before #394's PR 2 (etl lane).
+2. **#1059**, the local preview of GM Desk (medium, not heavy): PR #1066. The code review is over at `2c5f06d`, two passes, no blocking finding, five advisory (PR #1066 issuecomment-8123309903); its builder `a1059-preview` fixed all five, and the manager has read that push and run the preview again at `9130ef4`: right. Left: CI green at `9130ef4`, the re-proof posted, then **Ben's word by button.** Then **#1065**, Ben's batch of page updates, blocked by it: his list goes there, and dff-planner sorts it.
    **#1057**, Ben's live test of the review queue page: its steps are in his queue. After it, the counts of the next Daily Run go on #1057, with no name.
-3. **#868 PR 2**, the retirement of the two old pages (medium, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374); the brief is #868 issuecomment-8121005411. **Dispatch as `a868-retire` as soon as PR #1064 (#1040, etl lane) has merged:** the dry run passed, and the prompt's four points past the brief are in #868 issuecomment-8123166777; a fifth: if `preview.py` (PR #1066) is on `main`, its `SWAPPED` list and its tests follow the two redirect pages. With `-Ticket 868`. **#868's PR 2 and #999's PR 1 run one after the other,** whichever is free first, this one when both are; this lane moves each card to Ready and In Progress itself (#868 issuecomment-8122847753). At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened. CI keeps no copy of its export and the PC has no `fastapi`, so for PR #1061 a test that computes both sides stood in for that comparison.
+3. **#868 PR 2**, the retirement of the two old pages (medium, not heavy): **dispatched as `a868-retire`** on Ben's go (#868 issuecomment-8123476051); the brief is issuecomment-8121005411. **#999's PR 1 starts after its PR has merged,** and this lane moves that card to Ready and In Progress itself (#868 issuecomment-8122847753). At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened. CI keeps no copy of its export and the PC has no `fastapi`, so for PR #1061 a test that computes both sides stood in for that comparison. Ben's word merges it.
 4. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 after PR #1061 has merged** (same `trade.html`) and #868's PR 2 is not at work (the order there), and the heavy slot is free (Reads and checks due); PR 2 after PR 1. Ben's word merges each.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -25,12 +25,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 - **On Ben:** the live test of #1057 (dff-planner's entry in his queue), and his list for #1065.
 - **On the planner:** nothing that holds this lane. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
-- **On the other lanes:** PR #1064 (#1040, dff-etl-manager), with Ben's word there. Its line that `main` is green on PR #1064 is awaited; until then this lane merges nothing. Until that PR has merged, no PR of this lane changes `review.js`, `tests/test_review_page.py` or `tests/test_review_page_browser.py`.
+- **On the other lanes:** nothing. PR #1064 has merged, so `review.js` and its two tests are free for this lane again.
 
 ### In flight
 
-- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: PR #1061 at `f19c4a0`, Green, with Ben's word; waits for PR #1064.
-- `a1059-preview` (#1059, medium, not heavy), session `7c65eb84-0679-498e-9afc-2faed7639c50`, branch `worktree-a1059-preview`: PR #1066, fixes the five advisories.
+- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: PR #1061 at `f19c4a0`, Green, with Ben's word; waits for `main`'s `tests`.
+- `a1059-preview` (#1059, medium, not heavy), session `7c65eb84-0679-498e-9afc-2faed7639c50`, branch `worktree-a1059-preview`: PR #1066 at `9130ef4`, CI running.
+- `a868-retire` (#868 PR 2, medium, not heavy), session `bb2b7b0f-f125-40a8-ad57-f5c33608790b`, branch `worktree-a868-retire`: at work, no PR yet.
 
 ### Peers
 
