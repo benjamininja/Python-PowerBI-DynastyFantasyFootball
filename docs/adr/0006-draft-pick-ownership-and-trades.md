@@ -40,7 +40,7 @@ allocation is deterministic (**one pick per round per team**); 28 teams across 2
 divisions; `getDraftResults` is meaningful **only during a live draft**.
 
 Settled via a `/grill-with-docs` session on 2026-06-14. Terms resolved into
-[CONTEXT.md](../../CONTEXT.md): Original Owner, Current Owner, Trade.
+[GLOSSARY.md](../../GLOSSARY.md): Original Owner, Current Owner, Trade.
 
 ## Decision
 
