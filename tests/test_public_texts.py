@@ -270,16 +270,15 @@ def check_required_checks(path: Path, root: Path) -> list[str]:
             f"{path.name}: checks named {sorted(named)}, "
             f"run_pipeline.REQUIRED_CHECKS {sorted(rp.REQUIRED_CHECKS)}"
         )
-    polled = re.search(r"polls the PR for (.+?) for up to", flat)
-    if polled:
-        listed = set(CODE_SPAN.findall(polled.group(1)))
+    for polled in re.findall(r"polls the PR for (.+?) for up to", flat):
+        listed = set(CODE_SPAN.findall(polled))
         if listed != named:
             problems.append(f"{path.name}: the polled checks {sorted(listed)} differ from the table {sorted(named)}")
     for job, wf_rel in re.findall(r"`([\w-]+)` job in `(\.github/workflows/[\w.\-]+)`", flat):
         wf_path = root / wf_rel
         if wf_path.is_file() and job not in _check_names(wf_path):
             problems.append(f"{path.name}: job {job} is not in {wf_rel}")
-    for job, cmd in re.findall(r"the `([\w-]+)` job runs `([^`]+)`", flat):
+    for job, cmd in re.findall(r"[Tt]he `([\w-]+)` job runs `([^`]+)`", flat):
         runs = _job_runs(root, job)
         if runs is None:
             problems.append(f"{path.name}: no workflow defines the {job} job")
@@ -350,42 +349,70 @@ def test_contributing_hooks_are_configured():
     assert check_hooks(REPO / "CONTRIBUTING.md", REPO) == []
 
 
-def _changed_copy(tmp_path: Path, name: str, old: str, new: str) -> Path:
-    text = (REPO / name).read_text(encoding="utf-8")
-    assert old in text, f"{name} no longer holds {old!r}; update the red case"
-    copy = tmp_path / name
-    copy.write_text(text.replace(old, new, 1), encoding="utf-8")
-    return copy
+def _append(line: str):
+    return lambda text: text.rstrip("\n") + f"\n\n{line}\n"
 
+
+def _add_row(heading: str, row: str):
+    def change(text: str) -> str:
+        section = _section(text, heading)
+        start = text.index(section)
+        lines = section.split("\n")
+        last = max(i for i, ln in enumerate(lines) if ln.strip().startswith("|"))
+        lines.insert(last + 1, row)
+        return text[:start] + "\n".join(lines) + text[start + len(section):]
+    return change
+
+
+def _setting(label: str, value):
+    def change(text: str) -> str:
+        new, n = re.subn(rf"(\|\s*{re.escape(label)}\s*\|\s*)[^|]*?(\s*(?:\(|per|\|))", rf"\g<1>{value}\g<2>", text, count=1)
+        assert n, f"no '{label}' row in the settings table"
+        return new
+    return change
+
+
+def _hook_added(text: str) -> str:
+    assert "The hooks:" in text
+    return text.replace("The hooks:", "The hooks: `no-such-hook`,", 1)
+
+
+def _stale_count(text: str) -> str:
+    rows = len(_rows(_section((REPO / "CONTRIBUTING.md").read_text(encoding="utf-8"), "Required checks")))
+    word = {v: k for k, v in NUMBER_WORDS.items()}[rows + 1]
+    return _append(f"{word.capitalize()} checks must pass before anything merges.")(text)
+
+
+CHECKS_ROW = "| `no-such-check` | `.github/workflows/tests.yml` | x |"
+FILE_ROW = "| `tests` | `.github/workflows/no-such.yml` | x |"
 
 RED = [
-    ("a folder", check_folders, "README.md", "| `notebooks/` |", "| `notebookz/` |", "notebookz/"),
-    ("a file link", check_links, "README.md", "(docs/PRINCIPLES.md)", "(docs/PRINCIPLE.md)", "docs/PRINCIPLE.md"),
-    ("a heading link", check_links, "README.md", "CONTRIBUTING.md#required-checks", "CONTRIBUTING.md#required-check", "required-check"),
-    ("a file link in CONTRIBUTING", check_links, "CONTRIBUTING.md", "(LICENSE)", "(LICENCE)", "LICENCE"),
-    ("a path in a code span", check_paths, "CONTRIBUTING.md", "`scripts/check_pii.py`", "`scripts/check_piii.py`", "check_piii.py"),
-    ("a bare file name", check_paths, "README.md", "`requirements.txt`", "`requirement.txt`", "requirement.txt"),
-    ("the team count", check_settings, "README.md", "| Teams | 28 ", "| Teams | 30 ", "Teams"),
-    ("the salary cap", check_settings, "README.md", "$300,000,000", "$250,000,000", "Salary cap"),
-    ("the draft year", check_settings, "README.md", "| Draft year (active) | 2026 |", "| Draft year (active) | 2025 |", "Draft year"),
-    ("a bot command", check_bot_commands, "README.md", "`roster`, `cap`", "`roster`, `capp`", "capp"),
-    ("a check name", check_required_checks, "CONTRIBUTING.md", "| `storage-pg` |", "| `storage-pgg` |", "storage-pgg"),
-    ("a check's workflow", check_required_checks, "CONTRIBUTING.md", ".github/workflows/migrate.yml` | A new", ".github/workflows/migrates.yml` | A new", "migrates.yml"),
-    ("the count of checks", check_check_counts, "CONTRIBUTING.md", "all six pass", "all five pass", "five"),
-    ("the old README count", check_check_counts, "README.md", "A change merges to `main` only after its required checks pass:", "Three checks must pass before anything merges to `main`:", "Three"),
-    ("the polled checks", check_required_checks, "CONTRIBUTING.md", "`bot-tests`, `checks`, `storage-pg` and", "`bot-tests`, `checks` and", "polled"),
-    ("a job named in prose", check_required_checks, "CONTRIBUTING.md", "the `validate` job in `.github/workflows/migrate.yml`", "the `validatee` job in `.github/workflows/migrate.yml`", "validatee"),
-    ("the test command", check_required_checks, "CONTRIBUTING.md", '-m "not browser"`', '-m "not slow"`', "not slow"),
-    ("a hook name", check_hooks, "CONTRIBUTING.md", "`check-sources`", "`check-source`", "check-source"),
+    ("a folder", check_folders, "README.md", _add_row("What is in the repo", "| `no_such_folder/` | x | x |"), "no_such_folder/"),
+    ("a file link", check_links, "README.md", _append("[x](no_such_file.md)"), "no_such_file.md"),
+    ("a heading link", check_links, "README.md", _append("[x](CONTRIBUTING.md#no-such-heading)"), "no-such-heading"),
+    ("a file link in CONTRIBUTING", check_links, "CONTRIBUTING.md", _append("[x](no_such_file.md)"), "no_such_file.md"),
+    ("a path in a code span", check_paths, "CONTRIBUTING.md", _append("See `scripts/no_such_script.py`."), "no_such_script.py"),
+    ("a bare file name", check_paths, "README.md", _append("See `no_such_helper.py`."), "no_such_helper.py"),
+    ("the team count", check_settings, "README.md", _setting("Teams", etl.CFG.num_teams + 1), "Teams"),
+    ("the salary cap", check_settings, "README.md", _setting("Salary cap", f"${etl.CFG.total_cap + 1:,}"), "Salary cap"),
+    ("the draft year", check_settings, "README.md", _setting("Draft year (active)",etl.CFG.draft_year + 1), "Draft year"),
+    ("a bot command", check_bot_commands, "README.md", _add_row("What is in the repo", "| `discord_bot/` | Bot: `no_such_command` | x |"), "no_such_command"),
+    ("a check name", check_required_checks, "CONTRIBUTING.md", _add_row("Required checks", CHECKS_ROW), "no-such-check"),
+    ("a check's workflow", check_required_checks, "CONTRIBUTING.md", _add_row("Required checks", FILE_ROW), "no-such.yml"),
+    ("the count of checks", check_check_counts, "CONTRIBUTING.md", _stale_count, "checks"),
+    ("a stale count in README", check_check_counts, "README.md", _stale_count, "checks"),
+    ("the polled checks", check_required_checks, "CONTRIBUTING.md", _append("It polls the PR for `no-such-check` for up to 5 minutes."), "polled"),
+    ("a job named in prose", check_required_checks, "CONTRIBUTING.md", _append("The `no-such-job` job in `.github/workflows/migrate.yml` runs."), "no-such-job"),
+    ("the test command", check_required_checks, "CONTRIBUTING.md", _append("The `tests` job runs `python -m no_such_module`."), "no_such_module"),
+    ("a hook name", check_hooks, "CONTRIBUTING.md", _hook_added, "no-such-hook"),
 ]
 
 
-@pytest.mark.parametrize(
-    "label,check,name,old,new,expect", RED, ids=[r[0] for r in RED]
-)
-def test_a_changed_copy_goes_red(tmp_path, label, check, name, old, new, expect):
+@pytest.mark.parametrize("label,check,name,change,expect", RED, ids=[r[0] for r in RED])
+def test_a_changed_copy_goes_red(tmp_path, label, check, name, change, expect):
     assert check(REPO / name, REPO) == []
-    copy = _changed_copy(tmp_path, name, old, new)
+    copy = tmp_path / name
+    copy.write_text(change((REPO / name).read_text(encoding="utf-8")), encoding="utf-8")
     problems = check(copy, REPO)
     assert problems, f"{label}: the check did not notice the change"
     assert any(expect in p for p in problems), problems
