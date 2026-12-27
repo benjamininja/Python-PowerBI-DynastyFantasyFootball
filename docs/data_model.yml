@@ -118,11 +118,9 @@
 #   dropped_tables : top level, tables removed on purpose, each {table,
 #             ticket}. The table leaves `tables:`; the generator writes DROP
 #             TABLE. Kept as history, and deleted the same way on rollback.
-#             A drop migration does not apply on merge: migrate.yml holds it,
-#             and a drop is applied on the owner's approval of the waiting
-#             migrate run (the `apply-held` job, decision 12 amendment), not
-#             on a run by hand. Every other drop, rename or type change is
-#             refused.
+#             A drop migration does not apply on merge: migrate.yml holds it
+#             until the owner runs the workflow by hand (decision 12
+#             amendment). Every other drop, rename or type change is refused.
 #   edges   : outbound relationships: {to: <table>, via: direct|<resolver
 #             table name>, on: <join column(s)>}. `via: direct` = joins
 #             straight to the target's key. `via: <resolver>` = the real
@@ -133,8 +131,7 @@
 #   chain         : the publish unit that writes this table — fantrax_core |
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
 #                   dim_fantasy_teams alone, #614) | contract_choices (02l,
-#                   fact_contract_choices and dim_choice_window, #962) |
-#                   rollover_label (02m, fact_rollover_label, #559).
+#                   fact_contract_choices and dim_choice_window, #962).
 #                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
@@ -149,11 +146,8 @@
 #   shrinks_by_design : optional; true exempts the table from the shrink Gate
 #                   (ADR-0008 decision 6, amended 2026-11-14, #545: a table of
 #                   work still to do, rewritten whole each run, which falls to
-#                   zero as the work is done). Pinned by a test to exactly two
-#                   tables: fact_contract_move, and dim_choice_window (#559,
-#                   dff-planner's ruling on PR #1016, issuecomment-8098134893,
-#                   with the owner's word on PR #1062), whose few rows (four
-#                   or fewer) make one open deadline taken back trip the Gate.
+#                   zero as the work is done). Pinned by a test to exactly one
+#                   table, fact_contract_move.
 #   The grain Gate checks uniqueness of `grain` over rows whose grain columns
 #   are all non-null; null-key rows file one `grain_null_key` Review finding.
 
@@ -1773,7 +1767,6 @@ tables:
       - "final_at > deadline_at"
     chain: contract_choices
     required_keys: [season_id, choice_kind, deadline_at, final_at]
-    shrinks_by_design: true
     columns:
       - { name: season_id, dtype: str, sql_type: text }
       - { name: choice_kind, dtype: str, sql_type: text }
@@ -1785,82 +1778,6 @@ tables:
       The published copy of ops.choice_deadline (#962): when each choice window
       closes to owners (`deadline_at`) and when it is final (`final_at`), both in
       UTC. A deadline is public. ops.choice_deadline stays the one source.
-      shrinks_by_design: the table holds four rows or fewer, so taking back one
-      open deadline would trip the shrink Gate and hold a table that is right,
-      while the page went on showing a deadline that no longer exists. The step
-      02l fails, and writes nothing, when the source shows no deadline at all or
-      none for a window whose choices are published (window_problems).
-
-  - name: fact_rollover_label
-    type: fact
-    grain: "(season_id, team_key, scorer_id)"
-    pk: [season_id, team_key, scorer_id]
-    fk:
-      - { columns: [season_id], to: dim_season, ref: [season_id] }
-      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
-      - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
-      - { columns: [contract_now], to: dim_contract, ref: [contract_id] }
-      - { columns: [contract_next], to: dim_contract, ref: [contract_id] }
-    checks:
-      - "decision IN ('kept', 'let_go', 'no_choice', 'not_applicable')"
-    chain: rollover_label
-    required_keys: [season_id, team_key, scorer_id, contract_now, action]
-    columns:
-      - { name: season_id, dtype: str, sql_type: text }
-      - { name: team_key, dtype: str, sql_type: text }
-      - { name: scorer_id, dtype: str, sql_type: text }
-      - { name: gsis_id, dtype: str, sql_type: text }
-      - { name: contract_now, dtype: str, sql_type: text }
-      - { name: salary_now, dtype: float64, sql_type: "double precision" }
-      - { name: decision, dtype: str, sql_type: text }
-      - { name: contract_next, dtype: str, sql_type: text }
-      - { name: salary_next, dtype: float64, sql_type: "double precision" }
-      - { name: action, dtype: str, sql_type: text }
-    edges:
-      - { to: dim_season, via: direct, on: season_id }
-      - { to: dim_fantasy_teams, via: direct, on: team_key }
-      - { to: dim_nfl_players, via: direct, on: gsis_id }
-      - { to: dim_contract, via: direct, on: contract_now }
-    notes: >
-      What each rostered copy of the season that ends should read next season
-      (02m, #559, ADR-0024 decisions 1, 2, 3, 6, 7 and 9): one row per copy of
-      fact_fantasy_teams, for the 2027 boundary only. Fantrax stays the record:
-      the commissioners relabel there, GM Desk shows this table (#964) and the
-      check after the rollover compares Fantrax with it (#963). contract_now and
-      salary_now are the roster's. contract_next and salary_next are the expected
-      label and salary, empty for a copy that returns to the pool and for a label
-      with no rule; action says what the commissioners do. 1st becomes 2nd at the
-      same salary; Minor stays Minor while the newest eligibility list holds the
-      player (etl_minor_eligibility) and becomes 2nd off it; an FA copy becomes X
-      at its price in fact_salary_price_list when its keep choice is `keep`.
-      decision is for FA copies only: kept, let_go, no_choice (no choice stored,
-      and the copy's team held it, an open stint in fact_roster_transactions as it
-      stood at the fa_keep deadline, read on the New York clock) or not_applicable
-      (not on that team then, so claimed after the deadline). A ledger with no
-      rows, or whose newest move is before the deadline, cannot say, and makes a
-      row to check by hand. An FA copy with no choice of its own team, whose
-      player has a keep of another team of the same Conference (dim_fantasy_teams),
-      has an empty decision and an action that says to check it by hand: a keep
-      may go with a trade (bylaws 6.2), which is the owner's to say.
-      Before the deadline an FA copy has an empty decision and the action says the
-      window is open: the table never says a choice is missing while it is open.
-      A copy relabelled before the rollover keeps its row, and what is expected
-      of it still follows the record (#963 compares Fantrax with it): where its
-      label has no rule and the table already holds a row for it, a copy that was
-      FA (a stored decision) goes by the FA rule as it stands today (the stored
-      choice, the price list, the ledger), a copy that was an eligible Minor is
-      expected on Minor while the player is on the newest eligibility list and on
-      2nd once he is not, and any other row stays as stored. action says done, or
-      to check it by hand (a copy expected back in the pool says so); a kept
-      player with no 2027 price never says done, it keeps its instruction to set
-      the salary by hand.
-      A label with no rule and no stored row, a kept player with no price, no
-      eligibility list, a ledger that does not reach the deadline and a passed
-      deadline with no fa_keep choice of the season to read each make a row whose
-      action says so (an FA copy is never sent back to the pool because no choices
-      were read); the step logs the counts and does not stop. It builds only while
-      fact_fantasy_teams holds 2026-2027, and after the rollover its rows stay as
-      they were.
 
 # Tables with no parquet file (ADR-0018 decisions 10 and 11, #108). Only the
 # migration generator reads this section: the publish gate and the drift check
