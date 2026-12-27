@@ -9,11 +9,11 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-27, 15:01Z, session 424e185f-fd2d-4b6c-8c3e-9ef749e72609. Not compacted, at work, not prepared. No self-restart yet: Ben chose to try the pane (tools #426 issuecomment-8122656101), and until it is live he types the lines. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 118 lines, 17687 bytes.
+**Saved:** 2026-12-27, 15:05Z, session 424e185f-fd2d-4b6c-8c3e-9ef749e72609. Not compacted; **prepared for a clear** at the size limit; Ben types `/clear` and the start line. No self-restart yet: Ben chose to try the pane (tools #426 issuecomment-8122656101), and until it is live he types the lines. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 118 lines, 17946 bytes.
 
 ### Next (in order)
 
-**The managers:** none was prepared at 14:55Z; dff-etl-manager had been reset at 14:45Z, and all three are at work. Read `references/reset.md` again first. Reset one when it says that it is prepared and it has work; look at its chat (`list_events`) first, and send the start line two minutes after the clear. Send to the `local_...` id.
+**The managers:** at 15:03Z all three are at work and none is prepared. dff-etl-manager had its reset at 14:45Z; Ben restarted dff-app-manager himself at about 14:57Z, so its later line that it is prepared was out of date. Read `references/reset.md` again first. Reset one when it says that it is prepared and it has work. Look first, cheaply: is its state branch newer than its start, and do the last 12 events (`list_events`) show work or reviews running? Then clear, and send the start line two minutes later, to the `local_...` id.
 
 1. **First, in this order:**
    - **Look at the queue file itself first** for an `Answer:` line on this planner's entries (tools #426 issuecomment-8122870967). At this start both entries held the new id.
