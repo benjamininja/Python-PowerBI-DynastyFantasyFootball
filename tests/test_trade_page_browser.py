@@ -69,9 +69,9 @@ def _player(asset_id, name):
             "cap_exempt": False, "next_season_salary": 10.0, "age": 25.0, "values": STANCES}
 
 
-def _pick():
-    return {"asset_type": "pick", "asset_id": "2027-R1-A02", "draft_season": 2027, "round": 1,
-            "is_slotted": False, "side_of_ball_sort_order": 9, "position_sort_order": 9, "cap_hit": 0.0,
+def _pick(year=2027, priced_year=2027):
+    return {"asset_type": "pick", "asset_id": f"{year}-R1-A02", "draft_season": year, "priced_year": priced_year,
+            "round": 1, "is_slotted": False, "side_of_ball_sort_order": 9, "position_sort_order": 9, "cap_hit": 0.0,
             "next_season_salary": 0.0, "cap_exempt": True, "values": PICK_STANCES}
 
 
@@ -412,6 +412,36 @@ def test_players_with_no_id_can_be_added_to_a_trade_and_removed(tab, site, monke
     _clean(page, said, requested, site)
 
 
+PICK_YEAR_LINE = "No price for 2029 picks yet. They are priced like 2028 picks."
+
+
+def test_a_line_names_a_pick_year_with_no_price_of_its_own_and_is_not_there_without_one(tab, site, monkeypatch):
+    page, said, requested = tab
+    assert _texts(page, "#pickYearNote") == [""]
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [], "picks": [_pick(2027, 2027), _pick(2029, 2028)]})
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.locator("#navBtn-analysis").click()
+    page.wait_for_selector("#receiveAssets tr >> nth=1")
+    assert sorted(_texts(page, "#receiveAssets tr td:first-child")) == ["2027 R1 (future)", "2029 R1 (future)"]
+    assert _texts(page, "#pickYearNote") == [PICK_YEAR_LINE]
+
+    page.select_option("#cpTeam", value="")
+    assert page.locator("#receiveAssets tr").count() == 0
+    assert _texts(page, "#pickYearNote") == [""]
+
+    monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [], "picks": [_pick(2027, 2027)]})
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.select_option("#cpTeam", value=KEY_TWO)
+    page.locator("#navBtn-analysis").click()
+    page.wait_for_selector("#receiveAssets tr")
+    assert _texts(page, "#receiveAssets tr td:first-child") == ["2027 R1 (future)"]
+    assert _texts(page, "#pickYearNote") == [""]
+    _clean(page, said, requested, site)
+
+
 def test_the_old_teams_rows_go_at_once_and_a_late_list_does_not_come_back(tab, site, monkeypatch):
     page, said, requested = tab
     key_four = "A03"
@@ -654,6 +684,8 @@ def test_the_two_small_tables_follow_the_set_and_a_line_under_them_names_it(tab,
     assert _small(page, "my") == [["QB", "3 / 3", "4", "need"], [POSITION, "1 / 3", "4", "surplus"]]
     assert _small(page, "cp") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "3 / 3", "4", LABEL]]
     assert _texts(page, "#posSetNote") == [TWO_ALL]
+    assert _texts(page, "#giveAssets tr td:last-child") == ["40.0"]
+    assert _texts(page, "#capCard-my .cap-line")[0] == "Cap Room: $100"
 
     page.locator("#myProfileBody .chip", has_text="Contending").click()
     assert _small(page, "my") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "1 / 3", "4", "surplus"]]
@@ -672,6 +704,67 @@ def test_the_two_small_tables_follow_the_set_and_a_line_under_them_names_it(tab,
     assert _texts(page, "#posSetNote") == [TWO_CONTRACT]
     assert _texts(page, "#giveAssets tr td:last-child") == ["40.0"]
     assert _texts(page, "#capCard-my .cap-line")[0] == "Cap Room: $100"
+    _clean(page, said, requested, site)
+
+
+def test_the_two_small_tables_empty_with_no_my_team_and_follow_the_set_when_one_is_chosen_again(tab, site):
+    page, said, requested = tab
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my") and _small(page, "cp")
+
+    page.select_option("#myTeam", value="")
+    page.locator("#navBtn-overview").click()
+    _set_chip(page, "All players")
+    page.locator("#navBtn-analysis").click()
+    assert _texts(page, "#posLabel-my") == [""] and _texts(page, "#posLabel-cp") == [""]
+    assert _small(page, "my") == [] and _small(page, "cp") == []
+    assert _texts(page, "#posSetNote") == [""]
+
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    assert _small(page, "my") == [["QB", "3 / 3", "4", "need"], [POSITION, "1 / 3", "4", "surplus"]]
+    assert _texts(page, "#posSetNote") == [TWO_ALL]
+    _clean(page, said, requested, site)
+
+
+def _order(page, side):
+    return [cells[0] for cells in _small(page, side)]
+
+
+def _sort_small(page, side, heading):
+    page.locator(f"#posTable-{side} thead th", has_text=heading).click()
+
+
+def test_a_dash_sorts_as_the_worst_value_in_the_two_small_tables(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=(POSITION,), plain=("QB",)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _order(page, "my") == ["QB", POSITION] and _order(page, "cp") == ["QB", POSITION]
+    for side in ("my", "cp"):
+        for heading in ("Rank", "Signal"):
+            _sort_small(page, side, heading)
+            assert _order(page, side) == ["QB", POSITION]
+            _sort_small(page, side, heading)
+            assert _order(page, side) == [POSITION, "QB"]
+    _clean(page, said, requested, site)
+
+
+def test_two_dashes_in_a_small_table_keep_the_order_of_the_positions(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=("QB", POSITION)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    for heading in ("Rank", "Signal"):
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == ["QB", POSITION]
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == ["QB", POSITION]
     _clean(page, said, requested, site)
 
 
@@ -725,8 +818,10 @@ def test_one_of_the_two_files_missing_says_the_load_failed_and_shows_no_rank(bro
     page.select_option("#myTeam", value=KEY_ONE)
     page.select_option("#cpTeam", value=KEY_TWO)
     page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.evaluate("setOverviewPlayers('all')")
     assert page.locator("#overviewTable .tag, #posTable-my .tag, #posTable-cp .tag").count() == 0
     assert page.locator("#posTable-my tbody tr").count() == 0
+    assert page.locator("#posTable-cp tbody tr").count() == 0
     assert page.locator("#dataStatus").text_content() == "● could not load data files"
     context.close()
 
