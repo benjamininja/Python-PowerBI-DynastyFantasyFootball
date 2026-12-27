@@ -6,15 +6,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 13:06 UTC, by session `b3458c94-407c-40a3-b1f6-3fb498a1d731`, at work. Ben typed `session-dispatch` in this chat on 2026-12-27. `main` stands at `325ff96`, its `tests` run green. Worktrees of this lane: `a788-review` and the state worktree. A background command waits for the heavy slot.
+**Saved:** 2026-12-27, 13:26 UTC, by session `b3458c94-407c-40a3-b1f6-3fb498a1d731`, at work. Ben typed `session-dispatch` in this chat on 2026-12-27. `main` stands at `4b35a5e`. Worktrees of this lane: `a788-review` and the state worktree. A background command waits for the heavy slot.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **#788**, PR #901, the review queue page: Green and clean at `c4823af` with the menu link; the diff, the export and the security read are done (PR #901 issuecomment-8120811437), nothing blocking. **It waits for PR #1036** (#789, etl lane), which went back to its builder on an upheld finding (PR #1036 issuecomment-8120795773). When #1036 has merged: read Green at the head, ask Ben for the merge word by button, together with the closeout of `a788-review` (his word for the closeout stands: PR #901 issuecomment-8005553481), merge, close out. #1040 (etl lane) follows both and changes one sentence of the page.
-2. **#998, the page half:** ready, Ben's go stands (#998 issuecomment-8120365266). The dispatch as `a998-player-filter` (medium, `-Heavy`, no profile) was refused on 2026-12-27 at 12:53 UTC: `a274-layout-time` of dugout-standard-app held the heavy slot. Run it again when that builder is idle or gone; the brief is the planner's text plus the working lines of PR 1's dispatch comment. Board 2 is moved to In Progress at the dispatch (`tools/board.py status benjamininja 2 <url> --to`).
-3. **#868 PR 2**, the retirement of the two old pages (**medium** now, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374). dff-planner's new brief is #868 issuecomment-8121005411 and replaces the old one. **Dispatch when PR #901 and PR #1049 have both merged.** `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
+2. **#998, the page half:** ready, Ben's go stands (#998 issuecomment-8120365266). The dispatch as `a998-player-filter` (medium, `-Heavy`, no profile) was refused on 2026-12-27 at 12:53 UTC: `a274-layout-time` of dugout-standard-app held the heavy slot. Run it again when that builder is idle or gone; the brief is the planner's text plus the working lines of PR 1's dispatch comment. Board 2 is moved to In Progress at the dispatch (`tools/board.py status benjamininja 2 <url> --to`). **Right after it, #1050** (low, heavy, no go needed: a pick year with no price takes the last covered year's), since both change `trade.html`; before #394's PR 2 (etl lane). Ben's word merges it.
+3. **#868 PR 2**, the retirement of the two old pages (**medium** now, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374). dff-planner's new brief is #868 issuecomment-8121005411 and replaces the old one. **Dispatch when PR #901 has merged** (PR #1049 merged 2026-12-27). `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
 4. **#999**, the overview page (high, takes in #924): no go yet. dff-planner writes its two briefs after the one of #998.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -23,7 +23,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** nothing. The merge word of PR #901 is asked when PR #1036 has merged.
-- **On the planner:** the two briefs of #999; the merge of its PR #1049. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On the planner:** the two briefs of #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the other lanes:** PR #1036 (dff-etl-manager), sent back on F1; it merges right before PR #901.
 
 ### In flight
