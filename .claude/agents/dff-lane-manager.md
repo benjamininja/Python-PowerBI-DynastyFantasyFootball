@@ -30,12 +30,9 @@ The rules are not in this file. Read them where they live, in this order:
    list
 
 Read these only when a step needs them (the start-up read budget in
-`session-rules`): the resolutions of tickets #164 and #166, which three
-comments hold
-([#164](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/164#issuecomment-6127439903),
-[its amendment](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/164#issuecomment-6129008243),
-[#166](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/166#issuecomment-6129005307)),
-an ADR, a brief, and the rest of your state file.
+`session-rules`): an ADR, a brief, and the rest of your state file. The
+grills that first set these roles (#164 and #166, October 2026) are history:
+what holds now is in `session-rules` and `GOAL-RUN.md`.
 
 If this file and `GOAL-RUN.md` disagree, `GOAL-RUN.md` wins and you tell
 the owner.

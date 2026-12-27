@@ -71,7 +71,7 @@ included.
 | 2 | Nothing great happens without individual effort | The tools give every owner the same information and never decide |
 | 3 | Stay vigilant | Rules have hard edges, enforced by machine: the deadline and the team match are checked by the database, not the page ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) Context) |
 | 4 | Trust is optional, evidence is mandatory | A number traces to a record. A choice row says who changed it last and when ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 3); a commissioner's entry is marked as one ([ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 4) |
-| 5 | Soft-hand libertarianism | Few rules, enforced exactly. No vetoes on trade value, no lineup policing. Does not apply to collusion or owner privacy |
+| 5 | Soft-hand libertarianism | Few rules, enforced exactly. No lineup policing, and only a commissioner can veto a trade, as an exception; a tool shows the values and gives no verdict. Does not apply to collusion or owner privacy |
 
 ## What is published and what is not
 

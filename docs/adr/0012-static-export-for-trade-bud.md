@@ -79,6 +79,10 @@ itself. Nothing is pushed to `main`, nothing is bypassed. The workflow's path
 trigger still fires, now on the merge. See the data-PR exception in
 CONTRIBUTING.md.*
 
+*Noted 2026-12-27 (#731, 2026-11-27): the data PR waits for all six checks that
+`main` requires now. The list is kept in
+[CONTRIBUTING.md](../../CONTRIBUTING.md#required-checks).*
+
 *Noted 2026-11-05 (#374, #375): Pages also serves the project's docs site
 under `/docs/`, built by the same `pages.yml` into `_site/docs/` after
 `export_static.py` has written `_site/`. Trade-bud keeps the root URL and

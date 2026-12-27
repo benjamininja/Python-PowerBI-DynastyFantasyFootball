@@ -39,7 +39,7 @@ owner says so on it:
 |---|---|
 | `supabase/migrations/` | The merge applies it to the live database |
 | `.github/` | A workflow is a gate, and it can read the secrets |
-| `data/*.parquet` | The published snapshot; only the pipeline's data PR writes it |
+| `data/*.parquet` | The published snapshot. The pipeline's data PR writes it; a PR by hand carries only the file of a new table or of a dropped column, each made by a script ("How a schema change reaches the project", below), or of a manual-only table (one with no `chain:` in `docs/data_model.yml`) |
 | `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `.claude/` | Rule text, and the owner's agent set-up |
 
 This is a written rule; the ruleset does not enforce it.
@@ -152,7 +152,7 @@ for a PR's paths counts as passed):
 | `pii-scan` | `.github/workflows/pii-scan.yml` | No owner personal data in a public repo (`scripts/check_pii.py`) |
 | `tests` | `.github/workflows/tests.yml` | The regression suite in `tests/` ([ADR-0008](docs/adr/0008-regression-testing-standard.md)) |
 | `bot-tests` | `.github/workflows/tests.yml` | The Discord bot's tests |
-| `checks` | `.github/workflows/tests.yml` | The data model file, the sources file and the Gates on the published tables |
+| `checks` | `.github/workflows/tests.yml` | The data model file, the sources file, the Gates on the published tables, and the facts that this file and `README.md` state about the repository |
 | `storage-pg` | `.github/workflows/tests.yml` | The storage seam and every migration, on a throwaway database |
 | `validate` | `.github/workflows/migrate.yml` | A new migration's order, and the role, grant and policy tests |
 
@@ -266,8 +266,9 @@ table that is private, unregistered or already has a snapshot).
 
 Adding, dropping or renaming a column of a table that has a
 `data/<name>.parquet` needs the registry change and its migration in one PR,
-and the code that fills the column; nothing else by hand. After the migration
-is on the project, the next run exports each table from the database
+and the code that fills the column; nothing else by hand, but for a dropped
+column (below). After the migration is on the project, the next run exports
+each table from the database
 (`export_published`). If the table's snapshot has other columns than the
 registry, the export treats that as an intended change: the snapshot is
 written in the registry's shape and the run log
@@ -276,12 +277,19 @@ added and dropped, never a value. A rename shows as one dropped and one added na
 the registry marks no rename. A frame that is not the registry's columns is
 drift: the export raises, the run aborts and the database is reloaded from
 the snapshot at HEAD. Between the merge and the next run the snapshot keeps
-its old columns; a consumer that reads a new column waits for that run. A
-load of that snapshot into the store (the reload from the snapshot, the
+its old columns, but for a dropped one; a consumer that reads a new column
+waits for that run.
+A load of that snapshot into the store (the reload from the snapshot, the
 backfill, the restore drill, a capture copy) leaves out a column the table's
 own `drops:` entry names and prints one line for it; any other column the
 registry does not declare still refuses the load, and so does every pipeline
 write (#686).
+
+A PR that drops a column also commits the table's snapshot without it, made
+by `.venv/Scripts/python.exe scripts/drop_snapshot_column.py <table>`: the
+Gates in CI read the published file and fail while it holds a column that the
+registry no longer declares (#521). The script leaves out only the columns
+that the table's own `drops:` entry names, and never touches the database.
 
 ### The owner's hand steps (#459, #953, #1005, #1006)
 
