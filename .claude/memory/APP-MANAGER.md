@@ -6,15 +6,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 17:49 UTC, by session `071a5970-e8dc-46c6-9132-06806ba91e85`, **at work, not prepared.** Ben typed `session-dispatch` in this chat on 2026-12-27, after the clear. It has not compacted since its clear. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510); if it has stopped, Ben's queue entry holds the command. Worktrees of this lane: `a1082-one-season` and the state worktree.
+**Saved:** 2026-12-27, 18:10 UTC, by session `071a5970-e8dc-46c6-9132-06806ba91e85`, **at work, not prepared.** Ben typed `session-dispatch` in this chat on 2026-12-27, after the clear. It has not compacted since its clear. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510); if it has stopped, Ben's queue entry holds the command. Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **PR #1086** (#1082, low) is Green at `1994512`, reviewed, no blocking finding (PR #1086 issuecomment-8125982704). It merges on Green once `main`'s `tests` at `98b9833` or newer are green, then the closeout.
-   **#964**, the locked decisions on the Contracts page (medium, heavy; Ben's go #868 issuecomment-8069683894; live by 2027-02-15), goes before #999's PR 2, by dff-planner. PR #1062 has merged. Before the dispatch: the open blocker #559 is off the ticket (asked of dff-planner), and the heavy slot is free. Name `a964-decisions`, `-Tier medium -Ticket 964 -Heavy`; the brief is the ticket's body. The dispatch line goes on #964 first; its card goes to In Progress. It ends when the live page shows the counts of the day's `fact_rollover_label`, whose first rows come with the next Daily Run.
-   **#999 PR 2**, the overview page (medium, heavy; brief issuecomment-8120591613; Ben's go issuecomment-8120730645), after #964: both change `contracts.html` and `export_static.py` may meet. PR 1 is live and checked (#999 issuecomment-8125718878). Name `a999-overview-page`, `-Tier medium -Ticket 999 -Heavy`, with the facts that PR #1077 is `2f78bc7` and that PR #1068 has merged.
+1. **#964**, the locked decisions on the Contracts page (medium, heavy; Ben's go #868 issuecomment-8069683894; live by 2027-02-15), goes before #999's PR 2, by dff-planner. Its blocker #559 is off. It waits for dff-planner's answers to the six questions of the docs lane's packet (#964 issuecomment-8126697034, part 5), in the ticket's body; then the label `waits:planner` comes off. Then: name `a964-decisions`, `-Tier medium -Ticket 964 -Heavy`; the brief is the ticket's body, the packet is named in it. The dispatch line goes on #964 first; its card goes to In Progress. It ends when the live page shows the counts of the day's `fact_rollover_label`, whose first rows come with the next Daily Run.
+   **#999 PR 2**, the overview page (medium, heavy; brief issuecomment-8120591613; Ben's go issuecomment-8120730645), after #964, or before it if dff-planner says so (asked, #964 issuecomment-8126711156). PR 1 is live and checked (#999 issuecomment-8125718878). Name `a999-overview-page`, `-Tier medium -Ticket 999 -Heavy`, with the facts that PR #1077 is `2f78bc7` and that PR #1068 has merged.
 2. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. PR #1068 has merged, so its builder starts when the list is there and dff-planner has set its place beside #999.
 3. **#1057**, the live test of the review queue page: Ben has tested it (issuecomment-8125351319, read only in part). After the next Daily Run has applied the decisions, this lane posts the counts per list on #1057, with no name; that comment says what the run should do. #1079, the fix he found, is the etl lane's.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -23,13 +22,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes" in his queue, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`, the id from before the clear). His first line in this chat was not the start line, so the queue pane did not move the role: he was given `/owner role manager state/dff-app-manager` to type.
-- **On the planner:** the open blocker #559 to come off #964 (asked 2026-12-27). Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
-- **On the other lanes:** nothing. `main` stands at `98b9833` (PR #1062, etl lane), its `tests` run going at this save.
-- **Background:** two commands of this session: one waits until `main`'s `tests` after PR #1062 have ended, one until `a293-follow-ups` of dugout-standard-app, which holds the heavy slot, is idle on two looks.
+- **On the planner:** the six answers on #964, and whether #999's PR 2 may use the heavy slot first (#964 issuecomment-8126711156). Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On the other lanes:** nothing. `main` stands at `b3e09f0`, this lane's merge of PR #1086; PR #1085 (docs lane) is next. No background command runs.
 
 ### In flight
 
-- `a1082-one-season` (#1082, low), session `c70d6db0-ec03-4201-8fd9-657265c3fae5`, branch `worktree-a1082-one-season`: idle, PR #1086 at `1994512`.
+- Nothing. No builder and no open PR of this lane.
 
 ### Peers
 
