@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-27, 14:30Z, session bb0b2a84-4291-49f6-922a-816d45155e19. Not compacted; **prepared for a clear** at the size limit; the day goes on, so the planner restarts itself: dff-docs-manager sends the start line (`references/reset.md`, A planner's own restart). At the last restart another session's message reached the empty chat before the start line, and the claim did not move the queue entry (tools #426). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 110 lines, 17013 bytes.
+**Saved:** 2026-12-27, 14:30Z, session bb0b2a84-4291-49f6-922a-816d45155e19. Not compacted; **prepared for a clear** at the size limit; Ben types `/clear` and the start line: no self-restart until he has chosen the new way (tools #426 issuecomment-8122395718). At the last restart another session's message reached the empty chat before the start line, and the claim did not move the queue entry (tools #426). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 110 lines, 17013 bytes.
 
 ### Next (in order)
 
