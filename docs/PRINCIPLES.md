@@ -17,10 +17,11 @@ They bind every owner, the commissioner included.
    shows traces to a record you can check yourself. A dispute is settled by
    the record, not by anyone's word.
 5. **Soft-hand libertarianism where applicable.** Few rules, enforced
-   exactly. Inside them the choices are yours: no vetoes on trade value, no
-   lineup policing, no approved strategy. The league's job is to capture the
-   data and serve it to you. It does not apply to collusion or to owner
-   privacy.
+   exactly. Inside them the choices are yours: no lineup policing, no approved
+   strategy, and as a rule nobody steps into a trade. Only a commissioner can
+   veto one, for a catastrophic imbalance (bylaws 6.4); there is no owner vote.
+   The league's job is to capture the data and serve it to you. It does not
+   apply to collusion or to owner privacy.
 
 ## For builders, human and agent
 

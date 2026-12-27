@@ -201,6 +201,14 @@ owner too, and holds no edge over other owners
   Decided; not built.
 - Read an action's reason, who acted and when, and its note, with the team's
   owners (same decision). Decided; not built.
+- **Veto a trade on Fantrax, as an exception:** for a "catastrophic imbalance",
+  on judgement, with the reason stated first. As a rule nobody steps into a
+  trade, and nobody but a commissioner can: there is no owner vote
+  ([bylaws](../league/BYLAWS-2026-27.md) 6.3, 6.4;
+  [PRINCIPLES.md](../PRINCIPLES.md) principles 1 and 5; the owner's ruling of
+  2026-12-27, [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042#issuecomment-8121274675),
+  and [the ruling in the owner's own words](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042#issuecomment-8121280512)).
+  The tools show the values and give no verdict.
 
 ### What they may not do
 
@@ -218,23 +226,16 @@ owner too, and holds no edge over other owners
 
 ### Open questions
 
-1. **Does a commissioner have a say on a trade's value?** Two records
-   disagree, and this page does not choose. The bylaws make trades "contingent
-   on commissioner approval" and let the commissioner "intervene in cases of
-   'catastrophic imbalance'"
-   ([bylaws](../league/BYLAWS-2026-27.md) 6.3, 6.4). The principles say
-   "no vetoes on trade value", and bind the commissioner too
-   ([PRINCIPLES.md](../PRINCIPLES.md) principle 5). Parked for the owner's ruling.
-2. **A status board of open choices per team.** ADR-0026 lists it as undecided
+1. **A status board of open choices per team.** ADR-0026 lists it as undecided
    ([decision 10 point 4](../adr/0026-app-roles-commissioner-actions-and-phases.md)), and
    [#663](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/663)
    says it is not built. Whether a commissioner needs it is not in the record.
-3. **Whether an action's reason is published with the choice.** Today only the
+2. **Whether an action's reason is published with the choice.** Today only the
    origin is
    ([ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 10 point 5).
-4. **What a commissioner needs from the app for the Fantrax acts above,** if
+3. **What a commissioner needs from the app for the Fantrax acts above,** if
    anything. The record has the acts, and no ticket that gives them a page.
-5. **More than one commissioner.** The bylaws were written by "the commissioners"
+4. **More than one commissioner.** The bylaws were written by "the commissioners"
    ([bylaws](../league/BYLAWS-2026-27.md), source line); how many role rows a league
    holds is not in the record.
 

@@ -18,6 +18,16 @@
   was never captured. Once owners are read daily they can be newer than the
   ledger, so decision 4's divergence points to a missed or mis-parsed `trade`
   only for days that the ledger covers.
+- **Amended 2026-12-26 by the owner (grill [#561](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561#issuecomment-8099360282)); neither point is built yet:**
+  - **A Rookie draft has the same order in all five rounds.** Slot 1 of each round
+    is first the same team's, so its picks are 1, 15, 29, 43 and 57. The snake is
+    the Startup draft's, and a Dispersal Draft's (bylaws 9.5). A Rookie pick's
+    `original_owner` comes from the future-pick table, never from who holds round 1
+    ([#393](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/393)).
+  - **A Dispersal Draft moves picks with no `trade`.** The picks of the teams that
+    join go into its pool, so their current owner changes by that draft, and the
+    replay of decision 4 has to know it ([#1038](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1038), only if one is held).
+    `original_owner` does not change.
 
 ## Context
 

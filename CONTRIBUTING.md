@@ -152,7 +152,7 @@ for a PR's paths counts as passed):
 | `pii-scan` | `.github/workflows/pii-scan.yml` | No owner personal data in a public repo (`scripts/check_pii.py`) |
 | `tests` | `.github/workflows/tests.yml` | The regression suite in `tests/` ([ADR-0008](docs/adr/0008-regression-testing-standard.md)) |
 | `bot-tests` | `.github/workflows/tests.yml` | The Discord bot's tests |
-| `checks` | `.github/workflows/tests.yml` | The data model file, the sources file and the Gates on the published tables |
+| `checks` | `.github/workflows/tests.yml` | The data model file, the sources file, the Gates on the published tables, and the facts that this file and `README.md` state about the repository |
 | `storage-pg` | `.github/workflows/tests.yml` | The storage seam and every migration, on a throwaway database |
 | `validate` | `.github/workflows/migrate.yml` | A new migration's order, and the role, grant and policy tests |
 

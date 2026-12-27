@@ -27,7 +27,7 @@ A PR that changes what a note describes corrects the note (#633).
 
 ## Elsewhere
 
-- [CONTEXT.md](../../CONTEXT.md): the domain's words
+- [GLOSSARY.md](../../GLOSSARY.md): the domain's words
 - [docs/adr/](../../docs/adr/): the decisions, one file each
 - [docs/SOURCES.md](../../docs/SOURCES.md): the outside sources, made from `docs/sources.yml` (ADR-0007)
 - [PLAN.md](../../PLAN.md): the plan of record
