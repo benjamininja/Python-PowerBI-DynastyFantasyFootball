@@ -575,55 +575,15 @@ SHADOW_PREFIX = "[shadow]"
 
 REVIEW_APPLY_PREFIX = "[review-apply] "
 
-# Each review apply step: its queue, and the tables its writes land in. A table
-# a reload put back from the snapshot after the apply has lost the write (a held
-# Chain, a refused reload that was redone for all, a failed export), so the
-# queue's rows the step stamped `applied:` this run are opened again
-# (`reopen_lost_decisions`). dim_fantrax_crosswalk_override has no Chain, so no
-# reload ever takes it back.
+# Each review apply step and its queue. A decision whose write a reload took
+# back (a held Chain, a failed export, a run that never published) is applied
+# again by the step itself at its next start (`etl_review_apply`, F1 of #1036),
+# so nothing here undoes a stamp.
 APPLY_STEPS = {
-    "03z_apply_fuzzy_review": ("review_fuzzy_matches", ("dim_rookie_prospect", "dim_player_alias")),
-    "04z_apply_review": ("review_fantrax_crosswalk", ("dim_fantrax_crosswalk_override",)),
-    "04h_apply_review": ("review_dynasty_crosswalk", ("dim_dynasty_crosswalk",)),
+    "03z_apply_fuzzy_review": "review_fuzzy_matches",
+    "04z_apply_review": "review_fantrax_crosswalk",
+    "04h_apply_review": "review_dynasty_crosswalk",
 }
-RELOADED: set[str] = set()
-
-
-def reopen_lost_decisions(results: list[dict], reloaded, since, reopen=None) -> tuple[list[str], bool]:
-    """F1 of #1036: a decision is stamped `applied:` only if what it wrote also
-    survives the run. For each review apply step that passed, when one of its
-    target tables was reloaded from the snapshot after it (`reloaded`), the
-    queue's rows it stamped since `since` (the run's start) are opened again, so
-    the next run applies the live decision again. Returns the lines to print
-    (table names and counts only) and whether every reopening held; a False
-    makes the run fail, since a decision could be lost."""
-    reopen = reopen or etl_helpers.reopen_applied
-    lines, ok = [], True
-    for r in results:
-        spec = APPLY_STEPS.get(r["name"])
-        if spec is None or r["status"] != "ok":
-            continue
-        queue, targets = spec
-        lost = sorted(set(targets) & set(reloaded))
-        if not lost:
-            continue
-        try:
-            n = reopen(queue, since)
-        except Exception as exc:
-            ok = False
-            lines.append(f"{REVIEW_APPLY_PREFIX}{queue}: FAILED to open the applied decisions again "
-                         f"({type(exc).__name__}); {', '.join(lost)} reloaded from the snapshot")
-            continue
-        lines.append(f"{REVIEW_APPLY_PREFIX}{queue}: {n} applied decision(s) opened again, "
-                     f"{', '.join(lost)} reloaded from the snapshot")
-    return lines, ok
-
-
-def _reopen_after_publish(results: list[dict], since) -> bool:
-    lines, ok = reopen_lost_decisions(results, RELOADED, since)
-    for line in lines:
-        print(line)
-    return ok
 
 
 def shadow_lines(text: str | None) -> list[str]:
@@ -998,16 +958,6 @@ def _data_to_head(tables: list[str], cwd: Path) -> None:
         (cwd / path).unlink(missing_ok=True)
 
 
-def _reload(url: str, tables, data: Path):
-    """`pg.reload_snapshot`, and RELOADED learns the tables it really put back
-    (none when the database refused), for `reopen_lost_decisions`."""
-    import etl_storage_pg as pg
-    loaded = pg.reload_snapshot(url, tables, data)
-    if not loaded.problems:
-        RELOADED.update(tables)
-    return loaded
-
-
 def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str | None:
     """The Postgres branch of the publish step (#136, ADR-0014). The steps
     wrote to the database and left data/ equal to HEAD. The failed Chains'
@@ -1033,12 +983,12 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
                 _withhold(plan)
                 return (f"ABORTED: {moved} file(s) under data/ differ from HEAD "
                         f"with ETL_STORAGE=postgres; the snapshot to reload from is not clean")
-            loaded = _reload(url, plan["restore"], data)
+            loaded = pg.reload_snapshot(url, plan["restore"], data)
             if loaded.problems:
                 notes.append(f"reload of the held Chains refused ({loaded.problems[0]}); "
                              f"all {len(written)} table(s) the run wrote reloaded from the snapshot, "
                              f"nothing published")
-                loaded = _reload(url, written, data)
+                loaded = pg.reload_snapshot(url, written, data)
                 if loaded.problems:
                     _withhold(plan)
                     return f"ABORTED: reload from the snapshot refused: {loaded.problems[0]}"
@@ -1059,7 +1009,7 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
             _withhold(plan)
             try:
                 _data_to_head(published, cwd)
-                loaded = _reload(url, sorted(set(published) | set(plan["restore"])), data)
+                loaded = pg.reload_snapshot(url, sorted(set(published) | set(plan["restore"])), data)
                 if loaded.problems:
                     raise RuntimeError(loaded.problems[0])
             except Exception as again:
@@ -1082,7 +1032,7 @@ def restore_to_head(tables: list[str], cwd: Path = REPO) -> None:
     moved = _dirty_data(tables, cwd)
     if moved:
         raise RuntimeError(f"{moved} file(s) under data/ differ from HEAD; the snapshot to reload from is not clean")
-    loaded = _reload(url, tables, cwd / "data")
+    loaded = pg.reload_snapshot(url, tables, cwd / "data")
     if loaded.problems:
         raise RuntimeError(loaded.problems[0])
 
@@ -2206,7 +2156,6 @@ def main() -> int:
     blocked: list[str] = []
     contract_before = contract_after = None
     access = None
-    started, reopen_ok = None, True
     if not args.dry_run:
         runlog.start(etl_run_log.head_sha(REPO))
     try:
@@ -2228,8 +2177,6 @@ def main() -> int:
             print(f"[retired] {retired}")
         if not args.dry_run and not args.no_commit:
             contract_before = read_contract_list()
-        RELOADED.clear()
-        started = etl_helpers.review_stamp()
         results = run_steps(steps, phase, only, args.dry_run, groups)
         access = run_access_loads(args.dry_run, args.no_commit, only, groups)
         logins = fantrax_logins(session)
@@ -2278,11 +2225,9 @@ def main() -> int:
             # The database is the system of record: a held Chain's rows go
             # back to the snapshot even when nothing is exported or committed.
             aborted = publish_postgres(plan, export=False) if storage_is_postgres() else None
-            reopen_ok = _reopen_after_publish(results, started)
             commit_line = aborted or "commit skipped (flag)"
         else:
             aborted = publish_postgres(plan) if storage_is_postgres() else None
-            reopen_ok = _reopen_after_publish(results, started)
             if not aborted:
                 rows = etl_run_log.row_counts(plan["publish"])
                 if CONTRACT_TABLE in plan["publish"]:
@@ -2295,9 +2240,7 @@ def main() -> int:
         failed = bool(plan and plan["failed"]) or any(
             r["status"] not in ("ok", "dry-run") for r in results) or bool(
             access and access["status"] == "failed")
-        if not reopen_ok:
-            runlog.add_error("a decision applied in this run could not be opened again after a reload")
-        code = 1 if failed or commit_line.startswith("ABORTED") or not reopen_ok else 0
+        code = 1 if failed or commit_line.startswith("ABORTED") else 0
 
         cadence["done"] = [] if args.no_commit or not cadence["week_key"] else close_steps_done(
             cadence, results, steps, plan, commit_line)

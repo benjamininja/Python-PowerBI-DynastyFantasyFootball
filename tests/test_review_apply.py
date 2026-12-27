@@ -13,12 +13,8 @@ sys.path.insert(0, str(REPO / "notebooks"))
 import pandas as pd
 import pytest
 
-import etl_checks
 import etl_helpers as etl
 import etl_review_apply as apply
-
-sys.path.insert(0, str(REPO / "scripts"))
-import run_pipeline as rp  # noqa: E402
 
 T1, T2, T3 = (pd.Timestamp(f"2026-12-{d} 11:17:00", tz="UTC") for d in (10, 11, 12))
 RUN = pd.Timestamp("2026-12-26 09:00:00", tz="UTC")
@@ -256,7 +252,7 @@ class TestFuzzy:
                                                        pkey="nope")), now=RUN, out=lines.append)
         assert lines == [
             "[review-apply] review_fuzzy_matches: applied 0, refused 1 (reasons in the run log), "
-            "not sure 0, decision on a closed row 0",
+            "not sure 0, decision on a closed row 0, applied again 0",
             "[review-apply] review_fuzzy_matches: 1 refused: the chosen player_key is not in dim_rookie_prospect"]
         assert not any(value in line for line in lines for value in ("A One", "src1", "nope"))
 
@@ -267,7 +263,8 @@ class TestFuzzy:
         assert lines[1:] == [f"[review-apply] review_fuzzy_matches: 2 refused: {apply.REASON_CONFLICT}",
                              f"[review-apply] review_fuzzy_matches: 1 refused: {apply.REASON_NO_KEY}"]
         assert apply.report_lines(self.NAME, apply.blank_report()) == [
-            "[review-apply] review_fuzzy_matches: applied 0, refused 0, not sure 0, decision on a closed row 0"]
+            "[review-apply] review_fuzzy_matches: applied 0, refused 0, not sure 0, decision on a closed row 0, "
+            "applied again 0"]
 
     def test_with_no_database_and_no_decisions_it_applies_nothing(self, fuzzy_store):
         lines = []
@@ -528,7 +525,7 @@ class TestDynasty:
         self.file()
         _, lines = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "same_player")])
         assert lines == ["[review-apply] review_dynasty_crosswalk: applied 0, refused 1 "
-                         "(reasons in the run log), not sure 0, decision on a closed row 0",
+                         "(reasons in the run log), not sure 0, decision on a closed row 0, applied again 0",
                          f"[review-apply] review_dynasty_crosswalk: 1 refused: {apply.REASON_NO_GUESS}"]
 
     def test_the_log_of_a_refused_id_holds_no_id_and_no_source_uid(self, dynasty_store):
@@ -606,97 +603,247 @@ class TestTheRebuildKeepsADecision:
         assert rebuilt.loc["zed-zed", "match_method"] == "rookie"
 
 
-CHAINS = etl_checks.chain_tables(etl_checks.load_registry())
+LATER = RUN + pd.Timedelta(days=1)
+EMPTY_ALIAS = "dim_player_alias"
 
 
 def put_back(name, frame):
     etl.write_table(name, frame, mode="replace")
 
 
-def step(name, status="ok"):
-    return [{"name": name, "status": status, "detail": ""}]
+def run_fuzzy_later(rows):
+    return apply.apply_fuzzy(decisions=decisions(*rows), now=LATER, out=lambda line: None)
 
 
-class TestAHeldChainTakesTheDecisionBack:
-    """F1 of #1036: a decision stays stamped `applied:` only if what it wrote
-    survives the run; where a reload put its tables back, its row is open again
-    and the next run applies the live decision again."""
+def run_dynasty_later(rows):
+    return apply.apply_dynasty(decisions=decisions(*rows), now=LATER, out=lambda line: None)
 
-    def test_the_targets_of_each_apply_step_are_the_tables_its_planner_writes_and_their_chain(self):
-        for step_name, (queue, targets) in rp.APPLY_STEPS.items():
-            chain = next(s["chain"] for s in rp.build_steps(None) if s["name"] == step_name)
-            held = [t for t in targets if t in CHAINS.get(chain, [])]
-            assert held == ([] if queue == apply.FANTRAX else list(targets)), step_name
-        assert not any("dim_fantrax_crosswalk_override" in tables for tables in CHAINS.values())
-        assert not any(q in tables for tables in CHAINS.values() for q in KEYS)
 
-    def test_a_held_rookie_chain_opens_the_fuzzy_decision_again_and_the_next_run_applies_it(self, fuzzy_store):
+def run_fantrax_later(rows):
+    return apply.apply_fantrax(decisions=decisions(*rows), now=LATER, out=lambda line: None)
+
+
+class TestAWriteThatWasLostIsAppliedAgain:
+    """F1 of #1036: at the start of each apply step, a decision stamped `applied:`
+    and still live whose write is not in its target table is applied again in
+    the same run, whichever run stamped it and whatever took the write away."""
+
+    def test_a_fuzzy_write_a_reload_took_away_is_applied_again_at_the_next_step_and_a_third_run_changes_nothing(
+            self, fuzzy_store):
         etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
         before = etl.read_table("dim_rookie_prospect")
         rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "new_player")]
         assert run_fuzzy(rows)["applied"] == 1
-        assert stored(apply.FUZZY).iloc[0].resolution == "applied:new_player"
         put_back("dim_rookie_prospect", before)
-        put_back("dim_player_alias", etl.empty_frame(etl._table_entry("dim_player_alias")))
-        lines, ok = rp.reopen_lost_decisions(step("03z_apply_fuzzy_review"), set(CHAINS["rookie"]), RUN)
-        assert ok and lines == ["[review-apply] review_fuzzy_matches: 1 applied decision(s) opened again, "
-                                "dim_player_alias, dim_rookie_prospect reloaded from the snapshot"]
+        put_back(EMPTY_ALIAS, etl.empty_frame(etl._table_entry(EMPTY_ALIAS)))
+        report = run_fuzzy_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (1, 1, [])
+        assert len(etl.read_table("dim_rookie_prospect")) == 3
+        assert len(etl.read_table(EMPTY_ALIAS)) == 1
+        row = stored(apply.FUZZY).iloc[0]
+        assert (row.resolved_at, row.resolution, row.created_at) == (LATER, "applied:new_player", T1)
+        kept = (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
+        third = apply.apply_fuzzy(decisions=decisions(*rows), now=LATER + pd.Timedelta(days=1), out=lambda line: None)
+        assert (third["applied"], third["again"], third["refused"]) == (0, 0, [])
+        for was, now in zip(kept, (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS),
+                                   stored(apply.FUZZY))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_a_prospect_that_is_gone_while_his_alias_stands_is_not_added_again(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
+        rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "new_player")]
+        run_fuzzy(rows)
+        seeded = etl.read_table("dim_rookie_prospect")
+        put_back("dim_rookie_prospect", seeded[seeded["player_key"].isin(["pk1", "pk2"])])
+        report = run_fuzzy_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [])
+        assert len(etl.read_table("dim_rookie_prospect")) == 2 and len(etl.read_table(EMPTY_ALIAS)) == 1
+        assert stored(apply.FUZZY).iloc[0].resolved_at == RUN
+
+    def test_alias_and_prospect_both_gone_are_both_written_again_and_a_second_run_changes_nothing(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
+        rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "new_player")]
+        run_fuzzy(rows)
+        added = etl.read_table("dim_rookie_prospect")
+        added = added[~added["player_key"].isin(["pk1", "pk2"])]
+        put_back("dim_rookie_prospect", etl.read_table("dim_rookie_prospect").iloc[0:0])
+        put_back(EMPTY_ALIAS, etl.read_table(EMPTY_ALIAS).iloc[0:0])
+        seed("dim_rookie_prospect", [{"player_key": "pk1", "player_name": "Made Upp", "player_name_clean": "made upp",
+                                      "position_raw": "WR", "draft_year": 2027, "source": "seed",
+                                      "added_date": "2026-12-01"}])
+        report = run_fuzzy_later(rows)
+        assert (report["applied"], report["again"]) == (1, 1)
+        got = etl.read_table("dim_rookie_prospect")
+        assert set(got["player_key"]) == {"pk1", added.iloc[0].player_key}
+        assert etl.read_table(EMPTY_ALIAS).iloc[0].player_key == added.iloc[0].player_key
+        kept = (got, etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
+        assert run_fuzzy_later(rows)["applied"] == 0
+        for was, now in zip(kept, (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS),
+                                   stored(apply.FUZZY))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_a_new_player_whose_own_prospect_stands_writes_only_his_alias(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
+        rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "new_player")]
+        run_fuzzy(rows)
+        put_back(EMPTY_ALIAS, etl.read_table(EMPTY_ALIAS).iloc[0:0])
+        report = run_fuzzy_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (1, 1, [])
+        assert len(etl.read_table("dim_rookie_prospect")) == 3 and len(etl.read_table(EMPTY_ALIAS)) == 1
+
+    def test_an_alias_a_later_decision_replaced_or_one_that_points_elsewhere_is_not_lost(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One", best="pk1"), apply.FUZZY_KEY, now=T1)
+        first = decision(apply.FUZZY, ("A One", "src1"), T1, "same_player", did="a")
+        run_fuzzy([first])
+        etl.file_queue(apply.FUZZY, fuzzy("A One", best="pk2"), apply.FUZZY_KEY, now=T2)
+        second = decision(apply.FUZZY, ("A One", "src1"), T2, "another_candidate", pkey="pk2", did="b")
+        apply.apply_fuzzy(decisions=decisions(first, second), now=RUN + pd.Timedelta(hours=6), out=lambda line: None)
+        assert etl.read_table(EMPTY_ALIAS).iloc[0].player_key == "pk2"
+        report = run_fuzzy_later([first, second])
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [])
+        assert etl.read_table(EMPTY_ALIAS).iloc[0].player_key == "pk2"
+        seed(EMPTY_ALIAS, [{"name_clean": "a one", "position_raw": "WR", "player_key": "pk-other", "decision": "match",
+                            "decided_date": "2026-12-20"}])
+        assert run_fuzzy_later([first, second])["again"] == 0
+        assert etl.read_table(EMPTY_ALIAS).iloc[0].player_key == "pk-other"
+
+    def test_an_alias_that_went_back_to_where_an_older_decision_pointed_is_lost(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One", best="pk1"), apply.FUZZY_KEY, now=T1)
+        first = decision(apply.FUZZY, ("A One", "src1"), T1, "same_player", did="a")
+        run_fuzzy([first])
+        old = etl.read_table(EMPTY_ALIAS)
+        etl.file_queue(apply.FUZZY, fuzzy("A One", best="pk2"), apply.FUZZY_KEY, now=T2)
+        second = decision(apply.FUZZY, ("A One", "src1"), T2, "another_candidate", pkey="pk2", did="b")
+        mid = RUN + pd.Timedelta(hours=6)
+        apply.apply_fuzzy(decisions=decisions(first, second), now=mid, out=lambda line: None)
+        put_back(EMPTY_ALIAS, old)
+        report = run_fuzzy_later([first, second])
+        assert (report["applied"], report["again"]) == (1, 1)
+        assert etl.read_table(EMPTY_ALIAS).iloc[0].player_key == "pk2"
+        got = stored(apply.FUZZY)
+        assert got[got["created_at"] == T1].iloc[0].resolved_at == RUN
+        assert got[got["created_at"] == T2].iloc[0].resolved_at == LATER
+
+    def test_a_key_with_an_open_row_is_left_alone(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
+        rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "same_player")]
+        run_fuzzy(rows)
+        put_back(EMPTY_ALIAS, etl.read_table(EMPTY_ALIAS).iloc[0:0])
+        etl.file_queue(apply.FUZZY, fuzzy("A One", source="src2"), apply.FUZZY_KEY, now=T2)
+        report = run_fuzzy_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [])
+        assert len(etl.read_table(EMPTY_ALIAS)) == 0
+        assert stored(apply.FUZZY)["resolution"].fillna("").tolist().count("applied:same_player") == 1
+
+    def test_a_decision_the_checks_refuse_the_second_time_opens_its_row(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One", best="pk1"), apply.FUZZY_KEY, now=T1)
+        rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "same_player")]
+        run_fuzzy(rows)
+        seeded = etl.read_table("dim_rookie_prospect")
+        put_back("dim_rookie_prospect", seeded[seeded["player_key"] != "pk1"])
+        put_back(EMPTY_ALIAS, etl.read_table(EMPTY_ALIAS).iloc[0:0])
+        lines = []
+        report = apply.apply_fuzzy(decisions=decisions(*rows), now=LATER, out=lines.append)
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [apply.REASON_GUESS_GONE])
         row = stored(apply.FUZZY).iloc[0]
         assert pd.isna(row.resolved_at) and pd.isna(row.resolution) and row.created_at == T1
-        assert run_fuzzy(rows)["applied"] == 1
-        assert len(etl.read_table("dim_rookie_prospect")) == 3
-        assert stored(apply.FUZZY).iloc[0].resolution == "applied:new_player"
+        assert lines[0].endswith("applied again 0") and "refused 1" in lines[0]
 
-    def test_a_held_dynasty_profile_chain_opens_the_dynasty_decision_again_and_the_next_run_applies_it(
+    def test_a_write_that_stands_is_not_applied_again_whichever_run_stamped_it(self, fuzzy_store):
+        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
+        rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "same_player")]
+        run_fuzzy(rows)
+        before = (etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
+        report = run_fuzzy_later(rows)
+        assert report["again"] == 0
+        for was, now in zip(before, (etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_a_dynasty_write_a_reload_took_away_is_applied_again_and_a_second_run_changes_nothing(
             self, dynasty_store):
         etl.file_queue(apply.DYNASTY, dyn("DS|aaa"), apply.DYNASTY_KEY, now=T1)
         before = etl.read_table("dim_dynasty_crosswalk")
         rows = [decision(apply.DYNASTY, ("DS|aaa",), T1, "another_candidate", gsis="G1")]
         assert run_dynasty(rows)[0]["applied"] == 1
         put_back("dim_dynasty_crosswalk", before)
-        lines, ok = rp.reopen_lost_decisions(step("04h_apply_review"), set(CHAINS["dynasty_profile"]), RUN)
-        assert ok and lines == ["[review-apply] review_dynasty_crosswalk: 1 applied decision(s) opened again, "
-                                "dim_dynasty_crosswalk reloaded from the snapshot"]
+        report = run_dynasty_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (1, 1, [])
+        assert crosswalk_row("DS|aaa").gsis_id == "G1"
+        kept = (etl.read_table("dim_dynasty_crosswalk"), stored(apply.DYNASTY))
+        assert run_dynasty_later(rows)["again"] == 0
+        for was, now in zip(kept, (etl.read_table("dim_dynasty_crosswalk"), stored(apply.DYNASTY))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_a_dynasty_row_that_is_gone_while_its_source_has_others_is_lost_and_one_of_an_empty_source_is_not(
+            self, dynasty_store):
+        etl.file_queue(apply.DYNASTY, dyn("DS|aaa"), apply.DYNASTY_KEY, now=T1)
+        rows = [decision(apply.DYNASTY, ("DS|aaa",), T1, "new_player")]
+        run_dynasty(rows)
+        both = etl.read_table("dim_dynasty_crosswalk")
+        put_back("dim_dynasty_crosswalk", both[both["source_uid"] != "DS|aaa"])
+        assert run_dynasty_later(rows)["again"] == 1
+        assert crosswalk_row("DS|aaa").match_method == "new"
+        only = etl.read_table("dim_dynasty_crosswalk")
+        put_back("dim_dynasty_crosswalk", only[only["source"] == "KTC"])
+        assert run_dynasty(rows)[0]["again"] == 0 and len(etl.read_table("dim_dynasty_crosswalk")) == 1
+
+    def test_a_new_that_became_exact_and_an_id_a_notebook_replaced_stay_as_they_are(self, dynasty_store):
+        etl.file_queue(apply.DYNASTY, pd.concat([dyn("DS|aaa"), dyn("DS|bbb")]), apply.DYNASTY_KEY, now=T1)
+        rows = [decision(apply.DYNASTY, ("DS|aaa",), T1, "new_player", did="a"),
+                decision(apply.DYNASTY, ("DS|bbb",), T1, "another_candidate", gsis="G1", did="b")]
+        run_dynasty(rows)
+        xw = etl.read_table("dim_dynasty_crosswalk").set_index("source_uid")
+        xw.loc["DS|aaa", ["gsis_id", "match_method"]] = ["G3", "exact"]
+        xw.loc["DS|bbb", ["gsis_id", "match_method"]] = ["G2", "manual"]
+        put_back("dim_dynasty_crosswalk", xw.reset_index()[list(etl.read_table("dim_dynasty_crosswalk").columns)])
+        report = run_dynasty_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [])
+        assert (crosswalk_row("DS|aaa").gsis_id, crosswalk_row("DS|bbb").gsis_id) == ("G3", "G2")
+
+    def test_a_dynasty_decision_refused_the_second_time_opens_its_row(self, dynasty_store):
+        etl.file_queue(apply.DYNASTY, dyn("DS|aaa"), apply.DYNASTY_KEY, now=T1)
+        before = etl.read_table("dim_dynasty_crosswalk")
+        rows = [decision(apply.DYNASTY, ("DS|aaa",), T1, "another_candidate", gsis="G1")]
+        run_dynasty(rows)
+        taken = before.set_index("source_uid")
+        taken.loc["DS|bbb", ["gsis_id", "match_method"]] = ["G1", "exact"]
+        put_back("dim_dynasty_crosswalk", taken.reset_index()[list(before.columns)])
+        report = run_dynasty_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [apply.REASON_HELD])
         row = stored(apply.DYNASTY).iloc[0]
         assert pd.isna(row.resolved_at) and pd.isna(row.resolution)
-        assert run_dynasty(rows)[0]["applied"] == 1
-        assert crosswalk_row("DS|aaa").gsis_id == "G1"
 
-    def test_a_chain_that_passes_keeps_its_stamp(self, fuzzy_store):
-        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
-        run_fuzzy([decision(apply.FUZZY, ("A One", "src1"), T1, "same_player")])
-        for reloaded in (set(), {"dim_nfl_players"}, set(CHAINS["fantrax_core"])):
-            lines, ok = rp.reopen_lost_decisions(step("03z_apply_fuzzy_review"), reloaded, RUN)
-            assert (lines, ok) == ([], True)
-        assert stored(apply.FUZZY).iloc[0].resolution == "applied:same_player"
-
-    def test_a_held_fantrax_core_chain_never_takes_the_override_table_back(self, fantrax_store):
+    def test_a_fantrax_override_that_is_gone_is_applied_again_and_one_that_stands_is_not(self, fantrax_store):
         etl.file_queue(apply.FANTRAX, fantrax("s1aaa", "G1"), apply.FANTRAX_KEY, now=T1)
-        run_fantrax([decision(apply.FANTRAX, ("s1aaa",), T1, "same_player")])
-        lines, ok = rp.reopen_lost_decisions(step("04z_apply_review"), set(CHAINS["fantrax_core"]), RUN)
-        assert (lines, ok) == ([], True)
-        assert stored(apply.FANTRAX).iloc[0].resolution == "applied:same_player"
+        rows = [decision(apply.FANTRAX, ("s1aaa",), T1, "same_player")]
+        run_fantrax(rows)
+        assert run_fantrax_later(rows)["again"] == 0
+        put_back("dim_fantrax_crosswalk_override", etl.read_table("dim_fantrax_crosswalk_override").iloc[0:0])
+        report = run_fantrax_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (1, 1, [])
         assert etl.read_table("dim_fantrax_crosswalk_override").loc[0, "gsis_id"] == "G1"
+        assert stored(apply.FANTRAX).iloc[0].resolved_at == LATER
 
-    def test_a_step_that_failed_or_a_decision_of_an_earlier_run_is_left_as_it_is(self, fuzzy_store):
-        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
-        run_fuzzy([decision(apply.FUZZY, ("A One", "src1"), T1, "same_player")])
-        assert rp.reopen_lost_decisions(step("03z_apply_fuzzy_review", "failed"), set(CHAINS["rookie"]), RUN) == ([], True)
-        later = RUN + pd.Timedelta(hours=1)
-        lines, ok = rp.reopen_lost_decisions(step("03z_apply_fuzzy_review"), set(CHAINS["rookie"]), later)
-        assert ok and "0 applied decision(s) opened again" in lines[0]
-        assert stored(apply.FUZZY).iloc[0].resolution == "applied:same_player"
+    def test_only_the_newest_applied_decision_of_a_key_is_looked_at(self, fantrax_store):
+        etl.file_queue(apply.FANTRAX, fantrax("s1aaa", "G1"), apply.FANTRAX_KEY, now=T1)
+        first = decision(apply.FANTRAX, ("s1aaa",), T1, "same_player", did="a")
+        run_fantrax([first])
+        etl.file_queue(apply.FANTRAX, fantrax("s1aaa", "G3"), apply.FANTRAX_KEY, now=T2)
+        second = decision(apply.FANTRAX, ("s1aaa",), T2, "same_player", did="b")
+        put_back("dim_fantrax_crosswalk_override", etl.read_table("dim_fantrax_crosswalk_override").iloc[0:0])
+        report = apply.apply_fantrax(decisions=decisions(first, second), now=LATER, out=lambda line: None)
+        assert (report["applied"], report["again"]) == (1, 0)
+        assert etl.read_table("dim_fantrax_crosswalk_override").loc[0, "gsis_id"] == "G3"
+        got = stored(apply.FANTRAX)
+        assert got[got["created_at"] == T1].iloc[0].resolved_at == RUN
 
-    def test_a_reopening_that_fails_fails_the_run_and_names_only_the_error_type(self):
-        def boom(queue, since):
-            raise etl.StorageError("a value of a row")
-        lines, ok = rp.reopen_lost_decisions(step("04h_apply_review"), {"dim_dynasty_crosswalk"}, RUN, reopen=boom)
-        assert not ok
-        assert lines == ["[review-apply] review_dynasty_crosswalk: FAILED to open the applied decisions again "
-                         "(StorageError); dim_dynasty_crosswalk reloaded from the snapshot"]
-
-    def test_a_decision_made_by_hand_or_cleared_is_not_opened_again(self, fuzzy_store):
-        etl.file_queue(apply.FUZZY, fuzzy("A One"), apply.FUZZY_KEY, now=T1)
-        etl.file_queue(apply.FUZZY, fuzzy("B Two"), apply.FUZZY_KEY, now=T2, within={"source": {"src1"}})
-        assert etl.reopen_applied(apply.FUZZY, RUN) == 0
-        assert list(stored(apply.FUZZY)["resolution"].fillna("")) == ["cleared", ""]
+    def test_the_count_line_says_how_many_were_applied_again_and_holds_no_value(self, fantrax_store):
+        etl.file_queue(apply.FANTRAX, fantrax("s1aaa", "G1"), apply.FANTRAX_KEY, now=T1)
+        rows = [decision(apply.FANTRAX, ("s1aaa",), T1, "same_player")]
+        run_fantrax(rows)
+        put_back("dim_fantrax_crosswalk_override", etl.read_table("dim_fantrax_crosswalk_override").iloc[0:0])
+        lines = []
+        apply.apply_fantrax(decisions=decisions(*rows), now=LATER, out=lines.append)
+        assert lines == ["[review-apply] review_fantrax_crosswalk: applied 1, refused 0, not sure 0, "
+                         "decision on a closed row 0, applied again 1"]
+        assert not any(value in line for line in lines for value in ("s1aaa", "G1"))

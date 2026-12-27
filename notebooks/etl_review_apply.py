@@ -19,6 +19,15 @@ never read as live. Nothing here signs in or reads a file.
 
 Stamps: `resolved_at` is the run's time, `resolution` is `applied:` and the
 decision.
+
+A decision stamped `applied:` whose write is not in its target table any more
+(a held Chain reloaded the table from the snapshot, a step failed past its
+commit, a run never published) is applied again by the same planner in the next
+step (F1 of #1036). Each planner says when a write is lost; the bounds: only
+the newest applied decision of a target key counts, a key with an open row is
+left alone, the checks run again and a refusal opens the row, and the count line
+says how many were applied again. The database refuses to withdraw a decision
+whose row is stamped, so no lock is added.
 """
 import json
 import re
@@ -49,45 +58,78 @@ REASON_NOT_REGISTRY = "the gsis_id is not in dim_nfl_players"
 REASON_NOT_NEWEST = "the newest id of the gsis_id is not in dim_nfl_players"
 REASON_HELD = "the gsis_id is already held by another source_uid of the source in dim_dynasty_crosswalk"
 OVERRIDE_ORIGIN = "apply_script"
+UNDECIDED = ("review", "unmatched")
 
 FUZZY_READS = {"dim_rookie_prospect": None, "dim_position": None, "dim_school": None,
-               "dim_player_alias": ["name_clean", "position_raw"]}
+               "dim_player_alias": ["name_clean", "position_raw", "player_key"]}
 FANTRAX_READS = {"dim_fantrax_crosswalk": ["scorer_id", "gsis_id"], "dim_nfl_players": ["gsis_id"],
                  "dim_fantrax_crosswalk_override": ["scorer_id", "gsis_id"], etl.GSIS_LINK_TABLE: None}
 DYNASTY_READS = {"dim_dynasty_crosswalk": None, "dim_nfl_players": ["gsis_id"], etl.GSIS_LINK_TABLE: None}
 
 
 def blank_report() -> dict:
-    return {"applied": 0, "refused": [], "not_sure": 0, "closed": 0}
+    return {"applied": 0, "refused": [], "not_sure": 0, "closed": 0, "again": 0, "_reopen": []}
 
 
 def _text(value) -> str:
     return "" if pd.isna(value) else str(value).strip()
 
 
-def _pairs(name: str, key: list[str], rows: pd.DataFrame, live: pd.DataFrame | None, report: dict):
-    """The open rows of `rows` with the live decision each one has, as
-    `[(row, decision or None)]`. A live decision on a row that is not open
-    counts in `report["closed"]` unless the row was closed by applying it."""
+def _pairs(name: str, key: list[str], rows: pd.DataFrame, live: pd.DataFrame | None, report: dict,
+           target=None, lost=None):
+    """The rows to work, each with the live decision it has, as
+    `[(row, decision or None, again)]`: the open rows (`again` False), then,
+    when `lost` is given, the rows stamped `applied:` whose write is lost
+    (`again` True: they are applied again, F1 of #1036).
+
+    A live decision on a row that is not open counts in `report["closed"]`
+    unless the row was closed by applying it. Of the applied rows, bound 1: only
+    the newest applied decision of a target key (`target(row)`, by `resolved_at`;
+    a tie is all of them) is looked at; bound 2: a target key that has an open
+    row is left alone, the person is asked again on the page. `lost(row,
+    decision, older)` says whether the write of that decision is missing from
+    the stored target table, `older` being the earlier applied
+    `[(row, decision)]` of the same target key."""
     decided = {}
     if live is not None and len(live):
         mine = live[(live["review_table"] == name) & ~live["withdrawn"].astype(bool)]
         for d in mine.to_dict("records"):
             ids = json.loads(d["row_key"])
             decided[tuple(str(ids.get(k)) for k in key) + (d["row_created_at"],)] = d
-    pairs = []
+    pairs, applied, open_targets = [], {}, set()
     for row in rows.to_dict("records"):
         stamp = tuple(str(row[k]) for k in key) + (row["created_at"],)
         d = decided.get(stamp)
         if pd.isna(row["resolved_at"]):
-            pairs.append((row, d))
+            pairs.append((row, d, False))
+            if lost is not None:
+                open_targets.add(target(row))
         elif d is not None and not _text(row["resolution"]).startswith(APPLIED):
             report["closed"] += 1
+        elif d is not None and lost is not None:
+            applied.setdefault(target(row), []).append((row, d))
+    for t, group in applied.items():
+        if t in open_targets:
+            continue
+        newest = max(r["resolved_at"] for r, _ in group)
+        older = [(r, d) for r, d in group if r["resolved_at"] < newest]
+        for r, d in group:
+            if r["resolved_at"] == newest and d["decision"] != "not_sure" and lost(r, d, older):
+                pairs.append((r, d, True))
     return pairs
 
 
-def _refuse(report: dict, why: str) -> None:
+def _refuse(report: dict, why: str, again_row: dict | None = None) -> None:
+    """Count a refusal. A decision that was applied before (`again_row`, its
+    stamped row) is refused now: its row is opened again, so the person is asked
+    on the page and no stamp says it is done."""
     report["refused"].append(why)
+    if again_row is not None:
+        report["_reopen"].append(again_row)
+
+
+def _reopened(row: dict) -> dict:
+    return {**row, "resolved_at": pd.NaT, "resolution": None}
 
 
 def _stamp(row: dict, decision: str, when) -> dict:
@@ -96,22 +138,59 @@ def _stamp(row: dict, decision: str, when) -> dict:
 
 def _stamps(rows: list[dict], name: str) -> pd.DataFrame:
     columns = [c["name"] for c in etl._table_entry(name)["columns"]]
-    return pd.DataFrame(rows, columns=columns) if rows else etl.empty_frame(etl._table_entry(name))
+    if not rows:
+        return etl.empty_frame(etl._table_entry(name))
+    frame = pd.DataFrame(rows, columns=columns)
+    frame["resolved_at"] = pd.to_datetime(frame["resolved_at"], utc=True).astype("datetime64[us, UTC]")
+    return frame
+
+
+def _fuzzy_target(row: dict) -> tuple:
+    """The alias a fuzzy row's decision writes: its clean name and position."""
+    name = _text(row["new_name"])
+    return (_text(row["new_name_clean"]) or etl.clean_player_name(name), _text(row["new_position"]).upper())
+
+
+def _fuzzy_pkey(row: dict, d: dict) -> str:
+    """The `player_key` a fuzzy decision points the alias at, before any check."""
+    kind = d["decision"]
+    if kind == "new_player":
+        return etl.generate_player_key(_text(row["new_name"]), _text(row["new_position"]).upper(),
+                                       _text(row["new_school"]))
+    return _text(row["best_match_key"]) if kind == "same_player" else _text(d["chosen_player_key"])
 
 
 def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
     """03z's two decisions, from the page: `same_player` links the row's name
     to its best match, `another_candidate` to the chosen `player_key` (which
     must be a stored prospect), `new_player` adds a prospect. Each is recorded
-    in `dim_player_alias` so the matcher never asks again."""
+    in `dim_player_alias` so the matcher never asks again.
+
+    A write is lost (F1 of #1036) when `dim_player_alias` has no row for the
+    clean name and position, or that row points where an older applied decision
+    of the same name and position pointed. An alias that points anywhere else is
+    not lost, and a prospect that is missing while his alias stands was removed
+    by `01a`, so he stays removed. A `new_player` applied again whose own
+    `player_key` is still a prospect writes only his alias."""
     report = blank_report()
     prospects = stored["dim_rookie_prospect"]
     known = set(prospects["player_key"])
     taken = set(prospects["player_name_clean"].where(prospects["player_name_clean"].notna(),
                                                      prospects["player_name"].map(etl.clean_player_name)))
     pos_map, sch_map = stored["dim_position"], stored["dim_school"]
+    held_aliases = stored["dim_player_alias"]
+    points = {} if held_aliases is None else {
+        (_text(n), _text(p)): _text(k) for n, p, k in
+        zip(held_aliases["name_clean"], held_aliases["position_raw"], held_aliases["player_key"])}
+
+    def lost(row, d, older) -> bool:
+        have = points.get(_fuzzy_target(row))
+        if have is None:
+            return True
+        return have != _fuzzy_pkey(row, d) and have in {_fuzzy_pkey(r, o) for r, o in older}
+
     cands = []
-    for row, d in _pairs(FUZZY, FUZZY_KEY, rows, live, report):
+    for row, d, again in _pairs(FUZZY, FUZZY_KEY, rows, live, report, _fuzzy_target, lost):
         if d is None:
             continue
         kind = d["decision"]
@@ -122,23 +201,24 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         school = _text(row["new_school"])
         name = _text(row["new_name"])
         clean = _text(row["new_name_clean"]) or etl.clean_player_name(name)
+        back = row if again else None
         if kind == "new_player":
             pkey = etl.generate_player_key(name, pos, school)
-            if pkey in known or clean in taken:
-                _refuse(report, REASON_NAME_TAKEN)
+            if not (again and pkey in known) and (pkey in known or clean in taken):
+                _refuse(report, REASON_NAME_TAKEN, back)
                 continue
             alias_decision = "new"
         else:
             pkey = _text(row["best_match_key"]) if kind == "same_player" else _text(d["chosen_player_key"])
             if not pkey:
-                _refuse(report, REASON_NO_KEY)
+                _refuse(report, REASON_NO_KEY, back)
                 continue
             if pkey not in known:
-                _refuse(report, REASON_NOT_PROSPECT if kind == "another_candidate" else REASON_GUESS_GONE)
+                _refuse(report, REASON_NOT_PROSPECT if kind == "another_candidate" else REASON_GUESS_GONE, back)
                 continue
             alias_decision = "match"
         cands.append({"row": row, "kind": kind, "pkey": pkey, "clean": clean, "pos": pos, "school": school,
-                      "name": name, "alias": alias_decision})
+                      "name": name, "alias": alias_decision, "again": again})
     by_name: dict = {}
     for c in cands:
         by_name.setdefault(c["clean"], []).append(c)
@@ -155,7 +235,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         for c in group:
             if c["pkey"] != made:
                 dropped.add(id(c))
-                _refuse(report, why)
+                _refuse(report, why, c["row"] if c["again"] else None)
     new_rows, aliases, stamped = [], [], []
     for c in cands:
         if id(c) in dropped:
@@ -184,6 +264,8 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
                         "decided_date": etl.TODAY})
         stamped.append(_stamp(row, c["kind"], now))
         report["applied"] += 1
+        report["again"] += c["again"]
+    stamped += [_reopened(r) for r in report.pop("_reopen")]
     writes = []
     if new_rows:
         entry = etl._table_entry("dim_rookie_prospect")
@@ -202,7 +284,10 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
     the chosen `gsis_id`, `new_player` "new". The checks are the Record a
     crosswalk override workflow's, `etl.crosswalk_override_problems`, run for
     each decision in turn over the overrides the earlier ones added, so two
-    decisions cannot claim one id, and an existing override is never replaced."""
+    decisions cannot claim one id, and an existing override is never replaced.
+
+    A write is lost (F1 of #1036) when `dim_fantrax_crosswalk_override` has no
+    row for the `scorer_id`."""
     report = blank_report()
     crosswalk, players = stored["dim_fantrax_crosswalk"], stored["dim_nfl_players"]
     if crosswalk is None or players is None:
@@ -212,14 +297,21 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
     if overrides is None:
         overrides = pd.DataFrame({"scorer_id": pd.Series(dtype=str), "gsis_id": pd.Series(dtype=str)})
     links = stored[etl.GSIS_LINK_TABLE]
+    recorded = set(overrides["scorer_id"])
     added, stamped = [], []
-    for row, d in _pairs(FANTRAX, FANTRAX_KEY, rows, live, report):
+
+    def scorer(row) -> tuple:
+        return (_text(row["scorer_id"]),)
+
+    for row, d, again in _pairs(FANTRAX, FANTRAX_KEY, rows, live, report, scorer,
+                                lambda row, decision, older: scorer(row)[0] not in recorded):
         if d is None:
             continue
         kind = d["decision"]
         if kind == "not_sure":
             report["not_sure"] += 1
             continue
+        back = row if again else None
         if kind == "new_player":
             target = etl.OVERRIDE_NEW
         elif kind == "same_player":
@@ -227,15 +319,15 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
         else:
             target = _text(d["chosen_gsis_id"])
         if not target:
-            _refuse(report, REASON_NO_GSIS)
+            _refuse(report, REASON_NO_GSIS, back)
             continue
         if target != etl.OVERRIDE_NEW and not GSIS_SHAPE.fullmatch(target):
-            _refuse(report, REASON_SHAPE)
+            _refuse(report, REASON_SHAPE, back)
             continue
         sid = _text(row["scorer_id"])
         issues = etl.crosswalk_override_issues(sid, target, False, crosswalk, players, overrides, links)
         if issues:
-            _refuse(report, "; ".join(dict.fromkeys(kind for kind, _ in issues)))
+            _refuse(report, "; ".join(dict.fromkeys(kind for kind, _ in issues)), back)
             continue
         added.append({"scorer_id": sid, "gsis_id": target, "note": f"review decision {d['decision_id']}",
                       "recorded_at": now.floor("us"), "origin": OVERRIDE_ORIGIN})
@@ -243,6 +335,8 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
                               ignore_index=True)
         stamped.append(_stamp(row, kind, now))
         report["applied"] += 1
+        report["again"] += again
+    stamped += [_reopened(r) for r in report.pop("_reopen")]
     writes = [(etl._table_entry("dim_fantrax_crosswalk_override"),
                pd.DataFrame(added, columns=OVERRIDE_COLUMNS), "upsert", None)] if added else []
     return etl.Applied(writes, _stamps(stamped, FANTRAX), report)
@@ -258,7 +352,12 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
     (a `chosen_player_key` alone is refused: this table is keyed on gsis_id).
     The id must be in `dim_nfl_players` (as its newest id, `etl.current_gsis`)
     and no other source_uid of the same source may hold it; the decisions of one
-    run claim ids in turn."""
+    run claim ids in turn.
+
+    A write is lost (F1 of #1036) when the player's row in `dim_dynasty_crosswalk`
+    is `review` or `unmatched` again, or is gone while its source still has other
+    rows there. Any other method is not lost: a `new` that became an exact match,
+    or an id a notebook's `MANUAL_OVERRIDES` replaced, stays as it is."""
     report = blank_report()
     crosswalk, players = stored["dim_dynasty_crosswalk"], stored["dim_nfl_players"]
     if crosswalk is None or players is None:
@@ -272,39 +371,50 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
         if not pd.isna(r.gsis_id):
             held[r.source_uid] = (r.source, r.gsis_id)
     columns = [c["name"] for c in etl._table_entry("dim_dynasty_crosswalk")["columns"]]
+    methods = dict(zip(crosswalk["source_uid"], crosswalk["match_method"]))
+    sources = set(crosswalk["source"])
     written, stamped = [], []
-    for row, d in _pairs(DYNASTY, DYNASTY_KEY, rows, live, report):
+
+    def lost(row, decision, older) -> bool:
+        uid = _text(row["source_uid"])
+        if uid in methods:
+            return methods[uid] in UNDECIDED
+        return _text(row["source"]) in sources
+
+    for row, d, again in _pairs(DYNASTY, DYNASTY_KEY, rows, live, report,
+                                lambda row: (_text(row["source_uid"]),), lost):
         if d is None:
             continue
         kind = d["decision"]
         if kind == "not_sure":
             report["not_sure"] += 1
             continue
+        back = row if again else None
         uid, source = _text(row["source_uid"]), _text(row["source"])
         if kind == "new_player":
             gsis, method = None, "new"
         elif kind == "same_player":
-            _refuse(report, REASON_NO_GUESS)
+            _refuse(report, REASON_NO_GUESS, back)
             continue
         else:
             target = _text(d["chosen_gsis_id"])
             if not target:
-                _refuse(report, REASON_NO_GSIS)
+                _refuse(report, REASON_NO_GSIS, back)
                 continue
             if not GSIS_SHAPE.fullmatch(target):
-                _refuse(report, REASON_SHAPE)
+                _refuse(report, REASON_SHAPE, back)
                 continue
             if target not in known:
-                _refuse(report, REASON_NOT_REGISTRY)
+                _refuse(report, REASON_NOT_REGISTRY, back)
                 continue
             gsis = etl.current_gsis(pd.Series([target]), links).iat[0]
             if gsis not in registry:
-                _refuse(report, REASON_NOT_NEWEST)
+                _refuse(report, REASON_NOT_NEWEST, back)
                 continue
             rivals = sorted(u for u, (s, g) in held.items() if s == source and u != uid
                             and etl.current_gsis(pd.Series([g]), links).iat[0] == gsis)
             if rivals:
-                _refuse(report, REASON_HELD)
+                _refuse(report, REASON_HELD, back)
                 continue
             method = "manual"
         if gsis is None:
@@ -315,6 +425,8 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
                         "match_score": 100, "resolved_date": etl.TODAY})
         stamped.append(_stamp(row, kind, now))
         report["applied"] += 1
+        report["again"] += again
+    stamped += [_reopened(r) for r in report.pop("_reopen")]
     writes = [(etl._table_entry("dim_dynasty_crosswalk"), pd.DataFrame(written, columns=columns),
                "upsert", None)] if written else []
     return etl.Applied(writes, _stamps(stamped, DYNASTY), report)
@@ -324,12 +436,14 @@ def report_lines(name: str, report: dict) -> list[str]:
     """The run log's lines for one queue: the counts, then one line for each
     kind of reason with how many decisions it stopped. A reason is a fixed
     sentence: no key, name, source id or gsis_id, since the log is public. The
-    first line is the count line the run's digest reads."""
+    first line is the count line the run's digest reads; its last number is how
+    many of the applied decisions were applied again (F1 of #1036)."""
     reasons = Counter(report["refused"])
     refused = len(report["refused"])
     where = " (reasons in the run log)" if refused else ""
     lines = [f"[review-apply] {name}: applied {report['applied']}, refused {refused}{where}, "
-             f"not sure {report['not_sure']}, decision on a closed row {report['closed']}"]
+             f"not sure {report['not_sure']}, decision on a closed row {report['closed']}, "
+             f"applied again {report.get('again', 0)}"]
     lines += [f"[review-apply] {name}: {n} refused: {why}"
               for why, n in sorted(reasons.items(), key=lambda item: (-item[1], item[0]))]
     return lines

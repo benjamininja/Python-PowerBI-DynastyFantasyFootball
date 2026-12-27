@@ -7,8 +7,10 @@ A step of the daily run. It reads the live decisions on the open rows of
 the Record a crosswalk override workflow's check (`etl.crosswalk_override_problems`),
 writes one row of `ops.dim_fantrax_crosswalk_override` for each that passes, which
 04z reads first, and stamps the review row. A decision the check refuses leaves its
-row open; the run log names the scorer_id and the reason. Nothing signs in and no
-file is read. Without a database (`ETL_STORAGE` is not postgres) it says so and
+row open; the run log holds each kind of reason with its count and no scorer_id or
+other value of a row. A decision stamped applied whose override row is no longer in
+the table is applied again at the start of the step. Nothing signs in and no file
+is read. Without a database (`ETL_STORAGE` is not postgres) it says so and
 applies nothing. The Record a crosswalk override workflow stays for a scorer_id that
 is not in the queue.
 

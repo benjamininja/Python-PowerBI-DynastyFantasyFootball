@@ -1767,34 +1767,6 @@ def apply_review(name: str, planner: Callable, reads: Mapping[str, Sequence[str]
         raise StorageError(f"{name}: {exc}") from exc
 
 
-def reopen_applied(name: str, since) -> int:
-    """Open again the rows of the review table `name` that an apply stamped
-    `applied:...` at or after `since` (the run's start): `resolved_at` and
-    `resolution` go back to null, so the live decision on the row is applied
-    again by the next run (#789, F1). The run does this for a queue whose target
-    tables were reloaded from the snapshot after the apply (a held Chain), since
-    what the apply wrote is gone and the stamp would say it was done. Only if the
-    open rows are still those it read (`upsert_if_open_unchanged`). Returns how
-    many rows it opened; a table with none to open is not written."""
-    if not table_exists(name):
-        return 0
-    key = [k for k in table_grain(_table_entry(name)) if k != "created_at"]
-    start = review_stamp(since)
-    for _ in range(REVIEW_WRITE_TRIES):
-        stored = read_table(name)
-        done = stored[stored["resolved_at"].notna() & (stored["resolved_at"] >= start)
-                      & stored["resolution"].fillna("").str.startswith("applied:")]
-        if not len(done):
-            return 0
-        batch = done.copy()
-        batch["resolved_at"] = pd.Series(pd.NaT, index=batch.index, dtype="datetime64[us, UTC]")
-        batch["resolution"] = None
-        if upsert_if_open_unchanged(name, batch, key, open_review_rows(stored, key)):
-            return len(done)
-    raise StorageError(f"{name}: its open rows changed under {REVIEW_WRITE_TRIES} reads in a row; "
-                       f"nothing opened again")
-
-
 OVERRIDE_NEW = "new"
 
 

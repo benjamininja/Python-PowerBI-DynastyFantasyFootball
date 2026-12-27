@@ -3,7 +3,6 @@ import subprocess
 import sys
 from datetime import date
 from pathlib import Path
-from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "notebooks"))
@@ -52,7 +51,7 @@ class TestTheSteps:
 
 class TestTheNoticeKeepsTheCounts:
     OUT = ("[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the run log), "
-           "not sure 0, decision on a closed row 0\n"
+           "not sure 0, decision on a closed row 0, applied again 1\n"
            "[review-apply] review_fantrax_crosswalk: 1 refused: the gsis_id is already claimed by another "
            "scorer_id in dim_fantrax_crosswalk\n"
            "other chatter\n"
@@ -61,7 +60,7 @@ class TestTheNoticeKeepsTheCounts:
     def test_the_count_line_and_each_reason_line_are_kept_and_other_output_is_not(self):
         assert rp.shadow_lines(self.OUT) == [
             "[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the run log), "
-            "not sure 0, decision on a closed row 0",
+            "not sure 0, decision on a closed row 0, applied again 1",
             "[review-apply] review_fantrax_crosswalk: 1 refused: the gsis_id is already claimed by another "
             "scorer_id in dim_fantrax_crosswalk",
             "[shadow] a shadow count"]
@@ -76,7 +75,7 @@ class TestTheNoticeKeepsTheCounts:
 
 class TestTheDigestCountsTheRefusedDecisions:
     COUNT = ("[review-apply] {q}: applied 1, refused {n} (reasons in the run log), "
-             "not sure 0, decision on a closed row 0")
+             "not sure 0, decision on a closed row 0, applied again 1")
 
     @staticmethod
     def result(name, status, detail):
@@ -112,28 +111,11 @@ class TestTheDigestCountsTheRefusedDecisions:
         assert {v["refused"] for v in rp.review_counts().values()} == {None}
 
 
-class TestTheReloadsAreRecorded:
-    def test_a_reload_that_took_the_tables_back_is_recorded_and_a_refused_one_is_not(self, monkeypatch):
-        import etl_storage_pg as pg
-        rp.RELOADED.clear()
-        monkeypatch.setattr(pg, "reload_snapshot", lambda url, names, data: SimpleNamespace(problems=[]))
-        rp._reload("url", ["dim_dynasty_crosswalk"], Path("data"))
-        assert rp.RELOADED == {"dim_dynasty_crosswalk"}
-        monkeypatch.setattr(pg, "reload_snapshot", lambda url, names, data: SimpleNamespace(problems=["refused"]))
-        rp._reload("url", ["dim_player_alias"], Path("data"))
-        assert rp.RELOADED == {"dim_dynasty_crosswalk"}
-        rp.RELOADED.clear()
-
-    def test_publish_postgres_records_the_tables_of_a_held_chain_it_reloaded(self, monkeypatch):
-        import etl_storage_pg as pg
-        rp.RELOADED.clear()
-        monkeypatch.setenv(pg.URL_ENV, "postgresql://u@h/d")
-        monkeypatch.setattr(rp, "_git", lambda *a, **k: SimpleNamespace(returncode=0, stdout="", stderr=""))
-        monkeypatch.setattr(pg, "reload_snapshot", lambda url, names, data: SimpleNamespace(problems=[]))
-        plan = {"publish": [], "restore": ["dim_dynasty_crosswalk"], "passed": [], "failed": {"dynasty_profile": ["x"]}}
-        assert rp.publish_postgres(plan, export=False) is None
-        assert rp.RELOADED == {"dim_dynasty_crosswalk"}
-        rp.RELOADED.clear()
+class TestNothingUndoesAStampAtTheEndOfARun:
+    def test_the_run_keeps_no_record_of_reloads_and_opens_no_row_after_the_publish(self):
+        for gone in ("RELOADED", "reopen_lost_decisions", "_reopen_after_publish", "_reload"):
+            assert not hasattr(rp, gone)
+        assert not hasattr(rp.etl_helpers, "reopen_applied")
 
 
 @pytest.mark.parametrize("script", ["apply_fuzzy_review.py", "apply_fantrax_crosswalk_review.py",

@@ -129,7 +129,7 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 | 03b | `03b_walterfootball_rankings.ipynb` | WalterFootball positional ranks (scraped) |
 | 03d | `03d_draftsharks_rankings.ipynb` | DraftSharks top-90 (scraped) |
 | 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc (Excel) |
-| 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews) |
+| 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews). Not run any more: it would remove the decisions made on the review page; #392 archives it |
 | 03z | `03z_apply_fuzzy_review.ipynb` | Applies the review page's decisions on `ops.review_fuzzy_matches` (scheduled as `scripts/apply_fuzzy_review.py`) |
 | 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` — **not run since 2026-11-28** (#760). The sign-in and browser capture were removed 2026-12-26 (#857). What stays: the parser of saved Players-grid JSON (`player_stats_to_frame`, `check_universe`, `load_fact`), the config (`CFG`) and the week label (`derive_week_label`) that `run_pipeline.py`, `04s`, `04v` read |
 | 04c | `04c_dim_dynasty_metric.ipynb` | `dim_dynasty_metric` — curated index for `metric_key` (label/group/order/direction); matrix column axis. A Close Day step of the `dynasty_profile` Chain, before `04h` (its `dsros_` keys have a foreign key to this table) |
@@ -205,11 +205,18 @@ status) against the list the previous good run published (#545).
   school makes the prospect). A stored `new` stops the fuzzy guess and gives way to an
   exact name match the registry gained since; a stored `manual` id stays until a
   notebook's `MANUAL_OVERRIDES` replaces it. A withdrawn decision, and one on a row a
-  changed guess closed, is never applied. A decision stays stamped `applied:` only if
-  what it wrote survives the run: when a held Chain's tables are reloaded from the
-  snapshot after its apply step, the run opens that queue's rows it stamped this run
-  again (`etl.reopen_applied`), and the next run applies the live decision again. The
-  apply steps print "nothing applied" without a database.
+  changed guess closed, is never applied. A decision stamped `applied:` whose write is
+  no longer in its target table (a held Chain reloaded the table from the snapshot, a
+  step failed past its commit, a run never published) is applied again by the same
+  step at its next start, whichever run stamped it: the newest applied decision of a
+  target key only, never one whose key has an open row (a person is asked again on the
+  page), with the checks run again (a refusal opens the row), and the count line says
+  how many it applied again. A rookie decision is lost when `dim_player_alias` lacks
+  its name and position or points back where an older decision of it pointed; a
+  prospect missing while his alias stands was removed by `01a`, and stays removed. A
+  dynasty decision is lost when the player's row is `review` or `unmatched` again or
+  gone; a Fantrax one when `dim_fantrax_crosswalk_override` has no row for the
+  `scorer_id`. The apply steps print "nothing applied" without a database.
   `fact_dynasty_ranking_metrics` rows already loaded take a new id at the source's next
   `04h` load. No run files `review_fantrax_crosswalk` today (04z needs the retired
   Fantrax pulls); its stored open rows stay decidable.
