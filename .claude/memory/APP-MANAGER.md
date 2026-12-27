@@ -6,14 +6,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-26, 18:38 UTC, by session `aacd847d-9b0a-47e5-bd8b-d7bd51d8d298`, **prepared for the end of the day,** on Ben's word (dff-planner's message). dff-planner resets this chat in the morning. Ben typed `session-dispatch` in this chat on 2026-12-26. **The accuracy pass was made at this save:** every ticket and PR the file names was read for its live state, and each item under Next and Waiting against its newest record. Not checked: the live Contracts page with a real sign-in. It has not compacted since its clear. No background command is running. `main`'s `tests` run at `5be7140`: `tests`, `checks` and `bot-tests` are green; `storage-pg` was still running at this save, so it is read first in the morning. Current block: 62 lines, about 9,205 bytes; the read list: about 51,600 bytes. Worktrees of this lane: `a788-review`, `a868-choices` and the state worktree.
+**Saved:** 2026-12-27, 12:24 UTC, by session `0b4438db-ba77-4ecd-9f47-1b46fbbf8709`, a save between preps: at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. No background command is running. `main`'s `tests` run at `5be7140` is green, `storage-pg` included. Worktrees of this lane: `a788-review`, `a868-choices` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#868 brief 1c** (medium, heavy; the design: #868 issuecomment-8093024527, on Ben's go, issuecomment-8069683894). Builder `a868-choices` was told to finish on the evening of 2026-12-26: the PR, one read of CI, and a last comment on #868, with no message. `CLAUDE.md` is off its files (issuecomment-8100306185). **First in the morning:** read that comment. With a green PR: the review (high effort; two passes from 600 lines), the re-proof, then Ben's merge word and the closeout by one button, which also asks him to look at the live page signed in. With a save and no PR: a fresh builder on the same branch. On `main` by 2027-01-24.
-2. **#788**, PR #901 at `eec3371`: its time has come, since #789's PR #1036 (etl lane) is open and green and waits for its review. Both reviews of #901 are closed (issuecomment-8005606926, issuecomment-8033896415). **Next:** Ben's answer on the page's sentence about when a decision shows (#1040 issuecomment-8100277400, asked by dff-planner). Then one push of the builder takes `main` in and changes that sentence; then the export, a new security read and Green at the new head. It merges together with PR #1036, on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
+1. **#868 brief 1c** (medium, heavy; Ben's go, issuecomment-8069683894): PR #1043. The two review passes at `c53390f` found two blocking defects, F1 and F2 (PR #1043 issuecomment-8120205937); a fresh `a868-choices` works the round (#868 issuecomment-8120237158). **Next, when it reports:** a fresh reviewer re-checks F1 and F2 at the new head with the first packet, the findings and the answers; then the re-proof; then Ben's merge word and the closeout by one button, which also asks him to look at the live page signed in. After the merge, dff-planner is told that its `CLAUDE.md` sentence is due (issuecomment-8100306185). On `main` by 2027-01-24.
+2. **#788**, PR #901 at `eec3371`, which conflicts with `main`: it merges together with #789's PR #1036 (etl lane), whose review found five blocking defects (PR #1036 issuecomment-8100358505), so it waits for that round. Both reviews of #901 are closed (issuecomment-8005606926, issuecomment-8033896415). **Next:** Ben's answer on the page's sentence about when a decision shows (#1040 issuecomment-8100277400, asked by dff-planner). Then one push of a builder takes `main` in and changes that sentence; then the export, a new security read and Green at the new head. It merges on Ben's word, and `a788-review` is closed out after it (PR #901 issuecomment-8005553481).
 3. **#998, the page half:** the backend half is done and live (PR #1011; #998 issuecomment-8096786335). The page half goes after 1c and before #999; ask dff-planner for its brief when 1c is at its merge question.
 4. **#999**, the overview page (high, takes in #924): no go yet. dff-planner writes its two briefs in its next session (#868 issuecomment-8100306185).
 5. **#868 PR 2**, the retirement of the two old pages (low): only after Ben says that he has looked at 1c live.
@@ -24,12 +24,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** his answer on #1040 (Next, 2), asked in dff-planner's chat. No entry of this lane is in the owner's queue.
-- **On the planner:** the briefs of #999, and the brief of #998's page half.
-- **On the other lanes:** the review of PR #1036 (dff-etl-manager), which merges with PR #901.
+- **On the planner:** its words for F4 and F7 of PR #1043 (they hold no merge); the briefs of #999, and the brief of #998's page half. Asked on 2026-12-27.
+- **On the other lanes:** the review round of PR #1036 (dff-etl-manager), which merges with PR #901.
 
 ### In flight
 
-- `a868-choices` (#868 brief 1c, medium, heavy), session `5a00d87c-2358-47e5-8766-53cfe25080d4`, branch `worktree-a868-choices`, dispatched 2026-12-26 from `5be7140`. At this save: at work; its plan is #868 issuecomment-8100342688, nothing pushed and no PR yet.
+- `a868-choices` (#868 brief 1c, the review round; medium, heavy), session `1b40bfdf-5aa4-4e2d-a24e-25bc75961044`, branch `worktree-a868-choices`, dispatched 2026-12-27 with `-NoSetup`. PR #1043 at `c53390f`, not Green: F1 and F2 are open. The first builder, session `5a00d87c-2358-47e5-8766-53cfe25080d4`, ended on 2026-12-26.
 - `a788-review` (#788, medium), session `8cdec6e4-7b2c-46b0-842c-9f6af14be0f6`, ended; branch `worktree-a788-review` at `eec3371`, pushed. State-back on #788.
 
 ### Peers
@@ -47,6 +47,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **A signed-in live check** of the app was not possible on 2026-12-26: the pane's trade page tab holds no session. Ben may look at `contracts.html` himself and name changes.
 - **Planner's label:** `waits:planner` exists since 2026-12-26; it goes on the ticket when the lane stands still for the planner.
 - **Text of an outsider:** #875 issuecomment-8069037474 is an advertisement for a bot host, by a login that is not Ben's. Nothing is done with it; Ben was told on 2026-12-26.
+- **With the next `pbi/` change:** the leftover Q&A entry of the dropped column `adp` in `cultures/en-US.tmdl` goes too, once PR #1037 (etl lane) has merged. It breaks nothing.
+- **A builder's settings deny `gh api`:** a brief names a comment by its opening words, read with `gh pr view` or `gh issue view` and `--comments`.
 - **Closeout:** `git fetch origin`, stop the idle session by its short id, wait until its process is gone, the dry run, the apply, then `claude rm`. A builder of an earlier session is closed out on Ben's direct word, so the merge question asks for both.
 - **Dispatch:** the ticket's text and comments again, then the dry run. A builder is told to open its PR without `--draft`. A bot ticket's proof is CI's `bot-tests`: this PC has no `discord`. A builder can't run `python -c` or a script of its own in `builder-state/`; a read of the tables goes in a test.
 - **This file:** enter its worktree first, copy the text in from the scratchpad, and push in a call of its own that does not name `main`.
