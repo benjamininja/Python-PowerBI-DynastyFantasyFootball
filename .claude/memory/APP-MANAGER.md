@@ -12,11 +12,11 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Next (in order)
 
-1. **#788**, PR #901, the review queue page: Green and clean at `c4823af`, and **Ben's word for the merge and the closeout is given** (PR #901 issuecomment-8122040328), for that head. **It merges right after PR #1036** (#789, etl lane), which has Ben's word too. dff-etl-manager asked on 2026-12-27 that this lane merges nothing before that, and sends one line then. Then: `main`'s newest `tests` run green, Green at the head once more, the merge, the live page, the closeout of `a788-review` (`5ffb2f3b`). #1040 (etl lane) follows and changes one sentence of the page.
+1. **#788**, PR #901, the review queue page: Green and clean at `c4823af`, and **Ben's word for the merge and the closeout is given** (PR #901 issuecomment-8122040328), for that head. PR #1036 has merged, so it is next: `main`'s newest `tests` run green, Green at the head once more, the merge, the live page, the closeout of `a788-review` (`5ffb2f3b`). #1040 (etl lane) follows and changes one sentence of the page.
 2. **#1050 with #1058**, prices for the 2029 picks and the two small rank tables (low, `venv: light`, **heavy**), in one PR: dispatched 2026-12-27 as `a1050-pick-year` (#1050 issuecomment-8122365738). Next: its PR, the code review, the re-proof, then Ben's word by button. The re-proof compares the price of each of the 280 picks in the export of `main` and of the head. Before #394's PR 2 (etl lane).
 3. **#868 PR 2**, the retirement of the two old pages (medium, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374); the brief is #868 issuecomment-8121005411. **Dispatch when PR #901 has merged.** `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
-   **#1059**, the local preview of GM Desk for a batch of Ben's updates: dff-planner asks Ben since the reset (#1059 issuecomment-8122290597), and this lane does not ask again. The answer, the tier and the brief come there. Nothing is built before that.
-4. **#999**, the overview page (high, takes in #924): no go yet. dff-planner writes its two briefs after the one of #998.
+   **#1059**, the local preview of GM Desk for a batch of Ben's updates: dff-planner asked Ben, and the question is in his queue (#1059 issuecomment-8122290597), and this lane does not ask again. The answer, the tier and the brief come there. Nothing is built before that.
+4. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 after the PR of #1050 has merged** (same `trade.html`), once its card is in Ready (asked on the ticket); PR 2 after PR 1. Ben's word merges each.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 7. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI.
@@ -24,8 +24,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** nothing from this lane. No queue entry is open.
-- **On the planner:** #1059, Ben's answer with tier and brief; the two briefs of #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
-- **On the other lanes:** PR #1036 (dff-etl-manager), Green with Ben's word; it merges right before PR #901.
+- **On the planner:** #1059, Ben's answer with tier and brief; #999's card to Ready (asked on the ticket). Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On the other lanes:** nothing. PR #1036 merged on 2026-12-27 as `63357ab`.
 
 ### In flight
 
