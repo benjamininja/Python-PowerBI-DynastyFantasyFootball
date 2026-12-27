@@ -41,7 +41,8 @@ re-propose them.
   Microsoft Learn MCP is read-only docs (no wrapping value); FabricIQ is
   unauthenticated here; Fabric REST operations are already governed by the
   `powerbi-report-management` skill's scoped `az rest` patterns. No live
-  broad-access surface to firewall today.
+  broad-access surface to firewall today. *Noted 2026-12-27: that skill is
+  gone (benjamininja/skills-plugins-hooks-agents#535).*
 - **E, background docs/test writer:** the deterministic layer already
   exists and is active (pre-commit: pytest per ADR-0008, `check_sources.py`
   per ADR-0007, `check-in-hygiene`); test *authorship* belongs in the main
