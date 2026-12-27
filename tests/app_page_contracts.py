@@ -5,10 +5,11 @@ with their players, moves and cap figures, and the choice rows. FakeBackend answ
 API reads the page makes, as the one backend would for each person: it holds each person's
 teams, the window and the choice and sharing rows, and shows a choice row only as the policies
 of ADR-0025 would (the person's own team, a team that shares, or any team once the deadline has
-passed). The page of this PR writes nothing, so the fake refuses and records any write: a test
-holds that the list stays empty. The roster comes from a static file the test answers, as the
-exporter would write it. The policies themselves are proved by test_migrations_apply.py on a
-throwaway database, not here.
+passed). A write is answered as the policies would answer it (a column outside the grants, a
+window that is not open, a team that is not the person's, a duplicate key), and every write is
+recorded in `writes`: a test of a page that only reads holds that the list stays empty. The
+roster comes from a static file the test answers, as the exporter would write it. The policies
+themselves are proved by test_migrations_apply.py on a throwaway database, not here.
 """
 import base64
 import json
@@ -103,11 +104,11 @@ def with_players(extra, **top):
     return {**CONTRACTS, **top, "teams": teams}
 
 
-def windows(fa_keep="open"):
-    if fa_keep == "none":
-        return {}
-    return {KIND: {"season_id": SEASON, "choice_kind": KIND, "state": fa_keep,
-                   "deadline_at": "2027-02-21T04:59:59+00:00", "final_at": "2027-03-01T04:59:59+00:00"}}
+def windows(fa_keep="open", resign=None):
+    rows = {KIND: fa_keep, "resign": resign}
+    return {kind: {"season_id": SEASON, "choice_kind": kind, "state": state,
+                   "deadline_at": "2027-02-21T04:59:59+00:00", "final_at": "2027-03-01T04:59:59+00:00"}
+            for kind, state in rows.items() if state not in (None, "none")}
 
 
 def choice_row(team_key, scorer_id, choice):
@@ -129,14 +130,38 @@ def session(person):
             "refresh_token": f"refresh-{person}", "user": user}
 
 
+KEY = ("season_id", "team_key", "scorer_id", "choice_kind")
+INSERT_COLUMNS = {
+    "contract_choices": {*KEY, "choice", "origin", "changed_by"},
+    "team_choice_sharing": {"season_id", "team_key", "shared", "changed_by"},
+}
+UPDATE_COLUMNS = {
+    "contract_choices": {"choice", "origin", "changed_by"},
+    "team_choice_sharing": {"shared", "changed_by"},
+}
+TABLE_KEY = {"contract_choices": KEY, "team_choice_sharing": ("season_id", "team_key")}
+
+
 class FakeBackend:
-    def __init__(self, person, window_rows, choices=(), sharing=(), fail=()):
+    """`refuse` makes every write fail as a policy would. `unseen` rows are stored but not
+    returned by a read, as when another tab wrote them after this page loaded. `refuse_tables`
+    refuses the writes to those tables only. A write to a table in `hold` is not answered until
+    the test calls `release(table)`: the page then waits for it, as for a slow network."""
+
+    def __init__(self, person, window_rows, choices=(), sharing=(), fail=(), refuse=False, unseen=(),
+                 refuse_tables=(), hold=()):
         self.person = person
+        self.refuse_tables = set(refuse_tables)
+        self.hold = set(hold)
+        self.held = []
         self.mine = set(PEOPLE[person])
         self.windows = window_rows
         self.choices = [dict(r) for r in choices]
+        self.unseen = [dict(r) for r in unseen]
+        self.choices.extend(self.unseen)
         self.sharing = {team: shared for team, shared in sharing}
         self.fail = set(fail)
+        self.refuse = refuse
         self.calls = []
         self.writes = []
 
@@ -160,15 +185,26 @@ class FakeBackend:
         table = url.path.rsplit("/", 1)[-1]
         profile = headers.get("accept-profile") or headers.get("content-profile")
         auth = headers.get("authorization", "")
-        if request.method != "GET":
-            self.writes.append((request.method, table))
-            return route.fulfill(status=403, headers=cors, json={"code": "42501", "message": "permission denied"})
         if not url.path.startswith("/rest/v1/") or profile != "app" or not auth.endswith(f".fake-{self.person}"):
             return route.fulfill(status=406, headers=cors, json={"message": "not in the fake"})
+        query = {k: v[0] for k, v in parse_qs(url.query).items()}
+        if request.method != "GET":
+            call = (route, cors, request.method, table, query, request.post_data_json)
+            if table in self.hold:
+                self.held.append(call)
+                return None
+            return self._write(*call)
         if table in self.fail:
             return route.fulfill(status=500, headers=cors, json={"message": "the fake fails this read"})
-        query = {k: v[0] for k, v in parse_qs(url.query).items()}
         return route.fulfill(status=200, headers=cors, json=self._read(table, query))
+
+    def release(self, table):
+        """Answer, in the order they came, the writes held for this table; later ones go through."""
+        self.hold.discard(table)
+        waiting = [call for call in self.held if call[3] == table]
+        self.held = [call for call in self.held if call[3] != table]
+        for call in waiting:
+            self._write(*call)
 
     def _read(self, table, query):
         if table == "my_teams":
@@ -177,7 +213,50 @@ class FakeBackend:
             return list(self.windows.values())
         wanted = query.get("season_id", f"eq.{SEASON}").removeprefix("eq.")
         if table == "contract_choices":
-            return [r for r in self.choices if r["season_id"] == wanted and self._visible(r)]
+            return [r for r in self.choices if r["season_id"] == wanted and self._visible(r)
+                    and not any(r is u for u in self.unseen)]
         if table == "team_choice_sharing":
             return [{"season_id": SEASON, "team_key": t, "shared": s} for t, s in sorted(self.sharing.items())]
         return []
+
+    def _can_write(self, table, body):
+        if body.get("changed_by") != UIDS[self.person] or body["team_key"] not in self.mine:
+            return False
+        if table == "contract_choices":
+            return body.get("origin") == "app" and self._state() == "open"
+        return any(row["state"] == "open" for row in self.windows.values())
+
+    def _write(self, route, cors, method, table, query, body):
+        refused = {"code": "42501", "message": "new row violates row-level security policy"}
+        self.writes.append((method, table, dict(body), {k: v.removeprefix("eq.") for k, v in query.items() if v.startswith("eq.")}))
+        if table not in TABLE_KEY or set(body) - (INSERT_COLUMNS if method == "POST" else UPDATE_COLUMNS)[table]:
+            return route.fulfill(status=403, headers=cors, json={"code": "42501", "message": "permission denied"})
+        refuse = self.refuse or table in self.refuse_tables
+        if method == "POST":
+            if refuse or not self._can_write(table, body):
+                return route.fulfill(status=403, headers=cors, json=refused)
+            if self._find(table, {k: body[k] for k in TABLE_KEY[table]}) is not None:
+                return route.fulfill(status=409, headers=cors, json={"code": "23505", "message": "duplicate key"})
+            if table == "contract_choices":
+                self.choices.append(dict(body))
+            else:
+                self.sharing[body["team_key"]] = body["shared"]
+            return route.fulfill(status=201, headers=cors, json=[self._shown(table, body)])
+        keys = {k: query[k].removeprefix("eq.") for k in TABLE_KEY[table] if k in query}
+        found = self._find(table, keys)
+        if found is None or refuse or not self._can_write(table, {**keys, **body}):
+            return route.fulfill(status=200, headers=cors, json=[])
+        if table == "contract_choices":
+            found.update(body)
+        else:
+            self.sharing[keys["team_key"]] = body["shared"]
+        return route.fulfill(status=200, headers=cors, json=[self._shown(table, {**keys, **body})])
+
+    def _find(self, table, keys):
+        if table == "team_choice_sharing":
+            return {} if keys["team_key"] in self.sharing else None
+        return next((r for r in self.choices if all(r[k] == keys[k] for k in KEY)), None)
+
+    @staticmethod
+    def _shown(table, body):
+        return {"choice": body["choice"]} if table == "contract_choices" else {"shared": body["shared"]}
