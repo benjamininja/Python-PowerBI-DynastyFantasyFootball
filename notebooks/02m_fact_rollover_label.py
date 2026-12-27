@@ -113,7 +113,10 @@ def main() -> int:
     print(f"[info] by decision (None is a copy with none): "
           f"{ {str(k): int(v) for k, v in by_decision.items()} }")
     print(f"[info] copies the rule could not place, by cause: {rows.attrs['counts']}")
-    print(f"[info] copies relabelled before the rollover, against what is expected of them:{rows.attrs['relabelled']}")
+    print(f"[info] copies relabelled before the rollover, against what is expected of them: "
+          f"{rows.attrs['relabelled']}")
+    print(f"[info] copies with a stored choice of their own team and a label other than FA: "
+          f"{rows.attrs['choice_not_fa']}")
     return 0
 
 

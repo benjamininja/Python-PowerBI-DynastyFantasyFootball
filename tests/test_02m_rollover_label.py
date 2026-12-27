@@ -236,11 +236,11 @@ class TestACopyRelabelledEarly:
     the commissioners changed it, so the table keeps what it expected."""
 
     def stored(self, *rows):
-        """(team_key, scorer_id, decision, contract_next, salary_next)."""
+        """(team_key, scorer_id, contract_was, salary_was)."""
         return pd.DataFrame({
             "season_id": [SEASON] * len(rows), "team_key": [r[0] for r in rows],
-            "scorer_id": [r[1] for r in rows], "decision": [r[2] for r in rows],
-            "contract_next": [r[3] for r in rows], "salary_next": [r[4] for r in rows]})
+            "scorer_id": [r[1] for r in rows], "contract_was": [r[2] for r in rows],
+            "salary_was": [r[3] for r in rows]})
 
     def test_a_first_relabelled_second_stays_expected_on_second(self):
         before = build(roster(("T1", "a", "1st", 4_000_000)))
@@ -327,10 +327,12 @@ class TestACopyRelabelledEarly:
         assert (row["contract_next"], row["salary_next"], row["action"]) == ("2nd", 1_000_000.0, ro.ACT_DONE)
         assert out.attrs["relabelled"] == {"as expected": 1, "to check by hand": 0}
 
-    def test_a_relabelled_minor_with_no_list_stays_as_stored(self):
+    def test_a_relabelled_minor_with_no_list_says_to_check_by_hand_as_a_minor_does(self):
         before = build(roster(("T1", "a", "Minor", 1_000_000)), elig=eligible("a"))
         out = build(roster(("T1", "a", "2nd", 1_000_000)), elig=NO_LIST, stored=before)
-        assert one(out, "a")["contract_next"] == "Minor"
+        row = one(out, "a")
+        assert (row["contract_next"], row["action"]) == (None, ro.ACT_NO_LIST)
+        assert (row["contract_was"], row["salary_was"]) == ("Minor", 1_000_000.0)
 
     def test_a_price_listed_later_is_taken_up(self):
         kept = choices(("T1", "a", "keep"))
@@ -361,25 +363,101 @@ class TestACopyRelabelledEarly:
         second = build(after, elig=eligible("b"), stored=first)
         pd.testing.assert_frame_equal(first, second)
 
-    def test_a_label_with_no_rule_and_no_stored_row_is_still_no_rule(self):
-        other = self.stored(("T1", "z", None, "2nd", 1.0))
+    def test_a_label_with_no_rule_and_no_memory_is_still_no_rule(self):
+        other = self.stored(("T1", "z", "1st", 1.0))
         out = build(roster(("T1", "a", "2nd", 5_000_000)), stored=other)
-        assert one(out, "a")["action"] == ro.ACT_OTHER.format(label="2nd")
+        row = one(out, "a")
+        assert row["action"] == ro.ACT_OTHER.format(label="2nd")
+        assert pd.isna(row["contract_was"]) and pd.isna(row["salary_was"])
 
-    def test_a_stored_row_with_no_expected_label_is_not_one(self):
-        none_expected = self.stored(("T1", "a", None, None, None))
+    def test_a_stored_row_with_no_memory_is_not_one(self):
+        none_expected = self.stored(("T1", "a", None, None))
         out = build(roster(("T1", "a", "2nd", 5_000_000)), stored=none_expected)
         assert one(out, "a")["action"] == ro.ACT_OTHER.format(label="2nd")
 
     def test_a_stored_row_of_another_season_is_not_read(self):
-        old = self.stored(("T1", "a", None, "2nd", 5_000_000.0)).assign(season_id="2025-2026")
+        old = self.stored(("T1", "a", "1st", 5_000_000.0)).assign(season_id="2025-2026")
         assert one(build(roster(("T1", "a", "2nd", 5_000_000)), stored=old), "a")["action"] == \
             ro.ACT_OTHER.format(label="2nd")
 
-    def test_a_label_with_a_rule_is_the_rules(self):
-        stale = self.stored(("T1", "a", None, "Minor", 1_000_000.0))
+    def test_a_label_with_a_rule_is_the_rules_and_is_the_memory_of_the_day(self):
+        stale = self.stored(("T1", "a", "Minor", 1_000_000.0))
         out = build(roster(("T1", "a", "1st", 4_000_000)), stored=stale)
-        assert (one(out, "a")["contract_next"], one(out, "a")["action"]) == ("2nd", ro.ACT_SECOND)
+        row = one(out, "a")
+        assert (row["contract_next"], row["action"]) == ("2nd", ro.ACT_SECOND)
+        assert (row["contract_was"], row["salary_was"]) == ("1st", 4_000_000.0)
+
+    def test_a_stored_row_gives_nothing_but_its_memory(self):
+        kept = choices(("T1", "a", "keep"))
+        before = build(roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "Minor", 1_000_000)),
+                       made=kept, price=prices(a=7_500_000), elig=eligible("b"))
+        scrambled = before.assign(decision="let_go", contract_next="2nd", salary_next=1.0, action="x")
+        emptied = before.assign(decision=None, contract_next=None, salary_next=float("nan"), action="y")
+        after = roster(("T1", "a", "X", 7_500_000), ("T1", "b", "2nd", 1_000_000))
+        rows = [build(after, made=kept, price=prices(a=7_500_000), elig=eligible("b"), stored=s)
+                for s in (before, scrambled, emptied)]
+        pd.testing.assert_frame_equal(rows[0], rows[1])
+        pd.testing.assert_frame_equal(rows[0], rows[2])
+
+    @pytest.mark.parametrize("gap", ["choices", "window", "ledger", "eligibility"])
+    def test_an_input_that_cannot_be_read_for_one_run_costs_that_days_row_only(self, gap):
+        kept = choices(("T1", "a", "keep"))
+        before = build(roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "FA", 2_000_000),
+                              ("T1", "c", "Minor", 1_000_000)),
+                       made=kept, price=prices(a=7_500_000), elig=eligible("c"))
+        after = roster(("T1", "a", "X", 7_500_000), ("T1", "b", "X", 2_000_000), ("T1", "c", "2nd", 1_000_000))
+        full = dict(made=kept, price=prices(a=7_500_000), elig=eligible("c"), led=on_team(("T1", "b")))
+        broken = dict(full)
+        if gap == "choices":
+            broken["made"] = no_choices()
+        elif gap == "window":
+            broken["win"] = window().iloc[0:0]
+        elif gap == "ledger":
+            broken["led"] = ledger()
+        else:
+            broken["elig"] = NO_LIST
+        during = build(after, stored=before, **broken)
+        assert (during["contract_was"].tolist(), during["salary_was"].tolist()) == \
+            (before["contract_was"].tolist(), before["salary_was"].tolist())
+        pd.testing.assert_frame_equal(build(after, stored=during, **full), build(after, stored=before, **full))
+
+    def test_a_kept_copy_on_first_says_expected_x_and_on_the_day_of_x_says_done(self):
+        kept = choices(("T1", "a", "keep"))
+        before = build(roster(("T1", "a", "FA", 2_000_000)), made=kept, price=prices(a=7_500_000))
+        mistaken = build(roster(("T1", "a", "1st", 2_000_000)), made=kept, price=prices(a=7_500_000),
+                         stored=before)
+        row = one(mistaken, "a")
+        assert (row["decision"], row["contract_next"], row["salary_next"]) == ("kept", "X", 7_500_000.0)
+        assert row["action"] == ro.ACT_DIFFERS.format(expected="X", label="1st")
+        assert (row["contract_was"], row["salary_was"]) == ("1st", 2_000_000.0)
+        assert mistaken.attrs["choice_not_fa"] == 1
+        corrected = build(roster(("T1", "a", "X", 7_500_000)), made=kept, price=prices(a=7_500_000),
+                          stored=mistaken)
+        assert (one(corrected, "a")["action"], corrected.attrs["choice_not_fa"]) == (ro.ACT_DONE, 1)
+
+    def test_with_no_choice_stored_the_label_decides_a_first_is_a_first(self):
+        before = build(roster(("T1", "a", "FA", 2_000_000)))
+        out = build(roster(("T1", "a", "1st", 2_000_000)), stored=before)
+        row = one(out, "a")
+        assert (row["contract_next"], row["action"]) == ("2nd", ro.ACT_SECOND)
+        assert out.attrs["choice_not_fa"] == 0
+
+    def test_an_eligible_minor_that_leaves_the_list_for_one_run_and_comes_back_is_a_minor_again(self):
+        day0 = build(roster(("T1", "a", "Minor", 1_000_000)), elig=eligible("a"))
+        day1 = build(roster(("T1", "a", "2nd", 1_000_000)), elig=eligible("b"), stored=day0)
+        assert one(day1, "a")["action"] == ro.ACT_DONE
+        day2 = build(roster(("T1", "a", "2nd", 1_000_000)), elig=eligible("a"), stored=day1)
+        row = one(day2, "a")
+        assert (row["contract_next"], row["action"]) == ("Minor", ro.ACT_DIFFERS.format(expected="Minor",
+                                                                                          label="2nd"))
+
+    @pytest.mark.parametrize("was", ["1st", "Minor"])
+    def test_a_stored_first_or_minor_with_no_salary_says_to_check_by_hand_not_that_no_price_is_listed(self, was):
+        out = build(roster(("T1", "a", "2nd", 3_000_000)), elig=eligible("b"),
+                    stored=self.stored(("T1", "a", was, None)))
+        row = one(out, "a")
+        assert row["action"] == ro.ACT_NO_SALARY and row["action"] != ro.ACT_NO_PRICE
+        assert out.attrs["counts"]["no price"] == 0
 
 
 class TestAnOpenWindow:
@@ -609,8 +687,8 @@ class TestTheStep:
     def test_it_reads_its_own_rows_so_a_relabelled_copy_keeps_its_expected_label(self, monkeypatch):
         rows = roster(("T1", "c", "2nd", 4_000_000))
         store_of(monkeypatch, rows, fact_rollover_label=pd.DataFrame({
-            "season_id": [SEASON], "team_key": ["T1"], "scorer_id": ["c"], "decision": [None],
-            "contract_next": ["2nd"], "salary_next": [4_000_000.0]}))
+            "season_id": [SEASON], "team_key": ["T1"], "scorer_id": ["c"], "contract_was": ["1st"],
+            "salary_was": [4_000_000.0]}))
         row = one(step.build(rows, NOW), "c")
         assert (row["contract_next"], row["action"]) == ("2nd", ro.ACT_DONE)
 
