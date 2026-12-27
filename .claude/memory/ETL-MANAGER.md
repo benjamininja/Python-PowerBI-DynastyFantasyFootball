@@ -12,9 +12,9 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 **First: PR #1062 (#559 PR 2)** at `5df6a93`: Green, reviewed (no blocking finding; the three advisories are #1087, low, briefed), re-proved, and **Ben's merge word is given** (button in this chat, 2026-12-27; PR #1062 issuecomment-8126096708). The merge waits for the end of the Daily Run of 2026-12-27 (run 52144398703, started 17:24 UTC), since its migration locks tables that the run writes. Then: `main`'s newest `tests` run green, the head and the merge state read again, the merge with `--match-head-commit`. The advisors were read before it at 17:22 UTC: security 5 INFO (RLS with no policy, the accepted tables) and 1 WARN (leaked password protection); performance 43 INFO unindexed foreign keys, 1 INFO unused index, 4 WARN RLS init plan, 2 WARN permissive policies. After it: the `push` job, the advisors again (new unindexed foreign keys of the new table are expected), the result on #559, the closeout of `e559-rollover`, and one line that lifts the merge hold to dff-docs-manager, dff-app-manager and dff-planner. After the next Daily Run: the counts on #559, the new one included (copies with a stored choice of their own team and a label other than `FA`).
 
-**#1076** (low, a hook pin): Ben's step is done and its diff read (#1076 issuecomment-8126169055); `e1076-hook-pin` commits it, runs the proof and opens the PR. Then the review, the re-proof, and Ben's word by button. At the closeout: one line on https://github.com/benjamininja/skills-plugins-hooks-agents/issues/410 that this pin has moved.
+**#1076** (low, a hook pin): PR #1089 at `10ff4e0` is Green, reviewed and re-proved, and **Ben's merge word is given** (button in this chat; recorded on the PR). Merge it after PR #1062, with `main` green. At the closeout of `e1076-hook-pin`: one line on https://github.com/benjamininja/skills-plugins-hooks-agents/issues/410 that this pin has moved, with the review's two advisories on the hook (PR #1089 issuecomment-8126277467).
 
-**#558 brief 3** (low): PR #1083, now at `d614a75` by dff-planner's ruling (a) (#558 issuecomment-8125970340), CI running. When green, the cap-ledger-auditor reads it, then the re-proof. **Ben: it merges as soon as it is Green,** before 2027-01-08 too, this PR alone (#558 issuecomment-8126097253).
+**#558 brief 3** (low): PR #1083, built by dff-planner's ruling (a) (#558 issuecomment-8125970340). The cap-ledger-auditor's one blocking finding, F1 (a date-dependent test: PR #1083 issuecomment-8126229177), has a fix pushed at `0f83f1a`; next: a fresh re-check of F1 alone, then the re-proof. **Ben: it merges as soon as it is Green,** before 2027-01-08 too, this PR alone (#558 issuecomment-8126097253).
 
 **#1079** (medium; Ben's go by the pane, 2026-12-27, 11:21 Central, read in dff-planner's chat: issuecomment-8126104333) is the next dispatch, as soon as fewer than two builders are at work: before #1045, never beside #1056; its PR says `Part of #1079`. After the first Daily Run with it, post there that the 6 rows are gone. **#1087** (low, no go needed) follows once PR #1062 is on `main`; on `main` before 2027-03-01.
 
@@ -77,6 +77,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ### Decided since the last merged state PR
 
+- 2026-12-27: Ben, "Merge #1089 (Recommended)" at `10ff4e0`.
 - 2026-12-27: Ben, "Merge #1062 (Recommended)" at `5df6a93` (PR #1062 issuecomment-8126096708), and "As soon as it is Green" for PR #1083 (#558 issuecomment-8126097253).
 - 2026-12-27: Ben, "Merge #1067", at `7dcafe2`, once the Daily Run of that day has started: done.
 - 2026-12-27: Ben, "Merge #1064" (PR #1064 issuecomment-8123459159).
