@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-27, 18:15Z, session 8646a09e-ba30-40f7-a0c2-52406f05def5. Not compacted; **prepared for a clear, at the end of the day** (Ben's word, 18:12Z). **The accuracy pass was made** at that time: `state_refs.py`, then each item of Next and Waiting against its ticket. Not checked: the parked tickets, and the live database. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 109 lines, about 16472 bytes.
+**Saved:** 2026-12-27, 18:17Z, session 8646a09e-ba30-40f7-a0c2-52406f05def5. Not compacted; **prepared for a clear, at the end of the day** (Ben's word, 18:12Z). **The accuracy pass was made** at that time: `state_refs.py`, then each item of Next and Waiting against its ticket. Not checked: the parked tickets, and the live database. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 109 lines, about 16472 bytes.
 
 ### Next (in order)
 
@@ -24,7 +24,7 @@ diff shows what moved and what was decided. The rules are in the
    - **#953:** once PR #1091 is on `main`, put Ben's two starts in his queue, in one sitting right after a Daily Run has ended: `owner-steps` with `delete-removed-sources`, then, when that is green, `etl-daily` with `accept_shrink` = `fact_rookie_rankings` (#953 issuecomment-8126597883). Never at the same time as #1006's steps 3 to 6. #954 waits for the result.
    - **#864:** dff-docs-manager's draft of the open bylaws points is posted (its issuecomment-8126832893) and not yet read. Check it before Ben sees it; its first point is that the bylaws say a $500M cap and the league plays with $300M.
    - **The Daily Run of 2026-12-28** (from 05:47Z, often hours late). #1057: `03z` should say applied again 36, 7 open (its issuecomment-8126401616); if so, close it. #559: the first counts of `fact_rollover_label`. #1045 and #790: nothing changes until a run applies a dynasty decision; then #1040 is live, Ben is asked for #1045 before the weekly pull that follows, and for #790 again.
-   - **#1080,** a grill: one-off tools for the contract changes in Fantrax. Ben looks for an import first (his queue). With one: a ticket for a command that writes the file. Without one: read Fantrax's terms on record, then ask Ben whether a script he runs may write there; until then our public promise 3 stands.
+   - **#1080:** Fantrax has no import, and Ben makes the changes by hand for now (its issuecomment-8127192875). Nothing to do before the look of 2027-02-01.
    - **#1065,** Ben's batch of page updates: when the list stands there, sort it by the table in its body and set its turn beside #999 and #964.
    - **The board** (`tools/board.py` of the central checkout, board 2; its `items` gives 100 of 321 cards, so read a card with `status`): in Ready are #964, #980 and #1087.
    a. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i.
@@ -61,7 +61,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** two open entries of this planner, each with `Session: 8646a09e-ba30-40f7-a0c2-52406f05def5`: "Look for an import of contracts in Fantrax's commissioner pages" (#1080), "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: 8646a09e-ba30-40f7-a0c2-52406f05def5`: "Give the PC its database login back, then run the first count of the monthly load" (#1006). His other entry, "Look for an import of contracts in Fantrax's commissioner pages" (#1080), is answered by his comment and recorded; it leaves once he marks it done.
 
 **On Ben, by hand:** what the commissioners still set for the bylaws: the number of teams that makes a Dispersal Draft go ahead, the date of cut day, the days of the auction, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
@@ -94,6 +94,7 @@ Send to the `local_...` id; a clear keeps it.
 | By 2027-01-31 | #558 brief 5 is on `main`: Fantrax can renew the league on any day in February. |
 | 2027-02-01 | Ask Ben for the vote's result: is a Dispersal Draft held in May (#1038), or does a new owner take the team over (#1039)? |
 | By 2027-06-01 | #393 and #566 are on `main`: the Rookie Draft starts in June. |
+| 2027-02-01 | #1080: ask Ben once how the about 1,100 contract changes of March are made, with that day's count. |
 | 2027-02-01 | Will #964, the page's locked decisions and next season, be live by 2027-02-15? If not, the question of a file for the 2027 rollover goes back to Ben. |
 | February 2027 | #875, the bot's host, by button; #93's dead-man's switch. |
 | 2027-02-15 | Has one load gone through by #1006's command? The rollover needs one on or after 2027-03-01. |
