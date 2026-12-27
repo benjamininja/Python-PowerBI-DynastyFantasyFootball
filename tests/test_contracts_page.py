@@ -249,6 +249,18 @@ def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_th
     assert "+ player.price" not in JS and "+= player.price" not in JS
 
 
+def test_the_page_adds_up_no_figure_it_prints_in_the_cap_table_or_the_dead_money_charges():
+    for name in ("money", "rate", "capTable", "dropRow", "dropList"):
+        text = _function(name, JS)
+        for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.max", "Math.min", "Math.abs",
+                       "Math.floor", "Math.ceil", "Math.trunc", "parseFloat(", "Number("):
+            assert needle not in text, (name, needle)
+        assert set(re.findall(r"Math\.\w+", text)) <= {"Math.round"}, name
+        assert not re.search(r"[\w)\]] [-*/%] [\w(]", text), f"{name}: no arithmetic between two values"
+        assert not re.search(r"[\w)\]] \+ [\w(\d]", text), f"{name}: no addition of two values"
+        assert re.findall(r"\+\+|--", text) == [], name
+
+
 def test_the_share_switch_stands_on_each_own_teams_block_and_one_team_view_and_nowhere_else():
     assert "shareSwitch(team)" in _function("overviewBlock", JS)
     one = _function("teamOverview", JS)

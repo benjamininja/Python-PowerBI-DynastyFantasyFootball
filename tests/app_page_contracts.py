@@ -189,12 +189,13 @@ TABLE_KEY = {"contract_choices": KEY, "team_choice_sharing": ("season_id", "team
 
 class FakeBackend:
     """`refuse` makes every write fail as a policy would. `unseen` rows are stored but not
-    returned by a read, as when another tab wrote them after this page loaded. `refuse_tables`
+    returned by a read, as when another tab wrote them after this page loaded; `unseen_sharing`
+    does the same for share rows, as (team_key, shared) pairs. `refuse_tables`
     refuses the writes to those tables only. A write to a table in `hold` is not answered until
     the test calls `release(table)`: the page then waits for it, as for a slow network."""
 
     def __init__(self, person, window_rows, choices=(), sharing=(), fail=(), refuse=False, unseen=(),
-                 refuse_tables=(), hold=()):
+                 refuse_tables=(), hold=(), unseen_sharing=()):
         self.person = person
         self.refuse_tables = set(refuse_tables)
         self.hold = set(hold)
@@ -205,6 +206,8 @@ class FakeBackend:
         self.unseen = [dict(r) for r in unseen]
         self.choices.extend(self.unseen)
         self.sharing = {team: shared for team, shared in sharing}
+        self.unseen_sharing = {team for team, _ in unseen_sharing}
+        self.sharing.update({team: shared for team, shared in unseen_sharing})
         self.fail = set(fail)
         self.refuse = refuse
         self.calls = []
@@ -261,7 +264,8 @@ class FakeBackend:
             return [r for r in self.choices if r["season_id"] == wanted and self._visible(r)
                     and not any(r is u for u in self.unseen)]
         if table == "team_choice_sharing":
-            return [{"season_id": SEASON, "team_key": t, "shared": s} for t, s in sorted(self.sharing.items())]
+            return [{"season_id": SEASON, "team_key": t, "shared": s} for t, s in sorted(self.sharing.items())
+                    if t not in self.unseen_sharing]
         return []
 
     def _can_write(self, table, body):
