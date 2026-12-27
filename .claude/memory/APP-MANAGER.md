@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 13:02 UTC, by session `b3458c94-407c-40a3-b1f6-3fb498a1d731`, at work. Ben typed `session-dispatch` in this chat on 2026-12-27. `main` stands at `325ff96`, its `tests` run green. Worktrees of this lane: `a788-review` and the state worktree. A background command waits for the heavy slot.
+**Saved:** 2026-12-27, 12:58 UTC, by session `b3458c94-407c-40a3-b1f6-3fb498a1d731`, at work. Ben typed `session-dispatch` in this chat on 2026-12-27. `main` stands at `325ff96`, its `tests` run green. Worktrees of this lane: `a788-review` and the state worktree. A background command waits for the heavy slot.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -14,7 +14,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 1. **#788**, PR #901, the review queue page: at `c4823af` with the menu link; the diff, the export and the security read are done (PR #901 issuecomment-8120811437), nothing blocking. **It waits for PR #1036** (#789, etl lane), which went back to its builder on an upheld finding (PR #1036 issuecomment-8120795773). When #1036 has merged: read Green at the head, ask Ben for the merge word by button, together with the closeout of `a788-review` (his word for the closeout stands: PR #901 issuecomment-8005553481), merge, close out. #1040 (etl lane) follows both and changes one sentence of the page.
 2. **#998, the page half:** ready, Ben's go stands (#998 issuecomment-8120365266). The dispatch as `a998-player-filter` (medium, `-Heavy`, no profile) was refused on 2026-12-27 at 12:53 UTC: `a274-layout-time` of dugout-standard-app held the heavy slot. Run it again when that builder is idle or gone; the brief is the planner's text plus the working lines of PR 1's dispatch comment. Board 2 is moved to In Progress at the dispatch (`tools/board.py status benjamininja 2 <url> --to`).
-3. **#868 PR 2**, the retirement of the two old pages (low; the brief: #868 issuecomment-8093024527): only on Ben's answer to the queue entry below that the live page is right.
+3. **#868 PR 2**, the retirement of the two old pages (low): Ben's word is given (#868 issuecomment-8120860374). It goes after PR #901 has merged, since both change `app.html`, `export_static.py`, the README and `tests/test_app_page.py`, and only on dff-planner's updated brief: the old one (issuecomment-8093024527) misses files that read the old pages. The ticket carries `waits:planner`.
 4. **#999**, the overview page (high, takes in #924): no go yet. dff-planner writes its two briefs after the one of #998.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -22,8 +22,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the queue entry "Look at the live Contracts page, then say if the two old pages can go" (#868), `Session:` `b3458c94-407c-40a3-b1f6-3fb498a1d731`.
-- **On the planner:** the two briefs of #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On Ben:** nothing. The merge word of PR #901 is asked when PR #1036 has merged.
+- **On the planner:** the updated brief of #868 PR 2; the two briefs of #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the other lanes:** PR #1036 (dff-etl-manager), sent back on F1; it merges right before PR #901.
 
 ### In flight
@@ -58,6 +58,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-27, by the pane: the live Contracts page is right and the two old pages go (#868 issuecomment-8120860374).
 - Ben, 2026-12-27: his word for the merge and closeout of PR #1043 (#868 1c, issuecomment-8120632314); done, live as `325ff96`. The planner, the same day: the menu link goes into PR #901, and PR #1036 merges first (PR #901 issuecomment-8120496695).
 - Ben, 2026-12-26: his word for the merge and closeout of PR #1028 (#868 1b-2, issuecomment-8100230431); done. The planner, the same day: every filter but All, and the search, read the whole roster (PR #1028 issuecomment-8099256874).
 - Ben, 2026-12-26: #998 is split and its backend half goes ahead of the Contracts page (#998 issuecomment-8095380368); the proposal of a waiting line for the heavy slot is posted for the Tools planner, with no go for a build (tools #472 issuecomment-8094903848).
