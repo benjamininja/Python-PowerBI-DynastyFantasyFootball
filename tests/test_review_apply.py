@@ -175,6 +175,90 @@ class TestFuzzy:
         assert (report["applied"], report["refused"]) == (2, [])
         assert len(etl.read_table("dim_rookie_prospect")) == 3
 
+    SRC_DT, SRC_NT = "WalterFootball_DT", "WalterFootball_NT"
+
+    def one_player_two_positions(self, school_a="Made Up U", school_b="Made Up U", reverse=False):
+        a = fuzzy("New Rookie", source=self.SRC_DT).assign(new_position="DT", new_school=school_a)
+        b = fuzzy("New Rookie", source=self.SRC_NT).assign(new_position="NT", new_school=school_b)
+        etl.file_queue(self.NAME, pd.concat([b, a] if reverse else [a, b]), apply.FUZZY_KEY, now=T1)
+        return [decision(self.NAME, ("New Rookie", self.SRC_DT), T1, "new_player", did="a"),
+                decision(self.NAME, ("New Rookie", self.SRC_NT), T1, "new_player", did="b")]
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_one_player_at_two_positions_is_one_prospect_and_one_alias_for_each_position(self, fuzzy_store, reverse):
+        report = run_fuzzy(self.one_player_two_positions(reverse=reverse))
+        assert (report["applied"], report["refused"]) == (2, [])
+        prospects = etl.read_table("dim_rookie_prospect")
+        added = prospects[~prospects["player_key"].isin(["pk1", "pk2"])]
+        assert len(added) == 1 and added.iloc[0].position_raw == "DT" and added.iloc[0].draft_year == 2027
+        aliases = etl.read_table("dim_player_alias").set_index("position_raw")
+        assert sorted(aliases.index) == ["DT", "NT"]
+        assert set(aliases["player_key"]) == {added.iloc[0].player_key} and set(aliases["decision"]) == {"new"}
+        assert stored(self.NAME)["resolution"].tolist() == ["applied:new_player"] * 2
+
+    def test_that_run_a_second_time_changes_nothing(self, fuzzy_store):
+        rows = self.one_player_two_positions()
+        run_fuzzy(rows)
+        before = (etl.read_table("dim_rookie_prospect"), etl.read_table("dim_player_alias"), stored(self.NAME))
+        report = run_fuzzy(rows)
+        assert (report["applied"], report["refused"], report["again"]) == (0, [], 0)
+        for was, now in zip(before, (etl.read_table("dim_rookie_prospect"), etl.read_table("dim_player_alias"),
+                                     stored(self.NAME))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_the_second_position_decided_in_a_later_run_joins_the_prospect_the_first_made(self, fuzzy_store):
+        first = decision(self.NAME, ("New Rookie", self.SRC_DT), T1, "new_player", did="a")
+        etl.file_queue(self.NAME, fuzzy("New Rookie", source=self.SRC_DT).assign(new_position="DT"),
+                       apply.FUZZY_KEY, now=T1)
+        run_fuzzy([first])
+        assert len(etl.read_table("dim_rookie_prospect")) == 3
+        etl.file_queue(self.NAME, fuzzy("New Rookie", source=self.SRC_NT).assign(new_position="NT"),
+                       apply.FUZZY_KEY, now=T2, within={"source": {self.SRC_NT}})
+        later = decision(self.NAME, ("New Rookie", self.SRC_NT), T2, "new_player", did="b")
+        report = run_fuzzy([first, later])
+        assert (report["applied"], report["refused"]) == (1, [])
+        got = etl.read_table("dim_rookie_prospect")
+        assert len(got) == 3
+        key = got[~got["player_key"].isin(["pk1", "pk2"])].iloc[0].player_key
+        assert etl.read_table("dim_player_alias").set_index("position_raw")["player_key"].to_dict() == {
+            "DT": key, "NT": key}
+        assert stored(self.NAME)["resolution"].tolist() == ["applied:new_player"] * 2
+
+    def test_a_row_of_the_same_position_and_school_as_a_stored_prospect_stays_refused(self, fuzzy_store):
+        run_fuzzy(self.one_player_two_positions()[:1])
+        etl.file_queue(self.NAME, fuzzy("New Rookie", source="WalterFootball_DE").assign(new_position="DT"),
+                       apply.FUZZY_KEY, now=T2, within={"source": {"WalterFootball_DE"}})
+        report = run_fuzzy([decision(self.NAME, ("New Rookie", "WalterFootball_DE"), T2, "new_player", did="c")])
+        assert (report["applied"], report["refused"]) == (0, [apply.REASON_NAME_TAKEN])
+
+    def test_one_name_at_two_positions_with_two_schools_is_refused_for_both(self, fuzzy_store):
+        report = run_fuzzy(self.one_player_two_positions(school_a="School A", school_b="School B"))
+        assert report["applied"] == 0 and report["refused"] == [apply.REASON_CONFLICT] * 2
+        assert len(etl.read_table("dim_rookie_prospect")) == 2 and not etl.table_exists("dim_player_alias")
+
+    def test_a_row_with_no_school_beside_two_positions_of_one_school_stays_refused(self, fuzzy_store):
+        sources = {"WalterFootball_DT": ("DT", "Made Up U"), "WalterFootball_NT": ("NT", "Made Up U"),
+                   "WalterFootball_OLB": ("OLB", "")}
+        etl.file_queue(self.NAME, pd.concat([fuzzy("New Rookie", source=s).assign(new_position=p, new_school=u)
+                                             for s, (p, u) in sources.items()]), apply.FUZZY_KEY, now=T1)
+        report = run_fuzzy([decision(self.NAME, ("New Rookie", s), T1, "new_player", did=s) for s in sources])
+        assert (report["applied"], report["refused"]) == (2, [apply.REASON_NAME_TAKEN])
+        assert len(etl.read_table("dim_rookie_prospect")) == 3
+
+    def test_a_decision_of_another_kind_beside_two_new_player_rows_is_a_conflict(self, fuzzy_store):
+        rows = self.one_player_two_positions()
+        rows[1] = decision(self.NAME, ("New Rookie", self.SRC_NT), T1, "same_player", did="b")
+        report = run_fuzzy(rows)
+        assert report["applied"] == 0 and report["refused"] == [apply.REASON_CONFLICT] * 2
+
+    @pytest.mark.parametrize("source, year", [("WalterFootball_DE", etl.CFG.rookie_class_year),
+                                              ("DraftSharks", etl.CFG.draft_year), ("src1", etl.CFG.draft_year)])
+    def test_the_new_prospect_has_the_class_of_its_source(self, fuzzy_store, source, year):
+        etl.file_queue(self.NAME, fuzzy("A One", source=source), apply.FUZZY_KEY, now=T1)
+        run_fuzzy([decision(self.NAME, ("A One", source), T1, "new_player")])
+        prospects = etl.read_table("dim_rookie_prospect")
+        assert prospects[~prospects["player_key"].isin(["pk1", "pk2"])].iloc[0].draft_year == year
+
     def test_two_decisions_that_lead_to_the_same_player_are_both_applied(self, fuzzy_store):
         etl.file_queue(self.NAME, pd.concat([fuzzy("A One", source="src1"), fuzzy("A One", source="src2")]),
                        apply.FUZZY_KEY, now=T1)
@@ -933,6 +1017,27 @@ class TestAWriteThatWasLostIsAppliedAgain:
         kept = (got, etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
         third = apply.apply_fuzzy(decisions=decisions(*rows), now=LATER + pd.Timedelta(days=1), out=lambda line: None)
         assert (third["applied"], third["again"]) == (0, 0)
+        for was, now in zip(kept, (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS),
+                                   stored(apply.FUZZY))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_one_player_at_two_positions_is_written_again_with_both_aliases_when_a_held_chain_took_them_away(
+            self, fuzzy_store):
+        sources = {"WalterFootball_DT": "DT", "WalterFootball_NT": "NT"}
+        etl.file_queue(apply.FUZZY, pd.concat([fuzzy("New Rookie", source=s).assign(new_position=p)
+                                               for s, p in sources.items()]), apply.FUZZY_KEY, now=T1)
+        rows = [decision(apply.FUZZY, ("New Rookie", s), T1, "new_player", did=s) for s in sources]
+        before = etl.read_table("dim_rookie_prospect")
+        run_fuzzy(rows)
+        added = self.a_held_chain_takes_the_prospect_and_the_alias_away(rows, before)
+        report = run_fuzzy_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (2, 2, [])
+        got = etl.read_table("dim_rookie_prospect")
+        assert got[~got["player_key"].isin(before["player_key"])]["player_key"].tolist() == added["player_key"].tolist()
+        assert set(etl.read_table(EMPTY_ALIAS)["player_key"]) == set(added["player_key"])
+        assert len(etl.read_table(EMPTY_ALIAS)) == 2
+        kept = (got, etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
+        assert run_fuzzy_later(rows)["applied"] == 0
         for was, now in zip(kept, (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS),
                                    stored(apply.FUZZY))):
             pd.testing.assert_frame_equal(was, now)

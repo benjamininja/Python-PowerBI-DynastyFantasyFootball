@@ -698,6 +698,42 @@ def _parse_rank_date(raw: str | None, capture_date: str | None = None) -> str | 
                 return d.isoformat()
     return raw
 
+# ── Class year of a rookie source, and the repair of a stored one (#1079) ──
+ROOKIE_CLASS_SOURCES = ("WalterFootball",)
+
+
+def rookie_class_year(source_name: str) -> int:
+    """The class a rookie source's lists are of: WalterFootball (every
+    `WalterFootball_*` page) ranks the class in `CFG.rookie_class_year`; every
+    other source (DraftSharks' rookie boards, the manual lists) keeps
+    `CFG.draft_year`, as its notebooks passed before."""
+    if str(source_name).strip().startswith(ROOKIE_CLASS_SOURCES):
+        return CFG.rookie_class_year
+    return CFG.draft_year
+
+
+def repair_prospect_draft_year(prospects: pd.DataFrame, rankings: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """`dim_rookie_prospect` with the class put right where it is wrong: a
+    prospect with no `gsis_id` whose rows in `fact_rookie_rankings` are all of
+    one `draft_year` takes that year as his own. A prospect with rows of two
+    classes, with none, or with a `gsis_id` is left as he is. Returns the frame
+    and how many prospects changed."""
+    if prospects is None or rankings is None or not len(prospects) or not len(rankings):
+        return prospects, 0
+    years = rankings.dropna(subset=["draft_year"]).groupby("player_key")["draft_year"].agg(["nunique", "first"])
+    years = years[years["nunique"] == 1]["first"]
+    want = prospects["player_key"].map(years)
+    free = prospects["gsis_id"].isna() | prospects["gsis_id"].astype(str).str.strip().eq("")
+    wrong = free & want.notna() & prospects["draft_year"].ne(want)
+    if not wrong.any():
+        return prospects, 0
+    fixed = prospects.copy()
+    fixed["draft_year"] = fixed["draft_year"].astype("Float64")
+    fixed.loc[wrong, "draft_year"] = want[wrong].astype("Float64")
+    fixed["draft_year"] = fixed["draft_year"].astype(prospects["draft_year"].dtype)
+    return fixed, int(wrong.sum())
+
+
 # ── Rookie-ranking matcher + ingester (canonical, alias-aware) ───────
 def add_players_from_source(
     new_players_df: pd.DataFrame,
