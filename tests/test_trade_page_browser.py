@@ -431,7 +431,11 @@ def test_a_line_names_a_pick_year_with_no_price_of_its_own_and_is_not_there_with
     assert _texts(page, "#pickYearNote") == [""]
 
     monkeypatch.setitem(DATA, f"assets/{KEY_TWO}.json", {"players": [], "picks": [_pick(2027, 2027)]})
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    page.select_option("#myTeam", value=KEY_ONE)
     page.select_option("#cpTeam", value=KEY_TWO)
+    page.locator("#navBtn-analysis").click()
     page.wait_for_selector("#receiveAssets tr")
     assert _texts(page, "#receiveAssets tr td:first-child") == ["2027 R1 (future)"]
     assert _texts(page, "#pickYearNote") == [""]
