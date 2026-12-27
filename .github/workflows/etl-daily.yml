@@ -19,6 +19,14 @@ on:
     - cron: '47 5 * * 0,1,2,5,6'
     - cron: '47 8 * * 3,4'
   workflow_dispatch:
+    inputs:
+      accept_shrink:
+        description: >-
+          One table that may shrink past its limit in this run, for a planned
+          deletion or rollover (ADR-0008, decision 6). Leave empty otherwise.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -45,6 +53,20 @@ jobs:
           cache-dependency-path: requirements.lock
 
       - run: pip install -r requirements.lock
+
+      - name: Check the accepted shrink names a table
+        if: inputs.accept_shrink != ''
+        env:
+          ACCEPT_SHRINK: ${{ inputs.accept_shrink }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "notebooks")
+          import etl_checks
+          name = os.environ["ACCEPT_SHRINK"]
+          if name not in etl_checks.load_registry():
+              sys.exit(f"accept_shrink names no table in docs/data_model.yml: {name}")
+          PY
 
       - name: Mint the data-PR token
         id: app-token
@@ -73,6 +95,7 @@ jobs:
         run: python scripts/write_sheets_key.py "${RUNNER_TEMP}/sheets-key.json"
 
       - name: Run the Daily Run
+        if: inputs.accept_shrink == ''
         env:
           GOOGLE_SHEETS_KEY_FILE: ${{ runner.temp }}/sheets-key.json
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -82,6 +105,19 @@ jobs:
           ETL_STORAGE: ${{ vars.ETL_STORAGE }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: bash scripts/run_daily.sh
+
+      - name: Run the Daily Run, accepting one shrink
+        if: inputs.accept_shrink != ''
+        env:
+          GOOGLE_SHEETS_KEY_FILE: ${{ runner.temp }}/sheets-key.json
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FANTRAX_API_KEY_FOOTBALL: ${{ secrets.FANTRAX_API_KEY_FOOTBALL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_ADMIN: ${{ secrets.DISCORD_WEBHOOK_URL_ADMIN }}
+          ETL_STORAGE: ${{ vars.ETL_STORAGE }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          ACCEPT_SHRINK: ${{ inputs.accept_shrink }}
+        run: bash scripts/run_daily.sh --accept-shrink "${ACCEPT_SHRINK}"
 
   keepalive:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.ETL_DAILY_ENABLED == 'true')
