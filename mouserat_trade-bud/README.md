@@ -55,12 +55,13 @@ frontend/choices.html GM Desk's contract choices page (#682): an owner's candida
   choices.js          their locked prices (data/choices.json, from routers/choices.py), his
                       saved choices and share toggle through the Data API, read only outside
                       an open window. Same session, same build, same constants as the shell.
-frontend/contracts.html GM Desk's Contracts page (#868), read only for now: the picker (with the
-  contracts.js        whole league), the window line, the overview, filters with counts and a
-                      search by name, a card per player with what is due, and dead money by
-                      drop (data/contracts.json, from routers/contracts.py); the owner's teams,
-                      the window and the saved choices through the Data API. Same session, same
-                      build, same constants as the shell; it writes nothing.
+frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the whole league), the
+  contracts.js        window line, the overview, filters with counts and a search by name, a
+                      card per player with what is due, and dead money by drop
+                      (data/contracts.json, from routers/contracts.py); the owner's teams, the
+                      window and the saved choices through the Data API. It writes the owner's
+                      choices and the share switch through the Data API, only while a window is
+                      open, and nothing else. Same session, same build, same constants as the shell.
 frontend/team.html  GM Desk's team page (#867): an owner's cap for this season and the next,
   team.js             and each dead money charge (data/team_cap.json, from routers/team.py),
                       his team from app.my_teams only; reads and writes nothing else.

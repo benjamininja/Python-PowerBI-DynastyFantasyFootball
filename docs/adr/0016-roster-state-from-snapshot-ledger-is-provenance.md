@@ -155,7 +155,7 @@
       - *`rank`: Fantrax's rank as of a period equals win percentage descending, then points for descending, worked out from `fact_matchup`, for 28 of 28 teams in periods 1, 2 and 3. Record, points for and points against match too. The rank runs across both Conferences, 1 to 28. No two teams have yet tied on record and points (the closest gap inside a record group was 0.07), so a tiebreak past points for is unobserved, and Fantrax serves no tiebreak setting. The by-period standings view serves any past period on demand, so Fantrax's own rank can be asked for again.*
       - *`playoff_odds`: dropped. It is not parsed, not stored and has no ticket. Fantrax serves it for the current standings only, with no history, and it was filled for the 14 teams of one Conference and blank for the other in all five captures.*
       - *`salary_remaining`: Fantrax serves the current value in every reply, never a past period's. It goes to #97: `04s` still saves the plain standings reply in each period's raw file, and #97 parses it there for the Review check above. Measured: Salary Remaining plus non-Minors salary is the 300,000,000 cap for 20 of 28 teams; the other 8 show 1.0M to 7.45M less room, most likely Fantrax's dead-money charge.*
-      - ***Standings** is a derived term ([CONTEXT.md](../../CONTEXT.md)): the teams ordered as of a Scoring Period by win percentage, then points for, from Matchups. Nothing is stored, and #118 adds no helper or measure for it.*
+      - ***Standings** is a derived term ([GLOSSARY.md](../../GLOSSARY.md)): the teams ordered as of a Scoring Period by win percentage, then points for, from Matchups. Nothing is stored, and #118 adds no helper or measure for it.*
       - *`04s` asks for the plain `COMBINED` standings only. The two by-period probes it sent on 2026-10-04 are gone.*
 12. **Division by join.**
     - Facts carry `team_key`. Conference comes from `dim_fantasy_teams`, and the Division name from `dim_division (season_id, conference)`.
@@ -285,7 +285,7 @@
 
 1. **The Change Poll is dropped.** The current roster refreshes with the daily run. `ops.change_poll_state`, which nothing reads or writes, is removed by a migration that stops if the table holds a row.
 2. **Each day's roster is kept for good** in a private table, one row per player and Conference at each read: his team, or no team, with Roster Slot, salary, contract and Fantrax's own status (taken or free agent). Free agency of a Conference is a place like a team. This is an exception to [ADR-0020](0020-daily-runs-weekly-finals.md), which keeps no dailies: a move is worked out from two days, and a later score needs both of them. ADR-0020's reason does not apply, since the table is private and has no published copy to disagree with.
-3. **The daily run compares two reads and writes the moves between them** (Inferred Moves in [CONTEXT.md](../../CONTEXT.md); the mark `inferred` stands only on a trade).
+3. **The daily run compares two reads and writes the moves between them** (Inferred Moves in [GLOSSARY.md](../../GLOSSARY.md); the mark `inferred` stands only on a trade).
    - From a team to free agency is a drop. From free agency to a team is a claim.
    - From one team to another of the same Conference is a **trade, marked `inferred`**, whether players went both ways or one.
    - A player on no roster whom Fantrax still calls taken is **held**: the two replies disagree, so no move is written, and he is compared with his last settled place at the next read.

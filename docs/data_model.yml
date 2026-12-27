@@ -607,7 +607,7 @@ tables:
       group_sort_order. category_code, category_name and the Fantrax block
       are read from dim_fantrax_scoring_rule's newest season, never typed.
       unit is Special Teams for the Special teams group (return yards,
-      blocked kicks), else the Fantrax block (CONTEXT.md, Unit).
+      blocked kicks), else the Fantrax block (GLOSSARY.md, Unit).
       nflverse_columns names the load_player_stats columns whose sum is the
       count, joined by a plus sign; it is null for a count nflverse's season
       file is not known to hold, and the baseline scores such a category 0.
