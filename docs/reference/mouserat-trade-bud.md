@@ -27,7 +27,7 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   [subfolder README](../../mouserat_trade-bud/README.md).
 - The backend imports nothing from `discord_bot/` and computes no cap total: it
   reads `dim_fantasy_teams`, `fact_team_cap`, `fact_fantasy_teams` and, for GM
-  Desk's team page, `fact_dead_money`. It does work
+  Desk's Contracts page, `fact_dead_money`. It does work
   out each player's next-season salary from `dim_contract`, with a copy of the ETL's
   `carries_next_season` rule (`data_access.py`; a test holds the two equal).
 - **Production is static JSON, no server, no secret**

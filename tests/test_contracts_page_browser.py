@@ -3,7 +3,7 @@
 The page is served from the frontend folder over http and run in Chromium with the real,
 pinned supabase-js build from its CDN. Every request to the one backend goes to the fake of
 app_page_contracts, and the contracts file is answered with made-up rows. A made-up session is
-put in the tab's sessionStorage, as test_team_page_browser does. Reading, filtering and
+put in the tab's sessionStorage, as test_review_page_browser does. Reading, filtering and
 looking write nothing, so those tests hold that the fake saw no write; the tests of 1c click Keep,
 Let go and the share switch, and read what the fake was sent. Marked `browser`: it skips where
 Chromium is not installed; CI runs it in the app-browser job, where REQUIRE_BROWSER=1 makes that
@@ -20,8 +20,8 @@ from urllib.parse import urlparse
 
 import pytest
 
-from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, UIDS, FakeBackend, choice_row, player,
-                                session, windows, with_players)
+from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, DEAD_MONEY_UNKNOWN, UIDS, FakeBackend,
+                                choice_row, player, session, windows, with_players)
 
 pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -34,6 +34,7 @@ STORAGE_KEY = "mouserat-app-auth"
 SETTLED = "#content:not([hidden]), #no-team:not([hidden]), #read-error:not([hidden])"
 SIGNED_OUT = "#signed-out:not([hidden])"
 THIS, NEXT = "2026-2027", "2027-2028"
+MISSING = object()
 
 _BREAK_GET_SESSION = """
 (() => {
@@ -367,10 +368,46 @@ def test_one_team_shows_both_seasons_the_read_day_the_next_season_line_and_the_d
     assert first.locator(".when-dropped").text_content() == "Dropped 2026-10-05. Contract 1st, salary $10,000,000."
     assert first.locator("li.charge").all_text_contents() == [
         f"{THIS}: 50% of salary, $5,000,000", f"{NEXT}: 40% of salary, $4,000,000"]
+    one_season = details.locator('li.drop[data-scorer="s-101"]')
+    assert one_season.locator("li.charge").all_text_contents() == [f"{THIS}: 50% of salary, $2,500,000"]
+    assert one_season.locator(f'li.charge[data-season="{NEXT}"]').count() == 0
+    assert one_season.locator(".assumed").count() == 0
     assert details.locator('li.drop[data-scorer="s-102"] .assumed').text_content() == (
         "Contract assumed: it was not read from a roster.")
     assert details.locator('li.drop[data-scorer="s-102"] .who').text_content() == "Unnamed player"
     assert backend.writes == []
+
+
+def file_with_day(day):
+    if day is MISSING:
+        return {key: value for key, value in CONTRACTS.items() if key != "dead_money_as_of"}
+    return {**CONTRACTS, "dead_money_as_of": day}
+
+
+def dead_money_lines(page):
+    return page.locator(".dead-money-day")
+
+
+@pytest.mark.parametrize("day", [MISSING, None, "", "   ", "not a day", "2026-13-01", "2026-00-10", "2026-12-00",
+                                 "2026-12-32", "2026-12-3", " 2026-12-03", "2026-12-03T15:30:00+00:00", 20261203, True, {}, []])
+def test_a_missing_blank_or_unreadable_day_reads_unknown_never_a_guess(tab, day):
+    _, open_page, _ = tab
+    page, _ = open_page("two", file=file_with_day(day))
+    for key in ("T1", "T2"):
+        pick(page, key)
+        assert dead_money_lines(page).all_text_contents() == [DEAD_MONEY_UNKNOWN, DEAD_MONEY_UNKNOWN]
+        assert "2026" not in "".join(dead_money_lines(page).all_text_contents())
+    assert page.locator("#content").is_visible()
+
+
+@pytest.mark.parametrize("day, text", [("2026-11-22", "Dead Money as of 22 Nov 2026"),
+                                       ("2026-12-01", "Dead Money as of 1 Dec 2026"),
+                                       ("2027-01-31", "Dead Money as of 31 Jan 2027")])
+def test_the_day_is_written_as_the_file_holds_it(tab, day, text):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", file=file_with_day(day))
+    pick(page, "T1")
+    assert dead_money_lines(page).all_text_contents() == [text, text]
 
 
 def test_a_team_with_no_drop_a_team_with_nothing_due_and_a_team_with_no_cap_each_say_so(tab):

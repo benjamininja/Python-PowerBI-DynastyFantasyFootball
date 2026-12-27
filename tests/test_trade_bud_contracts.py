@@ -145,7 +145,7 @@ def test_the_file_has_one_entry_per_team_sorted_by_team_key_with_its_own_fields(
     assert "T9" not in [t["team_key"] for t in out["teams"]], "a roster row of a team the dimension lacks is not listed"
 
 
-def test_the_cap_and_the_drops_are_the_figures_of_the_team_router_as_they_are(monkeypatch):
+def test_the_cap_and_the_drops_are_the_figures_of_the_cap_tables_as_they_are(monkeypatch):
     out = _run(monkeypatch)
     t1 = _team(out, "T1")
     assert [(s["season_id"], s["is_current_season"]) for s in t1["seasons"]] == [("2026-2027", True), ("2027-2028", False)]
@@ -187,6 +187,14 @@ def test_the_price_is_the_next_seasons_and_only_on_a_free_agent_copy(monkeypatch
     tables = _tables()
     tables["fact_salary_price_list"] = pd.DataFrame({"season": [2026], "scorer_id": ["s1"], "salary": [5.0]})
     assert all(p["price"] is None for t in _run(monkeypatch, tables)["teams"] for p in t["players"])
+
+
+def test_an_fa_copy_whose_salary_in_the_price_list_is_not_a_number_has_no_price(monkeypatch):
+    tables = _tables()
+    tables["fact_salary_price_list"].loc[tables["fact_salary_price_list"]["scorer_id"] == "s12", "salary"] = float("nan")
+    t1 = _players(_run(monkeypatch, tables), "T1")
+    assert t1["s12"]["price"] is None, "a NaN salary is no price, never zero"
+    assert t1["s1"]["price"] == 7.0
 
 
 def test_choice_kind_is_fa_keep_for_an_fa_copy_and_null_for_every_other_contract(monkeypatch):

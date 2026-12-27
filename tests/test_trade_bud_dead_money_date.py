@@ -123,8 +123,8 @@ def test_the_exporter_writes_the_routers_answer_into_meta_json():
 
 
 def test_the_date_is_not_typed_anywhere_in_the_backend_or_the_page():
-    for path in (_BACKEND / "data_access.py", _BACKEND / "routers" / "teams.py", _BACKEND / "routers" / "team.py",
-                 _APP / "export_static.py", _APP / "frontend" / "trade.html", _APP / "frontend" / "team.js"):
+    for path in (_BACKEND / "data_access.py", _BACKEND / "routers" / "teams.py", _BACKEND / "routers" / "contracts.py",
+                 _APP / "export_static.py", _APP / "frontend" / "trade.html", _APP / "frontend" / "contracts.js"):
         text = path.read_text(encoding="utf-8")
         assert "2026-11-22" not in text and "22 Nov" not in text, path.name
 
@@ -132,7 +132,7 @@ def test_the_date_is_not_typed_anywhere_in_the_backend_or_the_page():
 @pytest.fixture(scope="module")
 def exported_dir(tmp_path_factory):
     """The real export on the published snapshot, with the per-team valuation files stubbed out:
-    only meta.json, team_cap.json and the date's own path are under test, and the valuations take
+    only meta.json, contracts.json and the date's own path are under test, and the valuations take
     40 seconds."""
     import export_static
 
@@ -153,32 +153,32 @@ def exported(exported_dir):
 
 
 @pytest.fixture(scope="module")
-def exported_team_cap(exported_dir):
-    return json.loads((exported_dir / "team_cap.json").read_text(encoding="utf-8"))
+def exported_contracts(exported_dir):
+    return json.loads((exported_dir / "contracts.json").read_text(encoding="utf-8"))
 
 
-def test_team_cap_json_holds_the_same_day_as_meta_json_and_the_table(exported, exported_team_cap):
-    assert "dead_money_as_of" in exported_team_cap
-    assert exported_team_cap["dead_money_as_of"] == exported["dead_money_as_of"]
+def test_contracts_json_holds_the_same_day_as_meta_json_and_the_table(exported, exported_contracts):
+    assert "dead_money_as_of" in exported_contracts
+    assert exported_contracts["dead_money_as_of"] == exported["dead_money_as_of"]
     captured = pd.to_datetime(da.read_parquet("fact_fantasy_teams")["ledger_captured_at"], utc=True, errors="coerce")
     newest = captured.max()
     expected = None if pd.isna(newest) else str(newest.tz_convert("America/New_York").date())
-    assert exported_team_cap["dead_money_as_of"] == expected
+    assert exported_contracts["dead_money_as_of"] == expected
 
 
-def test_team_cap_json_field_is_null_or_a_plain_day_the_page_can_read(exported_team_cap):
-    value = exported_team_cap["dead_money_as_of"]
+def test_contracts_json_field_is_null_or_a_plain_day_the_page_can_read(exported_contracts):
+    value = exported_contracts["dead_money_as_of"]
     if value is None:
         return
     assert isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value)
     assert pd.Timestamp(value).date().isoformat() == value
 
 
-def test_the_team_page_types_no_day_and_never_passes_it_through_a_date():
-    team_js = (_APP / "frontend" / "team.js").read_text(encoding="utf-8")
-    assert "Dead Money as of " in team_js and '"unknown"' in team_js
-    assert "2026-11-22" not in team_js and "22 Nov" not in team_js
-    assert "new Date" not in team_js.split("function deadMoneyLine")[1].split("function dropRow")[0]
+def test_the_contracts_page_types_no_day_and_never_passes_it_through_a_date():
+    contracts_js = (_APP / "frontend" / "contracts.js").read_text(encoding="utf-8")
+    assert "Dead Money as of " in contracts_js and '"unknown"' in contracts_js
+    assert "2026-11-22" not in contracts_js and "22 Nov" not in contracts_js
+    assert "new Date" not in contracts_js.split("function deadMoneyLine")[1].split("function dropRow")[0]
 
 
 def test_meta_json_holds_the_newest_ledger_capture_of_the_table_as_an_eastern_day(exported):
