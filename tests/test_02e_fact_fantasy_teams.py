@@ -202,7 +202,7 @@ class TestNoReply:
         for p in raw.glob("fantrax_public_rosters_*.json"):
             p.unlink()
         old = periods(pd.Timestamp("2025-09-01", tz="UTC"))
-        new = periods(pd.Timestamp("2027-09-01", tz="UTC")).assign(season_id="2027-2028")
+        new = periods(pd.Timestamp("2026-09-01", tz="UTC")).assign(season_id="2027-2028")
         pd.concat([old, new], ignore_index=True).to_parquet(
             data / "dim_scoring_period.parquet", index=False)
         run(raw)
