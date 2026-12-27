@@ -15,7 +15,9 @@ name: etl-daily
 
 on:
   schedule:
-    - cron: '47 5 * * *'
+    # Two lines: the league's bids are processed on Wednesday and Thursday morning.
+    - cron: '47 5 * * 0,1,2,5,6'
+    - cron: '47 8 * * 3,4'
   workflow_dispatch:
 
 permissions:
