@@ -150,10 +150,12 @@ time from the snapshot, and the site rebuilds whenever new data lands on
 
 ## Checks
 
-Three checks must pass before anything merges to `main`: `pii-scan` (no
-owner personal data in a public repo), `tests` and `bot-tests`. Branch and
-commit conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). Design
-decisions are recorded in [docs/adr/](docs/adr/).
+A change merges to `main` only after its required checks pass: no owner
+personal data in a public repository, the test suites, and the checks on
+the published tables and the database. The list, with the branch and
+commit conventions, is in
+[CONTRIBUTING.md](CONTRIBUTING.md#required-checks). Design decisions are
+recorded in [docs/adr/](docs/adr/).
 
 ---
 
