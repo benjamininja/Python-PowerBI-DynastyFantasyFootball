@@ -12,7 +12,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 **First: PR #1062 (#559 PR 2).** The re-check of `09fc5d3` is posted (PR #1062 issuecomment-8123905330): F1 closed, **F10 blocking and upheld**, F11 to F13 advisory. Its builder fixes F10 with F12 and F13. F11 is a rule question for dff-planner (`waits:planner`); when it is answered, send the builder one line. The builder then posts its one answer. A fresh reviewer re-checks F10 and what F11 changed, and nothing else. Then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Whether a keep goes with a trade is in Ben's queue (dff-planner's); the merge does not wait for it.
 
-**PR #1067 (#1060): two start times.** Ben chose (a) (#1060 issuecomment-8124155343); the go is on again. A fresh builder has pushed the two cron lines (`7dcafe2`, CI running at 15:51 UTC). When it reports green: one review of the new lines (low), dff-planner's read of the new head (a workflow file), the re-proof, and Ben's merge word. Merge only after the Daily Run of 2026-12-27 has started, and not between 05:47 and 11:17 UTC.
+**PR #1067 (#1060): two start times.** Ben chose (a) (#1060 issuecomment-8124155343). The lines are pushed at `7dcafe2` and reviewed: no blocking finding, two advisory (the review comment on the PR, 15:55 UTC). Left, in order: `storage-pg` was the last check still running; dff-planner's read of this head (`waits:planner`); the re-proof comment; Ben's merge word by button. Merge only after the Daily Run of 2026-12-27 has started, and not between 05:47 and 11:17 UTC.
 
 **PR #1070 (#551 brief 2)** is reviewed at `4650d59` (PR #1070 issuecomment-8124282406): **F1 and F2 blocking and upheld**, F3 to F7 advisory. Its builder fixes F1, F2 and F4 to F7. F3 and the six readings of the PR body wait for dff-planner (`waits:planner`); when it has answered, send the builder one line. Then its one answer, and a fresh reviewer re-checks F1, F2 and what the answer changed. Both files are on the closed list, so it merges on Green alone.
 
@@ -45,7 +45,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** F11 on PR #1062 (the next dff-planner's first answer); F3 and six readings on PR #1070; brief 5 of #551; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** F11 on PR #1062 (the next dff-planner's first answer); F3 and six readings on PR #1070; the read of PR #1067's new head; brief 5 of #551; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
