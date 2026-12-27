@@ -54,9 +54,9 @@ The rest is in [personas.md](personas.md).
 - **No page reads a Discord id.** An id is owner PII and stays in `shared`
   ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 5;
   [CLAUDE.md](../../CLAUDE.md), the `mouserat_trade-bud/` section).
-- **The account that holds the Supabase project can read everything**, the
-  private choices included. No policy binds that account; the masking and the
-  blind commissioner write bind the app's roles only
+- **The masking and the blind commissioner write bind the app's roles only.**
+  The account that holds the Supabase project is outside them, an accepted
+  consequence recorded in the ADRs
   ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) and
   [ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md), Consequences).
 

@@ -306,12 +306,7 @@ decision 2, amended 2026-11-26).
 
 1. **What an app admin needs beyond the masked view and the review queue.** The
    record names those two and no other page for this role.
-2. **Whether the app admin and the person who holds the Supabase project's
-   account are one person.** The account can read everything and no policy binds
-   it
-   ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md), Consequences). The
-   record does not say how the two are kept apart.
-3. **How an app admin is told that a role load changed.** A scheduled run's
+2. **How an app admin is told that a role load changed.** A scheduled run's
    notice says when a count changed
    ([ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 2,
    amended 2026-11-25); who reads that notice is not in the record.

@@ -32,8 +32,8 @@ Name the file and the heading, and use a relative link, for example
 
 ## Rules for the text
 
-- A persona is a role, never a person. No owner's name, team or account
-  appears on any of these pages.
+- A persona is a role, never a person. No owner's name, team, Discord
+  account or Supabase account appears on any of these pages.
 - Each claim links the ADR, ticket or page that says it.
 - What the record does not show is an open question. It is never guessed.
 - Built is told apart from decided. A thing that is only decided, or only
