@@ -64,21 +64,20 @@ person may own more than one team
 - **Sign in with Discord** and open the pages their roles allow
   ([`app.html`](../../mouserat_trade-bud/frontend/app.html)). Built.
 - **Make and change contract choices,** share a team's choices, and read other
-  teams' shared or passed choices, on two pages: the choices page
-  ([`choices.html`](../../mouserat_trade-bud/frontend/choices.html)) and the
-  Contracts page ([`contracts.js`](../../mouserat_trade-bud/frontend/contracts.js))
+  teams' shared or passed choices, on one page: the Contracts page
+  ([`contracts.js`](../../mouserat_trade-bud/frontend/contracts.js))
   ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 3). Built.
   No window is open to test it live today: the live test waits for the first
   open window
   ([#1030](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1030)).
-- **Read their team's cap and dead money, this season and the next**
-  ([`team.html`](../../mouserat_trade-bud/frontend/team.html),
-  [#867](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/867)). Built.
+- **Read their team's cap and dead money, this season and the next,** on the
+  Contracts page
+  ([#868](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/868)). Built.
 - **Read contracts** for own teams, any team or the whole league
-  ([`contracts.html`](../../mouserat_trade-bud/frontend/contracts.html)). Built. Two
-  pieces are still open: the retirement of the two older pages
-  ([#868](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/868))
-  and the locked decisions and next season's contracts
+  ([`contracts.html`](../../mouserat_trade-bud/frontend/contracts.html)). Built. The two
+  older pages, the choices page and the team page, now send the visitor on to
+  it. One piece is still open: the locked decisions and next season's
+  contracts
   ([#964](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/964)).
 - **Use the trade tool,** with no sign-in
   ([`trade.html`](../../mouserat_trade-bud/frontend/trade.html)). Built.
@@ -183,8 +182,10 @@ owner too, and holds no edge over other owners
   are held
   ([#663](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/663),
   [#1024](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1024)).
-  Today the choices page stops anyone with no team
-  ([#1024](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1024), point 2).
+  Today the Contracts page, for anyone with no team, shows only a line that
+  says they own no team in GM Desk and there are no contracts for them to see
+  ([`contracts.js`](../../mouserat_trade-bud/frontend/contracts.js);
+  [#1024](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1024), point 2).
 
 ### What they may do
 
