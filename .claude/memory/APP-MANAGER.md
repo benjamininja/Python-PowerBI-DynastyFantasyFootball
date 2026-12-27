@@ -6,28 +6,28 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 16:24 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. One background command waits for `main`'s `tests` on `0a5f036`. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510). Worktrees of this lane: `a999-overview` and the state worktree.
+**Saved:** 2026-12-27, 16:49 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, **prepared for a clear,** at the size alarm (about 320,000 tokens). Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. No background command is running. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510); if it has stopped, Ben's queue entry holds the command. Current block: 65 lines, about 10,800 bytes. Worktrees of this lane: `a999-overview` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. PR #1068 has merged, so its builder starts when the list is there and dff-planner has set its place beside #999.
-2. **#1057**, Ben's live test of the review queue page: its steps are in his queue. After it, the counts of the next Daily Run go on #1057, with no name.
-3. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645), the briefs are issuecomment-8120591613. **PR 1 is dispatched** (`a999-overview`, issuecomment-8124914620); next: its plan comment, then its PR, the code review and the re-proof (the `docs-build` job runs the export; `overview.json` has 28 teams and seven positions). PR 2 after PR 1. Ben's word merges each.
+1. **PR #1077** (#999 PR 1, the overview page's backend; medium, heavy) is open at `75b3a19`, not read against its brief yet; only `storage-pg` was still running. Next, in order (PR #1077 issuecomment-8125424983): **two cold review passes** at high by `pr-code-reviewer` (982 lines, ruleset `mrp-dff-code-review`; the packet's shape is in `references/code-review.md`; ticket #999, brief issuecomment-8120591613, worktree `a999-overview`); the re-proof (the `docs-build` log already says `overview.json`: 28 teams, 7 positions; the counts of stance and activity are to be checked); **Ben's word by button**; the merge once `main`'s newest `tests` run is green; the closeout. Then PR 2, the page, from its brief in the same comment, on Ben's go for both (#999 issuecomment-8120730645), with `-Ticket 999 -Heavy`.
+2. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. PR #1068 has merged, so its builder starts when the list is there and dff-planner has set its place beside #999.
+3. **#1057**, the live test of the review queue page: Ben has tested it (issuecomment-8125351319, read only in part). After the next Daily Run has applied the decisions, this lane posts the counts per list on #1057, with no name; that comment says what the run should do. #1079, the fix he found, is the etl lane's.
 4. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 5. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 6. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI.
 
 ### Waiting
 
-- **On Ben:** the live test of #1057 (dff-planner's entry in his queue), and his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes", sent to dff-docs-manager, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
+- **On Ben:** his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes" in his queue, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
 - **On the planner:** nothing that holds this lane. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
-- **On the other lanes:** nothing.
+- **On the other lanes:** nothing. `main` stood at `091d1d6` (docs lane), its `tests` run going at this save.
 
 ### In flight
 
-- `a999-overview` (#999 PR 1, medium, heavy), session `22451d2f-7643-4fa0-a614-b8354fc0e438`, branch `worktree-a999-overview`, from `main` at `0a5f036`: at work, no PR yet.
+- `a999-overview` (#999 PR 1, medium, heavy), session `22451d2f-7643-4fa0-a614-b8354fc0e438`, branch `worktree-a999-overview`: PR #1077 at `75b3a19`; it waits for `storage-pg`, then sends this manager a line.
 
 ### Peers
 
