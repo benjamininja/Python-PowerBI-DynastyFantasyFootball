@@ -1833,19 +1833,28 @@ tables:
       same salary; Minor stays Minor while the newest eligibility list holds the
       player (etl_minor_eligibility) and becomes 2nd off it; an FA copy becomes X
       at its price in fact_salary_price_list when its keep choice is `keep`.
-      decision is for FA copies only: kept, let_go, no_choice (no choice stored, on
-      the same team as FA in the last Scoring Period that ended before the fa_keep
-      deadline) or not_applicable (not on that team then, so claimed after the
-      period; a copy claimed between the turnover and the deadline's last second
-      reads not_applicable where it is no_choice, and both return to the pool).
+      decision is for FA copies only: kept, let_go, no_choice (no choice stored,
+      and the copy's team held it, an open stint in fact_roster_transactions as it
+      stood at the fa_keep deadline, read on the New York clock) or not_applicable
+      (not on that team then, so claimed after the deadline). A ledger with no
+      rows, or whose newest move is before the deadline, cannot say, and makes a
+      row to check by hand. An FA copy with no choice of its own team, whose
+      player has a keep of another team of the same Conference (dim_fantasy_teams),
+      has an empty decision and an action that says to check it by hand: a keep
+      may go with a trade (bylaws 6.2), which is the owner's to say.
       Before the deadline an FA copy has an empty decision and the action says the
       window is open: the table never says a choice is missing while it is open.
-      A label with no rule, a kept player with no price, no eligibility list, a
-      deadline period that cannot be read and a passed deadline with no fa_keep
-      choice of the season to read each make a row whose action says so (an FA
-      copy is never sent back to the pool because no choices were read); the step
-      logs the counts and does not stop. It builds only while fact_fantasy_teams holds
-      2026-2027, and after the rollover its rows stay as they were.
+      A copy relabelled before the rollover keeps what the table expected of it:
+      where its label has no rule and the table already holds an expected label
+      for it, decision, contract_next and salary_next stay as stored, and action
+      says done or to check it by hand (#963 compares Fantrax with that label).
+      A label with no rule and no stored row, a kept player with no price, no
+      eligibility list, a ledger that does not reach the deadline and a passed
+      deadline with no fa_keep choice of the season to read each make a row whose
+      action says so (an FA copy is never sent back to the pool because no choices
+      were read); the step logs the counts and does not stop. It builds only while
+      fact_fantasy_teams holds 2026-2027, and after the rollover its rows stay as
+      they were.
 
 # Tables with no parquet file (ADR-0018 decisions 10 and 11, #108). Only the
 # migration generator reads this section: the publish gate and the drift check

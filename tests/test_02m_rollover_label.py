@@ -28,8 +28,7 @@ NOW = pd.Timestamp("2026-12-01T12:00:00Z")
 BEFORE = pd.Timestamp("2026-11-10T12:00:00Z")
 DEADLINE = pd.Timestamp("2026-11-20T04:59:59Z")
 FINAL = pd.Timestamp("2027-03-01T04:59:59Z")
-P10_END = pd.Timestamp("2026-11-20T01:14:59Z")
-P11_END = pd.Timestamp("2026-11-27T01:14:59Z")
+AFTER = ("T9", "zz", "claim", "2026-11-22 09:00:00")
 
 
 def stamps(values):
@@ -44,18 +43,20 @@ def roster(*rows, season=SEASON):
         "contract_id": [r[2] for r in rows], "contract_value": [float(r[3]) for r in rows]})
 
 
-def state(period, *rows, season=SEASON):
-    """(team_key, scorer_id, contract_id) in one period of Roster State."""
+def ledger(*moves):
+    """(team_key, scorer_id, event_type, event_date on the New York clock), oldest first."""
     return pd.DataFrame({
-        "season_id": [season] * len(rows), "period": [period] * len(rows),
-        "team_key": [r[0] for r in rows], "scorer_id": [r[1] for r in rows],
-        "contract_id": [r[2] for r in rows]})
+        "team_key": [m[0] for m in moves], "scorer_id": [m[1] for m in moves],
+        "event_type": [m[2] for m in moves], "event_seq": list(range(1, len(moves) + 1)),
+        "event_date": pd.to_datetime([m[3] for m in moves]).astype("datetime64[us]")})
 
 
-def periods(season=SEASON):
-    return pd.DataFrame({
-        "season_id": [season] * 3, "period": [9, 10, 11],
-        "end_at": stamps(["2026-11-13T01:14:59Z", P10_END, P11_END])})
+def on_team(*copies):
+    """A ledger that reaches past the deadline, with each (team_key, scorer_id) claimed before it."""
+    return ledger(*[(t, s, "claim", "2026-11-10 12:00:00") for t, s in copies], AFTER)
+
+
+TEAMS = pd.DataFrame({"team_key": ["T1", "T2", "T3", "T9"], "conference": ["East", "East", "West", "East"]})
 
 
 def window(deadline=DEADLINE, kind="fa_keep", season=SEASON):
@@ -89,14 +90,15 @@ NO_LIST = MinorEligibility([], None, frozenset())
 OTHERS_CHOICE = choices(("T9", "zz", "let_go"))
 
 
-def build(rows, rs=None, win=None, made=None, price=None, elig=None, now=NOW):
+def build(rows, led=None, win=None, made=None, price=None, elig=None, now=NOW, stored=None):
     """`made` defaults to one choice of another copy, so the season has choices to
-    read and a copy without one is a copy that made none."""
-    return ro.build(rows, rs if rs is not None else state(10), periods(),
+    read and a copy without one is a copy that made none. `led` defaults to a
+    ledger that reaches past the deadline and holds no copy of the roster."""
+    return ro.build(rows, led if led is not None else on_team(), TEAMS,
                     win if win is not None else window(),
                     made if made is not None else OTHERS_CHOICE,
                     price if price is not None else prices(),
-                    elig if elig is not None else eligible(), now)
+                    elig if elig is not None else eligible(), now, stored)
 
 
 def one(frame, scorer):
@@ -129,21 +131,15 @@ class TestTheRule:
         assert (row["decision"], row["contract_next"], row["action"]) == ("let_go", None, ro.ACT_RELEASE)
         assert pd.isna(row["salary_next"])
 
-    def test_no_choice_on_the_team_as_fa_in_the_deadlines_period_is_no_choice(self):
-        row = one(build(roster(("T1", "a", "FA", 2_000_000)), rs=state(10, ("T1", "a", "FA"))), "a")
+    def test_no_choice_on_the_team_at_the_deadline_is_no_choice(self):
+        row = one(build(roster(("T1", "a", "FA", 2_000_000)), led=on_team(("T1", "a"))), "a")
         assert (row["decision"], row["contract_next"], row["action"]) == ("no_choice", None, ro.ACT_RELEASE)
 
     def test_a_copy_not_on_that_team_then_is_not_applicable(self):
         rows = roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "FA", 2_000_000))
-        out = build(rows, rs=state(10, ("T2", "a", "FA"), ("T1", "c", "FA")))
+        out = build(rows, led=on_team(("T2", "a"), ("T1", "c")))
         assert [one(out, s)["decision"] for s in ("a", "b")] == ["not_applicable", "not_applicable"]
         assert one(out, "a")["action"] == ro.ACT_RELEASE
-
-    def test_the_period_read_is_the_last_one_that_ended_before_the_deadline(self):
-        rows = roster(("T1", "a", "FA", 2_000_000))
-        late = build(rows, rs=pd.concat([state(10, ("T1", "z", "FA")), state(11, ("T1", "a", "FA"))],
-                                        ignore_index=True))
-        assert (late.attrs["period"], one(late, "a")["decision"]) == (10, "not_applicable")
 
     def test_any_other_label_has_no_expected_label_and_says_to_check_by_hand(self):
         out = build(roster(("T1", "a", "2nd", 5_000_000), ("T1", "b", "X", 1_000_000)))
@@ -154,9 +150,154 @@ class TestTheRule:
         assert out.attrs["counts"]["other label"] == 2
 
 
+class TestTheLedgerAtTheDeadline:
+    """F2 of the review: who was on the team is read from the ledger as it stood at
+    the keep deadline, on the New York clock."""
+
+    ROWS = roster(("T1", "a", "FA", 2_000_000))
+
+    def test_a_copy_claimed_after_the_deadline_was_not_on_the_team(self):
+        led = ledger(("T1", "a", "claim", "2026-11-20 09:00:00"), AFTER)
+        assert one(build(self.ROWS, led=led), "a")["decision"] == "not_applicable"
+
+    def test_a_copy_claimed_after_the_last_period_lock_and_before_the_deadline_was(self):
+        led = ledger(("T1", "a", "claim", "2026-11-19 22:00:00"), AFTER)
+        assert one(build(self.ROWS, led=led), "a")["decision"] == "no_choice"
+
+    def test_a_copy_dropped_before_the_deadline_and_claimed_again_after_was_not(self):
+        led = ledger(("T1", "a", "claim", "2026-11-01 09:00:00"), ("T1", "a", "drop", "2026-11-05 09:00:00"),
+                     ("T1", "a", "claim", "2026-11-21 09:00:00"), AFTER)
+        assert one(build(self.ROWS, led=led), "a")["decision"] == "not_applicable"
+
+    def test_a_copy_traded_in_before_the_deadline_was_on_the_team(self):
+        led = ledger(("T1", "a", "trade", "2026-11-18 09:00:00"), AFTER)
+        assert one(build(self.ROWS, led=led), "a")["decision"] == "no_choice"
+
+    def test_the_deadline_is_read_on_the_new_york_clock(self):
+        late = ledger(("T1", "a", "claim", "2026-11-19 23:59:58"), AFTER)
+        past = ledger(("T1", "a", "claim", "2026-11-20 00:00:01"), AFTER)
+        assert one(build(self.ROWS, led=late), "a")["decision"] == "no_choice"
+        assert one(build(self.ROWS, led=past), "a")["decision"] == "not_applicable"
+
+    def test_an_empty_ledger_says_to_check_by_hand_and_counts_it(self):
+        out = build(self.ROWS, led=ledger())
+        row = one(out, "a")
+        assert (row["decision"], row["contract_next"], row["action"]) == (None, None, ro.ACT_UNREAD)
+        assert out.attrs["counts"]["ledger unread"] == 1
+
+    def test_a_ledger_that_ends_before_the_deadline_says_the_same(self):
+        led = ledger(("T1", "a", "claim", "2026-11-10 12:00:00"))
+        row = one(build(self.ROWS, led=led), "a")
+        assert (row["decision"], row["action"]) == (None, ro.ACT_UNREAD)
+
+    def test_a_choice_needs_no_ledger(self):
+        out = build(self.ROWS, led=ledger(), made=choices(("T1", "a", "let_go")))
+        assert one(out, "a")["decision"] == "let_go"
+
+    def test_the_deadline_period_inputs_are_gone(self):
+        assert not hasattr(ro, "deadline_period") and not hasattr(ro, "on_fa_in_period")
+
+
+class TestAKeepOfAnotherTeamOfTheConference:
+    """F8 of the review: a keep may travel with a trade, which is the owner's to say."""
+
+    ROWS = roster(("T1", "a", "FA", 2_000_000))
+
+    def test_a_keep_of_another_team_of_the_conference_is_a_row_to_check_by_hand(self):
+        out = build(self.ROWS, led=on_team(), made=choices(("T2", "a", "keep")), price=prices(a=1_000_000))
+        row = one(out, "a")
+        assert (row["decision"], row["contract_next"], row["action"]) == (None, None, ro.ACT_KEPT_ELSEWHERE)
+        assert pd.isna(row["salary_next"]) and out.attrs["counts"]["kept elsewhere"] == 1
+
+    def test_a_keep_in_the_other_conference_is_not_one(self):
+        out = build(self.ROWS, made=choices(("T3", "a", "keep")))
+        assert one(out, "a")["decision"] == "not_applicable"
+        assert out.attrs["counts"]["kept elsewhere"] == 0
+
+    def test_a_let_go_of_another_team_is_not_a_keep(self):
+        assert one(build(self.ROWS, made=choices(("T2", "a", "let_go"))), "a")["decision"] == "not_applicable"
+
+    def test_the_copys_own_choice_comes_first(self):
+        out = build(self.ROWS, made=choices(("T2", "a", "keep"), ("T1", "a", "let_go")))
+        assert one(out, "a")["decision"] == "let_go"
+
+    def test_the_ledger_is_not_asked(self):
+        out = build(self.ROWS, led=ledger(), made=choices(("T2", "a", "keep")))
+        assert one(out, "a")["action"] == ro.ACT_KEPT_ELSEWHERE and out.attrs["counts"]["ledger unread"] == 0
+
+
+class TestACopyRelabelledEarly:
+    """F3 of the review: #963 compares Fantrax with the label that was right before
+    the commissioners changed it, so the table keeps what it expected."""
+
+    def stored(self, *rows):
+        """(team_key, scorer_id, decision, contract_next, salary_next)."""
+        return pd.DataFrame({
+            "season_id": [SEASON] * len(rows), "team_key": [r[0] for r in rows],
+            "scorer_id": [r[1] for r in rows], "decision": [r[2] for r in rows],
+            "contract_next": [r[3] for r in rows], "salary_next": [r[4] for r in rows]})
+
+    def test_a_first_relabelled_second_stays_expected_on_second(self):
+        before = build(roster(("T1", "a", "1st", 4_000_000)))
+        out = build(roster(("T1", "a", "2nd", 4_000_000)), stored=before)
+        row = one(out, "a")
+        assert (row["contract_now"], row["contract_next"], row["salary_next"], row["action"]) == \
+            ("2nd", "2nd", 4_000_000.0, ro.ACT_DONE)
+        assert out.attrs["counts"]["relabelled early"] == 1 and out.attrs["counts"]["other label"] == 0
+
+    def test_a_kept_free_agent_relabelled_x_stays_kept_at_its_price(self):
+        before = build(roster(("T1", "a", "FA", 2_000_000)), made=choices(("T1", "a", "keep")),
+                       price=prices(a=7_500_000))
+        out = build(roster(("T1", "a", "X", 7_500_000)), made=choices(("T1", "a", "keep")), stored=before)
+        row = one(out, "a")
+        assert (row["decision"], row["contract_next"], row["salary_next"], row["action"]) == \
+            ("kept", "X", 7_500_000.0, ro.ACT_DONE)
+
+    def test_the_right_label_at_another_salary_is_a_row_to_check_by_hand(self):
+        before = build(roster(("T1", "a", "FA", 2_000_000)), made=choices(("T1", "a", "keep")),
+                       price=prices(a=7_500_000))
+        out = build(roster(("T1", "a", "X", 3_000_000)), made=choices(("T1", "a", "keep")), stored=before)
+        assert one(out, "a")["action"] == ro.ACT_DIFFERS_SALARY.format(label="X")
+
+    def test_an_eligible_minor_relabelled_second_by_mistake_stays_expected_on_minor(self):
+        before = build(roster(("T1", "a", "Minor", 1_000_000)), elig=eligible("a"))
+        out = build(roster(("T1", "a", "2nd", 1_000_000)), elig=eligible("a"), stored=before)
+        row = one(out, "a")
+        assert (row["contract_next"], row["salary_next"]) == ("Minor", 1_000_000.0)
+        assert row["action"] == ro.ACT_DIFFERS.format(expected="Minor", label="2nd")
+
+    def test_a_second_run_gives_the_same_rows(self):
+        before = build(roster(("T1", "a", "1st", 4_000_000), ("T1", "b", "Minor", 1_000_000)),
+                       elig=eligible("b"))
+        after = roster(("T1", "a", "2nd", 4_000_000), ("T1", "b", "2nd", 1_000_000))
+        first = build(after, elig=eligible("b"), stored=before)
+        second = build(after, elig=eligible("b"), stored=first)
+        pd.testing.assert_frame_equal(first, second)
+
+    def test_a_label_with_no_rule_and_no_stored_row_is_still_no_rule(self):
+        other = self.stored(("T1", "z", None, "2nd", 1.0))
+        out = build(roster(("T1", "a", "2nd", 5_000_000)), stored=other)
+        assert one(out, "a")["action"] == ro.ACT_OTHER.format(label="2nd")
+
+    def test_a_stored_row_with_no_expected_label_is_not_one(self):
+        none_expected = self.stored(("T1", "a", None, None, None))
+        out = build(roster(("T1", "a", "2nd", 5_000_000)), stored=none_expected)
+        assert one(out, "a")["action"] == ro.ACT_OTHER.format(label="2nd")
+
+    def test_a_stored_row_of_another_season_is_not_read(self):
+        old = self.stored(("T1", "a", None, "2nd", 5_000_000.0)).assign(season_id="2025-2026")
+        assert one(build(roster(("T1", "a", "2nd", 5_000_000)), stored=old), "a")["action"] == \
+            ro.ACT_OTHER.format(label="2nd")
+
+    def test_a_label_with_a_rule_is_the_rules(self):
+        stale = self.stored(("T1", "a", None, "Minor", 1_000_000.0))
+        out = build(roster(("T1", "a", "1st", 4_000_000)), stored=stale)
+        assert (one(out, "a")["contract_next"], one(out, "a")["action"]) == ("2nd", ro.ACT_SECOND)
+
+
 class TestAnOpenWindow:
     def test_before_the_deadline_a_free_agent_has_no_decision(self):
-        out = build(roster(("T1", "a", "FA", 2_000_000)), rs=state(10, ("T1", "a", "FA")), now=BEFORE)
+        out = build(roster(("T1", "a", "FA", 2_000_000)), led=on_team(("T1", "a")), now=BEFORE)
         row = one(out, "a")
         assert (row["decision"], row["contract_next"], row["action"]) == (None, None, ro.ACT_OPEN)
         assert out.attrs["counts"]["window open"] == 1
@@ -168,7 +309,7 @@ class TestAnOpenWindow:
 
     def test_the_table_never_says_a_choice_is_missing_while_it_is_open(self):
         out = build(roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "FA", 2_000_000)),
-                    rs=state(10, ("T1", "a", "FA")), now=BEFORE)
+                    led=on_team(("T1", "a")), now=BEFORE)
         assert out["decision"].isna().all()
 
     def test_a_window_of_another_kind_is_not_the_keep_window(self):
@@ -184,10 +325,10 @@ class TestAPassedWindowWithNoChoicesRead:
     """F1 of the review: no keep choice of the season to read is not "nobody chose"."""
 
     ROWS = roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "FA", 2_000_000), ("T1", "c", "1st", 4_000_000))
-    RS = state(10, ("T1", "a", "FA"))
+    RS = on_team(("T1", "a"))
 
     def test_no_choice_rows_at_all_says_so_and_sends_no_copy_to_the_pool(self):
-        out = build(self.ROWS, rs=self.RS, made=no_choices())
+        out = build(self.ROWS, led=self.RS, made=no_choices())
         for scorer in ("a", "b"):
             row = one(out, scorer)
             assert pd.isna(row["decision"]) and pd.isna(row["contract_next"]) and pd.isna(row["salary_next"])
@@ -199,19 +340,19 @@ class TestAPassedWindowWithNoChoicesRead:
         other = choices(("T1", "a", "keep")).assign(choice_kind="resign")
         old = choices(("T1", "a", "keep")).assign(season_id="2025-2026")
         for made in (other, old):
-            out = build(self.ROWS, rs=self.RS, made=made)
+            out = build(self.ROWS, led=self.RS, made=made)
             assert one(out, "a")["action"] == ro.ACT_NO_CHOICES
 
     def test_the_other_labels_are_untouched(self):
-        assert one(build(self.ROWS, rs=self.RS, made=no_choices()), "c")["contract_next"] == "2nd"
+        assert one(build(self.ROWS, led=self.RS, made=no_choices()), "c")["contract_next"] == "2nd"
 
     def test_one_keep_row_of_the_season_makes_the_rest_a_missed_choice(self):
-        out = build(self.ROWS, rs=self.RS, made=choices(("T1", "a", "keep")), price=prices(a=3_000_000))
+        out = build(self.ROWS, led=self.RS, made=choices(("T1", "a", "keep")), price=prices(a=3_000_000))
         assert [one(out, s)["decision"] for s in ("a", "b")] == ["kept", "not_applicable"]
         assert out.attrs["counts"]["choices unread"] == 0
 
     def test_an_open_window_still_says_it_is_open(self):
-        out = build(self.ROWS, rs=self.RS, made=no_choices(), now=BEFORE)
+        out = build(self.ROWS, led=self.RS, made=no_choices(), now=BEFORE)
         assert one(out, "a")["action"] == ro.ACT_OPEN
 
 
@@ -223,8 +364,8 @@ class TestACorrectedChoice:
         assert (one(kept, "a")["decision"], one(corrected, "a")["decision"]) == ("kept", "let_go")
 
     def test_a_choice_of_another_team_does_not_count(self):
-        out = build(roster(("T1", "a", "FA", 2_000_000)), rs=state(10, ("T1", "z", "FA")),
-                    made=choices(("T2", "a", "keep")))
+        out = build(roster(("T1", "a", "FA", 2_000_000)), led=on_team(("T1", "z")),
+                    made=choices(("T3", "a", "keep")))
         assert one(out, "a")["decision"] == "not_applicable"
 
 
@@ -240,23 +381,18 @@ class TestWhatTheRuleCannotPlace:
                     price=prices(z=1_000_000))
         assert one(out, "a")["action"] == ro.ACT_NO_PRICE
 
-    def test_a_deadline_period_with_no_roster_state_says_to_check_by_hand(self):
-        out = build(roster(("T1", "a", "FA", 2_000_000)), rs=state(9, ("T1", "a", "FA")))
+    def test_a_ledger_before_the_deadline_makes_a_row_that_says_so_and_a_count(self):
+        out = build(roster(("T1", "a", "FA", 2_000_000)), led=ledger(("T1", "a", "claim", "2026-09-01 09:00:00")))
         row = one(out, "a")
         assert (row["decision"], row["action"]) == (None, ro.ACT_UNREAD)
-        assert out.attrs["counts"]["period unread"] == 1
-
-    def test_no_period_ended_before_the_deadline(self):
-        early = pd.Timestamp("2026-09-01T00:00:00Z")
-        out = build(roster(("T1", "a", "FA", 2_000_000)), win=window(early), now=NOW)
-        assert one(out, "a")["action"] == ro.ACT_UNREAD
+        assert out.attrs["counts"]["ledger unread"] == 1
 
     def test_a_minor_with_no_eligibility_list_says_to_check_by_hand(self):
         out = build(roster(("T1", "a", "Minor", 1_000_000)), elig=NO_LIST)
         assert one(out, "a")["action"] == ro.ACT_NO_LIST and out.attrs["counts"]["no minors list"] == 1
 
     def test_a_chosen_player_needs_no_roster_state(self):
-        out = build(roster(("T1", "a", "FA", 2_000_000)), rs=state(9), made=choices(("T1", "a", "let_go")))
+        out = build(roster(("T1", "a", "FA", 2_000_000)), led=ledger(), made=choices(("T1", "a", "let_go")))
         assert one(out, "a")["decision"] == "let_go"
 
 
@@ -269,7 +405,7 @@ class TestTheFrame:
 
     def test_the_decision_is_for_free_agents_only(self):
         out = build(roster(("T1", "a", "1st", 1), ("T1", "b", "Minor", 2), ("T1", "c", "FA", 3)),
-                    rs=state(10, ("T1", "z", "FA")))
+                    led=on_team(("T1", "z")))
         assert out["decision"].notna().sum() == 1
 
     def test_the_rows_carry_the_rosters_label_and_salary(self):
@@ -308,8 +444,8 @@ def fantrax_list():
 
 
 def store_of(monkeypatch, rows, **extra):
-    tables = {"fact_fantasy_teams": rows, "fact_roster_state": state(10, ("T1", "b", "FA")),
-              "dim_scoring_period": periods(), "dim_choice_window": window(),
+    tables = {"fact_fantasy_teams": rows, "fact_roster_transactions": on_team(("T1", "b")),
+              "dim_fantasy_teams": TEAMS, "dim_choice_window": window(),
               "fact_contract_choices": choices(("T1", "b", "keep")),
               "fact_minor_eligibility": fantrax_list(),
               "dim_fantrax_crosswalk": pd.DataFrame({"scorer_id": ["a"], "gsis_id": ["g-a"]}),
@@ -360,12 +496,36 @@ class TestTheStep:
             step.main()
         assert s.writes == []
 
-    def test_it_fails_on_a_missing_calendar_and_writes_nothing(self, monkeypatch):
+    def test_it_fails_on_a_missing_team_table_and_writes_nothing(self, monkeypatch):
         s = store_of(monkeypatch, roster(("T1", "a", "1st", 1)))
-        del s.tables["dim_scoring_period"]
-        with pytest.raises(RuntimeError, match="dim_scoring_period is missing"):
+        del s.tables["dim_fantasy_teams"]
+        with pytest.raises(RuntimeError, match="dim_fantasy_teams is missing"):
             step.main()
         assert s.writes == []
+
+    def test_it_reads_neither_roster_state_nor_the_calendar(self, monkeypatch):
+        s = store_of(monkeypatch, roster(("T1", "a", "1st", 1)))
+        asked = []
+        real = s.read_table
+        monkeypatch.setattr(etl, "read_table", lambda name, columns=None: (asked.append(name), real(name))[1])
+        assert step.main() == 0
+        assert "fact_roster_state" not in asked and "dim_scoring_period" not in asked
+        assert "fact_roster_transactions" in asked
+
+    def test_a_missing_ledger_after_the_deadline_makes_rows_that_say_so(self, monkeypatch, capsys):
+        s = store_of(monkeypatch, roster(("T1", "z", "FA", 2_000_000)))
+        del s.tables["fact_roster_transactions"]
+        assert step.main() == 0
+        assert s.writes == [("fact_rollover_label", 1)]
+        assert "'ledger unread': 1" in capsys.readouterr().out
+
+    def test_it_reads_its_own_rows_so_a_relabelled_copy_keeps_its_expected_label(self, monkeypatch):
+        rows = roster(("T1", "c", "2nd", 4_000_000))
+        store_of(monkeypatch, rows, fact_rollover_label=pd.DataFrame({
+            "season_id": [SEASON], "team_key": ["T1"], "scorer_id": ["c"], "decision": [None],
+            "contract_next": ["2nd"], "salary_next": [4_000_000.0]}))
+        row = one(step.build(rows, NOW), "c")
+        assert (row["contract_next"], row["action"]) == ("2nd", ro.ACT_DONE)
 
     def test_no_choices_or_prices_yet_does_not_stop_it(self, monkeypatch):
         s = store_of(monkeypatch, roster(("T1", "b", "FA", 2_000_000)))

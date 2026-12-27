@@ -10,22 +10,24 @@
 # **Grain:** `(season_id, team_key, scorer_id)`, one row per rostered copy,
 # rewritten whole each run.
 #
-# **What it reads, as stored:** `fact_fantasy_teams` (the roster), `fact_roster_state`
-# and `dim_scoring_period` (who was on the team as `FA` in the last period that
-# ended before the keep deadline), `fact_contract_choices` and `dim_choice_window`
-# (02l's published tables, never schema `app`), `fact_salary_price_list` (the 2027
-# price of a kept player) and the minors eligibility through
-# `etl_minor_eligibility`. No network, no sign-in, no database login.
+# **What it reads, as stored:** `fact_fantasy_teams` (the roster), `fact_roster_transactions`
+# (the ledger as it stood at the keep deadline, on the New York clock: who was on the
+# team then), `dim_fantasy_teams` (each team's Conference), `fact_contract_choices` and
+# `dim_choice_window` (02l's published tables, never schema `app`),
+# `fact_salary_price_list` (the 2027 price of a kept player), the minors eligibility
+# through `etl_minor_eligibility` and this table's own rows (a copy relabelled before
+# the rollover keeps the label expected of it). No network, no sign-in, no database login.
 #
 # **Builds only while the roster holds season 2026-2027.** On another roster season it
 # says so, writes nothing and succeeds, so the rows stay for the check after the
 # rollover. The 2028 ladder is #560's.
 #
 # **A copy the rule cannot place** (a label with no rule, a kept player with no price,
-# no eligibility list, a deadline period that cannot be read, or a passed keep
-# deadline with no keep choice of the season to read) makes a row whose `action`
-# says so and a count in the log. It never stops the step, and it never says a copy
-# goes back to the pool because it read no choices.
+# no eligibility list, a ledger that does not reach the keep deadline, a passed keep
+# deadline with no keep choice of the season to read, or a player kept by another team
+# of the same Conference) makes a row whose `action` says so and a count in the log.
+# It never stops the step, and it never says a copy goes back to the pool because it
+# read no choices.
 #
 # **Output:** counts only. No player, team or salary value is printed.
 #
@@ -81,6 +83,9 @@ def prices_for(season_id: str) -> pd.Series:
 
 
 def build(roster: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
+    ledger = read_optional("fact_roster_transactions", ["team_key", "scorer_id", "event_type", "event_seq",
+                                                        "event_date"])
+    stored = read_optional(TABLE, ro.COLUMNS)
     fantrax = read_optional("fact_minor_eligibility", ["scorer_id", "capture_date", "season"])
     computed = (etl.read_table("fact_nfl_minor_eligibility")
                 if etl.table_exists("fact_nfl_minor_eligibility")
@@ -90,8 +95,8 @@ def build(roster: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
     window = read_optional("dim_choice_window", ["season_id", "choice_kind", "deadline_at", "final_at"])
     choices = read_optional("fact_contract_choices", ["season_id", "team_key", "scorer_id", "choice_kind",
                                                       "choice", "origin", "changed_at"])
-    return ro.build(roster, read_required("fact_roster_state"), read_required("dim_scoring_period"),
-                    window, choices, prices_for(ro.ROLLOVER_SEASON), elig, now)
+    return ro.build(roster, ledger, read_required("dim_fantasy_teams"), window, choices,
+                    prices_for(ro.ROLLOVER_SEASON), elig, now, stored)
 
 
 def main() -> int:
@@ -107,7 +112,6 @@ def main() -> int:
     print(f"[ok] {TABLE}: {total} rows for {season} -> {TABLE}.parquet")
     print(f"[info] by decision (None is a copy with none): "
           f"{ {str(k): int(v) for k, v in by_decision.items()} }")
-    print(f"[info] period read for the deadline: {rows.attrs.get('period')}")
     print(f"[info] copies the rule could not place, by cause: {rows.attrs['counts']}")
     return 0
 

@@ -8,8 +8,11 @@ copy should read once the commissioners have relabelled it. The rule covers the
 """
 from __future__ import annotations
 
+import math
+
 import pandas as pd
 
+import etl_cap as cap
 import etl_minor_eligibility as minor_eligibility
 from etl_minor_eligibility import MinorEligibility
 
@@ -26,7 +29,11 @@ ACT_KEPT = "Relabel to X at the 2027 price"
 ACT_RELEASE = "Release to the pool before Mar 1"
 ACT_OPEN = "Wait: the FA keep window is still open"
 ACT_NO_PRICE = "Relabel to X; no 2027 price is listed, set the salary by hand"
-ACT_UNREAD = "Check by hand: the roster of the deadline's Scoring Period cannot be read"
+ACT_UNREAD = "Check by hand: the ledger of moves does not reach the keep deadline, so who was on the team then is unknown"
+ACT_KEPT_ELSEWHERE = "Check by hand: another team of this Conference kept this player"
+ACT_DONE = "Done: the roster already shows the expected label and salary"
+ACT_DIFFERS = "Check by hand: expected {expected}, the roster shows {label}"
+ACT_DIFFERS_SALARY = "Check by hand: the roster shows the expected {label} label at another salary than expected"
 ACT_NO_CHOICES = "Check by hand: the keep deadline has passed and no keep choice of the season can be read"
 ACT_NO_LIST = "Check by hand: no Minors eligibility list says if the player is past game 20"
 ACT_OTHER = "Check by hand: no rule for a {label} contract at this rollover"
@@ -53,25 +60,35 @@ def keep_deadline(window: pd.DataFrame, season_id: str):
     return None if rows.empty else pd.Timestamp(rows["deadline_at"].iloc[0])
 
 
-def deadline_period(periods: pd.DataFrame, season_id: str, deadline) -> int | None:
-    """The last Scoring Period of the season that ended at or before the
-    deadline, or None when none did. A period's roster shows every move
-    effective in that period or earlier, so this one holds no move made after
-    the deadline: the period that holds the deadline instant holds a week of
-    them."""
-    rows = periods[(periods["season_id"] == season_id) & (periods["end_at"] <= deadline)]
-    return None if rows.empty else int(rows["period"].max())
+def on_team_at(ledger: pd.DataFrame, deadline) -> set | None:
+    """The (team_key, scorer_id) of every copy with an open stint in the ledger's
+    moves up to the deadline, or None where the ledger cannot say: no rows, or
+    a newest move before the deadline. `event_date` has no zone and is on the
+    league's New York clock, so the UTC deadline is read on that clock."""
+    if ledger.empty:
+        return None
+    stamp = pd.Timestamp(deadline)
+    if stamp.tzinfo is None:
+        stamp = stamp.tz_localize("UTC")
+    cutoff = stamp.tz_convert(cap.LEAGUE_TZ).tz_localize(None)
+    day = pd.to_datetime(ledger["event_date"])
+    if not day.max() >= cutoff:
+        return None
+    moves = ledger[(day <= cutoff) & ledger["scorer_id"].notna()]
+    stints = cap.open_stints(moves)
+    return set(zip(stints["team_key"], stints["scorer_id"]))
 
 
-def on_fa_in_period(roster_state: pd.DataFrame, season_id: str, period: int | None) -> set | None:
-    """The (team_key, scorer_id) of every copy on FA in that period of Roster
-    State, or None when the period is unknown or holds no row."""
-    if period is None:
-        return None
-    rows = roster_state[(roster_state["season_id"] == season_id) & (roster_state["period"] == period)]
-    if rows.empty:
-        return None
-    return set(map(tuple, rows.loc[rows["contract_id"] == FA, ["team_key", "scorer_id"]].to_numpy().tolist()))
+def kept_by_conference(choices: pd.DataFrame, teams: pd.DataFrame, season_id: str) -> dict:
+    """scorer_id -> the (team_key, conference) of each team whose stored
+    `fa_keep` choice for the player is `keep`."""
+    conference = dict(zip(teams["team_key"], teams["conference"]))
+    rows = choices[(choices["season_id"] == season_id) & (choices["choice_kind"] == KEEP_KIND)
+                   & (choices["choice"] == "keep")]
+    out: dict = {}
+    for team, scorer in zip(rows["team_key"], rows["scorer_id"]):
+        out.setdefault(scorer, []).append((team, conference.get(team)))
+    return out
 
 
 def _row(copy, decision, contract_next, salary_next, action) -> dict:
@@ -81,24 +98,39 @@ def _row(copy, decision, contract_next, salary_next, action) -> dict:
             "action": action}
 
 
-def build(roster: pd.DataFrame, roster_state: pd.DataFrame, periods: pd.DataFrame,
-          window: pd.DataFrame, choices: pd.DataFrame, prices: pd.Series,
-          elig: MinorEligibility, now: pd.Timestamp, season_id: str = ROLLOVER_SEASON) -> pd.DataFrame:
-    """One row per rostered copy of `season_id`. The counts of what the rule
-    could not place are on `attrs["counts"]`; they hold no value."""
+def stored_expectations(stored: pd.DataFrame | None, season_id: str) -> dict:
+    """(team_key, scorer_id) -> (decision, contract_next, salary_next) of every
+    row the table already holds for the season with an expected label."""
+    if stored is None or stored.empty:
+        return {}
+    rows = stored[(stored["season_id"] == season_id) & stored["contract_next"].notna()]
+    return {(t, s): (d, c, p) for t, s, d, c, p in zip(rows["team_key"], rows["scorer_id"], rows["decision"],
+                                                       rows["contract_next"], rows["salary_next"])}
+
+
+def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, window: pd.DataFrame,
+          choices: pd.DataFrame, prices: pd.Series, elig: MinorEligibility, now: pd.Timestamp,
+          stored: pd.DataFrame | None = None, season_id: str = ROLLOVER_SEASON) -> pd.DataFrame:
+    """One row per rostered copy of `season_id`. `ledger` is
+    `fact_roster_transactions`, `teams` is `dim_fantasy_teams` and `stored` the
+    rows this table already holds: a copy relabelled before the rollover keeps
+    the label expected of it. The counts of what the rule could not place are
+    on `attrs["counts"]`; they hold no value."""
     copies = roster[roster["season"] == season_id]
     deadline = keep_deadline(window, season_id)
     window_open = deadline is None or now < deadline
-    period = None if window_open else deadline_period(periods, season_id, deadline)
-    fa_then = None if window_open else on_fa_in_period(roster_state, season_id, period)
+    on_team = None if window_open else on_team_at(ledger, deadline)
     kept_choice = choices[(choices["season_id"] == season_id) & (choices["choice_kind"] == KEEP_KIND)]
     made = {(t, s): c for t, s, c in zip(kept_choice["team_key"], kept_choice["scorer_id"],
                                          kept_choice["choice"])}
+    kept_elsewhere = kept_by_conference(choices, teams, season_id)
+    conference = dict(zip(teams["team_key"], teams["conference"]))
+    expected = stored_expectations(stored, season_id)
     listed = elig.newest_ids
     has_list = bool(elig.captures)
     choices_unread = not window_open and not made
-    counts = {"other label": 0, "no price": 0, "period unread": 0, "no minors list": 0, "window open": 0,
-              "choices unread": 0}
+    counts = {"other label": 0, "no price": 0, "ledger unread": 0, "no minors list": 0, "window open": 0,
+              "choices unread": 0, "kept elsewhere": 0, "relabelled early": 0}
     rows = []
     for copy in copies.itertuples(index=False):
         salary, label = copy.contract_value, copy.contract_id
@@ -113,19 +145,37 @@ def build(roster: pd.DataFrame, roster_state: pd.DataFrame, periods: pd.DataFram
             else:
                 rows.append(_row(copy, None, SECOND, salary, ACT_SECOND))
         elif label == FA:
-            rows.append(_free_agent(copy, window_open, choices_unread, made, fa_then, prices, counts))
+            rows.append(_free_agent(copy, window_open, choices_unread, made, on_team, kept_elsewhere,
+                                    conference, prices, counts))
+        elif (copy.team_key, copy.scorer_id) in expected:
+            counts["relabelled early"] += 1
+            rows.append(_relabelled(copy, expected[(copy.team_key, copy.scorer_id)]))
         else:
             counts["other label"] += 1
             rows.append(_row(copy, None, None, None, ACT_OTHER.format(label=label)))
     out = pd.DataFrame(rows, columns=COLUMNS) if rows else empty()
     out = out.astype({c: t for c, t in DTYPES.items()})
     out.attrs["counts"] = counts
-    out.attrs["period"] = period
     return out
 
 
-def _free_agent(copy, window_open: bool, choices_unread: bool, made: dict, fa_then: set | None,
-                prices: pd.Series, counts: dict) -> dict:
+def _relabelled(copy, stored: tuple) -> dict:
+    """A copy whose label has no rule and whose row the table already holds with
+    an expected label: the row stays as stored (#963 compares Fantrax with it);
+    only the roster's own label and salary and the action are new."""
+    decision, label_next, salary_next = (None if pd.isna(v) else v for v in stored)
+    if copy.contract_id != label_next:
+        action = ACT_DIFFERS.format(expected=label_next, label=copy.contract_id)
+    elif salary_next is not None and not (pd.notna(copy.contract_value)
+                                          and math.isclose(copy.contract_value, salary_next, abs_tol=0.005)):
+        action = ACT_DIFFERS_SALARY.format(label=copy.contract_id)
+    else:
+        action = ACT_DONE
+    return _row(copy, decision, label_next, salary_next, action)
+
+
+def _free_agent(copy, window_open: bool, choices_unread: bool, made: dict, on_team: set | None,
+                kept_elsewhere: dict, conference: dict, prices: pd.Series, counts: dict) -> dict:
     if window_open:
         counts["window open"] += 1
         return _row(copy, None, None, None, ACT_OPEN)
@@ -141,10 +191,15 @@ def _free_agent(copy, window_open: bool, choices_unread: bool, made: dict, fa_th
         return _row(copy, KEPT, X, float(price), ACT_KEPT)
     if choice == "let_go":
         return _row(copy, LET_GO, None, None, ACT_RELEASE)
-    if fa_then is None:
-        counts["period unread"] += 1
+    home = conference.get(copy.team_key)
+    if home is not None and any(team != copy.team_key and conf == home
+                                for team, conf in kept_elsewhere.get(copy.scorer_id, ())):
+        counts["kept elsewhere"] += 1
+        return _row(copy, None, None, None, ACT_KEPT_ELSEWHERE)
+    if on_team is None:
+        counts["ledger unread"] += 1
         return _row(copy, None, None, None, ACT_UNREAD)
-    decision = NO_CHOICE if (copy.team_key, copy.scorer_id) in fa_then else NOT_APPLICABLE
+    decision = NO_CHOICE if (copy.team_key, copy.scorer_id) in on_team else NOT_APPLICABLE
     return _row(copy, decision, None, None, ACT_RELEASE)
 
 
