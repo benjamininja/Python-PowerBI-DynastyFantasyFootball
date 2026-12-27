@@ -27,7 +27,7 @@ re-propose them.
 
 2. **`cap-ledger-auditor`** (category B): adversarial auditor for
    cap/contract/ledger logic (`capmath.py`, `cap.py`, `roster.py`, `02d`,
-   `02e`, dead-money measures), grounded in `CONTEXT.md`, ADR-0003/0004/
+   `02e`, dead-money measures), grounded in `GLOSSARY.md`, ADR-0003/0004/
    0006/0008 and `docs/reference/data-model.md`. Evidence for builder
    bias being a real failure mode here: `capmath.py` silently escaped
    `offline_smoke.py`'s `fetch_parquet` monkeypatch and made real GitHub

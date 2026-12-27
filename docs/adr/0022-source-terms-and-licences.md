@@ -7,7 +7,7 @@
   - the `terms` block on every source in `docs/sources.yml`
   - the advisory finding in `scripts/check_sources.py`
   - the terms table in `docs/SOURCES.md`
-  - `CONTEXT.md` (Terms check)
+  - `GLOSSARY.md` (Terms check)
 
 ## Context
 
@@ -228,6 +228,6 @@ Researching the unchecked sources' terms is a later spike. This ADR records no v
 - Every `[s]` summary stays non-deciding.
 - The season re-check gains hash comparison, so a changed page flags itself.
 - One advisory line counts security flags, the same shape as the terms advisory (decision 8).
-- The Terms check in `CONTEXT.md` now says once per season, and gains two terms, Security check and Policy capture.
+- The Terms check in `GLOSSARY.md` now says once per season, and gains two terms, Security check and Policy capture.
 - The checker and the record shape land in a later PR (A2), the script in five more (B1 to B5), so a source stays on the old `evidence` field until its re-cite. The re-cite line counts them.
 - Out of this amendment, each its own ticket: the season run over the manifest ([#463](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/463)), the #424 candidates ([#462](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/462)) and the removal of `evidence` (#464).

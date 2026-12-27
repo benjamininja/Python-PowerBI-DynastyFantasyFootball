@@ -10,7 +10,7 @@
 # - `teamInfo[].division` -> `dim_division`: the season's Division name per
 #   Conference, taken from Fantrax instead of the Sheet (retires `01g`).
 #
-# **Update-Set state** (CONTEXT.md): `open` while the period is in play,
+# **Update-Set state** (GLOSSARY.md): `open` while the period is in play,
 # `closing` once it has ended on the league's clock, `closed` once the
 # following period has ended and its Close checks pass. Future and playoff
 # periods have none (null). A `closed` period stays closed: there is no

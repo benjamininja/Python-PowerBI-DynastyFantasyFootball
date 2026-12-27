@@ -10,7 +10,7 @@
   - trade-bud's fallback for players no board covers; the bot; Power BI
   - the yearly yardstick page under `docs/`
   - `docs/sources.yml` (nflverse, CollegeFootballData)
-  - `CONTEXT.md` (Baseline, Scoring Category, Category Group, Yardstick)
+  - `GLOSSARY.md` (Baseline, Scoring Category, Category Group, Yardstick)
 
 ## Context
 

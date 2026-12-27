@@ -18,7 +18,7 @@
   - `scipId` is `<group>#<categoryId>#<pos>`, with `1010` = offense and `1020` = defense. Category names come from the public `getLeagueInfo` → `scoringCategorySettings`.
 - Games played and year-to-date points come from `getPlayerStats` (04a).
 - Snap counts per Unit exist only in nflverse.
-- CONTEXT.md keys every in-season fact by (season, Scoring Period). NFL weeks and Scoring Periods don't map one-to-one.
+- GLOSSARY.md keys every in-season fact by (season, Scoring Period). NFL weeks and Scoring Periods don't map one-to-one.
 
 ## Decision
 

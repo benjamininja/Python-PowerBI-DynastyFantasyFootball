@@ -9,7 +9,7 @@
   - `notebooks/01b_dim_contract_seed.ipynb` (`dim_contract`)
   - `notebooks/02d_fact_roster_transactions.py` (contract on each Roster Move)
   - the #88 post-run checks
-  - `CONTEXT.md`
+  - `GLOSSARY.md`
 
 ## Context
 
