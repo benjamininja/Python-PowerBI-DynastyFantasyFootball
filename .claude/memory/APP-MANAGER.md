@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 14:27 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. One background command waits for `main`'s runs on `e0405f8`. Current block: about 68 lines and 10,500 bytes. Worktrees of this lane: `a1050-pick-year` and the state worktree.
+**Saved:** 2026-12-27, 14:35 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. No background command is running. `main` stands at `e0405f8`, green. Current block: about 68 lines and 10,500 bytes. Worktrees of this lane: `a1050-pick-year` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **PR #1061** (#1050 and #1058, prices for the 2029 picks and the two small rank tables; low, heavy), head `deb26ac`: its CI was still running at this save, and `app-browser` is the first run of its new browser tests. At the builder's report: one full code review at low, the price of each of the 280 picks compared in the export of `main` and of the head, the re-proof, then Ben's word by button (site and ADR-0013). Before #394's PR 2 (etl lane).
+1. **PR #1061** (#1050 and #1058, prices for the 2029 picks and the two small rank tables; low, heavy), read at `deb26ac`: CI green, the code review is over with no blocking finding (PR #1061 issuecomment-8122758827). Its builder adds the test that today's 280 prices are the same as on `main`, and fixes F1. At its report: CI at the new head, a read of what changed, the re-proof, then Ben's word by button (site and ADR-0013). Before #394's PR 2 (etl lane).
 2. **#1057**, Ben's live test of the review queue page: dff-planner puts the steps in his queue (asked on the ticket, both PRs are live). After it: the counts of the next Daily Run go on #1057, with no name.
 3. **#868 PR 2**, the retirement of the two old pages (medium, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374); the brief is #868 issuecomment-8121005411. **Dispatch when the PR of #1040 (etl lane, builder `e1040-rank-ids`) has merged:** both change `tests/test_review_page.py` and `tests/test_review_page_browser.py`. Its card must stand in Ready (asked, #868 issuecomment-8122603389). `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
    **#1059**, the local preview of GM Desk for a batch of Ben's updates: dff-planner asked Ben, and the question is in his queue (#1059 issuecomment-8122290597), and this lane does not ask again. The answer, the tier and the brief come there. Nothing is built before that.
@@ -29,7 +29,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: PR #1061 is open, CI running.
+- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: at work on the last push of PR #1061.
 
 ### Peers
 
