@@ -103,6 +103,18 @@ stages:
     steps:
       - {name: 02l_contract_choices, summary: "Copies the owners' choices once their deadline has passed, and every window's deadline."}
 
+  - id: rollover_label
+    name: Rollover labels
+    description: >-
+      Works out what each rostered contract should read next season, for the
+      commissioners' checklist: who moves up a year, who stays on the minors
+      roster, who is kept at the new price and who goes back to the pool. It
+      publishes on its own, so a problem here never holds back the rosters.
+      Owners see it as the list the commissioners relabel from at the rollover.
+    tables: [fact_rollover_label]
+    steps:
+      - {name: 02m_rollover_label, summary: "Works out each rostered copy's expected label and salary for next season."}
+
   - id: rookie
     name: Rookie rankings
     description: >-

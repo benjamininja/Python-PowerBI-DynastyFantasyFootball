@@ -3412,6 +3412,123 @@
       ],
       "schema": "football"
     },
+    "football.fact_rollover_label": {
+      "checks": [
+        "decision IN ('kept', 'let_go', 'no_choice', 'not_applicable')"
+      ],
+      "columns": [
+        {
+          "name": "season_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "team_key",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "scorer_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "gsis_id",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "contract_now",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "salary_now",
+          "not_null": false,
+          "sql_type": "double precision"
+        },
+        {
+          "name": "decision",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "contract_next",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "salary_next",
+          "not_null": false,
+          "sql_type": "double precision"
+        },
+        {
+          "name": "action",
+          "not_null": true,
+          "sql_type": "text"
+        }
+      ],
+      "fks": [
+        {
+          "columns": [
+            "season_id"
+          ],
+          "name": "fact_rollover_label_season_id_fkey",
+          "ref": [
+            "season_id"
+          ],
+          "to": "football.dim_season"
+        },
+        {
+          "columns": [
+            "team_key"
+          ],
+          "name": "fact_rollover_label_team_key_fkey",
+          "ref": [
+            "team_key"
+          ],
+          "to": "football.dim_fantasy_teams"
+        },
+        {
+          "columns": [
+            "gsis_id"
+          ],
+          "name": "fact_rollover_label_gsis_id_fkey",
+          "ref": [
+            "gsis_id"
+          ],
+          "to": "football.dim_nfl_players"
+        },
+        {
+          "columns": [
+            "contract_now"
+          ],
+          "name": "fact_rollover_label_contract_now_fkey",
+          "ref": [
+            "contract_id"
+          ],
+          "to": "football.dim_contract"
+        },
+        {
+          "columns": [
+            "contract_next"
+          ],
+          "name": "fact_rollover_label_contract_next_fkey",
+          "ref": [
+            "contract_id"
+          ],
+          "to": "football.dim_contract"
+        }
+      ],
+      "indexes": [],
+      "name": "fact_rollover_label",
+      "pk": [
+        "season_id",
+        "team_key",
+        "scorer_id"
+      ],
+      "schema": "football"
+    },
     "football.fact_rookie_rankings": {
       "checks": [],
       "columns": [
