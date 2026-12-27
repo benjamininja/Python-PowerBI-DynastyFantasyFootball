@@ -6,29 +6,28 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 16:03 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. No background command is running. `main` stands at `7bcd6d3`, its `tests` run green. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510). Worktrees of this lane: `a868-retire` and the state worktree.
+**Saved:** 2026-12-27, 16:18 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. Two background commands run: one waits for `main`'s `tests` on `0a5f036`, one until the heavy builder `a293-follow-ups` (Dugout) is idle. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510). Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. Its builder starts after #868's PR 2 has merged.
+1. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. PR #1068 has merged, so its builder starts when the list is there and dff-planner has set its place beside #999.
 2. **#1057**, Ben's live test of the review queue page: its steps are in his queue. After it, the counts of the next Daily Run go on #1057, with no name.
-3. **#868 PR 2**, the retirement of the two old pages (medium): **PR #1068 is Green at `d3adea4`** (PR #1068 issuecomment-8124498194) and **waits for Ben's word, asked by button in this chat,** for the merge and the closeout of `a868-retire`. Then: `main`'s newest `tests` run, the merge with `--match-head-commit`, one line to dff-docs-manager (the pull), the closeout, and one look at the two old live addresses. The PR closes no ticket: #868 gets a comment that says what is left. #1069 holds the two stale texts of other lanes. **#999's PR 1 starts after this PR has merged,** and this lane moves that card to Ready and In Progress itself (#868 issuecomment-8122847753).
-4. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 after #868's PR 2 has merged** (the order there; PR #1061 is on `main`), and when the heavy slot is free (Reads and checks due); PR 2 after PR 1. Ben's word merges each.
-5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
-6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
-7. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI.
+3. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 is next, and only the heavy slot holds it** (dry run at `0a5f036`: held by `a293-follow-ups`; memory 7,461 MB against a floor of 7,168). At its turn: the dispatch as `a999-overview` with `-Ticket 999 -Heavy`, the lane's line on #999, the card from Ready to In Progress. The brief is the text of PR 1 there, with these facts added: PR #1068, #1063 and #1061 have merged, so `routers/team.py` and `routers/choices.py` are gone, `docs/reference/mouserat-trade-bud.md` may be changed, and the hash in `trade.html` is taken anew. PR 2 after PR 1. Ben's word merges each.
+4. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
+5. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
+6. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI.
 
 ### Waiting
 
-- **On Ben:** his word for PR #1068 (button in this chat); the live test of #1057 (dff-planner's entry in his queue), and his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes", sent to dff-docs-manager, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
+- **On Ben:** the live test of #1057 (dff-planner's entry in his queue), and his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes", sent to dff-docs-manager, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
 - **On the planner:** nothing that holds this lane. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the other lanes:** nothing.
 
 ### In flight
 
-- `a868-retire` (#868 PR 2, medium, not heavy), session `cf9cb7bd-8b0b-4c19-8ee8-88dbc5a422f2`, branch `worktree-a868-retire`: PR #1068 at `d3adea4`, Green; waits for Ben's word. The session is idle.
+- No builder and no open PR of this lane.
 
 ### Peers
 
@@ -42,7 +41,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Merge:** `main`'s newest `tests` run is read in a call of its own, then the merge in the next, with `--match-head-commit` and **without `--delete-branch`** (tools #389 issuecomment-8035645691). A wait for `main`'s run is one background `gh run watch <id> --exit-status`; `storage-pg` took up to 20 minutes on 2026-12-27. The Pages deploy takes about a minute; `data/meta.json` on the site names its commit.
 - The merge rules stand in `GOAL-RUN-MERGE.md`, read right before a merge.
 - **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch.
-- **The heavy slot, 2026-12-27:** taken by #66 and #293 of `benjamininja/Dugout-Standard-App`, both at once on Ben's word there (its #293 issuecomment-8122953187). dugout-standard-app-manager sends one line when both builders are idle; #999 PR 1 waits for it. Sooner, beside them, is Ben's word.
+- **The heavy slot, 2026-12-27:** `a293-follow-ups` of `benjamininja/Dugout-Standard-App` holds it; its #66 has ended. #999 PR 1 waits for it. Sooner, beside it, is Ben's word.
 - **The heavy slot:** at a hold, one background command that ends when the holding builder is idle for two looks 30 seconds apart; the idle notice of a message can be an old one. A dry run that passes says `an apply run would pass`.
 - **A signed-in live check** of the app was not possible on 2026-12-26: the pane's trade page tab holds no session. Ben may look at `contracts.html` himself and name changes.
 - **Planner's label:** `waits:planner` exists since 2026-12-26; it goes on the ticket when the lane stands still for the planner.
@@ -60,6 +59,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-27: his word for the merge and closeout of PR #1068 at `d3adea4` (issuecomment-8124552552), done, live as `0a5f036`; #868 is closed (issuecomment-8124813119).
 - Ben, 2026-12-27: his word for the merge and closeout of PR #1061 (issuecomment-8123327395), done, live as `f096313` (issuecomment-8123925808); of PR #1066 at `9130ef4` (issuecomment-8123602087), merged as `7bcd6d3`; yes to the local preview, by the pane (#1059 issuecomment-8122802485); his go for both PRs of #999 (issuecomment-8120730645).
 - Ben, 2026-12-27: his words for the merge and closeout of PR #1052 (#998, issuecomment-8122144075), done, live as `b786e8a` (#998 issuecomment-8122239808), and of PR #901 (issuecomment-8122040328), done, live as `e0405f8` (#788 issuecomment-8122602917). His override of the heavy hold was for #998's start only.
 - Ben, 2026-12-27, by the pane: the live Contracts page is right and the two old pages go (#868 issuecomment-8120860374).
