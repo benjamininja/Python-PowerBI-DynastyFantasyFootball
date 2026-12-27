@@ -169,6 +169,11 @@ class TestTheLedgerAtTheDeadline:
                      ("T1", "a", "claim", "2026-11-21 09:00:00"), AFTER)
         assert one(build(self.ROWS, led=led), "a")["decision"] == "not_applicable"
 
+    def test_a_copy_traded_away_before_the_deadline_was_not_on_the_team(self):
+        led = ledger(("T1", "a", "claim", "2026-11-01 09:00:00"), ("T1", "a", "trade_away", "2026-11-15 09:00:00"),
+                     ("T1", "a", "claim", "2026-11-21 09:00:00"), AFTER)
+        assert one(build(self.ROWS, led=led), "a")["decision"] == "not_applicable"
+
     def test_a_copy_traded_in_before_the_deadline_was_on_the_team(self):
         led = ledger(("T1", "a", "trade", "2026-11-18 09:00:00"), AFTER)
         assert one(build(self.ROWS, led=led), "a")["decision"] == "no_choice"
@@ -243,7 +248,8 @@ class TestACopyRelabelledEarly:
         row = one(out, "a")
         assert (row["contract_now"], row["contract_next"], row["salary_next"], row["action"]) == \
             ("2nd", "2nd", 4_000_000.0, ro.ACT_DONE)
-        assert out.attrs["counts"]["relabelled early"] == 1 and out.attrs["counts"]["other label"] == 0
+        assert out.attrs["relabelled"] == {"as expected": 1, "to check by hand": 0}
+        assert out.attrs["counts"]["other label"] == 0
 
     def test_a_kept_free_agent_relabelled_x_stays_kept_at_its_price(self):
         before = build(roster(("T1", "a", "FA", 2_000_000)), made=choices(("T1", "a", "keep")),
@@ -252,6 +258,32 @@ class TestACopyRelabelledEarly:
         row = one(out, "a")
         assert (row["decision"], row["contract_next"], row["salary_next"], row["action"]) == \
             ("kept", "X", 7_500_000.0, ro.ACT_DONE)
+
+    def test_a_kept_copy_with_no_price_never_says_done_once_relabelled(self):
+        kept = choices(("T1", "a", "keep"))
+        before = build(roster(("T1", "a", "FA", 2_000_000)), made=kept)
+        assert before.attrs["counts"]["no price"] == 1
+        out = build(roster(("T1", "a", "X", 2_000_000)), made=kept, stored=before)
+        row = one(out, "a")
+        assert (row["decision"], row["contract_next"], row["action"]) == ("kept", "X", ro.ACT_NO_PRICE)
+        assert pd.isna(row["salary_next"])
+        assert out.attrs["counts"]["no price"] == 1
+        assert out.attrs["relabelled"] == {"as expected": 0, "to check by hand": 1}
+        again = build(roster(("T1", "a", "X", 2_000_000)), made=kept, stored=out)
+        pd.testing.assert_frame_equal(out, again)
+
+    def test_a_kept_copy_with_no_price_relabelled_wrongly_is_counted_once_and_says_both_labels(self):
+        kept = choices(("T1", "a", "keep"))
+        before = build(roster(("T1", "a", "FA", 2_000_000)), made=kept)
+        out = build(roster(("T1", "a", "2nd", 2_000_000)), made=kept, stored=before)
+        assert one(out, "a")["action"] == ro.ACT_DIFFERS.format(expected="X", label="2nd")
+        assert out.attrs["counts"]["no price"] == 1
+
+    def test_the_relabelled_counts_apart_from_the_copies_the_rule_could_not_place(self):
+        before = build(roster(("T1", "a", "1st", 4_000_000), ("T1", "b", "1st", 4_000_000)))
+        out = build(roster(("T1", "a", "2nd", 4_000_000), ("T1", "b", "2nd", 3_000_000)), stored=before)
+        assert out.attrs["relabelled"] == {"as expected": 1, "to check by hand": 1}
+        assert out.attrs["counts"]["other label"] == 0 and "relabelled early" not in out.attrs["counts"]
 
     def test_the_right_label_at_another_salary_is_a_row_to_check_by_hand(self):
         before = build(roster(("T1", "a", "FA", 2_000_000)), made=choices(("T1", "a", "keep")),

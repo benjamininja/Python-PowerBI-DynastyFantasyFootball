@@ -1847,7 +1847,9 @@ tables:
       A copy relabelled before the rollover keeps what the table expected of it:
       where its label has no rule and the table already holds an expected label
       for it, decision, contract_next and salary_next stay as stored, and action
-      says done or to check it by hand (#963 compares Fantrax with that label).
+      says done or to check it by hand (#963 compares Fantrax with that label);
+      a kept player stored with no 2027 price never says done, it keeps its
+      instruction to set the salary by hand.
       A label with no rule and no stored row, a kept player with no price, no
       eligibility list, a ledger that does not reach the deadline and a passed
       deadline with no fa_keep choice of the season to read each make a row whose

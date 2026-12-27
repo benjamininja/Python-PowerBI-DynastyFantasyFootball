@@ -130,7 +130,8 @@ def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, windo
     has_list = bool(elig.captures)
     choices_unread = not window_open and not made
     counts = {"other label": 0, "no price": 0, "ledger unread": 0, "no minors list": 0, "window open": 0,
-              "choices unread": 0, "kept elsewhere": 0, "relabelled early": 0}
+              "choices unread": 0, "kept elsewhere": 0}
+    relabelled = {"as expected": 0, "to check by hand": 0}
     rows = []
     for copy in copies.itertuples(index=False):
         salary, label = copy.contract_value, copy.contract_id
@@ -148,26 +149,34 @@ def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, windo
             rows.append(_free_agent(copy, window_open, choices_unread, made, on_team, kept_elsewhere,
                                     conference, prices, counts))
         elif (copy.team_key, copy.scorer_id) in expected:
-            counts["relabelled early"] += 1
-            rows.append(_relabelled(copy, expected[(copy.team_key, copy.scorer_id)]))
+            row = _relabelled(copy, expected[(copy.team_key, copy.scorer_id)], counts)
+            relabelled["as expected" if row["action"] == ACT_DONE else "to check by hand"] += 1
+            rows.append(row)
         else:
             counts["other label"] += 1
             rows.append(_row(copy, None, None, None, ACT_OTHER.format(label=label)))
     out = pd.DataFrame(rows, columns=COLUMNS) if rows else empty()
     out = out.astype({c: t for c, t in DTYPES.items()})
     out.attrs["counts"] = counts
+    out.attrs["relabelled"] = relabelled
     return out
 
 
-def _relabelled(copy, stored: tuple) -> dict:
+def _relabelled(copy, stored: tuple, counts: dict) -> dict:
     """A copy whose label has no rule and whose row the table already holds with
     an expected label: the row stays as stored (#963 compares Fantrax with it);
-    only the roster's own label and salary and the action are new."""
+    only the roster's own label and salary and the action are new. A stored row
+    with no expected salary (a kept player with no 2027 price) never says done:
+    it keeps its instruction to set the salary by hand and stays in the `no
+    price` count."""
     decision, label_next, salary_next = (None if pd.isna(v) else v for v in stored)
+    if salary_next is None:
+        counts["no price"] += 1
     if copy.contract_id != label_next:
         action = ACT_DIFFERS.format(expected=label_next, label=copy.contract_id)
-    elif salary_next is not None and not (pd.notna(copy.contract_value)
-                                          and math.isclose(copy.contract_value, salary_next, abs_tol=0.005)):
+    elif salary_next is None:
+        action = ACT_NO_PRICE
+    elif not (pd.notna(copy.contract_value) and math.isclose(copy.contract_value, salary_next, abs_tol=0.005)):
         action = ACT_DIFFERS_SALARY.format(label=copy.contract_id)
     else:
         action = ACT_DONE
