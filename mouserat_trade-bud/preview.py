@@ -302,7 +302,9 @@ def _handler(preview):
                 status, payload = preview.data(path[len("/data/"):])
                 if status != 200:
                     return self._send(status, b"Not found." if status == 404 else b"", {"Content-Type": "text/plain"})
-                return self._send(200, payload, {"Content-Type": TYPES.get(Path(path).suffix, "application/octet-stream")})
+                return self._send(200, payload, {
+                    "Content-Type": "application/json" if path.endswith(".json") else "text/plain; charset=utf-8",
+                    "X-Content-Type-Options": "nosniff"})
             name = path.lstrip("/")
             file = preview.frontend / name
             if not NAME.match(name) or not file.is_file():
