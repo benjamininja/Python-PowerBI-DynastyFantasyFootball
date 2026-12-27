@@ -29,7 +29,7 @@ def _job(wf: dict) -> dict:
 
 def test_cron_and_manual_trigger():
     on = _triggers(_load())
-    assert on["schedule"] == [{"cron": "17 11 * * *"}]
+    assert on["schedule"] == [{"cron": "47 5 * * *"}]
     assert "workflow_dispatch" in on
 
 

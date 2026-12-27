@@ -24,6 +24,7 @@
 
 1. **Host: GitHub Actions `schedule`.**
    - Daily run: `17 11 * * *` UTC (≈06:17 CDT / 05:17 CST, after late games go final, off the top of the hour).
+     - *Amended 2026-12-27 by the owner ([#1060](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1060#issuecomment-8122756737)): the daily run starts at `47 5 * * *` UTC, 11:47 PM Central in winter and 12:47 AM in summer, so the data is fresher by morning. GitHub starts a scheduled run late: the 48 runs from 2026-11-08 to 2026-12-26 started 2.1 to 21.7 hours after 11:17 UTC, 8.1 in the middle. With the new hour half of the runs should start by about 7:50 AM Central. The league day is on the Eastern clock, so no step changes its day. The measure is taken again two weeks after the merge.*
    - ~~Change Poll: every 10 min in INSEASON/PRESEASON (`3,13,…,53`), hourly in OFFSEASON; the phase check is inside the run.~~ *Dropped 2026-12-26 by the owner (#551).*
    - Both share `concurrency: group: etl`, `cancel-in-progress: false`. Actions queues them, so runs never overlap.
    - **Gated by a spike**: a headless Fantrax login from a runner. If a runner is challenged, every datacenter host fails the same way; the fallback is a residential host. No CAPTCHA workarounds.

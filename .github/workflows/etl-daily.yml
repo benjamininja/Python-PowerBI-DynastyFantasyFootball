@@ -15,7 +15,7 @@ name: etl-daily
 
 on:
   schedule:
-    - cron: '17 11 * * *'
+    - cron: '47 5 * * *'
   workflow_dispatch:
 
 permissions:
