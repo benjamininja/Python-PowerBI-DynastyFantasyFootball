@@ -100,6 +100,34 @@ There is no `--reload` in that invocation, so restart it after editing a `.py`.
 Note the frontend no longer talks to it — it reads static JSON — so after a
 backend change, re-run the exporter to see the effect in the browser.
 
+**Local preview of GM Desk's pages** (for trying a change to a page on reload):
+
+```bash
+.venv/Scripts/python.exe mouserat_trade-bud/preview.py
+```
+
+Open <http://127.0.0.1:8510/app.html>, press the page's sign-in button and pick
+who to be (a team, a commissioner of football, an app admin, or nobody).
+`--port` and `--data <folder>` change the port and take the `data` folder of a
+local export instead of the live site's figures. Stop it with Ctrl+C.
+
+- Pages come from `frontend/` at each request. The backend's address is swapped
+  for the preview's own while serving, so no page file changes.
+- The sign-in is pretend and the backend is the browser tests' two fakes
+  (`tests/app_page_contracts.py`, `tests/app_page_review.py`), so what a page
+  saves lives until the preview stops and is never sent anywhere.
+- It does **not** show real saved choices, test the real sign-in or the real
+  rules (`test_migrations_apply.py` holds those), or hold the re-sign window,
+  which the contracts fake does not answer. A change that needs a new backend
+  number costs more than one of layout, words or order; export the figure
+  locally and pass `--data`.
+- The review page's rows are made up (the fake's own). Next to the live
+  figures, each guess reads "details not published": that is the made-up rows
+  meeting the live lookup file, not a fault of the page.
+- It listens on 127.0.0.1 only, writes no file, and is not on the exporter's
+  list of pages, so it never reaches the site. A second start on a port in use
+  stops with a message; pass `--port` to use another.
+
 ## Deployment
 
 `.github/workflows/pages.yml` rebuilds and deploys on every push to `main`
