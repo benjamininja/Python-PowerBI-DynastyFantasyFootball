@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 13:10 UTC, session `499b932b-f770-43f9-bafb-7eed9c7e269c`, the lane's twenty-eighth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 68 lines, 12,000 bytes; read list about 49,500 bytes.
+**Saved:** 2026-12-27, 13:20 UTC, session `499b932b-f770-43f9-bafb-7eed9c7e269c`, the lane's twenty-eighth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 68 lines, 12,000 bytes; read list about 49,500 bytes.
 
 ### Next (in order)
 
@@ -46,7 +46,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### In flight
 
 - `e789-review-apply`, #789 (medium, not heavy): session `ed09b1f7-fc63-4db2-966b-c8ac1d9395a4`, the fifth, dispatched 2026-12-27 (#789 issuecomment-8120909293) for F1 alone, on `worktree-e789-review-apply` from `d36c82f`. The fourth is stopped. It holds the turn on `scripts/run_pipeline.py` until the merge.
-- **The turn for `docs/data_model.yml`** is the docs lane's for **#1029** (given 2026-12-27; also 01h, 04p, 04r and 04s); dff-docs-manager says when it is merged. #559 PR 2 does not wait for it. **The turn for migrations** is free; #559 PR 2 is next. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
+- **The turn for `docs/data_model.yml`** is free again (PR #1047 of #1029 is merged, `0395abc`; `CONTEXT.md` is now `GLOSSARY.md`), and so is **the turn for migrations**; #559 PR 2 is next on both. **`.github/workflows/tests.yml`** is the docs lane's until PR #1048 merges (PR #1048 issuecomment-8120866038): no etl PR changes it before that. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
 
 ### Peers
 
