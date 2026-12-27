@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-27, 16:00Z, session 40126fbb-c779-4591-951f-d00c88ae4f51. Not compacted; **prepared for a clear** past the firm size limit; Ben types `/clear` and the start line (tools #426 issuecomment-8122656101). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 110 lines, 17937 bytes.
+**Saved:** 2026-12-27, 16:00Z, session 40126fbb-c779-4591-951f-d00c88ae4f51. Not compacted; **prepared for a clear** past the firm size limit; Ben types `/clear` and the start line (tools #426 issuecomment-8122656101). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 110 lines, 17774 bytes.
 
 ### Next (in order)
 
@@ -22,7 +22,7 @@ diff shows what moved and what was decided. The rules are in the
    - **#559, the keep of a traded player:** two rules (issuecomment-8124155741). Read the `fa_keep` deadline in `ops.choice_deadline`: Ben says week 9, the code's re-sign date is 2026-11-19; ask him if they differ. Then the bodies of #559 and #964, a line on #864, ADR-0024 (c), and a gap ticket: a choice made before the deadline follows a traded player, unlocked.
    - **#551, the plan Ben approved 2026-12-27** (issuecomment-8124156137), still to do: the body (G1, G10, Done when); brief 5's new text (his go stands for it; the old one is not dispatched) and one line in brief 4; the held ticket for the switch; the PR on ADR-0016 and `GLOSSARY.md`; one check on #1006 and one line on #770.
    - **dff-docs-manager's asks:** marks for #1069 (issuecomment-8123961243); #462's `Held:` line names the closed #454 (#918 issuecomment-8123961244); read tools PR #556 (#884 issuecomment-8123819620, `waits:planner`). Its pre-flight reads bring questions on #558 brief 5, #981 and #964.
-   - **#564's Action,** the line `"Agent(web-fetch)",` in the builders' settings file: once Ben ticks it, check the file, take the entry out and ask dff-docs-manager for the PR, as with PR #1054 (#564 issuecomment-8123619232).
+   - **#564's Action** is done and checked (issuecomment-8124202495); dff-docs-manager has the PR and the ticked entry. Read that PR; its merge keeps Ben's word.
    - **The next Daily Run, two reads.** #1057: its counts per list decide on a ticket for the guess (issuecomment-8123109163, which also answers Ben's `Note:`). #1045: if a match on the dynasty list is stored, ask Ben for its go before the weekly pull that follows (Close Day 2027-01-01); its body took in the two findings of PR #1064's review. #790: once that run has applied a dynasty decision, #1040 is live, and Ben is asked for #790 again.
    - **#1065,** Ben's batch of page updates: when his list stands there, sort it by the table in its body and set its turn beside #999 and #964. It waits for #1059.
    a. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i.
@@ -59,7 +59,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** three open entries of this planner, each with `Session: 40126fbb-c779-4591-951f-d00c88ae4f51`: "Give the dynasty builders their own web tool: one line in the builders' settings file" (#564), "Settle one real row on the new review page, with one commissioner" (#1057; its Note is answered, issuecomment-8123109163), "Give the PC its database login back, then run the first count of the monthly load" (#1006). Two answered ones, on #1060 and #559, still stand there.
+**On Ben, in the queue,** two open entries of this planner, each with `Session: 40126fbb-c779-4591-951f-d00c88ae4f51`: "Settle one real row on the new review page, with one commissioner" (#1057; its Note is answered, issuecomment-8123109163), "Give the PC its database login back, then run the first count of the monthly load" (#1006). Two answered ones, on #1060 and #559, still stand there.
 
 **On Ben, by hand:** what the commissioners still set for the bylaws: the number of teams that makes a Dispersal Draft go ahead, the date of cut day, the days of the auction, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
