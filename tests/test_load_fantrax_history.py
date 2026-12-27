@@ -101,7 +101,9 @@ def write_store(data: Path):
         [{"team_key": k, "fantrax_team_id": f, "team_name": n, "conference": "A" if i <= 14 else "B",
           "division": "D1", "original_cap": 200_000_000, "reinvestment_cap": 0}
          for i, (k, (f, n)) in enumerate(LEAGUE.items(), 1)])
-    put(data, "dim_scoring_period", [])
+    put(data, "dim_scoring_period",
+        [{"season_id": SEASON, "period": 1, "start_date": "2026-09-10", "end_date": "2026-09-16",
+          "start_at": "2026-09-10", "end_at": "2026-09-16", "is_playoff": False}])
     put(data, "dim_nfl_players", [{"gsis_id": "g1", "display_name": "Made Up", "position": "WR",
                                    "team_abbr": "KC", "entry_year": 2020, "last_season": 2026}])
     put(data, "fact_minor_eligibility", [{"scorer_id": "s1", "player_name": "Alex Drafted",

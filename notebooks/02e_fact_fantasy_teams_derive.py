@@ -134,11 +134,17 @@ def from_reply(body: dict, season_id: str, stints, teams, contracts, assets,
     return finish(rows, stints, contracts, assets, crosswalk, season_id, roster_at, ledger_at)
 
 
-def from_replay(ledger: pd.DataFrame, stints, contracts, assets, crosswalk,
+def from_replay(periods: pd.DataFrame, stints, contracts, assets, crosswalk,
                 ledger_at) -> pd.DataFrame:
     """No saved reply, out of season: the open stints, at their ledger terms,
-    with no Roster Slot (so every salary is charged)."""
-    season_id = ledger["season_id"].dropna().max()
+    with no Roster Slot (so every salary is charged). The season is the newest
+    one of dim_scoring_period, which 04p writes from the season Fantrax reports:
+    after a renewal and before the first move the ledger still names the last
+    one. Never the run date."""
+    season_id = periods["season_id"].dropna().max()
+    if pd.isna(season_id):
+        raise ValueError("dim_scoring_period holds no season: the replay has no "
+                         "season to name")
     rows = pd.DataFrame({
         "team_key": stints["team_key"], "scorer_id": stints["scorer_id"],
         "roster_slot": pd.Series(pd.NA, index=stints.index, dtype="object"),
@@ -201,7 +207,7 @@ def build(raw_dir: Path, now, ledger_at=None):
         raise FileNotFoundError(f"no saved getTeamRosters reply in {raw_dir} during the "
                                 "season -- run 04r")
     else:
-        fact = from_replay(ledger, stints, contracts, assets, crosswalk, ledger_at)
+        fact = from_replay(periods, stints, contracts, assets, crosswalk, ledger_at)
         print(f"[warn] no saved roster reply in {raw_dir}: built from the ledger replay, "
               "slots blank (every salary charged)")
     return fact, ledger_at, teams

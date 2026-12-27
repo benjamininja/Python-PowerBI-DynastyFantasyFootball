@@ -195,6 +195,31 @@ class TestNoReply:
         assert df["roster_slot"].isna().all() and not df["cap_exempt"].any()
         assert df["cap_hit"].tolist() == df["contract_value"].tolist()
         assert df["roster_captured_at"].isna().all()
+        assert (df["season"] == SEASON).all()
+
+    def test_a_renewed_league_names_the_newest_period_season_not_the_ledgers(self, env):
+        data, raw = env
+        for p in raw.glob("fantrax_public_rosters_*.json"):
+            p.unlink()
+        old = periods(pd.Timestamp("2025-09-01", tz="UTC"))
+        new = periods(pd.Timestamp("2026-09-01", tz="UTC")).assign(season_id="2027-2028")
+        pd.concat([old, new], ignore_index=True).to_parquet(
+            data / "dim_scoring_period.parquet", index=False)
+        run(raw)
+        df = published(data)
+        assert len(df) == 3
+        assert (df["season"] == "2027-2028").all()
+
+
+    def test_an_empty_scoring_period_table_has_no_season_to_name(self, env):
+        data, raw = env
+        for p in raw.glob("fantrax_public_rosters_*.json"):
+            p.unlink()
+        periods(pd.Timestamp("2025-09-01", tz="UTC")).iloc[0:0].to_parquet(
+            data / "dim_scoring_period.parquet", index=False)
+        with pytest.raises(ValueError, match="no season"):
+            fe.main(["--raw-dir", str(raw)])
+        assert not (data / "fact_fantasy_teams.parquet").exists()
 
 
 class TestLedgerCapturedAt:
