@@ -211,6 +211,17 @@ class TestNoReply:
         assert (df["season"] == "2027-2028").all()
 
 
+    def test_an_empty_scoring_period_table_has_no_season_to_name(self, env):
+        data, raw = env
+        for p in raw.glob("fantrax_public_rosters_*.json"):
+            p.unlink()
+        periods(pd.Timestamp("2025-09-01", tz="UTC")).iloc[0:0].to_parquet(
+            data / "dim_scoring_period.parquet", index=False)
+        with pytest.raises(ValueError, match="no season"):
+            fe.main(["--raw-dir", str(raw)])
+        assert not (data / "fact_fantasy_teams.parquet").exists()
+
+
 class TestLedgerCapturedAt:
     """#926: with no transaction capture in the raw folder the stored value stands."""
     STORED = pd.Timestamp("2026-11-22 15:30", tz="UTC")
