@@ -138,7 +138,10 @@ def test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings(ta
     assert "Fantrax players: 3 open, 0 decided" in counts
     assert "Dynasty ranking players: 1 open, 0 decided" in counts
     assert "Review findings: 1 open" in counts
-    assert "applies at the next daily run" in page.locator("#counts-panel").text_content().lower()
+    paragraph = page.locator("#counts-panel").text_content()
+    assert ("A decision is stored at the next daily run. Until then it can be undone, "
+            "by the person who made it or an app admin.") in paragraph
+    assert "applies at the next daily run" not in paragraph.lower()
 
     f1 = item(page, FUZZY, "Alex Newname|TestSrc")
     assert f1.locator(".new").text_content() == "Alex Newname · WR · Test State"
@@ -228,6 +231,26 @@ def test_a_decision_is_made_undone_and_made_again(tab):
     settle(page)
     assert decided(page, FUZZY, key) == "new_player"
     assert "by you" in item(page, FUZZY, key).locator(".decided").text_content()
+
+
+def test_a_decided_row_says_when_it_shows_in_the_words_of_its_own_list(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("commissioner")
+    rows = [
+        (FUZZY, "Alex Newname|TestSrc", "Applies at the next daily run."),
+        (DYNASTY, "TestSrc|d-1", "Stored at the next daily run. The rankings show it after the next weekly update."),
+        (FANTRAX, "sx-1", "Stored at the next daily run. It is used once the Fantrax matching runs again."),
+    ]
+    for queue, key, _ in rows:
+        item(page, queue, key).locator('button[data-decision="new_player"]').click()
+        expect(item(page, queue, key)).to_have_attribute("data-decided", "new_player")
+    for queue, key, sentence in rows:
+        text = item(page, queue, key).locator(".decided").text_content()
+        assert text.startswith("Decided: New player, on ") and ", by you. " in text
+        assert text.endswith(sentence), (queue, text)
+    dynasty = item(page, DYNASTY, "TestSrc|d-1").locator(".decided").text_content()
+    fantrax = item(page, FANTRAX, "sx-1").locator(".decided").text_content()
+    assert "Applies at the next daily run." not in dynasty + fantrax
 
 
 def test_the_stamp_goes_to_the_write_as_the_view_returned_it_microseconds_and_all(tab):

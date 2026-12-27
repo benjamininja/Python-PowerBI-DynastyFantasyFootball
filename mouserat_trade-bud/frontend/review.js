@@ -9,7 +9,6 @@ const DUPLICATE_KEY = "23505";
 const FOOTBALL = "football";
 const SEARCH_MIN = 2;
 const SEARCH_MAX = 20;
-const APPLY_NOTE = "Applies at the next daily run.";
 const REFUSED = "Not saved. The row may have changed or the save was refused. Reload to see what is saved.";
 const NOT_PUBLISHED = "details not published";
 const DECISION_COLUMNS = "decision_id,review_table,row_key,row_created_at,decision,chosen_gsis_id,chosen_player_key,decided_by,decided_at";
@@ -45,6 +44,7 @@ const QUEUES = [
   {
     table: "review_fuzzy_matches",
     title: "New rookie names",
+    note: "Applies at the next daily run.",
     keys: ["new_name", "source"],
     lists: ["prospects"],
     fresh: (r) => ({ name: r.new_name, fields: [r.new_position, r.new_school] }),
@@ -54,6 +54,7 @@ const QUEUES = [
   {
     table: "review_fantrax_crosswalk",
     title: "Fantrax players",
+    note: "Stored at the next daily run. It is used once the Fantrax matching runs again.",
     keys: ["scorer_id"],
     lists: ["players", "prospects"],
     fresh: (r) => ({ name: r.player_name, fields: [r.position_raw, r.nfl_team] }),
@@ -63,6 +64,7 @@ const QUEUES = [
   {
     table: "review_dynasty_crosswalk",
     title: "Dynasty ranking players",
+    note: "Stored at the next daily run. The rankings show it after the next weekly update.",
     keys: ["source_uid"],
     lists: ["players", "prospects"],
     fresh: (r) => ({ name: r.source_player_name, fields: [r.source_position, r.source_team] }),
@@ -230,13 +232,13 @@ function rebuild(queue, row, item) {
   return fresh;
 }
 
-function decidedLine(decision) {
+function decidedLine(queue, decision) {
   const by = decision.decided_by === state.userId ? "by you" : "by another resolver";
   const at = when(decision.decided_at);
   const unsure = decision.decision === "not_sure";
   const head = unsure ? "Marked not sure" : `Decided: ${WORDS[decision.decision]}`;
   const where = [at ? `on ${at}` : null, by].filter(Boolean).join(", ");
-  return `${head}, ${where}. ${unsure ? "The row stays open for the app admin." : APPLY_NOTE}`;
+  return `${head}, ${where}. ${unsure ? "The row stays open for the app admin." : queue.note}`;
 }
 
 function undoButton(queue, row, item, decision, status) {
@@ -346,7 +348,7 @@ function rowNode(queue, row) {
   const decision = state.decisions.get(rowJoinKey(queue, row));
   if (decision) {
     item.dataset.decided = decision.decision;
-    item.appendChild(node("span", decidedLine(decision), decision.decision === "not_sure" ? "decided unsure" : "decided"));
+    item.appendChild(node("span", decidedLine(queue, decision), decision.decision === "not_sure" ? "decided unsure" : "decided"));
     if (decision.decided_by === state.userId || state.isAdmin) {
       const actions = node("div", null, "actions");
       actions.appendChild(undoButton(queue, row, item, decision, status));
