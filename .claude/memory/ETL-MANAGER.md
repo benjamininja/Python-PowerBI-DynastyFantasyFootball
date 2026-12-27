@@ -10,9 +10,9 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Next (in order)
 
-**First: close out `e1040-rank-ids`** once dff-docs-manager reports the pull: PR #1064 is merged (`2fc27eb`, Ben's word "Merge #1064", PR #1064 issuecomment-8123459159).
+**PR #1064 (#1040) is merged** (`2fc27eb`, Ben's word "Merge #1064", PR #1064 issuecomment-8123459159) and its builder closed out, 2026-12-27.
 
-**Then PR #1062 (#559 PR 2).** Head `977c8c9`; read CI there. Two passes are done: F1 blocking, F2 to F9 advisory (PR #1062 issuecomment-8123376969). F1, F4, F5 and F6 are pushed (#559 issuecomment-8123428773). The PR carries `waits:planner`: dff-planner answers the plan read and F2, F3 and F8 there. Then a **fresh builder** on the same branch (`dispatch.ps1`, same name and tier, `-NoSetup`, `-Ticket 559`) builds what the answer asks and posts the one answer comment; a fresh reviewer re-checks F1; then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, and that the next Daily Run publishes the table's first rows.
+**First: PR #1062 (#559 PR 2).** Two passes are done: F1 blocking, F2 to F9 advisory (PR #1062 issuecomment-8123376969). dff-planner answered: no breach, and new rules for F2, F3 and F8 (issuecomment-8123456665); the body of #559 holds them. A fresh builder builds them and posts the one answer comment. Then a fresh reviewer re-checks F1 **and reads the new code of F2, F3 and F8** (dff-planner's ask); then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Whether a keep goes with a trade is a question of dff-planner's for Ben; the merge does not wait for it.
 
 **After the first Daily Run that holds the three new apply steps** (`03z_apply_fuzzy_review`, `04z_apply_review`, `04h_apply_review`): read that each passed and that its Chain published, and post it on #789. Post its counts per list on #1057 too: the dynasty list's count tells whether dff-planner asks Ben for #1045 now (#884 issuecomment-8123246224).
 
@@ -48,8 +48,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- **`e559-rollover`,** PR #1062 for #559 PR 2, medium: its session `9a3f549c` ended at its save at 300K and is stopped; the worktree and the branch stay, clean and pushed at `977c8c9`. The ticket holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
-- **`e1040-rank-ids`,** session `22822260-b440-4c9b-8cd6-e81862305510`: PR #1064 is merged; idle, waits for its closeout.
+- **`e559-rollover`,** session `b0b1b27f-2856-4624-98ac-ccc0a42409fa`, the second on this branch: PR #1062 for #559 PR 2, medium, dispatched 2026-12-27, 15:18 UTC (#559 issuecomment-8123517676). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
 - **`e1060-daily-start`,** session `7f877b83-999c-4656-a557-c6e8fd3fab2e`: #1060, low, dispatched 2026-12-27, 15:14 UTC (#1060 issuecomment-8123468479). dff-planner reads its PR and Ben's word merges it.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
