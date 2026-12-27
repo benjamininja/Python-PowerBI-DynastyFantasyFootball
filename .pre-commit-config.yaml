@@ -31,6 +31,6 @@ repos:
         pass_filenames: false
         files: ^(docs/data_model\.yml|docs/DATA_MODEL\.md|data/.*\.parquet)$
   - repo: https://github.com/benjamininja/project-memory-template
-    rev: 389879e52426d30027e64b130e4350e468e0bbbf
+    rev: 1fe3df5553f0d43b5acdea0299575631f9aab75c
     hooks:
       - id: check-in-hygiene

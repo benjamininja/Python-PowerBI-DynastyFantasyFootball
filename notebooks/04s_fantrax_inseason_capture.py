@@ -88,7 +88,7 @@ STARTER_GROUP = "ACTIVE"
 SCORING_PATH = DATA / "fact_period_scoring.parquet"
 MATCHUP_PATH = DATA / "fact_matchup.parquet"
 
-# Unit (CONTEXT.md; ADR-0017 decision 2). A stat id is
+# Unit (GLOSSARY.md; ADR-0017 decision 2). A stat id is
 # `<group>#<category>#<pos>`: the group is the side of the ball, and two
 # categories are Special Teams whichever group they sit in.
 UNIT_OF_GROUP = {"1010": "Offense", "1020": "Defense"}

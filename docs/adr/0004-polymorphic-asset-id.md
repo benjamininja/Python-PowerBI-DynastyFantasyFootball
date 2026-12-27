@@ -25,7 +25,7 @@ player-like but with its own dimensional attributes**. Settled via a
 ## Decision
 
 Introduce a **polymorphic `asset_id`** as the single, stable identity for any
-**Roster Asset** (see [CONTEXT.md](../../CONTEXT.md)), resolved by a thin
+**Roster Asset** (see [GLOSSARY.md](../../GLOSSARY.md)), resolved by a thin
 **`dim_roster_asset`** bridge. This is the unifying layer over all three regimes.
 
 - **`dim_roster_asset`** — one row per real-world asset. Columns:
