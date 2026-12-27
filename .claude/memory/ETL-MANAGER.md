@@ -6,21 +6,21 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 15:55 UTC, session `ca9850d5-1f3a-412f-b463-de1b5f80364e`, the lane's thirty-first, at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. `main` is at `2fc27eb` (PR #1064); its `tests` run was still going at 15:28 UTC: no merge before it is green. The Daily Run of 2026-12-27 had not started at 15:28 UTC.
+**Saved:** 2026-12-27, 16:07 UTC, session `ca9850d5-1f3a-412f-b463-de1b5f80364e`, the lane's thirty-first, at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. `main` is at `2fc27eb` (PR #1064); its `tests` run was still going at 15:28 UTC: no merge before it is green. The Daily Run of 2026-12-27 had not started at 15:28 UTC.
 
 ### Next (in order)
 
-**First: PR #1062 (#559 PR 2).** The re-check of `09fc5d3` is posted (PR #1062 issuecomment-8123905330): F1 closed, **F10 blocking and upheld**, F11 to F13 advisory. Its builder fixes F10 with F12 and F13. F11 is a rule question for dff-planner (`waits:planner`); when it is answered, send the builder one line. The builder then posts its one answer. A fresh reviewer re-checks F10 and what F11 changed, and nothing else. Then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Whether a keep goes with a trade is in Ben's queue (dff-planner's); the merge does not wait for it.
+**First: PR #1062 (#559 PR 2).** F1 closed; F10 blocking, pushed at `32b7211`; dff-planner answered F11 with a code change (PR #1062 issuecomment-8124511523), sent to its builder at 16:07 UTC. The builder posts its one answer. Then a fresh reviewer re-checks F10 and what F11 changed, and nothing else (first re-check: issuecomment-8123905330). Then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Ben has ruled that a keep goes with a traded player (#559 issuecomment-8124155741): it changes nothing in this PR.
 
-**PR #1067 (#1060): two start times.** Ben chose (a) (#1060 issuecomment-8124155343). The lines are pushed at `7dcafe2` and reviewed: no blocking finding, two advisory (the review comment on the PR, 15:55 UTC). Left, in order: `storage-pg` was the last check still running; dff-planner's read of this head (`waits:planner`); the re-proof comment; Ben's merge word by button. Merge only after the Daily Run of 2026-12-27 has started, and not between 05:47 and 11:17 UTC.
+**PR #1067 (#1060): two start times, `7dcafe2`.** Green, reviewed, dff-planner reads no breach, the re-proof is posted. Ben's merge word is asked in this chat (16:07 UTC). Merge only after the Daily Run of 2026-12-27 has started (a background wait in this chat tells it; a clear drops the wait), and not between 05:47 and 11:17 UTC. Then the closeout of `e1060-daily-start`.
 
-**PR #1070 (#551 brief 2)** is reviewed at `4650d59` (PR #1070 issuecomment-8124282406): **F1 and F2 blocking and upheld**, F3 to F7 advisory. Its builder fixes F1, F2 and F4 to F7. F3 and the six readings of the PR body wait for dff-planner (`waits:planner`); when it has answered, send the builder one line. Then its one answer, and a fresh reviewer re-checks F1, F2 and what the answer changed. Both files are on the closed list, so it merges on Green alone.
+**PR #1070 (#551 brief 2).** First review: issuecomment-8124282406 (F1 and F2 blocking and upheld). dff-planner answered F3 and the six readings with two small changes (issuecomment-8124511508), sent to its builder at 16:07 UTC. After its one answer a fresh reviewer re-checks F1, F2 and those two. Both files are on the closed list, so it merges on Green alone. Briefs 3 and 4 have new lines: #551 issuecomment-8124511534.
 
 **After the first Daily Run that holds the three new apply steps** (`03z_apply_fuzzy_review`, `04z_apply_review`, `04h_apply_review`): read that each passed and that its Chain published, and post it on #789. Post its counts per list on #1057 too: the dynasty list's count tells whether dff-planner asks Ben for #1045 now (#884 issuecomment-8123246224).
 
 **After the first daily run that applied a dynasty decision:** post the count of corrected ranking rows on #1040. Two weeks after the merge of PR #1067 the manager posts the start times on #1060.
 
-**After #559 PR 2,** which is first on `scripts/run_pipeline.py` and on migrations (dff-planner's order of 2026-12-27: #884 issuecomment-8120512475): #558 brief 5, then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration and waits for #559 PR 2 only on `docs/data_model.yml`.
+**After #559 PR 2,** which is first on `scripts/run_pipeline.py` and on migrations (dff-planner's order of 2026-12-27: #884 issuecomment-8120512475): #558 brief 5 (its questions are answered: #558 issuecomment-8124511536, with the packet issuecomment-8124180398), then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration and waits for #559 PR 2 only on `docs/data_model.yml`.
 
 **On 2026-12-27, after the Daily Run:** read `fantrax_core` passed, and the data PR's `dim_fantrax_scoring_rule` with 182 rows, 88 of them 0 (post on #473); and #962's first publish (item 4).
 
@@ -45,7 +45,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** F11 on PR #1062 (the next dff-planner's first answer); F3 and six readings on PR #1070; the read of PR #1067's new head; brief 5 of #551; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** brief 5 of #551; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
