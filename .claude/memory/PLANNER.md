@@ -9,11 +9,11 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-27, 13:00Z, session b4658a65-efdd-452a-bbe9-09cb6fa6d40a. Not compacted; **prepared for a clear** at the size limit, in the morning: the day goes on. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26; this save checked what moved today. No background command runs. Current block: 113 lines, 17182 bytes.
+**Saved:** 2026-12-27, 13:03Z, session b4658a65-efdd-452a-bbe9-09cb6fa6d40a. Not compacted; **prepared for a clear** at the size limit, in the morning: the day goes on. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26; this save checked what moved today. No background command runs. Current block: 114 lines, 17530 bytes.
 
 ### Next (in order)
 
-**The three managers run.** dff-app-manager was cleared by Ben at about 12:49Z; the other two were at work at 12:59Z, neither prepared. Reset one when it says that it is prepared and it has work; look at its chat (`list_events`) first. A manager's process can end while its builders go on, and its pipe address dies with it: send to the `local_...` id.
+**The three managers run.** dff-app-manager was cleared by Ben at about 12:49Z. The other two sent "prepared" at 12:48Z; those messages came late, and both were at work again at 13:01Z, so neither was reset. Reset one when it says that it is prepared and it has work; look at its chat (`list_events`) first. A manager's process can end while its builders go on, and its pipe address dies with it: send to the `local_...` id.
 
 1. **First, in this order:**
    a. **#868, brief 2** (`waits:planner`; not urgent, it goes after PR #901). Ben's word that the two old pages can go is given (its issuecomment-8120860374). That comment names five files that the brief (issuecomment-8093024527) does not: settle each, write the brief again, read its tier again (low or medium). `CLAUDE.md`'s paragraph on the choices page goes with that PR if PR #1049 is merged by then. Then the label off.
@@ -22,6 +22,7 @@ diff shows what moved and what was decided. The rules are in the
    d. **Text PR Two,** after #1029 (PR #1047, open): the #561 grill in ADR-0003, ADR-0006, ADR-0024 and the glossary (#561 issuecomment-8099360282); the new name in `cap-ledger-auditor.md` and `.claude/memory/MEMORY.md`; that auditor's description, with the same fault that PR #1049 mends in the supabase-auditor's; and, once PR #1048 has merged, the `checks` row of `CONTRIBUTING.md` (PR #1048 issuecomment-8120866038). Later: the ADR-0008 line on the Chain `future_picks`, after #394's PR 2.
    e. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i.
    f. **#1004** (medium, after #963) has no go: ask once #963 is near. **#1045** (medium, after #1040 and #484) the same.
+   g. **May a commissioner stop a trade?** Bylaws 6.3 and 6.4 say so, `docs/PRINCIPLES.md` point 5 says no vetoes on trade value (#1042 issuecomment-8120706789, which PR #1046 may close). Read the two bylaws first, then Ben's question by button; the answer also goes to #864.
 2. **The app lane's order:** #998's page half now (its issuecomment-8120365266, go given, card in Ready), then #999's PR 1, then its PR 2 (go given: its issuecomment-8120730645); #868's PR 2 after PR #901; #964 goes before #999 as soon as it can start. The drawing is Ben's private canvas "GM Desk overview page mock-up".
 3. **The bodies that would mislead a builder** (#918 issuecomment-8099102277, point 3): #116 with #93, #391, #392, #522, #523, #868, then #398, #407, #548, #788, #790, #869, #907. Read the row of each in the five review comments of #918 (issuecomment-8098307545, 8098341761, 8098308009, 8098332718, 8098317756) and check it against `main` first. #868's PR 2 retires pages that #665, #788 and #907 name. None is dispatched before its rewrite. Then the other "blocked by" links (its point 5).
 4. **The planner's own work, in order:**
