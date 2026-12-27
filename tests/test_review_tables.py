@@ -40,11 +40,18 @@ def stored(name="review_check"):
     return etl.read_table(name).sort_values("created_at").reset_index(drop=True)
 
 
-def fantrax(*scorers, action=""):
+def fantrax(*scorers, action="", gsis=None):
     return pd.DataFrame([{"scorer_id": s, "player_name": f"Made Up {s}", "position_raw": "WR",
-                          "nfl_team": "AAA", "is_rookie": False, "gsis_id": None, "player_key": None,
+                          "nfl_team": "AAA", "is_rookie": False, "gsis_id": gsis, "player_key": None,
                           "match_method": "review", "match_score": 80, "resolved_date": "2026-11-10",
                           "action": action} for s in scorers])
+
+
+def dynasty(player, gsis=None):
+    return pd.DataFrame([{"source": "src", "source_player_id": player, "source_player_name": f"Made Up {player}",
+                          "source_position": "RB", "source_team": "FA", "gsis_id": gsis,
+                          "player_key": None, "match_method": "review", "match_score": 79,
+                          "resolved_date": "2026-11-10", "source_uid": f"src|{player}", "action": ""}])
 
 
 def fuzzy(name, source, score=80):
@@ -131,10 +138,10 @@ class TestAQueueAcrossThreeRuns:
     def test_opened_seen_again_and_cleared(self, store):
         name, key = "review_fantrax_crosswalk", ["scorer_id"]
         assert etl.file_queue(name, fantrax("s1", "s2"), key, now=T1) == {
-            "opened": 2, "repeated": 0, "cleared": 0, "open": 2}
+            "opened": 2, "repeated": 0, "cleared": 0, "changed": 0, "open": 2}
         again = fantrax("s1").assign(match_score=85)
         assert etl.file_queue(name, again, key, now=T2) == {
-            "opened": 0, "repeated": 1, "cleared": 1, "open": 1}
+            "opened": 0, "repeated": 1, "cleared": 1, "changed": 0, "open": 1}
         got = stored(name).set_index("scorer_id")
         assert (got.at["s1", "created_at"], got.at["s1", "match_score"]) == (T1, 85)
         assert pd.isna(got.at["s1", "resolved_at"]) and pd.isna(got.at["s1", "action"])
@@ -147,6 +154,56 @@ class TestAQueueAcrossThreeRuns:
         etl.file_queue(name, fantrax("s1", action="G1"), key, now=T1)
         etl.file_queue(name, fantrax("s1"), key, now=T2)
         assert list(stored(name)["action"]) == ["G1"]
+
+    @pytest.mark.parametrize("name, key, first, moved", [
+        ("review_fantrax_crosswalk", ["scorer_id"], lambda: fantrax("s1", gsis="G1"),
+         lambda: fantrax("s1", gsis="G2")),
+        ("review_dynasty_crosswalk", ["source_uid"], lambda: dynasty("p1", gsis="G1"),
+         lambda: dynasty("p1", gsis="G2")),
+        ("review_fuzzy_matches", ["new_name", "source"], lambda: fuzzy("A One", "src1"),
+         lambda: fuzzy("A One", "src1").assign(best_match_key="pk2"))])
+    def test_a_changed_guess_closes_the_row_and_opens_a_new_one(self, store, name, key, first, moved):
+        etl.file_queue(name, first(), key, now=T1)
+        assert etl.file_queue(name, moved(), key, now=T2) == {
+            "opened": 1, "repeated": 0, "cleared": 0, "changed": 1, "open": 1}
+        got = stored(name)
+        assert list(got["created_at"]) == [T1, T2]
+        assert list(got["resolved_at"].isna()) == [False, True]
+        assert (got.at[0, "resolved_at"], got.at[0, "resolution"]) == (T2, etl.GUESS_CHANGED)
+        assert pd.isna(got.at[1, "resolution"])
+
+    @pytest.mark.parametrize("name, key, first, again", [
+        ("review_fantrax_crosswalk", ["scorer_id"], lambda: fantrax("s1", gsis="G1"),
+         lambda: fantrax("s1", gsis="G1").assign(match_score=95, match_method="fuzzy")),
+        ("review_dynasty_crosswalk", ["source_uid"], lambda: dynasty("p1", gsis="G1"),
+         lambda: dynasty("p1", gsis="G1").assign(match_score=95, match_method="fuzzy")),
+        ("review_fuzzy_matches", ["new_name", "source"], lambda: fuzzy("A One", "src1"),
+         lambda: fuzzy("A One", "src1", score=95))])
+    def test_the_same_ids_with_a_new_score_keep_the_row(self, store, name, key, first, again):
+        etl.file_queue(name, first(), key, now=T1)
+        assert etl.file_queue(name, again(), key, now=T2) == {
+            "opened": 0, "repeated": 1, "cleared": 0, "changed": 0, "open": 1}
+        got = stored(name)
+        assert list(got["created_at"]) == [T1] and pd.isna(got.at[0, "resolved_at"])
+
+    def test_a_player_key_change_alone_is_a_changed_guess(self, store):
+        name, key = "review_fantrax_crosswalk", ["scorer_id"]
+        etl.file_queue(name, fantrax("s1", gsis="G1"), key, now=T1)
+        filed = etl.file_queue(name, fantrax("s1", gsis="G1").assign(player_key="pk9"), key, now=T2)
+        assert filed["changed"] == 1
+
+    def test_a_guess_that_goes_from_none_to_none_is_not_a_change(self, store):
+        name, key = "review_fantrax_crosswalk", ["scorer_id"]
+        etl.file_queue(name, fantrax("s1"), key, now=T1)
+        assert etl.file_queue(name, fantrax("s1"), key, now=T2)["changed"] == 0
+
+    def test_a_new_row_is_never_filed_at_or_before_the_old_ones_second(self, store):
+        name, key = "review_fantrax_crosswalk", ["scorer_id"]
+        etl.file_queue(name, fantrax("s1", gsis="G1"), key, now=T1)
+        etl.file_queue(name, fantrax("s1", gsis="G2"), key, now=T1)
+        got = stored(name)
+        assert list(got["created_at"]) == [T1, T1 + pd.Timedelta(seconds=1)]
+        assert list(got["resolved_at"].isna()) == [False, True]
 
     def test_only_the_sources_that_ran_clear(self, store):
         name, key = "review_fuzzy_matches", ["new_name", "source"]
@@ -210,32 +267,28 @@ class TestAFailedFilingNeverHoldsThePublish:
         assert "Review findings not filed (LockWaitTimeout); the publish went ahead" in text
 
 
-class TestTheWritersFileWhereTheyWriteTheirCsv:
-    def test_append_review_writes_the_csv_and_the_table(self, store):
-        csv = store / "review_fuzzy_matches.csv"
-        etl.append_review([fuzzy("A One", "src1")], path=csv)
-        assert len(pd.read_csv(csv)) == 1
+class TestTheWritersFileOnlyIntoTheTables:
+    def test_append_review_files_the_table_and_writes_no_csv(self, store):
+        etl.append_review([fuzzy("A One", "src1")])
         assert etl.open_queue_rows("review_fuzzy_matches") == 1
+        assert not list(store.rglob("*.csv"))
 
     def test_a_matched_source_with_nothing_flagged_clears_its_rows(self, store):
-        csv = store / "review_fuzzy_matches.csv"
-        etl.append_review([fuzzy("A One", "src1")], path=csv)
-        etl.append_review([], path=csv, sources=["src1"])
+        etl.append_review([fuzzy("A One", "src1")])
+        etl.append_review([], sources=["src1"])
         assert etl.open_queue_rows("review_fuzzy_matches") == 0
-        assert len(pd.read_csv(csv)) == 1
 
-    def test_write_dynasty_review_writes_the_csv_and_the_table(self, store):
-        csv = store / "review_dynasty_crosswalk.csv"
+    def test_write_dynasty_review_files_the_table_and_writes_no_csv(self, store):
         xwalk = pd.DataFrame([{"source": "src", "source_player_id": p, "source_player_name": f"Made Up {p}",
                                "source_position": "RB", "source_team": "FA", "gsis_id": None,
                                "player_key": None, "match_method": m, "match_score": 79,
                                "resolved_date": "2026-11-10", "source_uid": f"src|{p}"}
                               for p, m in (("p1", "review"), ("p2", "exact"))])
-        assert etl.write_dynasty_review(xwalk, csv) == 1
-        assert len(pd.read_csv(csv)) == 1
+        assert etl.write_dynasty_review(xwalk) == 1
         assert list(stored("review_dynasty_crosswalk")["source_uid"]) == ["src|p1"]
-        etl.write_dynasty_review(xwalk.assign(match_method="exact"), csv)
-        assert etl.open_queue_rows("review_dynasty_crosswalk") == 0 and not csv.exists()
+        etl.write_dynasty_review(xwalk.assign(match_method="exact"))
+        assert etl.open_queue_rows("review_dynasty_crosswalk") == 0
+        assert not list(store.rglob("*.csv"))
 
 
 class TestTheRunCountsComeFromTheTables:

@@ -129,8 +129,8 @@ base), which lacks `playwright` and ships a broken `pyarrow`
 | 03b | `03b_walterfootball_rankings.ipynb` | WalterFootball positional ranks (scraped) |
 | 03d | `03d_draftsharks_rankings.ipynb` | DraftSharks top-90 (scraped) |
 | 03x | `03x_manual_rankings.ipynb` | RotoBaller, mystery_iono, FantasyCalc (Excel) |
-| 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews) |
-| 03z | `03z_apply_fuzzy_review.ipynb` | Applies `data/review/review_fuzzy_matches.csv` decisions |
+| 03y | `03y_dim_player_alias.ipynb` | `dim_player_alias` (backfill from archived reviews). Not run any more: it would remove the decisions made on the review page; #392 archives it |
+| 03z | `03z_apply_fuzzy_review.ipynb` | Applies the review page's decisions on `ops.review_fuzzy_matches` (scheduled as `scripts/apply_fuzzy_review.py`) |
 | 04a | `04a_fantrax_weekly_scrape.py` | `fact_fantrax_adp` — **not run since 2026-11-28** (#760). The sign-in and browser capture were removed 2026-12-26 (#857). What stays: the parser of saved Players-grid JSON (`player_stats_to_frame`, `check_universe`, `load_fact`), the config (`CFG`) and the week label (`derive_week_label`) that `run_pipeline.py`, `04s`, `04v` read |
 | 04c | `04c_dim_dynasty_metric.ipynb` | `dim_dynasty_metric` — curated index for `metric_key` (label/group/order/direction); matrix column axis. A Close Day step of the `dynasty_profile` Chain, before `04h` (its `dsros_` keys have a foreign key to this table) |
 | 04d | `04d_draftpick_value_curve.ipynb` | `dim_pick_value_curve` — DraftSharks dynasty TE-premium-SF (flat per-round) pick-value buckets by `(snapshot_date, source_name, draft_year, round, tier)`. Not part of the player-identity EAV — mouserat_trade-bud pick valuation, resolved to real `fact_draft_pick` rows in that project's backend |
@@ -178,14 +178,59 @@ status) against the list the previous good run published (#545).
   [--steps a,b] [--no-commit] [--no-push]`.
 - `--profile dynasty` appends `04y` (`04c` and `04h` now run on each Close
   Day without it).
-- **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files), the
-  03-group rookie chain (manual Excel gates), and review applies (`03z`).
-  A Fantrax crosswalk review row is decided from GitHub, not on the PC:
-  Actions → Record a crosswalk override → Run workflow (on `main`), then
+- **Review queues** (#789): a row of `ops.review_fuzzy_matches`,
+  `ops.review_fantrax_crosswalk` or `ops.review_dynasty_crosswalk` is decided on the
+  review page, which writes `app.review_decision`; no file carries a decision. Each
+  daily run applies the live decisions on the open rows, in one transaction that locks
+  the rows first: `03z_apply_fuzzy_review` (`scripts/apply_fuzzy_review.py`, the
+  `03z` notebook is the same call by hand; it runs before `03b`) writes
+  `dim_rookie_prospect` and `dim_player_alias`, and `04z_apply_review`
+  (`scripts/apply_fantrax_crosswalk_review.py`) writes
+  `dim_fantrax_crosswalk_override`, which `04z` reads first. `04h_apply_review`
+  (`scripts/apply_dynasty_crosswalk_review.py`, before `04c` and `04h`) keeps a
+  decision on the player's own row of `dim_dynasty_crosswalk` (`match_method`
+  `manual`, or `new` for a player in no registry); `04h` and `04x` read those rows
+  first (`etl.stored_manual_overrides`), a name in their own `MANUAL_OVERRIDES` winning
+  over a stored row, so the next rebuild keeps the decision. A dynasty row has no guess
+  id, so `same_player` is refused there: the page's decision names a candidate. A
+  decision the checks refuse leaves its row open. The run log is public, so it holds
+  each kind of reason with how many decisions it stopped and no value of a row (no
+  key, name, source id or gsis_id); which row it is, a person sees on the review page.
+  The run's summary keeps the count line, and the weekly digest shows, per queue, the
+  decisions that stand refused at that run (a refused row is counted again each day,
+  so it is no sum) and says that the reasons are in the run log; an unreadable count
+  reads "not read", never 0. One clean name is one rookie: a `new_player` whose clean
+  name a prospect already has is refused, and so are two decisions of one run that give
+  one clean name two different players (of two `new_player` rows, the one that names a
+  school makes the prospect). A stored `new` stops the fuzzy guess and gives way to an
+  exact name match the registry gained since; a stored `manual` id stays until a
+  notebook's `MANUAL_OVERRIDES` replaces it. A withdrawn decision, and one on a row a
+  changed guess closed, is never applied. A decision stamped `applied:` whose write is
+  no longer in its target table (a held Chain reloaded the table from the snapshot, a
+  step failed past its commit, a run never published) is applied again by the same
+  step at its next start, whichever run stamped it: the newest applied decision of a
+  target key only, never one whose key has an open row (a person is asked again on the
+  page), with the checks run again (a refusal opens the row), and the count line says
+  how many it applied again. A rookie decision is lost when `dim_player_alias` lacks
+  its name and position or points back where an older decision of it pointed; a
+  prospect missing while his alias stands was removed by `01a`, and stays removed. A
+  dynasty decision is lost when the player's row is `review` or `unmatched` again or
+  gone; a Fantrax one when `dim_fantrax_crosswalk_override` has no row for the
+  `scorer_id`. The apply steps print "nothing applied" without a database.
+  `fact_dynasty_ranking_metrics` rows already loaded take a new id at the source's next
+  `04h` load. No run files `review_fantrax_crosswalk` today (04z needs the retired
+  Fantrax pulls); its stored open rows stay decidable.
+- **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files) and the
+  manual-Excel rookie steps (`03x`, `03y`).
+  The Record a crosswalk override workflow stays for a Fantrax `scorer_id` that is
+  not in the queue: Actions → Record a crosswalk override → Run workflow (on `main`), then
   enter the Fantrax `scorer_id` and a registry `gsis_id` (or `new`); tick
   `replace` to change a decision that already exists. It writes one row to
-  `dim_fantrax_crosswalk_override`, and the next Daily Run's `04z` reads it
-  (`scripts/record_crosswalk_override.py`). No step writes to Fantrax — the one
+  `dim_fantrax_crosswalk_override`; the row is stored, and `04z` uses it once `04z`
+  runs again (#523): it is off the schedule since #760. The same holds for a Fantrax
+  decision made on the review page
+  (`scripts/record_crosswalk_override.py`; its check is `etl.crosswalk_override_problems`,
+  the one the apply step uses). No step writes to Fantrax — the one
   write-side path (`04v --apply`) was removed along with its contract
   worklist (ADR-0011).
 

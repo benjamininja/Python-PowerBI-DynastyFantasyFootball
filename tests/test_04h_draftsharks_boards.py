@@ -545,8 +545,8 @@ class TestReviewHandoff:
                 return existing
             return pd.DataFrame(columns=["source_name", "metric_key"])
 
-        def review(crosswalk, path):
-            seen["crosswalk"], seen["path"] = crosswalk, Path(path)
+        def review(crosswalk):
+            seen["crosswalk"] = crosswalk
             return int(crosswalk["match_method"].isin(["review", "unmatched"]).sum())
 
         monkeypatch.setattr(etl, "resolve_dynasty_crosswalk", resolve)
@@ -571,8 +571,6 @@ class TestReviewHandoff:
         seen, ns = self.run_load(nb, monkeypatch, self.existing())
         got = seen["crosswalk"].set_index("source_player_id")
         assert got.loc["fake-player-2", "match_method"] == "unmatched"
-        assert seen["path"].name == "review_dynasty_crosswalk.csv"
-        assert seen["path"].parent.name == "review"
 
     def test_an_open_row_of_a_player_not_listed_today_is_still_in_what_the_call_gets(self, nb, monkeypatch):
         seen, ns = self.run_load(nb, monkeypatch, self.existing())

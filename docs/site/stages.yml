@@ -53,10 +53,12 @@ stages:
       They collected what only the league's Fantrax account can show: the
       player grid with salaries and ADP, who is minors-eligible, and the full
       transaction history. Owners see it as the contracts and moves that the
-      cap and roster screens are built from.
+      cap and roster screens are built from. One step here still runs: it
+      needs no sign-in and applies the decisions made on the review page.
     tables: [fact_fantrax_adp, dim_fantrax_crosswalk, fact_minor_eligibility]
     steps:
       - {name: 04a_scrape, summary: "Stopped. Read the Players grid from the league's Fantrax account."}
+      - {name: 04z_apply_review, summary: "Applies the decisions made on the review page for uncertain Fantrax player matches."}
       - {name: 04z_crosswalk, summary: "Matches Fantrax player ids to the NFL player list."}
       - {name: 04a_backfill_gp, summary: "Fills in games played for the season so far."}
       - {name: 04v_minor_contracts, summary: "Stopped. Read who Fantrax says is minors-eligible."}
@@ -106,10 +108,12 @@ stages:
     description: >-
       Refreshes the public rookie rankings from two ranking sites,
       WalterFootball and DraftSharks, so the draft board reflects the latest
-      consensus. Owners see it as the prospect order they draft from. These
-      steps run on each Close Day.
+      consensus. Owners see it as the prospect order they draft from. The two
+      ranking reads run on each Close Day; the step that applies the review
+      page's decisions runs every day, ahead of them.
     tables: [fact_rookie_rankings]
     steps:
+      - {name: 03z_apply_fuzzy_review, summary: "Applies the decisions made on the review page for uncertain rookie name matches."}
       - {name: 03b_walterfootball, summary: "Reads WalterFootball rookie rankings."}
       - {name: 03d_draftsharks_rookie, summary: "Reads DraftSharks rookie rankings."}
 
@@ -122,9 +126,11 @@ stages:
       next to each player, defensive players included. Average draft position
       shows only while the site publishes one, so out of season the Composite
       has none. If any board fails, none of them lands, and the last complete
-      week stays published. These steps run on each Close Day.
+      week stays published. The two pulls run on each Close Day; the step
+      that applies the review page's decisions runs every day, ahead of them.
     tables: [dim_dynasty_metric, fact_dynasty_ranking_metrics, dim_dynasty_crosswalk]
     steps:
+      - {name: 04h_apply_review, summary: "Applies the decisions made on the review page for dynasty players the match could not settle."}
       - {name: 04c_dim_dynasty_metric, summary: "Rebuilds the list of dynasty ranking measures and their order."}
       - {name: 04h_draftsharks_boards, summary: "Reads every DraftSharks board: dynasty, redraft and rest of season."}
 
@@ -148,7 +154,6 @@ manual:
   - {name: 04u, summary: "Reads future draft pick ownership from Fantrax's published API."}
   - {name: 03x, summary: "Loads rankings that arrive as Excel files."}
   - {name: 03y, summary: "Backfills the player alias table from past reviews."}
-  - {name: 03z, summary: "Applies the owner's decisions on uncertain player matches."}
   - {name: 04x, summary: "Loads dynasty rankings that arrive as Excel files."}
   - {name: 04y, summary: "Builds the Composite dynasty values from the ranking sources. Setting COMPOSITE_REBUILD_HISTORY=1 also recomputes past weeks' Composite; it is off by default and the owner runs it by hand."}
   - {name: 04d, summary: "Builds the draft pick value curve for the trade tool."}
