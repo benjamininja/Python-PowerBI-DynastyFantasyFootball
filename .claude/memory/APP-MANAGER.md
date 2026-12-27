@@ -13,7 +13,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Next (in order)
 
 1. **#788**, PR #901, the review queue page: `a788-review` makes one more push, the menu link by dff-planner's words (issuecomment-8120496695), and mends the one test that failed at `6436610` (the order of the page list in `export_static.py`; the test itself stays). Its report stands as a comment on PR #901. **Next, when it reports:** read that the diff against `main` names only the review page's files and lines, `app.html`, `app.js` and their two test files; the `docs-build` export; a new security read that covers `app.html` and `app.js`; Green at the new head. **The merge:** PR #1036 (#789, etl lane, in its review round) goes first, this one right after it, on Ben's word; then the closeout of `a788-review` (Ben's word for it: PR #901 issuecomment-8005553481). #1040 (etl lane) follows both and changes one sentence of the page.
-2. **#998, the page half:** the backend half is live (PR #1011; #998 issuecomment-8096786335) and 1c is merged, so it is this lane's next dispatch once dff-planner's brief stands on #998.
+2. **#998, the page half:** the backend half is live (PR #1011; #998 issuecomment-8096786335) and 1c is merged, so **it can be dispatched now:** dff-planner's brief and Ben's go stand in #998 issuecomment-8120365266. Not dispatched by this session, which was past its size limit.
 3. **#868 PR 2**, the retirement of the two old pages (low; the brief: #868 issuecomment-8093024527): only on Ben's answer to the queue entry below that the live page is right.
 4. **#999**, the overview page (high, takes in #924): no go yet. dff-planner writes its two briefs after the one of #998.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
@@ -23,7 +23,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** the queue entry "Look at the live Contracts page, then say if the two old pages can go" (#868), `Session:` `0b4438db-ba77-4ecd-9f47-1b46fbbf8709`.
-- **On the planner:** the brief of #998's page half, then the two of #999; its `CLAUDE.md` sentence on the second exception (#868 issuecomment-8120667792).
+- **On the planner:** the two briefs of #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the other lanes:** the review round of PR #1036 (dff-etl-manager), which merges right before PR #901.
 
 ### In flight
