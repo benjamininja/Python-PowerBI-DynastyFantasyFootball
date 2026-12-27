@@ -95,6 +95,27 @@ def _tier_for_slot(pick_in_round: int, n_teams: int) -> str:
     return _TIERS[idx]
 
 
+def _year_priced_from(covered: list[int], draft_year: int) -> int:
+    """The covered year a draft year is priced from: itself when covered, the
+    last covered year when it is after them all, the first when before, and
+    the latest earlier covered year when it falls in a gap."""
+    if draft_year in covered:
+        return draft_year
+    earlier = [y for y in covered if y < draft_year]
+    return max(earlier) if earlier else min(covered)
+
+
+def priced_year(draft_year: int) -> int:
+    """The draft year a pick's price is read from: its own year while the
+    newest curve holds it, else the nearest year the curve holds (ADR-0013,
+    decision 4, note of 2026-12-27). A pick's own year when there is no
+    curve for a supported source."""
+    curve = _latest_curve()
+    curve = curve[curve["source_name"].isin(list(_SOURCE_METRIC))]
+    covered = sorted({int(y) for y in curve["draft_year"].unique()})
+    return _year_priced_from(covered, draft_year) if covered else draft_year
+
+
 def resolve_pick_value(
     draft_year: int, round_num: int, pick_in_round: int, n_teams: int,
     stance: str = "balanced",
@@ -103,11 +124,12 @@ def resolve_pick_value(
 
     Averages whichever curve sources have data for this draft_year, each
     quantile-mapped onto our-scale player value within that source's own
-    covered player pool (ADR-0013 decision 4). A round beyond a source's
-    covered range (DraftSharks tops out at 5) falls back to that
-    source's last covered round for the same year -- dynasty pick value
-    flattens out fast past round 4-5, so this is a reasonable floor rather
-    than a cliff to zero.
+    covered player pool (ADR-0013 decision 4). A year a source does not
+    cover is priced from its nearest covered year (`priced_year`). A round
+    beyond a source's covered range (DraftSharks tops out at 5) falls back
+    to that source's last covered round for the same year -- dynasty pick
+    value flattens out fast past round 4-5, so this is a reasonable floor
+    rather than a cliff to zero.
 
     The blended, stance-scaled result is clamped at the highest our-scale
     value among the pool(s) it was anchored against -- no pick, under any
@@ -115,16 +137,17 @@ def resolve_pick_value(
     """
     scalar = _STANCE_SCALAR[stance]
     curve = _latest_curve()
-    year_curve = curve[curve["draft_year"] == draft_year]
-    if year_curve.empty:
-        return 50.0 * scalar  # no market data at all for this year -- neutral fallback
+    if curve.empty:
+        return 50.0 * scalar  # no market data at all -- neutral fallback
 
     mapped_values = []
     pool_maxes = []
-    for source in year_curve["source_name"].unique():
+    for source in curve["source_name"].unique():
         if source not in _SOURCE_METRIC:
             continue
-        src = year_curve[year_curve["source_name"] == source]
+        by_source = curve[curve["source_name"] == source]
+        covered = sorted({int(y) for y in by_source["draft_year"].unique()})
+        src = by_source[by_source["draft_year"] == _year_priced_from(covered, draft_year)]
         max_round = int(src["round"].max())
         rnd = min(round_num, max_round)
         rows = src[src["round"] == rnd]
