@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 14:18 UTC, session `111a421a-6948-4859-a728-938b563a4f5d`, the lane's twenty-ninth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `63357ab`; its `tests` run was still going at 14:18 UTC. The Daily Run of 2026-12-27 had not started then.
+**Saved:** 2026-12-27, 14:19 UTC, session `111a421a-6948-4859-a728-938b563a4f5d`, the lane's twenty-ninth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `63357ab`; its `tests` run was still going at 14:19 UTC. The Daily Run of 2026-12-27 had not started then.
 
 ### Next (in order)
 
-**First: close out `e789-review-apply`** once dff-docs-manager reports the pull of the main checkout. PR #1036 is merged (`63357ab`, 2026-12-27, on Ben's word: issuecomment-8122010547), #789 is closed and the builder is stopped. Then read `main`'s `tests` run on `63357ab` (run 52121300331). Merge nothing before PR #901 of the app lane, which is next.
+**First: read `main`'s `tests` run on `63357ab`** (run 52121300331), the merge of PR #1036 (Ben's word: issuecomment-8122010547); a red run means a revert PR and an Action for Ben. #789 is closed and its builder is closed out. Merge nothing before PR #901 of the app lane, which is next.
 
 **After the first Daily Run that holds the three new apply steps** (`03z_apply_fuzzy_review`, `04z_apply_review`, `04h_apply_review`): read that each passed and that its Chain published, and post it on #789.
 
@@ -48,7 +48,6 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### In flight
 
 - **`e559-rollover`,** session `9a3f549c-34ea-4f20-8ba4-f2fbdd0f76d0`, on PR 2 of #559, medium, dispatched 2026-12-27, 14:17 UTC, from `63357ab` (#559 issuecomment-8122396026). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations. At its re-proof: the cap-ledger-auditor's and the supabase-auditor's rules, and Ben's word.
-- **`e789-review-apply`** is stopped; its worktree waits for the closeout.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
 
 ### Peers
@@ -64,7 +63,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule).
 - For the planner's count on #746 by 2027-01-18: this lane made 5 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-27, 13:38 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-27, 14:18 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
