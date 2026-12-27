@@ -206,7 +206,8 @@ owner too, and holds no edge over other owners
   trade, and nobody but a commissioner can: there is no owner vote
   ([bylaws](../league/BYLAWS-2026-27.md) 6.3, 6.4;
   [PRINCIPLES.md](../PRINCIPLES.md) principles 1 and 5; the owner's ruling of
-  2026-12-27, [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042#issuecomment-8121274675)).
+  2026-12-27, [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042#issuecomment-8121274675),
+  and [the ruling in the owner's own words](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042#issuecomment-8121280512)).
   The tools show the values and give no verdict.
 
 ### What they may not do

@@ -34,8 +34,9 @@ pick.
 _Avoid_: drafting team, holder
 
 **Current Owner**:
-The team that holds a Draft Pick now, after any trades. Moves via Trade; **not**
-part of the pick's identity. Equals the Original Owner until the pick is traded.
+The team that holds a Draft Pick now. Moves via Trade, or by a Dispersal Draft;
+**not** part of the pick's identity. Equals the Original Owner until the pick
+first moves.
 _Avoid_: original owner (that's the fixed allocation)
 
 ### Asset transitions
@@ -109,8 +110,8 @@ _Avoid_: transaction (Fantrax groups several moves under one), event
 **Stint**:
 One unbroken stay of a player copy on a team. It starts with the Roster Move
 that brings the copy in (a draft pick, a claim or a trade) and ends with the
-next one that takes it out (a drop or a trade away). A re-claim by the same
-team starts a new stint.
+next one that takes it out (a drop, a trade away, or a roster handed in to a
+Dispersal Draft). A re-claim by the same team starts a new stint.
 _Avoid_: tenure, ownership period
 
 **Period Scoring**:
@@ -164,10 +165,10 @@ Rookie Draft each year, and a Dispersal Draft when one is held.
 _Avoid_: auction (that's the FA Auction, by bid)
 
 **Rookie Draft**:
-The yearly draft of new NFL players, five rounds, from June. The order is the same
-in every round. A picked rookie is on the team, on `Minor`, from the pick; there
-is no signing.
-_Avoid_: snake (that was the Startup draft)
+The yearly draft of new NFL players, five rounds (in 2027 from June). The order is
+the same in every round. A picked rookie is on the team, on `Minor`, from the
+pick; there is no signing.
+_Avoid_: snake (that is the order of the Startup draft and of a Dispersal Draft)
 
 **Dispersal Draft**:
 A draft among the teams that choose to join it, when a team has lost its owner and
