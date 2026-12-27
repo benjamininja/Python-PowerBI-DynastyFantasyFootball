@@ -72,26 +72,27 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-27, about 12:49Z, session `cfe9e799-57ec-42b0-b307-7b325b2981d6`. **Prepared for a clear,** at the 300K alarm; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27. The last accuracy pass was 2026-12-26, about 18:36Z. Size: 54 lines, about 8378 bytes; the read list about 47294 bytes. Worktrees: open PR 1, locked 5 (running builders among them), refused for another reason 4 (the state branches); loose branches: none. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-27, about 13:15Z, session `b0767ddc-938d-40b8-b597-de4f4b2cbc9a`, between two merges (not a prep). Ben typed `session-dispatch` in this chat on 2026-12-27, after the clear. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-1. **The three builders under In flight,** whose messages may have come while this session was prepared: read each ticket and PR first. At each green PR: the code review where it applies, the re-proof, then Ben's merge question (all three keep his word; one question may name several). **#1046 (#1042)** is docs only, so it gets no code review; a read against the ticket's rules for the text (no person named, each claim linked) is the manager's. Its builder reported green, and its one open question is on #1042 issuecomment-8120706789. **#1047 (#1029):** the reviewer is `pr-code-reviewer`, low, with `mrp-dff-code-review` and the supabase-auditor's file. The migrate run 52108322457 no longer waits, so dff-etl-manager's condition is met: read it once more before the merge. After the merge: one line to dff-etl-manager (the turn on `docs/data_model.yml` is free) and one to dff-planner (two files under `.claude/` get the new name). #1029 and #1031 both change `README.md`: the second to merge takes `main` in.
-2. **#1044 (medium, the stale notes) goes after #521 and #789.** Ben's go for it is given (#884 issuecomment-8120330517).
-3. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); the one mention of `CONTEXT.md`, if #1029 has merged by then. #633 stays open for this alone (#633 issuecomment-8100279390).
-4. **#895** waits for the open PRs #901 and #865, which both change `CLAUDE.md`; then it needs Ben's go. #237 has no open box. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+1. **Merge PR #1046 (#1042) at `0de783e`,** on Ben's word (PR #1046 issuecomment-8120909232), once the `tests` run on `main`'s newest commit is green. Then close out `d1042-personas`, which that word covers, and run the branch sweep.
+2. **PR #1048 (#1031):** its builder adds the test as a step of the `checks` job in `tests.yml` and repairs F2, on dff-planner's ruling (PR #1048 issuecomment-8120866038). At the new head: read the change against F1 and F2, read the step in the `checks` log, re-prove, then Ben's merge question, which says that the PR changes a gate, asks for the closeout of `d1031-public-texts` too, and names no other lane's PR on `tests.yml`.
+3. **#1044 (medium, the stale notes) goes after #521 and #789.** Ben's go for it is given (#884 issuecomment-8120330517).
+4. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); `CONTEXT.md` in the docs row is `GLOSSARY.md` now (#1029 is merged); in `GOAL-RUN-MERGE.md`, the row of `checks` gains "and the front page and the contributor guide match the repository" once PR #1048 is merged (issuecomment-8120866038). #633 stays open for this alone (#633 issuecomment-8100279390).
+5. **#895** waits for the open PRs #901 and #865, which both change `CLAUDE.md`; then it needs Ben's go. #237 has no open box. The order of all work: #884 issuecomment-8046088876, issuecomment-8070080540 and issuecomment-8120512475.
 
 ### Waiting
 
-- **On Ben:** no entry of this manager. In the queue, two of others: the Decision "Look at the live Contracts page, then say if the two old pages can go" (#868, dff-app-manager, `Session:` `0b4438db-ba77-4ecd-9f47-1b46fbbf8709`), and the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006, dff-planner, whose take-over keeps its `Session:` line current).
-- **On dff-planner:** the question of #1042 (may a commissioner stop a trade), which does not hold PR #1046. Its own two text PRs are not written yet (#884 issuecomment-8100278925); they come to this manager for the merge question.
+- **On Ben:** no entry of this manager. In the queue, one of another: the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006, dff-planner, whose take-over keeps its `Session:` line current).
+- **On dff-planner:** whether a commissioner may stop a trade (`docs/product/personas.md`, Commissioner, open question 1), and the new glossary name in two files under `.claude/`. Its own two text PRs are not written yet (#884 issuecomment-8120374810); they come to this manager for the merge question.
 
 ### In flight
 
-- Builders, all from `8aadcf2`, 2026-12-27, `venv: light`, no profile: `d1042-personas` (#1042, medium), session `c555da23-8426-4c50-ba94-df96b2ac2e6f`, PR #1046 at `c74624a`, merge state clean; `d1029-glossary` (#1029, low), session `da8bb3b9-d448-4d87-9cec-8ff29c82df36`, PR #1047 at `cfb65b4`: Ben changed the hook pin by hand (#1029 issuecomment-8120672165), the builder commits it, reruns the security review and reports green; `d1031-public-texts` (#1031, medium), session `09ab6b27-def9-498d-a992-73f1e1a25d17`, plan posted (#1031 issuecomment-8120634430), no PR yet.
+- Builders, both from `8aadcf2`, 2026-12-27, medium, `venv: light`, no profile: `d1042-personas` (#1042), session `c555da23-8426-4c50-ba94-df96b2ac2e6f`, idle, PR #1046 green; `d1031-public-texts` (#1031), session `09ab6b27-def9-498d-a992-73f1e1a25d17`, at work on PR #1048.
 - Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036 (etl lane), #901 (app lane), #827 (draft, #473, parked).
-- Background tasks: none. No reviewer runs.
-- `main` is `325ff96` (PR #1043), and the main checkout is pulled to it; its `tests` run was still going at the save.
+- Background tasks: a watch on `main`'s `tests` run. No reviewer runs.
+- `main` is `0395abc` (PR #1047), and the main checkout is pulled to it; `migrate` is green there, `tests` still ran at the save.
 
 ### The ground
 
@@ -122,5 +123,5 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - The three questions of dugout-standard-docs-manager are answered (benjamininja/Dugout-Standard-App#230 issuecomment-8098497264).
 - Ben, by button, 2026-12-26: the eight wait marks and the seven closes (#918 issuecomment-8098520069).
 - Ben, by button, 2026-12-26: a kind label on every ticket, 185 set and read back (#884 issuecomment-8099023255); a `Replaced:` line on 79 closed tickets, written and read back (#884 issuecomment-8099354600).
-- PRs #1033 `b2e1fce` and #1034 `0839f74` merged on Ben's word, 2026-12-26.
+- PRs #1033 `b2e1fce` and #1034 `0839f74` merged on Ben's word, 2026-12-26; PR #1047 (#1029, the glossary's new name) `0395abc`, 2026-12-27, its builder closed out.
 - Ben, by button, 2026-12-26: #913's last four boxes (#913 issuecomment-8099674273); By result and Yours on board 2 (#918 issuecomment-8099696108).
