@@ -117,12 +117,16 @@ local export instead of the live site's figures. Stop it with Ctrl+C.
   (`tests/app_page_contracts.py`, `tests/app_page_review.py`), so what a page
   saves lives until the preview stops and is never sent anywhere.
 - It does **not** show real saved choices, test the real sign-in or the real
-  rules (`test_migrations_apply.py` holds those), or answer for the choices
-  page, whose tables those two fakes do not hold. A change that needs
-  a new backend number costs more than one of layout, words or order; export
-  the figure locally and pass `--data`.
+  rules (`test_migrations_apply.py` holds those), or hold the re-sign window,
+  which the contracts fake does not answer. A change that needs a new backend
+  number costs more than one of layout, words or order; export the figure
+  locally and pass `--data`.
+- The review page's rows are made up (the fake's own). Next to the live
+  figures, each guess reads "details not published": that is the made-up rows
+  meeting the live lookup file, not a fault of the page.
 - It listens on 127.0.0.1 only, writes no file, and is not on the exporter's
-  list of pages, so it never reaches the site.
+  list of pages, so it never reaches the site. A second start on a port in use
+  stops with a message; pass `--port` to use another.
 
 ## Deployment
 

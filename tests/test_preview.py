@@ -173,10 +173,41 @@ def test_a_path_outside_frontend_and_data_is_404(site, path):
     assert site.call("GET", path)[0] == 404
 
 
-def test_a_data_path_outside_the_folder_is_404_also_through_a_link(site, tmp_path):
-    (tmp_path / "secret.json").write_text("{}", encoding="utf-8")
+def test_a_data_path_outside_the_folder_is_404_also_through_a_link(site, tmp_path, monkeypatch):
+    secret = tmp_path / "secret.json"
+    secret.write_text('{"secret": true}', encoding="utf-8")
     assert site.call("GET", "/data/../secret.json")[0] == 404
     assert site.call("GET", "/data/%2e%2e/secret.json")[0] == 404
+    link = site.data / "link.json"
+    try:
+        link.symlink_to(secret)
+    except (OSError, NotImplementedError):
+        real = Path.resolve
+        monkeypatch.setattr(Path, "resolve", lambda self, *a, **k: real(secret) if self == link else real(self, *a, **k))
+        link.write_text("{}", encoding="utf-8")
+    assert link.is_file()
+    status, _, body = site.call("GET", "/data/link.json")
+    assert status == 404 and b"secret" not in body
+
+
+def test_a_second_start_on_a_port_in_use_fails(site, monkeypatch, capsys):
+    with pytest.raises(OSError):
+        preview.make_server(site.port, site.frontend, site.data)
+    monkeypatch.setattr(sys, "argv", ["preview.py", "--port", str(site.port), "--data", str(site.data)])
+    with pytest.raises(SystemExit) as stop:
+        preview.main()
+    assert stop.value.code == 1
+    err = capsys.readouterr().err
+    assert f"could not start on 127.0.0.1:{site.port}" in err and "--port" in err
+
+
+def test_a_served_file_that_still_holds_the_backend_address_answers_500(site):
+    file = site.frontend / "trade.html"
+    file.write_bytes(file.read_bytes() + f"\n<!-- {BACKEND} -->\n".encode())
+    status, text = site.get("/trade.html")
+    assert status == 500 and "trade.html" in text and "SWAPPED" in text
+    (site.frontend / "notes.txt").write_text(f"see {BACKEND}", encoding="utf-8")
+    assert site.get("/notes.txt")[0] == 500
 
 
 def test_the_data_folder_is_served_as_json(site):

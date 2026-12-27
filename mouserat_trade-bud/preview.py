@@ -314,7 +314,11 @@ def _handler(preview):
                 backend, page_url = preview.constants()
                 text = swap(file.name, file.read_bytes().decode("utf-8"), backend, page_url, origin)
                 return self._send(200, text.encode(), {"Content-Type": kind})
-            self._send(200, file.read_bytes(), {"Content-Type": kind})
+            served = file.read_bytes()
+            if preview.constants()[0].encode() in served:
+                raise PreviewError(f"{file.name}: the backend's address is in a file that is not one of the "
+                                   f"swapped pages {', '.join(SWAPPED)}; add it to SWAPPED in preview.py")
+            self._send(200, served, {"Content-Type": kind})
 
         def _auth(self, path, query, body):
             if path == "/auth/v1/authorize" and self.command == "GET":
@@ -336,9 +340,14 @@ def _handler(preview):
     return Handler
 
 
+class _Server(ThreadingHTTPServer):
+    allow_reuse_address = False
+
+
 def make_server(port=DEFAULT_PORT, frontend=FRONTEND, data_dir=None):
-    """The preview's server, bound to 127.0.0.1 and not yet serving."""
-    return ThreadingHTTPServer((HOST, port), _handler(Preview(frontend, data_dir)))
+    """The preview's server, bound to 127.0.0.1 and not yet serving. A port in use is an OSError:
+    where the address may be reused, as on Windows, a second start would be accepted beside the first."""
+    return _Server((HOST, port), _handler(Preview(frontend, data_dir)))
 
 
 def main():
@@ -348,7 +357,11 @@ def main():
     args = parser.parse_args()
     if args.data is not None and not args.data.is_dir():
         parser.error(f"--data {args.data} is not a folder")
-    server = make_server(args.port, FRONTEND, args.data)
+    try:
+        server = make_server(args.port, FRONTEND, args.data)
+    except OSError as exc:
+        parser.exit(1, f"The preview could not start on {HOST}:{args.port}: {exc.strerror or exc}. "
+                       "Another preview may be running there; stop it or pass --port.\n")
     print(f"Local preview on http://{HOST}:{server.server_address[1]}/app.html  (Ctrl+C stops it)")
     try:
         server.serve_forever()
