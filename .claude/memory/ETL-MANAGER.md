@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 13:20 UTC, session `499b932b-f770-43f9-bafb-7eed9c7e269c`, the lane's twenty-eighth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 68 lines, 12,000 bytes; read list about 49,500 bytes.
+**Saved:** 2026-12-27, 13:45 UTC, session `499b932b-f770-43f9-bafb-7eed9c7e269c`, the lane's twenty-eighth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 68 lines, 12,000 bytes; read list about 49,500 bytes.
 
 ### Next (in order)
 
-**First: PR #1036** (#789, head `d36c82f`) is **not Green**. The re-check closed F2 to F5; the manager upheld **F1** (PR #1036 issuecomment-8120795773). dff-planner's answer is the brief for the fix (issuecomment-8120839388): each apply step looks at its stamped decisions first and applies again what the target table has lost. A fifth builder is at work on it, see In flight. Next: there is no second review round, so the manager checks the fix against F1 and the answer's four bounds itself, then re-proves Green at the new head. On Ben's word it merges first, and PR #901 of the app lane right after it: tell dff-app-manager when it is Green.
+**First: PR #1036** (#789, head `a855d7a`, CI green, merge state clean). F1 to F5 are closed; the manager's check of the F1 fix found **N1** (issuecomment-8121587127): after a held Chain, bound 2 of dff-planner's rule lets a row without a school make the prospect, with a wrong `player_key`. dff-planner has the question (label `waits:planner`): a small exception to bound 2 now, or a merge as it is with a ticket. Next: relay the answer to `e789-review-apply`; check the exception and its test; post the ruling table and the re-proof at the new head; then Ben's merge word by button. It merges first, and PR #901 of the app lane right after it: tell dff-app-manager when it is Green.
 
 **Right after that pair: #1040** (medium; Ben's go of 2026-12-27, "Show it the next day": #1040 issuecomment-8120308642; found in dff-planner's transcript, 12:25 UTC). Its body is the brief; a PR of its own, no turn on `scripts/run_pipeline.py`, before #790. It leans on the fix of F1, so its dispatch text names the final one. It changes `review.js` and its two tests, so tell dff-app-manager before the dispatch. Ben's word merges it.
 
@@ -40,13 +40,13 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's.
-- **On dff-planner:** whether #1044 takes more stale places (#1044 issuecomment-8120220876); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** N1 of PR #1036 (issuecomment-8121587127); whether #1044 takes more stale places (#1044 issuecomment-8120220876); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
 
-- `e789-review-apply`, #789 (medium, not heavy): session `ed09b1f7-fc63-4db2-966b-c8ac1d9395a4`, the fifth, dispatched 2026-12-27 (#789 issuecomment-8120909293) for F1 alone, on `worktree-e789-review-apply` from `d36c82f`. The fourth is stopped. It holds the turn on `scripts/run_pipeline.py` until the merge.
-- **The turn for `docs/data_model.yml`** is free again (PR #1047 of #1029 is merged, `0395abc`; `CONTEXT.md` is now `GLOSSARY.md`), and so is **the turn for migrations**; #559 PR 2 is next on both. **`.github/workflows/tests.yml`** is the docs lane's until PR #1048 merges (PR #1048 issuecomment-8120866038): no etl PR changes it before that. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
+- `e789-review-apply`, #789 (medium, not heavy): session `ed09b1f7-fc63-4db2-966b-c8ac1d9395a4`, the fifth, dispatched 2026-12-27 (#789 issuecomment-8120909293) for F1 alone, on `worktree-e789-review-apply`; idle at `a855d7a`, waits for the answer on N1. The fourth is stopped. It holds the turn on `scripts/run_pipeline.py` until the merge.
+- **The turn for `docs/data_model.yml`** is free again (PR #1047 of #1029 is merged, `0395abc`; `CONTEXT.md` is now `GLOSSARY.md`), and so is **the turn for migrations**; #559 PR 2 is next on both. `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
 
 ### Peers
 
