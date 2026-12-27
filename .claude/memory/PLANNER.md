@@ -9,11 +9,11 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-27, 16:00Z, session 40126fbb-c779-4591-951f-d00c88ae4f51. Not compacted; **prepared for a clear** past the firm size limit; Ben types `/clear` and the start line (tools #426 issuecomment-8122656101). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 110 lines, 17774 bytes.
+**Saved:** 2026-12-27, 16:00Z, session 40126fbb-c779-4591-951f-d00c88ae4f51. Not compacted; **prepared for a clear** past the firm size limit; Ben types `/clear` and the start line (tools #426 issuecomment-8122656101). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). The last accuracy pass was on 2026-12-26. No background command runs. Current block: 110 lines, 17933 bytes.
 
 ### Next (in order)
 
-**The managers:** all three were at work at 15:48Z, none waits for a reset. A run's waiting deployments are read by `gh run view <id> --json status,jobs` (tools #233 issuecomment-8124002875). Read `references/reset.md` first; look at the last 12 events, clear, and send the start line two minutes later, to the `local_...` id.
+**The managers:** dff-docs-manager was reset at 15:49Z, its start line sent two minutes later; look once that it started. The other two were at work at 15:48Z. A run's waiting deployments are read by `gh run view <id> --json status,jobs` (tools #233 issuecomment-8124002875). Read `references/reset.md` first; look at the last 12 events, clear, and send the start line two minutes later, to the `local_...` id.
 
 1. **First, in this order:**
    - **Ben's three pane answers of 09:41 Central, each with a comment, are recorded word for word:** #1060 issuecomment-8124155343, #559 issuecomment-8124155741, and #884 issuecomment-8124118994 (by dff-docs-manager, whose entry it is). Take this planner's two entries out with the queue's command line; their Notes stand in full in those comments.
@@ -21,7 +21,7 @@ diff shows what moved and what was decided. The rules are in the
    - **#1060, PR #1067:** Ben chose two start times; the lines to write are in issuecomment-8124155343 and dff-etl-manager has the link. Rewrite the body. Read the PR again; the merge keeps his word.
    - **#559, the keep of a traded player:** two rules (issuecomment-8124155741). Read the `fa_keep` deadline in `ops.choice_deadline`: Ben says week 9, the code's re-sign date is 2026-11-19; ask him if they differ. Then the bodies of #559 and #964, a line on #864, ADR-0024 (c), and a gap ticket: a choice made before the deadline follows a traded player, unlocked.
    - **#551, the plan Ben approved 2026-12-27** (issuecomment-8124156137), still to do: the body (G1, G10, Done when); brief 5's new text (his go stands for it; the old one is not dispatched) and one line in brief 4; the held ticket for the switch; the PR on ADR-0016 and `GLOSSARY.md`; one check on #1006 and one line on #770.
-   - **dff-docs-manager's asks:** marks for #1069 (issuecomment-8123961243); #462's `Held:` line names the closed #454 (#918 issuecomment-8123961244); read tools PR #556 (#884 issuecomment-8123819620, `waits:planner`). Its pre-flight reads bring questions on #558 brief 5, #981 and #964.
+   - **dff-docs-manager's asks:** marks for #1069 (issuecomment-8123961243); #462's `Held:` line names the closed #454 (#918 issuecomment-8123961244); read tools PR #556 (#884 issuecomment-8123819620, `waits:planner`). Its pre-flight reads bring questions: four on #558 brief 5, to answer before its dispatch (#558 issuecomment-8124180398); #981 and #964 follow.
    - **#564's Action** is done and checked (issuecomment-8124202495); dff-docs-manager has the PR and the ticked entry. Read that PR; its merge keeps Ben's word.
    - **The next Daily Run, two reads.** #1057: its counts per list decide on a ticket for the guess (issuecomment-8123109163, which also answers Ben's `Note:`). #1045: if a match on the dynasty list is stored, ask Ben for its go before the weekly pull that follows (Close Day 2027-01-01); its body took in the two findings of PR #1064's review. #790: once that run has applied a dynasty decision, #1040 is live, and Ben is asked for #790 again.
    - **#1065,** Ben's batch of page updates: when his list stands there, sort it by the table in its body and set its turn beside #999 and #964. It waits for #1059.
