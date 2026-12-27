@@ -48,6 +48,7 @@ from routers import assets as assets_router  # noqa: E402
 from routers import choices as choices_router  # noqa: E402
 from routers import contracts as contracts_router  # noqa: E402
 from routers import positional as positional_router  # noqa: E402
+from routers import review as review_router  # noqa: E402
 from routers import team as team_router  # noqa: E402
 from routers import teams as teams_router  # noqa: E402
 
@@ -196,6 +197,12 @@ def export(out_dir: Path) -> None:
     n_moves = sum(len(p["moves"]) for t in contracts_file["teams"] for p in t["players"])
     print(f"[ok] contracts.json             {len(contracts_file['teams'])} teams, {n_players} players, {n_moves} moves")
 
+    # GM Desk's review queue page (#788): the players a guess or a pick can name.
+    # The queue rows and the decisions are never exported.
+    lookup = review_router.lookup()
+    total += _write_json(data_dir / "review.json", lookup)
+    print(f"[ok] review.json                {len(lookup['players'])} players, {len(lookup['prospects'])} prospects")
+
     # The day the Dead Money inside every cap room figure is from (#927): read from
     # fact_fantasy_teams on each export, so a hand load moves it by itself. None when
     # no row holds one; the page then says unknown.
@@ -212,14 +219,14 @@ def export(out_dir: Path) -> None:
     })
 
     for page in ("index.html", "trade.html", "app.html", "app.js", "choices.html", "choices.js",
-                 "contracts.html", "contracts.js", "team.html", "team.js"):
+                 "contracts.html", "contracts.js", "review.html", "review.js", "team.html", "team.js"):
         shutil.copy2(APP_DIR / "frontend" / page, out_dir / page)
     # Pages' default Jekyll processing would drop files/dirs starting with
     # "_"; harmless here, but this makes the upload verbatim regardless.
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     print("[ok] index.html, trade.html, app.html, app.js, choices.html, choices.js, contracts.html, contracts.js, "
-          "team.html, team.js + .nojekyll")
+          "review.html, review.js, team.html, team.js + .nojekyll")
     print(f"[done] {out_dir}  ({total / 1024:.0f} KB of JSON)")
 
 

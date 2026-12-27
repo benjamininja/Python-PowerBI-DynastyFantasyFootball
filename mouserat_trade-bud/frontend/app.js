@@ -65,6 +65,10 @@ function heldRoles(teams, roles) {
   return held;
 }
 
+function mayReview(roles) {
+  return roles.some((r) => r.role === "app_admin" || (r.role === "commissioner" && String(r.league_key) === "football"));
+}
+
 async function renderSignedIn() {
   show("signed-in");
   const list = el("role-list");
@@ -72,6 +76,7 @@ async function renderSignedIn() {
   el("roles").hidden = true;
   el("no-role").hidden = true;
   el("read-error").hidden = true;
+  el("review-item").hidden = true;
 
   const [teams, roles] = await Promise.all([
     client.from("my_teams").select("team_key"),
@@ -81,6 +86,7 @@ async function renderSignedIn() {
     el("read-error").hidden = false;
     return;
   }
+  el("review-item").hidden = !mayReview(roles.data || []);
   const held = heldRoles(teams.data || [], roles.data || []);
   if (held.length === 0) {
     el("no-role").hidden = false;
