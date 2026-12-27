@@ -6,17 +6,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 15:05 UTC, session `11376eb6-ec93-49a7-af99-0ff92ff6aab0`, the lane's thirtieth, at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. `main` is at `1506fd2` (PR #1063); its `tests` run was still going at 15:00. The Daily Run of 2026-12-27 had not started at 14:49 UTC.
+**Saved:** 2026-12-27, 15:15 UTC, session `11376eb6-ec93-49a7-af99-0ff92ff6aab0`, the lane's thirtieth, at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. `main` is at `2fc27eb` (PR #1064); its `tests` run had just started. The Daily Run of 2026-12-27 had not started at 14:49 UTC.
 
 ### Next (in order)
 
-**First: PR #1064 (#1040).** Reviewed (no blocking finding) and re-proved at `377f1a3` (PR #1064 issuecomment-8123030041). **Ben's word, 2026-12-27, by button in this chat: "Merge #1064"**, for that head. It merges when `main`'s `tests` run on its newest commit is green; then the line to dff-docs-manager and dff-app-manager, the closeout of `e1040-rank-ids`, and the dispatch of #1060.
+**First: close out `e1040-rank-ids`** once dff-docs-manager reports the pull: PR #1064 is merged (`2fc27eb`, Ben's word "Merge #1064", PR #1064 issuecomment-8123459159).
 
-**Then PR #1062 (#559 PR 2).** Head `721fda0` holds the ADR note that dff-planner asked for. When its builder reports CI green: two cold review passes (over 600 lines; `pr-code-reviewer` with `mrp-dff-code-review`, and the cap-ledger-auditor's and the supabase-auditor's files as further rulesets), dff-planner's plan read of the whole PR (it changes an ADR and touches a contract), the re-proof, then Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, and that the next Daily Run publishes the table's first rows. The plan it is held against: #559 issuecomment-8122490990, plus the header note on `shrinks_by_design`, which the manager asked for.
+**Then PR #1062 (#559 PR 2).** Head `977c8c9`; read CI there. Two passes are done: F1 blocking, F2 to F9 advisory (PR #1062 issuecomment-8123376969). F1, F4, F5 and F6 are pushed (#559 issuecomment-8123428773). The PR carries `waits:planner`: dff-planner answers the plan read and F2, F3 and F8 there. Then a **fresh builder** on the same branch (`dispatch.ps1`, same name and tier, `-NoSetup`, `-Ticket 559`) builds what the answer asks and posts the one answer comment; a fresh reviewer re-checks F1; then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, and that the next Daily Run publishes the table's first rows.
 
 **After the first Daily Run that holds the three new apply steps** (`03z_apply_fuzzy_review`, `04z_apply_review`, `04h_apply_review`): read that each passed and that its Chain published, and post it on #789. Post its counts per list on #1057 too: the dynasty list's count tells whether dff-planner asks Ben for #1045 now (#884 issuecomment-8123246224).
 
-**After the merge of PR #1064:** read the first daily run that applied a dynasty decision and post the count on #1040. **#1060** (low; Ben's go: #1060 issuecomment-8122756737, found in dff-planner's transcript) takes the first builder's place that is free: its body is the brief, it needs no turn on `scripts/run_pipeline.py`, its PR says Refs, dff-planner reads it and Ben's word merges it. Two weeks after the merge the manager posts the start times there.
+**After the first daily run that applied a dynasty decision:** post the count of corrected ranking rows on #1040. **#1060** is with its builder (In flight); two weeks after its merge the manager posts the start times there. PR #1064's two advisories stand on #1045 for dff-planner (issuecomment-8123460503).
 
 **After #559 PR 2,** which is first on `scripts/run_pipeline.py` and on migrations (dff-planner's order of 2026-12-27: #884 issuecomment-8120512475): #558 brief 5, then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration and waits for #559 PR 2 only on `docs/data_model.yml`.
 
@@ -48,8 +48,9 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- **`e559-rollover`,** session `9a3f549c-34ea-4f20-8ba4-f2fbdd0f76d0`: PR #1062 for #559 PR 2, medium, dispatched 2026-12-27, 14:17 UTC (#559 issuecomment-8122396026). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
-- **`e1040-rank-ids`,** session `22822260-b440-4c9b-8cd6-e81862305510`: PR #1064 for #1040, medium, dispatched 2026-12-27, 14:27 UTC (#1040 issuecomment-8122583924). dff-app-manager keeps `review.js` and its two tests free until the merge.
+- **`e559-rollover`,** PR #1062 for #559 PR 2, medium: its session `9a3f549c` ended at its save at 300K and is stopped; the worktree and the branch stay, clean and pushed at `977c8c9`. The ticket holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
+- **`e1040-rank-ids`,** session `22822260-b440-4c9b-8cd6-e81862305510`: PR #1064 is merged; idle, waits for its closeout.
+- **`e1060-daily-start`,** session `7f877b83-999c-4656-a557-c6e8fd3fab2e`: #1060, low, dispatched 2026-12-27, 15:14 UTC (#1060 issuecomment-8123468479). dff-planner reads its PR and Ben's word merges it.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -70,6 +71,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ### Decided since the last merged state PR
 
+- 2026-12-27: Ben, "Merge #1064" (PR #1064 issuecomment-8123459159).
 - 2026-12-27: Ben, "Merge #1036 now (Recommended)" (PR #1036 issuecomment-8122010547).
 - 2026-12-27: Ben, "Show it the next day": #1040 is built (#1040 issuecomment-8120308642).
 - 2026-12-27: Ben, "Merge #1037 (Recommended)" (PR #1037 issuecomment-8120272531): the playoff line of #429 does not hold #521.
