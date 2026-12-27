@@ -87,7 +87,7 @@ def planner(seen=None, hold=None):
         if seen is not None:
             seen.append(live)
         stamped = []
-        for row, d in ra._pairs(NAME, KEY, rows, live, report):
+        for row, d, _again in ra._pairs(NAME, KEY, rows, live, report):
             if d is not None:
                 stamped.append(ra._stamp(row, d["decision"], now))
                 report["applied"] += 1
