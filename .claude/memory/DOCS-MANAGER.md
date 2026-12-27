@@ -92,7 +92,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing of this manager. He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997). The entries in the queue file are dff-planner's and dff-app-manager's (#1065).
+- **On Ben:** nothing of this manager. He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997). The entries in the queue file are dff-planner's, dff-app-manager's (#1065) and dff-etl-manager's (#1076).
 - **On dff-planner:** #1053, by the label `waits:planner` (Next, 0). The four questions on #558 brief 5 are answered (#558 issuecomment-8124511536). The six on #981 (issuecomment-8124385149) are due before it is dispatched. Not answered yet: the skill name in `docs/adr/0009-first-subagent-roster.md`, line 43, which no longer exists (PR #1051 issuecomment-8121437329).
 
 ### In flight
