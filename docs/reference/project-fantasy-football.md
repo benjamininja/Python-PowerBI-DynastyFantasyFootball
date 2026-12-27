@@ -72,12 +72,13 @@ Until then `run_pipeline.py` reads the plain name only.
 ## Supabase access (as of 2026-11-03)
 
 Project `DynastyFantasyFootball`, ref `vulbdywraotfodcmlawy`, AWS
-`us-east-1`, Postgres 17.11, Free plan, status healthy, `public` schema
-empty. Two ways in:
+`us-east-1`. The plan, the version and the state of the `public` schema are live
+facts that `main` does not show (2026-11-03: Postgres 17.11, Free plan, `public`
+empty). Two ways in:
 
 1. **`SUPABASE_DB_URL`** (root `.env`, GitHub `etl` environment): the session
-   pooler, default `postgres` role until #108 creates the least-privilege
-   writer. This is the only path pipeline code uses, and only through the
+   pooler. The migrations define the least-privilege `etl_writer` role (#108).
+   This is the only path pipeline code uses, and only through the
    `etl_helpers` storage seam (ADR-0014).
 2. **`supabase-dynasty`**, a user-level MCP server added by the owner on
    2026-11-03. It is scoped to project `vulbdywraotfodcmlawy` with
@@ -94,10 +95,9 @@ registry-generated migrations (ADR-0018), and data goes through the seam.
 After each migration lands, run `get_advisors` (security and performance),
 as in GOAL-RUN's "After a schema change lands".
 
-**Skills:** the `supabase/agent-skills` repository has
-`supabase-postgres-best-practices` (load before #108 and #135) and
-`supabase`. As of 2026-10-11 neither shows as an installed skill or CLI
-plugin in a session; the look-only path is `supabase-dynasty`.
+**Skills:** the `supabase` and `supabase-postgres-best-practices` skills (from the
+`supabase/agent-skills` repository) cover Supabase work; the look-only path
+stays `supabase-dynasty`.
 
 ## Overview
 
@@ -122,7 +122,6 @@ Google Sheet (publicly viewable):
 - GID: `178660131`
 - Columns: Division, Team ID, Team Name, Team Abbreviation, Manager Email, Other Manager Email
 - Team IDs match `team_key` format (A01, B01, etc.)
-- Ben's team: A10 "Pac & Big L Deadly Combo"
 
 ## Ranking Sources Registry
 
@@ -165,7 +164,8 @@ All 11 rows unique — `contract_id` is the PK (seeded by `01b`; truth-up
 `contract_year` (1/2/3) tracks position within term for ETL advancement.
 `Minor` is the stage before `1st` (ADR-0019): no term, so its year columns
 are null. `cap_exempt` (True on FA and Pick) is descriptive only — nothing
-reads it; the one cap exemption is the Minors Roster Slot.
+reads it; the cap exemptions are by Roster Slot, Minors and IR
+(`fact_fantasy_teams.cap_exempt`, #97).
 
 ## Notebook Inventory
 
@@ -223,15 +223,15 @@ live status in PLAN.md.*
   re-running 01c also fixed drifted team names — A08 was a stale "Metallica").
 - **Build outcome (S1–S4, verified on the live Riddell capture, `.venv`)**:
   `01f`→`dim_season`; `02d` (live-loop)→`dim_roster_asset` (137; monotonic
-  `asset_id` minted on `scorer_id`, persisted) + `dim_draft_pick` (490 slots) +
+  `asset_id` minted on `scorer_id`, persisted) + `fact_draft_pick` (490 slots) +
   `fact_roster_transactions` (137 `startup_draft`); `02e`→12-col `fact_fantasy_teams`
   + cap rollup; `05a` got a non-destructive "Drafted By" availability column. 137/137
   picks resolve to gsis_id+salary.
-- **⚠ Finding — startup picks WERE traded** (some teams hold 2 picks/round). So
-  getDraftResults' slot `teamId` = *current* owner → `dim_draft_pick` is keyed on
-  the slot `(draft_season, division_id, overall_slot)` and `original_owner` is left
-  NULL until `draftPicks.go` is captured (which also lights up `pick_allocation`/
-  `trade`, dormant v1, + 2027/2028 forward picks). Made-pick fact unaffected.
+- **Finding — startup picks WERE traded** (some teams hold 2 picks/round). So
+  getDraftResults' slot `teamId` = *current* owner → `fact_draft_pick` (renamed from
+  `dim_draft_pick`) is keyed on the slot `(draft_season, division_id, overall_slot)`,
+  and `original_owner` is **inferred** by `02d` from round 1's slot order and the
+  snake rule (`docs/data_model.yml`). Made-pick fact unaffected.
 - **Status update 2026-07-11**: both divisions now live — Riddell 485/490 picks made,
   Wilson 450/490 (near-complete then). `02d`/`02e` scale to both
   divisions cleanly: 935 total picks, all 935 resolve to gsis_id/player_key (04z
@@ -242,6 +242,12 @@ live status in PLAN.md.*
   `docs/sources.yml`); pick ownership is read from the public `getDraftPicks` (`04u`).
 
 ## Cap architecture (changed 2026-07-11)
+
+**Current rule (#97, 2026-10-31):** the ETL computes every cap figure once
+(`notebooks/etl_cap.py`) and publishes `cap_hit`/`cap_exempt` on `fact_fantasy_teams`
+and `fact_team_cap`; Dead Money is `fact_dead_money` (#96). The bot and trade-bud
+only read those tables. The text below is the 2026-07-11 history and is out of
+date where it differs (see data-model.md, "dim_fantasy_teams Cap Columns").
 
 **`Fact_FantasyTeams`/`fact_fantasy_teams.parquet` is the only location for
 contract/salary/cap-hit data.** `Dim_FantasyTeams`/`dim_fantasy_teams.parquet`
@@ -315,7 +321,7 @@ vocabularies**, so everything is stored long/EAV. The one source today is Dynast
 - **DynastySharks** (04h, every board on each Close Day, public GET, no login).
 - **Manual** (04x, retiring with #484): DynastySharks SF/TEPP from `data/raw/DynastyRankings_2026_ManualExtraction.xlsx`; Pos token `QB1`→QB+rank 1; `source_player_id` = name slug. Parse with `df.to_dict("records")` (itertuples mangles headers like `1yr. Proj`).
 - **Identity**: shared `etl_helpers.resolve_dynasty_crosswalk` — ONE matcher for all sources (exact → disambiguate position/ACT/recency → fuzzy ≥90; `manual` override map for nickname vets; `rookie` fallback). Each notebook builds identities, calls it, upserts its `source` rows.
-- Pre-refactor load 2026-06-06: ~2,089 backbone + 20,064 metric rows, gsis 99.5–99.8%, ~2 unresolved (Daylan Smothers, Mark Fletcher — 2026 rookies absent from both registries). The counts have changed since (ranks became metric rows; backbone gone). Unresolved rows go to `ops.review_dynasty_crosswalk`.
+- Pre-refactor load 2026-06-06: ~2,089 backbone + 20,064 metric rows, gsis 99.5–99.8%, ~2 unresolved (2026 rookies absent from both registries). The counts have changed since (ranks became metric rows; backbone gone). Unresolved rows go to `ops.review_dynasty_crosswalk`.
 
 ## Fuzzy Review & Player Alias (dedup of repeated questions)
 
@@ -350,11 +356,8 @@ team_sheet_gid: str = "178660131"
 
 Cap hit % and dead money live in `dim_contract` rows — never in LeagueConfig.
 
-## In-Season Tables (deferred — not yet built)
+## In-Season Tables
 
-Built since (#86, ADR-0017): `fact_nfl_snap_counts` and
-`fact_nfl_injuries`. The names below are the old plan and are kept
-for what is still not built.
-
-- `fact_nfl_player_stats` — weekly stats from nflreadpy
-- `fact_nfl_season_injuries` — weekly injury reports from nflreadpy
+Built (#86, ADR-0017): `fact_nfl_snap_counts` and `fact_nfl_injuries`.
+`fact_nfl_player_stats` was dropped by ADR-0017; the in-season tables are in
+`docs/data_model.yml`.
