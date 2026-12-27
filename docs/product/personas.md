@@ -179,8 +179,9 @@ owner too, and holds no edge over other owners
   [`review.html`](../../mouserat_trade-bud/frontend/review.html)). The page lists
   the open rows of three queues: new rookie names, Fantrax players and dynasty
   ranking players. Each row shows the new name, the best candidate and its
-  score. The commissioner settles a row with one click: Same player, Pick
-  another (a search by name), New player or Not sure. The page also lists the
+  score. Same player, New player and Not sure save with one click; Same player
+  can't be pressed on a row with no guess. Pick another opens a search by name,
+  and a click on a player found there saves. The page also lists the
   open review findings, read only. A decision is stored at the next daily run;
   until then the commissioner may undo their own
   ([`review.js`](../../mouserat_trade-bud/frontend/review.js);
