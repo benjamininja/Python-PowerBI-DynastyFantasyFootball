@@ -38,12 +38,17 @@ the browser (the same don't-copy-paste rule `etl_helpers.py` follows).
 backend/            FastAPI app - local dev server + the exporter's source of truth
   data_access.py      parquet readers; reads the published cap tables (fact_team_cap, fact_fantasy_teams)
   positional_strength.py  per-team, per-position rank/gap vs the league
-  profiles.py         stance / risk / trade-activity inference + confidence tiers
+  profiles.py         stance / risk / activity inference + confidence tiers; the age on contract
+                      and the league's activity (#999), read by the team profile and by the overview
   pick_value.py       draft-pick valuation off dim_pick_value_curve
   pareto.py           asset valuation + trade asymmetry math
-  routers/            teams, assets, positional, trade, contracts
+  routers/            teams, assets, positional, trade, contracts, overview
   routers/contracts.py  GM Desk's Contracts page (#868): each team's roster with contract, position
                       group, FA price and due moves, beside its cap and dead money (data/contracts.json,
+                      written by the exporter)
+  routers/overview.py   GM Desk's overview page (#999): per team the cap room of this season and the
+                      next, the age, the activity and the rank at each position on contract players
+                      and on all players, every figure worked out here (data/overview.json,
                       written by the exporter)
 frontend/trade.html Single dependency-free page. No build step, no framework.
 frontend/index.html The site's main address (#944): no script, no style; it sends the
@@ -65,8 +70,9 @@ frontend/review.html GM Desk's review queue page (#788): what the pipeline could
                       through the Data API). The shell links it for those two roles only.
 frontend/choices.html The two retired addresses of GM Desk's choices and team pages (#868): no
   team.html           script, no style; each only sends the visitor on to contracts.html.
-export_static.py    Renders every GET endpoint to JSON, positional-league.json (all players) and
-                    positional-league-contract.json (contract players only); copies index.html,
+export_static.py    Renders every GET endpoint to JSON, positional-league.json (all players),
+                    positional-league-contract.json (contract players only) and overview.json
+                    (the overview page's one file); copies index.html,
                     trade.html, app.html, app.js, choices.html, contracts.html,
                     contracts.js, review.html, review.js, team.html
 _site/              Build output. Gitignored - never committed.

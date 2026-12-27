@@ -46,6 +46,7 @@ if str(BACKEND_DIR) not in sys.path:
 import data_access as da  # noqa: E402 -- needs sys.path set up first
 from routers import assets as assets_router  # noqa: E402
 from routers import contracts as contracts_router  # noqa: E402
+from routers import overview as overview_router  # noqa: E402
 from routers import positional as positional_router  # noqa: E402
 from routers import review as review_router  # noqa: E402
 from routers import teams as teams_router  # noqa: E402
@@ -181,6 +182,13 @@ def export(out_dir: Path) -> None:
     n_players = sum(len(t["players"]) for t in contracts_file["teams"])
     n_moves = sum(len(p["moves"]) for t in contracts_file["teams"] for p in t["players"])
     print(f"[ok] contracts.json             {len(contracts_file['teams'])} teams, {n_players} players, {n_moves} moves")
+
+    # GM Desk's overview page (#999): every number the page shows, worked out here once
+    # (cap room, age, activity, and the ranks on both sets of players) so the page works out none.
+    overview_file = overview_router.overview()
+    total += _write_json(data_dir / "overview.json", overview_file)
+    print(f"[ok] overview.json              {len(overview_file['teams'])} teams, "
+          f"{len(overview_file['positions'])} positions")
 
     # GM Desk's review queue page (#788): the players a guess or a pick can name.
     # The queue rows and the decisions are never exported.

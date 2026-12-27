@@ -101,8 +101,7 @@ def _team_position_strength(stance: str, positions: list[str], roster: pd.DataFr
 
     agg = (
         r.groupby(["team_key", "position_group"])["value"]
-        .mean()
-        .rename("avg_value")
+        .agg(avg_value="mean", valued_count="size")
         .reset_index()
     )
     # A team with zero rostered players at a position produces no group
@@ -118,6 +117,7 @@ def _team_position_strength(stance: str, positions: list[str], roster: pd.DataFr
         full_index, fill_value=0
     ).reset_index()
 
+    agg["valued_count"] = agg["valued_count"].astype(int)
     agg["rank"] = agg.groupby("position_group")["avg_value"].rank(
         ascending=False, method="min"
     ).astype(int)
