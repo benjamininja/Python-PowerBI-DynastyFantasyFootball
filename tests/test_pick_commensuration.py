@@ -43,7 +43,7 @@ def test_no_pick_prices_above_its_anchoring_pool(stance):
     checked = 0
     for _, row in inventory.iterrows():
         year = int(str(row["draft_season"]).split("-")[0])
-        sources = curve[curve["draft_year"] == year]["source_name"].unique()
+        sources = curve[curve["draft_year"] == pv.priced_year(year)]["source_name"].unique()
         best = [pool_max[s] for s in sources if pool_max.get(s, 0.0) > 0.0]
         if not best:
             continue
@@ -150,6 +150,29 @@ def test_every_pick_of_a_covered_year_in_the_published_table_is_priced_from_its_
         assert pv.value_for_pick_row(row, inventory, stance) != 50.0 * pv._STANCE_SCALAR[stance]
         checked += 1
     assert checked > 0
+
+
+@pytest.mark.parametrize("stance", da.STANCES)
+def test_each_published_pick_costs_the_same_with_the_whole_curve_as_with_its_own_year_alone(monkeypatch, stance):
+    """`main` cut the curve to a pick's own draft year before pricing it. For a pick of a year the
+    curve holds, the price with the whole curve (the head) equals the price with the curve cut to
+    that year, so the export gives the same price on both."""
+    inventory = da.draft_pick_inventory()
+    whole = pv._latest_curve()
+    covered = {int(y) for y in whole["draft_year"].unique()}
+    checked = uncovered = 0
+    for _, row in inventory.iterrows():
+        year = int(str(row["draft_season"]).split("-")[0])
+        if year not in covered:
+            uncovered += 1
+            continue
+        with_whole = pv.value_for_pick_row(row, inventory, stance)
+        monkeypatch.setattr(pv, "_latest_curve", lambda y=year: whole[whole["draft_year"] == y])
+        with_own_year = pv.value_for_pick_row(row, inventory, stance)
+        monkeypatch.setattr(pv, "_latest_curve", lambda: whole)
+        assert with_whole == pytest.approx(with_own_year), row["pick_ref"]
+        checked += 1
+    assert checked + uncovered == len(inventory) and checked > 0
 
 
 @pytest.mark.parametrize("stance", da.STANCES)

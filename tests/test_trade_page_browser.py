@@ -743,12 +743,13 @@ def test_a_dash_sorts_as_the_worst_value_in_the_two_small_tables(tab, site, monk
     page.wait_for_selector("#overviewTable tbody tr")
     _pick_two_teams(page)
     page.locator("#navBtn-analysis").click()
-    assert _order(page, "my") == ["QB", POSITION]
-    for heading in ("Rank", "Signal"):
-        _sort_small(page, "my", heading)
-        assert _order(page, "my") == ["QB", POSITION]
-        _sort_small(page, "my", heading)
-        assert _order(page, "my") == [POSITION, "QB"]
+    assert _order(page, "my") == ["QB", POSITION] and _order(page, "cp") == ["QB", POSITION]
+    for side in ("my", "cp"):
+        for heading in ("Rank", "Signal"):
+            _sort_small(page, side, heading)
+            assert _order(page, side) == ["QB", POSITION]
+            _sort_small(page, side, heading)
+            assert _order(page, side) == [POSITION, "QB"]
     _clean(page, said, requested, site)
 
 
