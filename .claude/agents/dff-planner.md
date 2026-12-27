@@ -24,9 +24,8 @@ The rules are not in this file. Read them where they live, in this order:
 
 Read these only when a step needs them (the start-up read budget in
 `session-rules`): `.claude/memory/GOAL-RUN.md` (read only;
-dff-docs-manager keeps it), the resolutions of tickets #164 and #166 (the three
-comments `dff-lane-manager.md` links), the map you are working, an ADR, and
-the rest of your state file.
+dff-docs-manager keeps it), the map you are working, an ADR, and the rest
+of your state file.
 
 **Your state branch** is `state/dff-planner`. It carries
 `PLANNER.md` and nothing else. Run `git fetch origin`, then read a
