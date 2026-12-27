@@ -134,7 +134,7 @@ def test_the_four_decision_words_and_the_resolver_roles_are_the_designs():
 
 NOTES = {
     "review_fuzzy_matches": "Applies at the next daily run.",
-    "review_dynasty_crosswalk": "Stored at the next daily run. The rankings show it after the next weekly update.",
+    "review_dynasty_crosswalk": "Applies at the next daily run.",
     "review_fantrax_crosswalk": "Stored at the next daily run. It is used once the Fantrax matching runs again.",
 }
 
@@ -145,7 +145,8 @@ def test_the_page_says_per_list_when_a_decision_shows_and_not_one_sentence_for_a
     assert "applies at the next daily run" not in HTML.lower()
     for table, note in NOTES.items():
         assert re.search(rf'table: "{table}",\n\s+title: "[^"]+",\n\s+note: "{re.escape(note)}",\n', JS), table
-    assert JS.count("Applies at the next daily run.") == 1
+    assert JS.count("Applies at the next daily run.") == 2
+    assert "weekly update" not in JS
     assert "queue.note" in JS and "APPLY_NOTE" not in JS
 
 

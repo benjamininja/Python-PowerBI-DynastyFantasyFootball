@@ -525,7 +525,8 @@ class TestDynasty:
         self.file()
         _, lines = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "same_player")])
         assert lines == ["[review-apply] review_dynasty_crosswalk: applied 0, refused 1 "
-                         "(reasons in the run log), not sure 0, decision on a closed row 0, applied again 0",
+                         "(reasons in the run log), not sure 0, decision on a closed row 0, applied again 0, "
+                         "ranking rows corrected 0",
                          f"[review-apply] review_dynasty_crosswalk: 1 refused: {apply.REASON_NO_GUESS}"]
 
     def test_the_log_of_a_refused_id_holds_no_id_and_no_source_uid(self, dynasty_store):
@@ -533,6 +534,165 @@ class TestDynasty:
         _, lines = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G2")])
         assert lines[1].endswith(apply.REASON_HELD)
         assert not any(value in line for line in lines for value in ("G2", "DS|aaa", "DS|ccc", "ccc"))
+
+
+OLD_SNAP, NEW_SNAP = pd.Timestamp("2026-12-13"), pd.Timestamp("2026-12-20")
+RANKINGS = apply.RANKINGS
+RANK_KEY = ["snapshot_date", "source_name", "source_player_id", "format", "metric_key"]
+
+
+def rank_row(source, spid, snap, gsis=None, key="ds_overall_rank", num=1.0, fmt="SF"):
+    return {"snapshot_date": snap, "source_name": source, "source_player_id": spid, "format": fmt,
+            "source_uid": f"{source}|{spid}", "gsis_id": gsis, "metric_key": key, "metric_num": num,
+            "metric_text": None}
+
+
+def ranking():
+    return etl.read_table(RANKINGS).sort_values(RANK_KEY).reset_index(drop=True)
+
+
+def changed_rows(before, after):
+    """The keys of the rows whose id changed, after checking that no other value
+    of any row changed and no row was added or removed."""
+    pd.testing.assert_frame_equal(before.drop(columns="gsis_id"), after.drop(columns="gsis_id"))
+    moved = before["gsis_id"].fillna("") != after["gsis_id"].fillna("")
+    return before.loc[moved, RANK_KEY].apply(tuple, axis=1).tolist() if moved.any() else []
+
+
+@pytest.fixture
+def ranking_store(dynasty_store):
+    seed(RANKINGS, [
+        rank_row("DS", "aaa", NEW_SNAP, key="ds_overall_rank", num=11.0),
+        rank_row("DS", "aaa", NEW_SNAP, key="ds_positional_rank", num=5.0),
+        rank_row("DS", "aaa", NEW_SNAP, gsis="G3", fmt="TEPP", num=12.0),
+        rank_row("DS", "aaa", OLD_SNAP, num=14.0),
+        rank_row("DS", "bbb", NEW_SNAP, num=21.0),
+        rank_row("DS", "ccc", NEW_SNAP, gsis="G2", num=31.0),
+        rank_row("KTC", "aaa", OLD_SNAP, num=41.0),
+        rank_row("KTC", "kkk", OLD_SNAP, num=51.0)])
+    return dynasty_store
+
+
+def rank_key(source, spid, snap, fmt="SF", key="ds_overall_rank"):
+    return (snap, source, spid, fmt, key)
+
+
+class TestDynastyRankingRows:
+    """#1040: the decision also sets its id on the rankings already loaded."""
+    NAME = apply.DYNASTY
+
+    def file(self, *uids, now=T1):
+        rows = [dyn(u, source=u.split("|")[0]) for u in uids]
+        etl.file_queue(self.NAME, pd.concat(rows), apply.DYNASTY_KEY, now=now)
+
+    def test_another_candidate_sets_its_id_on_the_newest_rows_of_the_player_and_nothing_else_changes(
+            self, ranking_store):
+        self.file("DS|aaa")
+        before = ranking()
+        report, _ = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")])
+        after = ranking()
+        assert (report["applied"], report["ranked"]) == (1, 2)
+        assert changed_rows(before, after) == sorted([rank_key("DS", "aaa", NEW_SNAP),
+                                                      rank_key("DS", "aaa", NEW_SNAP, key="ds_positional_rank")])
+        assert set(after[after["source_player_id"].eq("aaa") & after["source_name"].eq("DS")
+                         & after["snapshot_date"].eq(NEW_SNAP) & after["format"].eq("SF")]["gsis_id"]) == {"G1"}
+
+    def test_a_row_of_another_source_player_snapshot_or_one_that_holds_an_id_is_unchanged(self, ranking_store):
+        self.file("DS|aaa")
+        before = ranking()
+        run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")])
+        after = ranking()
+        for source, spid, snap, fmt in (("KTC", "aaa", OLD_SNAP, "SF"), ("DS", "bbb", NEW_SNAP, "SF"),
+                                        ("DS", "aaa", OLD_SNAP, "SF"), ("DS", "aaa", NEW_SNAP, "TEPP"),
+                                        ("DS", "ccc", NEW_SNAP, "SF")):
+            mask = lambda f: (f["source_name"].eq(source) & f["source_player_id"].eq(spid)
+                              & f["snapshot_date"].eq(snap) & f["format"].eq(fmt))
+            pd.testing.assert_frame_equal(before[mask(before)].reset_index(drop=True),
+                                          after[mask(after)].reset_index(drop=True))
+        assert after[after["format"].eq("TEPP")].iloc[0].gsis_id == "G3"
+
+    def test_a_source_takes_its_own_newest_snapshot_not_the_newest_of_another(self, ranking_store):
+        self.file("KTC|kkk")
+        before = ranking()
+        report, _ = run_dynasty([decision(self.NAME, ("KTC|kkk",), T1, "another_candidate", gsis="G1")])
+        assert report["ranked"] == 1
+        assert changed_rows(before, ranking()) == [rank_key("KTC", "kkk", OLD_SNAP)]
+
+    @pytest.mark.parametrize("kind, gsis, withdrawn", [
+        ("new_player", None, False),
+        ("same_player", None, False),
+        ("another_candidate", "G9", False),
+        ("another_candidate", "G2", False),
+        ("another_candidate", "G1", True),
+        ("not_sure", None, False)])
+    def test_a_new_player_a_refused_a_withdrawn_and_a_not_sure_decision_change_no_ranking_row(
+            self, ranking_store, kind, gsis, withdrawn):
+        self.file("DS|aaa")
+        before = ranking()
+        report, lines = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, kind, gsis=gsis, withdrawn=withdrawn)])
+        assert report["ranked"] == 0 and lines[0].endswith("ranking rows corrected 0")
+        pd.testing.assert_frame_equal(before, ranking())
+
+    def test_a_player_who_is_not_on_the_newest_board_has_no_row_to_correct_and_no_error(self, ranking_store):
+        self.file("DS|ddd")
+        before = ranking()
+        report, _ = run_dynasty([decision(self.NAME, ("DS|ddd",), T1, "another_candidate", gsis="G1")])
+        assert (report["applied"], report["ranked"], report["refused"]) == (1, 0, [])
+        pd.testing.assert_frame_equal(before, ranking())
+
+    def test_a_second_run_changes_nothing(self, ranking_store):
+        self.file("DS|aaa")
+        rows = [decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")]
+        run_dynasty(rows)
+        kept = (ranking(), etl.read_table("dim_dynasty_crosswalk"), stored(self.NAME))
+        report, lines = run_dynasty(rows)
+        assert (report["applied"], report["again"], report["ranked"]) == (0, 0, 0)
+        assert lines[0].endswith("applied again 0, ranking rows corrected 0")
+        for was, now in zip(kept, (ranking(), etl.read_table("dim_dynasty_crosswalk"), stored(self.NAME))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_the_count_line_says_how_many_rows_and_holds_no_value(self, ranking_store):
+        self.file("DS|aaa")
+        _, lines = run_dynasty([decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")])
+        assert lines == ["[review-apply] review_dynasty_crosswalk: applied 1, refused 0, not sure 0, "
+                         "decision on a closed row 0, applied again 0, ranking rows corrected 2"]
+        assert not any(value in line for line in lines for value in ("G1", "aaa", "DS|aaa"))
+
+    def test_a_held_chain_that_reloads_both_tables_loses_neither_the_decision_nor_its_rows_for_good(
+            self, ranking_store):
+        self.file("DS|aaa")
+        crosswalk_before, ranking_before = etl.read_table("dim_dynasty_crosswalk"), ranking()
+        rows = [decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")]
+        run_dynasty(rows)
+        applied = ranking()
+        put_back("dim_dynasty_crosswalk", crosswalk_before)
+        put_back(RANKINGS, ranking_before)
+        report = run_dynasty_later(rows)
+        assert (report["applied"], report["again"], report["ranked"], report["refused"]) == (1, 1, 2, [])
+        assert crosswalk_row("DS|aaa").gsis_id == "G1"
+        pd.testing.assert_frame_equal(applied, ranking())
+        assert stored(self.NAME).iloc[0].resolved_at == LATER
+        kept = (ranking(), etl.read_table("dim_dynasty_crosswalk"), stored(self.NAME))
+        third = run_dynasty_later(rows)
+        assert (third["applied"], third["again"], third["ranked"]) == (0, 0, 0)
+        for was, now in zip(kept, (ranking(), etl.read_table("dim_dynasty_crosswalk"), stored(self.NAME))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_the_rule_of_a_lost_write_is_the_crosswalks_alone(self, ranking_store):
+        self.file("DS|aaa")
+        rows = [decision(self.NAME, ("DS|aaa",), T1, "another_candidate", gsis="G1")]
+        run_dynasty(rows)
+        put_back(RANKINGS, ranking().assign(gsis_id=None))
+        report = run_dynasty_later(rows)
+        assert (report["applied"], report["again"], report["ranked"]) == (0, 0, 0)
+
+    def test_only_the_rows_that_change_are_handed_to_the_write(self, ranking_store):
+        fixed = apply._ranking_fixes(ranking(), {("DS", "aaa"): "G1", ("DS", "bbb"): None, ("DS", "ccc"): "G1"})
+        assert len(fixed) == 2 and set(fixed["gsis_id"]) == {"G1"}
+        assert set(zip(fixed["source_player_id"], fixed["metric_key"])) == {("aaa", "ds_overall_rank"),
+                                                                           ("aaa", "ds_positional_rank")}
+        assert apply._ranking_fixes(ranking(), {("DS", "bbb"): None}) is None
+        assert apply._ranking_fixes(None, {("DS", "aaa"): "G1"}) is None
 
 
 @pytest.fixture

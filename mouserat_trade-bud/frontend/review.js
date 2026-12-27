@@ -64,7 +64,7 @@ const QUEUES = [
   {
     table: "review_dynasty_crosswalk",
     title: "Dynasty ranking players",
-    note: "Stored at the next daily run. The rankings show it after the next weekly update.",
+    note: "Applies at the next daily run.",
     keys: ["source_uid"],
     lists: ["players", "prospects"],
     fresh: (r) => ({ name: r.source_player_name, fields: [r.source_position, r.source_team] }),

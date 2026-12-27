@@ -238,7 +238,7 @@ def test_a_decided_row_says_when_it_shows_in_the_words_of_its_own_list(tab):
     page, _ = open_page("commissioner")
     rows = [
         (FUZZY, "Alex Newname|TestSrc", "Applies at the next daily run."),
-        (DYNASTY, "TestSrc|d-1", "Stored at the next daily run. The rankings show it after the next weekly update."),
+        (DYNASTY, "TestSrc|d-1", "Applies at the next daily run."),
         (FANTRAX, "sx-1", "Stored at the next daily run. It is used once the Fantrax matching runs again."),
     ]
     for queue, key, _ in rows:
@@ -250,7 +250,7 @@ def test_a_decided_row_says_when_it_shows_in_the_words_of_its_own_list(tab):
         assert text.endswith(sentence), (queue, text)
     dynasty = item(page, DYNASTY, "TestSrc|d-1").locator(".decided").text_content()
     fantrax = item(page, FANTRAX, "sx-1").locator(".decided").text_content()
-    assert "Applies at the next daily run." not in dynasty + fantrax
+    assert "weekly update" not in dynasty and "Applies at the next daily run." not in fantrax
 
 
 def test_the_stamp_goes_to_the_write_as_the_view_returned_it_microseconds_and_all(tab):

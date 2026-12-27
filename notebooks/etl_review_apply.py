@@ -66,7 +66,9 @@ FUZZY_READS = {"dim_rookie_prospect": None, "dim_position": None, "dim_school": 
                "dim_player_alias": ["name_clean", "position_raw", "player_key"]}
 FANTRAX_READS = {"dim_fantrax_crosswalk": ["scorer_id", "gsis_id"], "dim_nfl_players": ["gsis_id"],
                  "dim_fantrax_crosswalk_override": ["scorer_id", "gsis_id"], etl.GSIS_LINK_TABLE: None}
-DYNASTY_READS = {"dim_dynasty_crosswalk": None, "dim_nfl_players": ["gsis_id"], etl.GSIS_LINK_TABLE: None}
+RANKINGS = "fact_dynasty_ranking_metrics"
+DYNASTY_READS = {"dim_dynasty_crosswalk": None, "dim_nfl_players": ["gsis_id"], etl.GSIS_LINK_TABLE: None,
+                 RANKINGS: None}
 
 
 def blank_report() -> dict:
@@ -347,6 +349,25 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
     return etl.Applied(writes, _stamps(stamped, FANTRAX), report)
 
 
+def _ranking_fixes(ranking, ids: dict) -> pd.DataFrame | None:
+    """The rows of `fact_dynasty_ranking_metrics` that take an id (#1040), as the
+    stored rows with only `gsis_id` set: of each source's newest `snapshot_date`
+    only, the rows of a `(source_name, source_player_id)` in `ids` whose id is
+    not None and whose `gsis_id` is empty. A row that holds an id is never
+    changed, and nothing else on it. None when no row changes."""
+    if ranking is None or not len(ranking) or not any(g is not None for g in ids.values()):
+        return None
+    newest = ranking.groupby("source_name")["snapshot_date"].transform("max")
+    wanted = [ids.get((_text(s), _text(p))) for s, p in zip(ranking["source_name"], ranking["source_player_id"])]
+    hit = ((ranking["snapshot_date"] == newest) & ranking["gsis_id"].map(_text).eq("")
+           & pd.Series([g is not None for g in wanted], index=ranking.index))
+    if not hit.any():
+        return None
+    fixed = ranking[hit].copy()
+    fixed["gsis_id"] = [g for g, h in zip(wanted, hit) if h]
+    return fixed
+
+
 def plan_dynasty(rows, live, stored, now) -> etl.Applied:
     """A dynasty decision is kept on the player's own row of
     `dim_dynasty_crosswalk`, marked `manual` (`new` for a player in no registry),
@@ -359,10 +380,20 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
     and no other source_uid of the same source may hold it; the decisions of one
     run claim ids in turn.
 
+    The same transaction also sets that id on the rows already loaded in
+    `fact_dynasty_ranking_metrics` (#1040), so the rankings know the player at the
+    next daily run: the rows of the review row's `source` and `source_player_id`
+    in that source's newest snapshot whose `gsis_id` is empty, and no other
+    column. A `new_player`, a refused, a withdrawn and a `not_sure` decision
+    correct nothing; older snapshots are left alone; a player not on the newest
+    board has no row, and that is no error. `report["ranked"]` counts the rows.
+
     A write is lost (F1 of #1036) when the player's row in `dim_dynasty_crosswalk`
     is `review` or `unmatched` again, or is gone while its source still has other
     rows there. Any other method is not lost: a `new` that became an exact match,
-    or an id a notebook's `MANUAL_OVERRIDES` replaced, stays as it is."""
+    or an id a notebook's `MANUAL_OVERRIDES` replaced, stays as it is. The ranking
+    rows are in the same Chain as that row, so a reload loses both and applying
+    the decision again corrects both: no second rule of what is lost."""
     report = blank_report()
     crosswalk, players = stored["dim_dynasty_crosswalk"], stored["dim_nfl_players"]
     if crosswalk is None or players is None:
@@ -378,7 +409,7 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
     columns = [c["name"] for c in etl._table_entry("dim_dynasty_crosswalk")["columns"]]
     methods = dict(zip(crosswalk["source_uid"], crosswalk["match_method"]))
     sources = set(crosswalk["source"])
-    written, stamped = [], []
+    written, stamped, ids = [], [], {}
 
     def lost(row, decision, older) -> bool:
         uid = _text(row["source_uid"])
@@ -428,12 +459,17 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
             held[uid] = (source, gsis)
         written.append({**{c: row.get(c) for c in columns}, "gsis_id": gsis, "match_method": method,
                         "match_score": 100, "resolved_date": etl.TODAY})
+        ids[(source, _text(row["source_player_id"]))] = gsis
         stamped.append(_stamp(row, kind, now))
         report["applied"] += 1
         report["again"] += again
     stamped += [_reopened(r) for r in report.pop("_reopen")]
     writes = [(etl._table_entry("dim_dynasty_crosswalk"), pd.DataFrame(written, columns=columns),
                "upsert", None)] if written else []
+    fixed = _ranking_fixes(stored.get(RANKINGS), ids)
+    report["ranked"] = 0 if fixed is None else len(fixed)
+    if fixed is not None:
+        writes.append((etl._table_entry(RANKINGS), fixed, "upsert", None))
     return etl.Applied(writes, _stamps(stamped, DYNASTY), report)
 
 
@@ -441,15 +477,19 @@ def report_lines(name: str, report: dict) -> list[str]:
     """The run log's lines for one queue: the counts, then one line for each
     kind of reason with how many decisions it stopped. A reason is a fixed
     sentence: no key, name, source id or gsis_id, since the log is public. The
-    first line is the count line the run's digest reads; its last number is how
-    many of the applied decisions were applied again (F1 of #1036)."""
+    first line is the count line the run's digest reads; its number after
+    `applied again` is how many of the applied decisions were applied again (F1
+    of #1036). The dynasty queue's line ends with how many ranking rows it
+    corrected (#1040)."""
     reasons = Counter(report["refused"])
     refused = len(report["refused"])
     where = " (reasons in the run log)" if refused else ""
     lines = [f"[review-apply] {name}: applied {report['applied']}, refused {refused}{where}, "
              f"not sure {report['not_sure']}, decision on a closed row {report['closed']}, "
              f"applied again {report.get('again', 0)}"]
-    lines += [f"[review-apply] {name}: {n} refused: {why}"
+    if "ranked" in report:
+        lines[0] += f", ranking rows corrected {report['ranked']}"
+    lines +=[f"[review-apply] {name}: {n} refused: {why}"
               for why, n in sorted(reasons.items(), key=lambda item: (-item[1], item[0]))]
     return lines
 
