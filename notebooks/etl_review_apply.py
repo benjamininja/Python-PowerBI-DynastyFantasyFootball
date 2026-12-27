@@ -167,6 +167,52 @@ def _fuzzy_pkey(row: dict, d: dict) -> str:
     return _text(row["best_match_key"]) if kind == "same_player" else _text(d["chosen_player_key"])
 
 
+def _clean_of(row: dict) -> str:
+    return _text(row["new_name_clean"]) or etl.clean_player_name(_text(row["new_name"]))
+
+
+def _new_player_anchors(rows: pd.DataFrame, known: set) -> dict:
+    """The prospect an earlier run made for a clean name and school (#1079):
+    `{(clean name, school in lower case): player_key}`, from the rows stamped
+    `applied:new_player` with a school whose own generated key is a stored
+    prospect, the earliest row (`created_at`, then `source`) first. A page lists
+    one player under two positions and the position is in the key: the row of
+    the other position joins this prospect and is not taken for a second one."""
+    done = rows[rows["resolution"].fillna("").astype(str).eq(APPLIED + "new_player")]
+    out: dict = {}
+    for row in done.sort_values(["created_at", "source"]).to_dict("records"):
+        school = _text(row["new_school"])
+        if not school:
+            continue
+        pkey = etl.generate_player_key(_text(row["new_name"]), _text(row["new_position"]).upper(), school)
+        if pkey in known:
+            out.setdefault((_clean_of(row), school.lower()), pkey)
+    return out
+
+
+def _one_player_of_one_school(group: list, known: set) -> None:
+    """One clean name, every decision `new_player`, and the rows that name a
+    school name one: they are one player (#1079). The first by `created_at`,
+    then `source`, makes the prospect (a prospect that is stored already is
+    the one); every other row's `player_key` is that one, and the row only writes
+    its own position's alias (`follows`). Two schools, a decision of another kind
+    or a row with no school leave the group as it is."""
+    if not all(c["kind"] == "new_player" for c in group):
+        return
+    schooled = [c for c in group if c["school"]]
+    if len({c["school"].lower() for c in schooled}) != 1 or len({c["pkey"] for c in schooled}) == 1:
+        return
+
+    def order(c):
+        return (c["row"]["created_at"], _text(c["row"]["source"]))
+
+    stored_ones = [c for c in schooled if c["pkey"] in known]
+    lead = min(stored_ones or schooled, key=order)
+    for c in schooled:
+        c["pkey"] = lead["pkey"]
+        c["follows"] = c is not lead and lead["pkey"] not in known
+
+
 def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
     """03z's two decisions, from the page: `same_player` links the row's name
     to its best match, `another_candidate` to the chosen `player_key` (which
@@ -178,7 +224,15 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
     of the same name and position pointed. An alias that points anywhere else is
     not lost, and a prospect that is missing while his alias stands was removed
     by `01a`, so he stays removed. A `new_player` applied again whose own
-    `player_key` is still a prospect writes only his alias."""
+    `player_key` is still a prospect writes only his alias.
+
+    A page lists a player at more than one position, so one clean name can be on
+    the review page once per position (#1079). `new_player` rows of one clean name
+    that name one school add one prospect (the first row by `created_at`, then
+    `source`), and each other row writes only the alias of its own position to
+    that `player_key`; so does an open row whose name and school an earlier run
+    added. A prospect's `draft_year` is the class of the row's source
+    (`etl.rookie_class_year`)."""
     report = blank_report()
     prospects = stored["dim_rookie_prospect"]
     known = set(prospects["player_key"])
@@ -196,6 +250,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
             return True
         return have != _fuzzy_pkey(row, d) and have in {_fuzzy_pkey(r, o) for r, o in older}
 
+    anchors = _new_player_anchors(rows, known)
     cands = []
     for row, d, again in _pairs(FUZZY, FUZZY_KEY, rows, live, report, _fuzzy_target, lost, True):
         if d is None:
@@ -207,11 +262,14 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         pos = _text(row["new_position"]).upper()
         school = _text(row["new_school"])
         name = _text(row["new_name"])
-        clean = _text(row["new_name_clean"]) or etl.clean_player_name(name)
+        clean = _clean_of(row)
         back = row if again else None
         if kind == "new_player":
             pkey = etl.generate_player_key(name, pos, school)
-            if not (again and pkey in known) and (pkey in known or clean in taken):
+            anchor = anchors.get((clean, school.lower())) if school else None
+            if anchor and anchor != pkey:
+                pkey = anchor
+            elif not (again and pkey in known) and (pkey in known or clean in taken):
                 _refuse(report, REASON_NAME_TAKEN, back)
                 continue
             alias_decision = "new"
@@ -231,6 +289,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         by_name.setdefault(c["clean"], []).append(c)
     dropped = set()
     for group in by_name.values():
+        _one_player_of_one_school(group, known)
         if len({c["pkey"] for c in group}) == 1:
             continue
         schooled = {c["pkey"] for c in group if c["kind"] == "new_player" and c["school"]}
@@ -248,7 +307,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         if id(c) in dropped:
             continue
         row, pkey, pos, school, name = c["row"], c["pkey"], c["pos"], c["school"], c["name"]
-        if c["kind"] == "new_player" and pkey not in known:
+        if c["kind"] == "new_player" and pkey not in known and not c.get("follows"):
             p = pos_map[pos_map["position_raw"] == pos]
             s = sch_map[sch_map["school_raw"] == school]
             new_rows.append({
@@ -263,7 +322,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
                 "school_canonical": s["school_canonical"].iloc[0] if len(s) else school,
                 "conference": s["conference"].iloc[0] if len(s) else "Unknown",
                 "height_inches": None, "weight": None, "pfr_id": None, "cfb_id": None,
-                "gsis_id": pd.NA, "draft_year": etl.CFG.draft_year,
+                "gsis_id": pd.NA, "draft_year": etl.rookie_class_year(_text(row["source"])),
                 "source": _text(row["source"]) or "review", "added_date": etl.TODAY})
             known.add(pkey)
         aliases.append({"name_clean": c["clean"], "position_raw": pos, "player_key": pkey,
