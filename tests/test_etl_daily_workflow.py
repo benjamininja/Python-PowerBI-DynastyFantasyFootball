@@ -29,8 +29,18 @@ def _job(wf: dict) -> dict:
 
 def test_cron_and_manual_trigger():
     on = _triggers(_load())
-    assert on["schedule"] == [{"cron": "17 11 * * *"}]
+    assert on["schedule"] == [
+        {"cron": "47 5 * * 0,1,2,5,6"},
+        {"cron": "47 8 * * 3,4"},
+    ]
     assert "workflow_dispatch" in on
+
+
+def test_schedule_names_each_day_once():
+    days = []
+    for entry in _triggers(_load())["schedule"]:
+        days += [int(d) for d in entry["cron"].split()[4].split(",")]
+    assert sorted(days) == list(range(7))
 
 
 def test_no_pull_request_target_or_other_triggers():
