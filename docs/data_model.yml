@@ -133,7 +133,8 @@
 #   chain         : the publish unit that writes this table — fantrax_core |
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
 #                   dim_fantasy_teams alone, #614) | contract_choices (02l,
-#                   fact_contract_choices and dim_choice_window, #962).
+#                   fact_contract_choices and dim_choice_window, #962) |
+#                   rollover_label (02m, fact_rollover_label, #559).
 #                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
@@ -150,8 +151,9 @@
 #                   work still to do, rewritten whole each run, which falls to
 #                   zero as the work is done). Pinned by a test to exactly two
 #                   tables: fact_contract_move, and dim_choice_window (#559,
-#                   the owner's ruling on PR #1016), whose few rows (four or
-#                   fewer) make one open deadline taken back trip the Gate.
+#                   dff-planner's ruling on PR #1016, issuecomment-8098134893,
+#                   with the owner's word on PR #1062), whose few rows (four
+#                   or fewer) make one open deadline taken back trip the Gate.
 #   The grain Gate checks uniqueness of `grain` over rows whose grain columns
 #   are all non-null; null-key rows file one `grain_null_key` Review finding.
 
@@ -1838,9 +1840,11 @@ tables:
       reads not_applicable where it is no_choice, and both return to the pool).
       Before the deadline an FA copy has an empty decision and the action says the
       window is open: the table never says a choice is missing while it is open.
-      A label with no rule, a kept player with no price and a deadline period that
-      cannot be read each make a row whose action says so; the step logs the
-      counts and does not stop. It builds only while fact_fantasy_teams holds
+      A label with no rule, a kept player with no price, no eligibility list, a
+      deadline period that cannot be read and a passed deadline with no fa_keep
+      choice of the season to read each make a row whose action says so (an FA
+      copy is never sent back to the pool because no choices were read); the step
+      logs the counts and does not stop. It builds only while fact_fantasy_teams holds
       2026-2027, and after the rollover its rows stay as they were.
 
 # Tables with no parquet file (ADR-0018 decisions 10 and 11, #108). Only the

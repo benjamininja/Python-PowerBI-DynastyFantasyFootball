@@ -27,6 +27,7 @@ ACT_RELEASE = "Release to the pool before Mar 1"
 ACT_OPEN = "Wait: the FA keep window is still open"
 ACT_NO_PRICE = "Relabel to X; no 2027 price is listed, set the salary by hand"
 ACT_UNREAD = "Check by hand: the roster of the deadline's Scoring Period cannot be read"
+ACT_NO_CHOICES = "Check by hand: the keep deadline has passed and no keep choice of the season can be read"
 ACT_NO_LIST = "Check by hand: no Minors eligibility list says if the player is past game 20"
 ACT_OTHER = "Check by hand: no rule for a {label} contract at this rollover"
 
@@ -95,7 +96,9 @@ def build(roster: pd.DataFrame, roster_state: pd.DataFrame, periods: pd.DataFram
                                          kept_choice["choice"])}
     listed = elig.newest_ids
     has_list = bool(elig.captures)
-    counts = {"other label": 0, "no price": 0, "period unread": 0, "no minors list": 0, "window open": 0}
+    choices_unread = not window_open and not made
+    counts = {"other label": 0, "no price": 0, "period unread": 0, "no minors list": 0, "window open": 0,
+              "choices unread": 0}
     rows = []
     for copy in copies.itertuples(index=False):
         salary, label = copy.contract_value, copy.contract_id
@@ -110,7 +113,7 @@ def build(roster: pd.DataFrame, roster_state: pd.DataFrame, periods: pd.DataFram
             else:
                 rows.append(_row(copy, None, SECOND, salary, ACT_SECOND))
         elif label == FA:
-            rows.append(_free_agent(copy, window_open, made, fa_then, prices, counts))
+            rows.append(_free_agent(copy, window_open, choices_unread, made, fa_then, prices, counts))
         else:
             counts["other label"] += 1
             rows.append(_row(copy, None, None, None, ACT_OTHER.format(label=label)))
@@ -121,11 +124,14 @@ def build(roster: pd.DataFrame, roster_state: pd.DataFrame, periods: pd.DataFram
     return out
 
 
-def _free_agent(copy, window_open: bool, made: dict, fa_then: set | None,
+def _free_agent(copy, window_open: bool, choices_unread: bool, made: dict, fa_then: set | None,
                 prices: pd.Series, counts: dict) -> dict:
     if window_open:
         counts["window open"] += 1
         return _row(copy, None, None, None, ACT_OPEN)
+    if choices_unread:
+        counts["choices unread"] += 1
+        return _row(copy, None, None, None, ACT_NO_CHOICES)
     choice = made.get((copy.team_key, copy.scorer_id))
     if choice == "keep":
         price = prices.get(copy.scorer_id)

@@ -22,8 +22,10 @@
 # rollover. The 2028 ladder is #560's.
 #
 # **A copy the rule cannot place** (a label with no rule, a kept player with no price,
-# no eligibility list, a deadline period that cannot be read) makes a row whose
-# `action` says so and a count in the log. It never stops the step.
+# no eligibility list, a deadline period that cannot be read, or a passed keep
+# deadline with no keep choice of the season to read) makes a row whose `action`
+# says so and a count in the log. It never stops the step, and it never says a copy
+# goes back to the pool because it read no choices.
 #
 # **Output:** counts only. No player, team or salary value is printed.
 #
@@ -79,7 +81,7 @@ def prices_for(season_id: str) -> pd.Series:
 
 
 def build(roster: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
-    fantrax = read_required("fact_minor_eligibility")
+    fantrax = read_optional("fact_minor_eligibility", ["scorer_id", "capture_date", "season"])
     computed = (etl.read_table("fact_nfl_minor_eligibility")
                 if etl.table_exists("fact_nfl_minor_eligibility")
                 else pd.DataFrame(columns=["gsis_id", "capture_date", "career_games"]))

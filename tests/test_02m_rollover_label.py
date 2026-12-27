@@ -86,10 +86,15 @@ def eligible(*ids):
 NO_LIST = MinorEligibility([], None, frozenset())
 
 
+OTHERS_CHOICE = choices(("T9", "zz", "let_go"))
+
+
 def build(rows, rs=None, win=None, made=None, price=None, elig=None, now=NOW):
+    """`made` defaults to one choice of another copy, so the season has choices to
+    read and a copy without one is a copy that made none."""
     return ro.build(rows, rs if rs is not None else state(10), periods(),
                     win if win is not None else window(),
-                    made if made is not None else no_choices(),
+                    made if made is not None else OTHERS_CHOICE,
                     price if price is not None else prices(),
                     elig if elig is not None else eligible(), now)
 
@@ -173,6 +178,41 @@ class TestAnOpenWindow:
     def test_the_other_labels_still_get_their_expected_label(self):
         out = build(roster(("T1", "a", "1st", 4_000_000)), now=BEFORE)
         assert one(out, "a")["contract_next"] == "2nd"
+
+
+class TestAPassedWindowWithNoChoicesRead:
+    """F1 of the review: no keep choice of the season to read is not "nobody chose"."""
+
+    ROWS = roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "FA", 2_000_000), ("T1", "c", "1st", 4_000_000))
+    RS = state(10, ("T1", "a", "FA"))
+
+    def test_no_choice_rows_at_all_says_so_and_sends_no_copy_to_the_pool(self):
+        out = build(self.ROWS, rs=self.RS, made=no_choices())
+        for scorer in ("a", "b"):
+            row = one(out, scorer)
+            assert pd.isna(row["decision"]) and pd.isna(row["contract_next"]) and pd.isna(row["salary_next"])
+            assert row["action"] == ro.ACT_NO_CHOICES
+        assert out.attrs["counts"]["choices unread"] == 2
+        assert ro.ACT_RELEASE not in set(out["action"])
+
+    def test_only_choices_of_another_kind_or_season_count_as_none(self):
+        other = choices(("T1", "a", "keep")).assign(choice_kind="resign")
+        old = choices(("T1", "a", "keep")).assign(season_id="2025-2026")
+        for made in (other, old):
+            out = build(self.ROWS, rs=self.RS, made=made)
+            assert one(out, "a")["action"] == ro.ACT_NO_CHOICES
+
+    def test_the_other_labels_are_untouched(self):
+        assert one(build(self.ROWS, rs=self.RS, made=no_choices()), "c")["contract_next"] == "2nd"
+
+    def test_one_keep_row_of_the_season_makes_the_rest_a_missed_choice(self):
+        out = build(self.ROWS, rs=self.RS, made=choices(("T1", "a", "keep")), price=prices(a=3_000_000))
+        assert [one(out, s)["decision"] for s in ("a", "b")] == ["kept", "not_applicable"]
+        assert out.attrs["counts"]["choices unread"] == 0
+
+    def test_an_open_window_still_says_it_is_open(self):
+        out = build(self.ROWS, rs=self.RS, made=no_choices(), now=BEFORE)
+        assert one(out, "a")["action"] == ro.ACT_OPEN
 
 
 class TestACorrectedChoice:
@@ -331,6 +371,26 @@ class TestTheStep:
         s = store_of(monkeypatch, roster(("T1", "b", "FA", 2_000_000)))
         del s.tables["fact_contract_choices"], s.tables["dim_choice_window"], s.tables["fact_salary_price_list"]
         assert step.main() == 0 and s.writes == [("fact_rollover_label", 1)]
+
+    def test_a_missing_choices_table_after_the_deadline_writes_rows_that_say_so(self, monkeypatch, capsys):
+        s = store_of(monkeypatch, roster(("T1", "b", "FA", 2_000_000), ("T1", "c", "1st", 4_000_000)))
+        del s.tables["fact_contract_choices"]
+        assert step.main() == 0
+        assert s.writes == [("fact_rollover_label", 2)]
+        assert "'choices unread': 1" in capsys.readouterr().out
+
+    def test_a_missing_fantrax_eligibility_table_makes_minor_rows_that_say_so(self, monkeypatch, capsys):
+        s = store_of(monkeypatch, roster(("T1", "a", "Minor", 1_000_000)))
+        del s.tables["fact_minor_eligibility"]
+        assert step.main() == 0
+        assert s.writes == [("fact_rollover_label", 1)]
+        assert "'no minors list': 1" in capsys.readouterr().out
+
+    def test_an_empty_fantrax_eligibility_table_is_the_same(self, monkeypatch, capsys):
+        s = store_of(monkeypatch, roster(("T1", "a", "Minor", 1_000_000)))
+        s.tables["fact_minor_eligibility"] = fantrax_list().iloc[0:0]
+        assert step.main() == 0
+        assert "'no minors list': 1" in capsys.readouterr().out
 
     def test_a_kept_player_reads_his_price_through_the_price_list(self, monkeypatch):
         rows = roster(("T1", "b", "FA", 2_000_000))
