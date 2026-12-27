@@ -680,6 +680,8 @@ def test_the_two_small_tables_follow_the_set_and_a_line_under_them_names_it(tab,
     assert _small(page, "my") == [["QB", "3 / 3", "4", "need"], [POSITION, "1 / 3", "4", "surplus"]]
     assert _small(page, "cp") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "3 / 3", "4", LABEL]]
     assert _texts(page, "#posSetNote") == [TWO_ALL]
+    assert _texts(page, "#giveAssets tr td:last-child") == ["40.0"]
+    assert _texts(page, "#capCard-my .cap-line")[0] == "Cap Room: $100"
 
     page.locator("#myProfileBody .chip", has_text="Contending").click()
     assert _small(page, "my") == [["QB", "1 / 3", "4", "surplus"], [POSITION, "1 / 3", "4", "surplus"]]
@@ -698,6 +700,66 @@ def test_the_two_small_tables_follow_the_set_and_a_line_under_them_names_it(tab,
     assert _texts(page, "#posSetNote") == [TWO_CONTRACT]
     assert _texts(page, "#giveAssets tr td:last-child") == ["40.0"]
     assert _texts(page, "#capCard-my .cap-line")[0] == "Cap Room: $100"
+    _clean(page, said, requested, site)
+
+
+def test_the_two_small_tables_empty_with_no_my_team_and_follow_the_set_when_one_is_chosen_again(tab, site):
+    page, said, requested = tab
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _small(page, "my") and _small(page, "cp")
+
+    page.select_option("#myTeam", value="")
+    page.locator("#navBtn-overview").click()
+    _set_chip(page, "All players")
+    page.locator("#navBtn-analysis").click()
+    assert _texts(page, "#posLabel-my") == [""] and _texts(page, "#posLabel-cp") == [""]
+    assert _small(page, "my") == [] and _small(page, "cp") == []
+    assert _texts(page, "#posSetNote") == [""]
+
+    page.select_option("#myTeam", value=KEY_ONE)
+    page.wait_for_selector("#myProfileBody .chip", state="attached")
+    assert _small(page, "my") == [["QB", "3 / 3", "4", "need"], [POSITION, "1 / 3", "4", "surplus"]]
+    assert _texts(page, "#posSetNote") == [TWO_ALL]
+    _clean(page, said, requested, site)
+
+
+def _order(page, side):
+    return [cells[0] for cells in _small(page, side)]
+
+
+def _sort_small(page, side, heading):
+    page.locator(f"#posTable-{side} thead th", has_text=heading).click()
+
+
+def test_a_dash_sorts_as_the_worst_value_in_the_two_small_tables(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=(POSITION,), plain=("QB",)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    assert _order(page, "my") == ["QB", POSITION]
+    for heading in ("Rank", "Signal"):
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == ["QB", POSITION]
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == [POSITION, "QB"]
+    _clean(page, said, requested, site)
+
+
+def test_two_dashes_in_a_small_table_keep_the_order_of_the_positions(tab, site, monkeypatch):
+    page, said, requested = tab
+    monkeypatch.setitem(DATA, CONTRACT_FILE, _league(CONTRACT_QB, CONTRACT_POS, no_values=("QB", POSITION)))
+    page.goto(site)
+    page.wait_for_selector("#overviewTable tbody tr")
+    _pick_two_teams(page)
+    page.locator("#navBtn-analysis").click()
+    for heading in ("Rank", "Signal"):
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == ["QB", POSITION]
+        _sort_small(page, "my", heading)
+        assert _order(page, "my") == ["QB", POSITION]
     _clean(page, said, requested, site)
 
 
@@ -751,8 +813,10 @@ def test_one_of_the_two_files_missing_says_the_load_failed_and_shows_no_rank(bro
     page.select_option("#myTeam", value=KEY_ONE)
     page.select_option("#cpTeam", value=KEY_TWO)
     page.wait_for_selector("#myProfileBody .chip", state="attached")
+    page.evaluate("setOverviewPlayers('all')")
     assert page.locator("#overviewTable .tag, #posTable-my .tag, #posTable-cp .tag").count() == 0
     assert page.locator("#posTable-my tbody tr").count() == 0
+    assert page.locator("#posTable-cp tbody tr").count() == 0
     assert page.locator("#dataStatus").text_content() == "● could not load data files"
     context.close()
 

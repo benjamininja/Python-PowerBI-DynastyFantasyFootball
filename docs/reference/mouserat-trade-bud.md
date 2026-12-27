@@ -100,7 +100,13 @@ RB, WR, TE, DL, LB and DB by the mean value of its rostered players there, in
 one pass on one scale. A team with no player at a position ranks last. The top
 third of ranks is `surplus`, the bottom third `need`, the rest `neutral`. A
 dual-eligible player counts toward every position he qualifies for in
-`position_count`.
+`position_count`. There are two player sets since PR #1011: `all` (every
+rostered player) and `contract` (a roster copy whose contract is not FA). Each
+has its own file, and the page opens on contract players only; a filter on
+Positional Overview switches the set, and the two small tables of Trade
+Analysis follow it. Where a position has no player values, the small tables
+show a dash for Rank and Signal and sort it as the worst value, as the big
+table does.
 
 **Profile** (`profiles.py`):
 
