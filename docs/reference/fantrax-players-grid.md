@@ -1,61 +1,51 @@
-# Fantrax: the draft board is dead, the Players grid is live (2026-07-31)
+# Fantrax: the draft board is dead, the Players grid is the table's shape (2026-07-31)
 
 > Moved here from `.claude/memory/` on 2026-12-26 (#633). Parts of this note are
 > history and were not checked again in the move. Where it and the code disagree,
 > the code is right: correct the note in the PR that changes the code.
 
 `getDraftRanks` **stopped working the moment the startup draft completed** — it
-now returns only *"The draft has already been completed, thus you can no longer
-access this page"*. `notebooks/04a_fantrax_weekly_scrape.py::main_scrape` /
-`extract_ranked_board` / `board_to_frame` are retained but **RETIRED**; the CLI
-default is now `main_snapshot()`.
-
-The live replacement is `getPlayerStats` (the Players grid) — a *different*
-method, unaffected by the draft ending. `FantraxScraper.fetch_player_stats` and
-`player_stats_to_frame` already existed and were already symmetric; Stage 0 was
-a repoint, not new scraping code. `04a` gained `players_ref_url`,
-`grid_timeframe`, `snapshot_player_stats()`, `main_snapshot()`,
-`MIN_ACTIVE_BY_POS` and `check_universe()` (raises on a short pull).
+returns only *"The draft has already been completed, thus you can no longer
+access this page"*. The Players grid (`getPlayerStats`) is a different method and
+was unaffected. Since 2026-11-28 nothing signs in to Fantrax (#760) and the
+sign-in and browser capture were removed (#857, PR #993). What `04a` keeps is the
+parser of saved Players-grid files (`player_stats_to_frame`, `check_universe`,
+`load_fact`), `CFG` and `derive_week_label`. `fact_fantrax_adp` keeps the rows
+captured before then; `docs/sources.yml` (`fantrax_playerstats_grid`) has the
+status.
 
 ## The asymmetry that made the old board unusable
 
-`extract_ranked_board` filtered the two sides of the ball differently:
+The old board filtered the two sides of the ball differently:
 
 - offense survived only if `statsAll[4]` (Fantrax **global** ADP) was non-null —
   and that ADP is offense-only redraft demand, ~282 players league-wide;
 - IDP survived on `teamShortName != '(N/A)'` — the full active-roster universe.
 
-So `fact_fantrax_adp`'s 1,656 rows were 1,374 IDP + 282 offense. Measured
-against the Players grid, active-roster only: QB 39 -> 118, RB 90 -> 209,
-WR 116 -> 390, **TE 38 -> 206 (5.4x)**, IDP unchanged at 1.0x. Any
-scarcity/replacement math built on the old board bakes in this artifact.
+So the board's 1,656 rows were 1,374 IDP + 282 offense. Measured against the
+Players grid, active-roster only: QB 39 -> 118, RB 90 -> 209, WR 116 -> 390,
+**TE 38 -> 206 (5.4x)**, IDP unchanged at 1.0x. Any scarcity/replacement math
+built on the old board bakes in this artifact.
 
-## Two partitions now live in `fact_fantrax_adp`
+## No partition holds ADP
 
-- `2026/PRE`, captured 2026-07-31, 2265 rows — Players grid, full universe,
-  gsis 98.6% resolved. **`adp` and `percent_drafted` are all null**: the grid
-  serves no ADP column.
-- `2026/DRAFT`, captured 2026-06-09, 1656 rows — the final draft board,
-  recovered from git and relabelled. It preserves the 283 ADP values, **the last
-  that will ever exist for this league**.
-
-Because of that, `discord_bot/adp.py` and `discord_bot/player.py` must select
-the newest capture **that carries ADP**, not simply the newest capture — an
-unconditional `capture_date.max()` sorts the whole board on an all-null column.
-Both were patched; keep the pattern if a third consumer appears.
+The grid serves no ADP column, and the `adp` column left `fact_fantrax_adp`
+(#521, `docs/data_model.yml`). The `2026/DRAFT` partition is the old board
+relabelled (1,656 rows, computed rank only). Dynasty ADP is `composite_adp` in
+`fact_dynasty_ranking_metrics`, the one the bot's `/player` card reads.
 
 ## Rk depends on the request timeframe (2026-10-03)
 
-`getPlayerStats` serves Fantrax's Rk in two places: `statsTable[].scorer.rank`
-and a first header column (`shortName` `Rk`, key `rankOv`, index 0). **A
-`BY_DATE` request gets neither.** The split is by timeframe, not by preseason
-vs in-season.
+This describes the saved captures. `getPlayerStats` serves Fantrax's Rk in two
+places: `statsTable[].scorer.rank` and a first header column (`shortName` `Rk`,
+key `rankOv`, index 0). **A `BY_DATE` request gets neither.** The split is by
+timeframe, not by preseason vs in-season.
 
-| Raw capture (`data/raw/fantrax_playerstats_*`) | Built by | `seasonOrProjection` | Rk | Header cols | `statsTable` rows |
-|---|---|---|---|---|---|
-| `2025_YTD` | season-actuals backfill | `SEASON_23j_YEAR_TO_DATE` | yes | 27 (incl. `%D`, `ADP`) | 8,651 |
-| `2026_wkPRE` | weekly snapshot, preseason | `PROJECTION_0_23l_SEASON` | yes | 26 | 8,633 |
-| `2026_01`, `2026_02` | `--rebuild-week` | `SEASON_23l_BY_DATE` | **no** | 25 | 6,213 |
+| Raw capture (`data/raw/fantrax_playerstats_*`) | `seasonOrProjection` | Rk | Header cols | `statsTable` rows |
+|---|---|---|---|---|
+| `2025_YTD` (season actuals) | `SEASON_23j_YEAR_TO_DATE` | yes | 27 (incl. `%D`, `ADP`) | 8,651 |
+| `2026_wkPRE` (preseason) | `PROJECTION_0_23l_SEASON` | yes | 26 | 8,633 |
+| `2026_01`, `2026_02` (rebuilt weeks) | `SEASON_23l_BY_DATE` | **no** | 25 | 6,213 |
 
 - **What 04a does**: `player_stats_to_frame` keeps `scorer.rank` when any row
   of the pull has one. Otherwise it ranks the whole pool (before the
@@ -73,9 +63,6 @@ vs in-season.
   `2026/01` and `2026/02` = derived (857 and 1,078 of 1,956 rows; filled
   2026-10-03 by offline replay of the raw captures, PR #122). `2026/DRAFT` =
   the retired board's own computed rank (1,250 of 1,656).
-- **Unconfirmed**: that the in-season `YEAR_TO_DATE` weekly pull still serves
-  Rk. No weekly capture exists after week 02; check `scorer.rank` on the
-  first one.
 - **Fixtures**: `playerstats_page.json` is the `BY_DATE` shape (no rank);
   `playerstats_page_ranked.json` is the 2025 YTD shape (served rank, `Rk` at
   header index 0).
