@@ -254,7 +254,8 @@ class TestACopyRelabelledEarly:
     def test_a_kept_free_agent_relabelled_x_stays_kept_at_its_price(self):
         before = build(roster(("T1", "a", "FA", 2_000_000)), made=choices(("T1", "a", "keep")),
                        price=prices(a=7_500_000))
-        out = build(roster(("T1", "a", "X", 7_500_000)), made=choices(("T1", "a", "keep")), stored=before)
+        out = build(roster(("T1", "a", "X", 7_500_000)), made=choices(("T1", "a", "keep")),
+                    price=prices(a=7_500_000), stored=before)
         row = one(out, "a")
         assert (row["decision"], row["contract_next"], row["salary_next"], row["action"]) == \
             ("kept", "X", 7_500_000.0, ro.ACT_DONE)
@@ -288,8 +289,62 @@ class TestACopyRelabelledEarly:
     def test_the_right_label_at_another_salary_is_a_row_to_check_by_hand(self):
         before = build(roster(("T1", "a", "FA", 2_000_000)), made=choices(("T1", "a", "keep")),
                        price=prices(a=7_500_000))
-        out = build(roster(("T1", "a", "X", 3_000_000)), made=choices(("T1", "a", "keep")), stored=before)
+        out = build(roster(("T1", "a", "X", 3_000_000)), made=choices(("T1", "a", "keep")),
+                    price=prices(a=7_500_000), stored=before)
         assert one(out, "a")["action"] == ro.ACT_DIFFERS_SALARY.format(label="X")
+
+    def test_a_keep_corrected_to_let_go_after_the_copy_went_to_x_follows_the_record(self):
+        kept = build(roster(("T1", "a", "FA", 2_000_000)), made=choices(("T1", "a", "keep")),
+                     price=prices(a=7_500_000))
+        out = build(roster(("T1", "a", "X", 7_500_000)), made=choices(("T1", "a", "let_go")),
+                    price=prices(a=7_500_000), stored=kept)
+        row = one(out, "a")
+        assert (row["decision"], row["contract_next"], row["action"]) == \
+            ("let_go", None, ro.ACT_BACK_TO_POOL.format(label="X"))
+        assert pd.isna(row["salary_next"])
+        assert out.attrs["relabelled"] == {"as expected": 0, "to check by hand": 1}
+
+    def test_a_stored_let_go_whose_copy_went_to_x_by_mistake_is_a_row_to_check_by_hand(self):
+        let_go = choices(("T1", "a", "let_go"))
+        before = build(roster(("T1", "a", "FA", 2_000_000)), made=let_go)
+        out = build(roster(("T1", "a", "X", 2_000_000)), made=let_go, stored=before)
+        row = one(out, "a")
+        assert (row["decision"], row["contract_next"], row["action"]) == \
+            ("let_go", None, ro.ACT_BACK_TO_POOL.format(label="X"))
+
+    def test_the_same_words_serve_no_choice_and_not_applicable(self):
+        rows = roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "FA", 2_000_000))
+        led = on_team(("T1", "a"))
+        before = build(rows, led=led)
+        out = build(roster(("T1", "a", "X", 2_000_000), ("T1", "b", "X", 2_000_000)), led=led, stored=before)
+        assert [one(out, s)["decision"] for s in ("a", "b")] == ["no_choice", "not_applicable"]
+        assert {one(out, s)["action"] for s in ("a", "b")} == {ro.ACT_BACK_TO_POOL.format(label="X")}
+
+    def test_an_eligible_minor_relabelled_second_too_early_who_then_passes_game_20_is_done(self):
+        before = build(roster(("T1", "a", "Minor", 1_000_000)), elig=eligible("a"))
+        out = build(roster(("T1", "a", "2nd", 1_000_000)), elig=eligible("b"), stored=before)
+        row = one(out, "a")
+        assert (row["contract_next"], row["salary_next"], row["action"]) == ("2nd", 1_000_000.0, ro.ACT_DONE)
+        assert out.attrs["relabelled"] == {"as expected": 1, "to check by hand": 0}
+
+    def test_a_relabelled_minor_with_no_list_stays_as_stored(self):
+        before = build(roster(("T1", "a", "Minor", 1_000_000)), elig=eligible("a"))
+        out = build(roster(("T1", "a", "2nd", 1_000_000)), elig=NO_LIST, stored=before)
+        assert one(out, "a")["contract_next"] == "Minor"
+
+    def test_a_price_listed_later_is_taken_up(self):
+        kept = choices(("T1", "a", "keep"))
+        before = build(roster(("T1", "a", "FA", 2_000_000)), made=kept)
+        later = build(roster(("T1", "a", "X", 7_500_000)), made=kept, price=prices(a=7_500_000), stored=before)
+        row = one(later, "a")
+        assert (row["decision"], row["contract_next"], row["salary_next"], row["action"]) == \
+            ("kept", "X", 7_500_000.0, ro.ACT_DONE)
+        assert later.attrs["counts"]["no price"] == 0
+
+    def test_the_rows_of_a_copy_on_its_way_to_second_stay_as_stored(self):
+        before = build(roster(("T1", "a", "1st", 4_000_000)))
+        out = build(roster(("T1", "a", "2nd", 4_000_000)), elig=eligible("a"), stored=before)
+        assert (one(out, "a")["contract_next"], one(out, "a")["action"]) == ("2nd", ro.ACT_DONE)
 
     def test_an_eligible_minor_relabelled_second_by_mistake_stays_expected_on_minor(self):
         before = build(roster(("T1", "a", "Minor", 1_000_000)), elig=eligible("a"))

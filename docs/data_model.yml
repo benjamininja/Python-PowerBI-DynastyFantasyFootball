@@ -1844,12 +1844,16 @@ tables:
       may go with a trade (bylaws 6.2), which is the owner's to say.
       Before the deadline an FA copy has an empty decision and the action says the
       window is open: the table never says a choice is missing while it is open.
-      A copy relabelled before the rollover keeps what the table expected of it:
-      where its label has no rule and the table already holds an expected label
-      for it, decision, contract_next and salary_next stay as stored, and action
-      says done or to check it by hand (#963 compares Fantrax with that label);
-      a kept player stored with no 2027 price never says done, it keeps its
-      instruction to set the salary by hand.
+      A copy relabelled before the rollover keeps its row, and what is expected
+      of it still follows the record (#963 compares Fantrax with it): where its
+      label has no rule and the table already holds a row for it, a copy that was
+      FA (a stored decision) goes by the FA rule as it stands today (the stored
+      choice, the price list, the ledger), a copy that was an eligible Minor is
+      expected on Minor while the player is on the newest eligibility list and on
+      2nd once he is not, and any other row stays as stored. action says done, or
+      to check it by hand (a copy expected back in the pool says so); a kept
+      player with no 2027 price never says done, it keeps its instruction to set
+      the salary by hand.
       A label with no rule and no stored row, a kept player with no price, no
       eligibility list, a ledger that does not reach the deadline and a passed
       deadline with no fa_keep choice of the season to read each make a row whose

@@ -31,7 +31,8 @@ ACT_OPEN = "Wait: the FA keep window is still open"
 ACT_NO_PRICE = "Relabel to X; no 2027 price is listed, set the salary by hand"
 ACT_UNREAD = "Check by hand: the ledger of moves does not reach the keep deadline, so who was on the team then is unknown"
 ACT_KEPT_ELSEWHERE = "Check by hand: another team of this Conference kept this player"
-ACT_DONE = "Done: the roster already shows the expected label and salary"
+ACT_BACK_TO_POOL = "Check by hand: expected back in the pool, the roster shows {label}"
+ACT_DONE ="Done: the roster already shows the expected label and salary"
 ACT_DIFFERS = "Check by hand: expected {expected}, the roster shows {label}"
 ACT_DIFFERS_SALARY = "Check by hand: the roster shows the expected {label} label at another salary than expected"
 ACT_NO_CHOICES = "Check by hand: the keep deadline has passed and no keep choice of the season can be read"
@@ -100,10 +101,12 @@ def _row(copy, decision, contract_next, salary_next, action) -> dict:
 
 def stored_expectations(stored: pd.DataFrame | None, season_id: str) -> dict:
     """(team_key, scorer_id) -> (decision, contract_next, salary_next) of every
-    row the table already holds for the season with an expected label."""
+    row the table already holds for the season with an expected label or a
+    decision (a copy that was `FA`, also where no label was expected)."""
     if stored is None or stored.empty:
         return {}
-    rows = stored[(stored["season_id"] == season_id) & stored["contract_next"].notna()]
+    rows = stored[(stored["season_id"] == season_id)
+                  & (stored["contract_next"].notna() | stored["decision"].notna())]
     return {(t, s): (d, c, p) for t, s, d, c, p in zip(rows["team_key"], rows["scorer_id"], rows["decision"],
                                                        rows["contract_next"], rows["salary_next"])}
 
@@ -114,7 +117,8 @@ def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, windo
     """One row per rostered copy of `season_id`. `ledger` is
     `fact_roster_transactions`, `teams` is `dim_fantasy_teams` and `stored` the
     rows this table already holds: a copy relabelled before the rollover keeps
-    the label expected of it. The counts of what the rule could not place are
+    its row, and what is expected of it still follows the keep choice, the
+    price list and the eligibility list. The counts of what the rule could not place are
     on `attrs["counts"]`; they hold no value."""
     copies = roster[roster["season"] == season_id]
     deadline = keep_deadline(window, season_id)
@@ -132,6 +136,14 @@ def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, windo
     counts = {"other label": 0, "no price": 0, "ledger unread": 0, "no minors list": 0, "window open": 0,
               "choices unread": 0, "kept elsewhere": 0}
     relabelled = {"as expected": 0, "to check by hand": 0}
+
+    def fresh_free_agent(copy) -> dict:
+        return _free_agent(copy, window_open, choices_unread, made, on_team, kept_elsewhere, conference,
+                           prices, counts)
+
+    def minor_now(scorer_id) -> str:
+        return MINOR if not has_list or scorer_id in listed else SECOND
+
     rows = []
     for copy in copies.itertuples(index=False):
         salary, label = copy.contract_value, copy.contract_id
@@ -149,7 +161,7 @@ def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, windo
             rows.append(_free_agent(copy, window_open, choices_unread, made, on_team, kept_elsewhere,
                                     conference, prices, counts))
         elif (copy.team_key, copy.scorer_id) in expected:
-            row = _relabelled(copy, expected[(copy.team_key, copy.scorer_id)], counts)
+            row = _relabelled(copy, expected[(copy.team_key, copy.scorer_id)], fresh_free_agent, minor_now)
             relabelled["as expected" if row["action"] == ACT_DONE else "to check by hand"] += 1
             rows.append(row)
         else:
@@ -162,25 +174,40 @@ def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, windo
     return out
 
 
-def _relabelled(copy, stored: tuple, counts: dict) -> dict:
-    """A copy whose label has no rule and whose row the table already holds with
-    an expected label: the row stays as stored (#963 compares Fantrax with it);
-    only the roster's own label and salary and the action are new. A stored row
-    with no expected salary (a kept player with no 2027 price) never says done:
-    it keeps its instruction to set the salary by hand and stays in the `no
-    price` count."""
-    decision, label_next, salary_next = (None if pd.isna(v) else v for v in stored)
-    if salary_next is None:
-        counts["no price"] += 1
+def _judge(copy, label_next, salary_next) -> str:
+    """What the roster's label and salary say against an expected label and
+    salary. An expected label with no expected salary (a kept player with no
+    2027 price) never says done: the salary is set by hand."""
     if copy.contract_id != label_next:
-        action = ACT_DIFFERS.format(expected=label_next, label=copy.contract_id)
-    elif salary_next is None:
-        action = ACT_NO_PRICE
-    elif not (pd.notna(copy.contract_value) and math.isclose(copy.contract_value, salary_next, abs_tol=0.005)):
-        action = ACT_DIFFERS_SALARY.format(label=copy.contract_id)
-    else:
-        action = ACT_DONE
-    return _row(copy, decision, label_next, salary_next, action)
+        return ACT_DIFFERS.format(expected=label_next, label=copy.contract_id)
+    if salary_next is None:
+        return ACT_NO_PRICE
+    if not (pd.notna(copy.contract_value) and math.isclose(copy.contract_value, salary_next, abs_tol=0.005)):
+        return ACT_DIFFERS_SALARY.format(label=copy.contract_id)
+    return ACT_DONE
+
+
+def _relabelled(copy, stored: tuple, fresh_free_agent, minor_now) -> dict:
+    """A copy whose label has no rule and whose row the table already holds: the
+    table remembers what the copy was before it was relabelled and works out
+    fresh each day what is expected of it (#963 compares Fantrax with it).
+    What was an `FA` copy (its stored `decision` is not empty) goes by the rule
+    for `FA` as it stands today: the stored choice, the price list and the
+    ledger. What was an eligible `Minor` is expected on `Minor` while the player
+    is on the newest eligibility list and on `2nd` once he is not. The rest is as
+    stored. The roster's own label and salary are `contract_now` and
+    `salary_now`."""
+    decision, label_next, salary_next = (None if pd.isna(v) else v for v in stored)
+    if decision is not None:
+        row = fresh_free_agent(copy)
+        if row["contract_next"] is not None:
+            row["action"] = _judge(copy, row["contract_next"], row["salary_next"])
+        elif row["decision"] in (LET_GO, NO_CHOICE, NOT_APPLICABLE):
+            row["action"] = ACT_BACK_TO_POOL.format(label=copy.contract_id)
+        return row
+    if label_next == MINOR:
+        label_next = minor_now(copy.scorer_id)
+    return _row(copy, None, label_next, salary_next, _judge(copy, label_next, salary_next))
 
 
 def _free_agent(copy, window_open: bool, choices_unread: bool, made: dict, on_team: set | None,

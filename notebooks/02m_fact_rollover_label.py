@@ -16,7 +16,7 @@
 # `dim_choice_window` (02l's published tables, never schema `app`),
 # `fact_salary_price_list` (the 2027 price of a kept player), the minors eligibility
 # through `etl_minor_eligibility` and this table's own rows (a copy relabelled before
-# the rollover keeps the label expected of it). No network, no sign-in, no database login.
+# the rollover keeps its row, and what is expected of it still follows the record). No network, no sign-in, no database login.
 #
 # **Builds only while the roster holds season 2026-2027.** On another roster season it
 # says so, writes nothing and succeeds, so the rows stay for the check after the
@@ -113,7 +113,7 @@ def main() -> int:
     print(f"[info] by decision (None is a copy with none): "
           f"{ {str(k): int(v) for k, v in by_decision.items()} }")
     print(f"[info] copies the rule could not place, by cause: {rows.attrs['counts']}")
-    print(f"[info] copies relabelled before the rollover, kept as the table expected: {rows.attrs['relabelled']}")
+    print(f"[info] copies relabelled before the rollover, against what is expected of them:{rows.attrs['relabelled']}")
     return 0
 
 
