@@ -721,7 +721,7 @@ def test_one_of_the_two_files_missing_says_the_load_failed_and_shows_no_rank(bro
     context = browser.new_context()
     page = context.new_page()
     page.goto(site)
-    page.wait_for_function("document.getElementById('dataStatus').textContent === '● could not load data files'")
+    sync_api.expect(page.locator("#dataStatus")).to_have_text("● could not load data files")
     page.select_option("#myTeam", value=KEY_ONE)
     page.select_option("#cpTeam", value=KEY_TWO)
     page.wait_for_selector("#myProfileBody .chip", state="attached")
