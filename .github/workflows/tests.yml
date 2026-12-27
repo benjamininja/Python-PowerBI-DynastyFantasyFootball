@@ -182,6 +182,8 @@ jobs:
 
       - run: python scripts/run_pipeline.py --check-only
 
+      - run: python -m pytest tests/test_public_texts.py -v
+
   bot-tests:
     needs: scope
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.heavy == 'true') }}
