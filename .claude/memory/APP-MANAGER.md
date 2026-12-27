@@ -6,16 +6,16 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 14:09 UTC, by session `b3458c94-407c-40a3-b1f6-3fb498a1d731`, **prepared for a clear,** at the size alarm (about 300,000 tokens). Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. No background command is running. `main` stands at `b786e8a`; its `tests` run was still going at this save. Current block: 67 lines, about 9966 bytes. Worktrees of this lane: `a788-review` and the state worktree.
+**Saved:** 2026-12-27, 14:15 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. No background command is running. `main` stands at `b786e8a`, its `tests` run green. Current block: about 68 lines and 10,000 bytes. Worktrees of this lane: `a788-review`, `a1050-pick-year` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **#788**, PR #901, the review queue page: Green and clean at `c4823af`, and **Ben's word for the merge and the closeout is given** (PR #901 issuecomment-8122040328), for that head. **It merges right after PR #1036** (#789, etl lane), which has Ben's word too. dff-etl-manager asked on 2026-12-27 that this lane merges nothing before that, and sends one line then. Then: `main`'s newest `tests` run green, Green at the head once more, the merge, the live page, the closeout of `a788-review` (`5ffb2f3b`). #1040 (etl lane) follows and changes one sentence of the page.
-2. **#1050**, prices for the 2029 picks (low, `venv: light`, **heavy**, no go needed): the brief is the ticket's body, and #998 is merged, so it can start when the heavy slot is free. First read dff-planner's answer on **#1058** (the follow-ups of PR #1052's review; `waits:planner`), which may join it: both change `trade.html`. Before #394's PR 2 (etl lane). Ben's word merges it.
+2. **#1050 with #1058**, prices for the 2029 picks and the two small rank tables (low, `venv: light`, **heavy**), in one PR: dispatched 2026-12-27 as `a1050-pick-year` (#1050 issuecomment-8122365738). Next: its PR, the code review, the re-proof, then Ben's word by button. The re-proof compares the price of each of the 280 picks in the export of `main` and of the head. Before #394's PR 2 (etl lane).
 3. **#868 PR 2**, the retirement of the two old pages (medium, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374); the brief is #868 issuecomment-8121005411. **Dispatch when PR #901 has merged.** `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
-   **#1059**, the local preview of GM Desk for a batch of Ben's updates: his answer to the button is open (Waiting). On a yes, or when he sends his updates: put them on #1059 and hand it to dff-planner for tier and brief. Nothing is built before that.
+   **#1059**, the local preview of GM Desk for a batch of Ben's updates: dff-planner asks Ben since the reset (#1059 issuecomment-8122290597), and this lane does not ask again. The answer, the tier and the brief come there. Nothing is built before that.
 4. **#999**, the overview page (high, takes in #924): no go yet. dff-planner writes its two briefs after the one of #998.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -23,12 +23,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the button in this chat, 2026-12-27: "Set up a local preview, so all your GM Desk updates publish once?" (#1059), and his list of updates. No queue entry is open.
-- **On the planner:** the tier and place of #1058; the two briefs of #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On Ben:** nothing from this lane. No queue entry is open.
+- **On the planner:** #1059, Ben's answer with tier and brief; the two briefs of #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the other lanes:** PR #1036 (dff-etl-manager), Green with Ben's word; it merges right before PR #901.
 
 ### In flight
 
+- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: at work.
 - `a788-review` (#788, medium, not heavy), session `5ffb2f3b-e4fd-4ee2-a5e5-27cc26a21758`, branch `worktree-a788-review`: its work is pushed; it stays until PR #901 has merged.
 
 ### Peers
@@ -56,7 +57,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
 - **Reviewers:** a packet says that the ticket's link is not opened. `security-review` gets the PR's two commits by name. While one runs, this session does not switch worktrees, so near the size limit it starts none.
 - **Ben's browser tabs** (his words, 2026-12-25): the trade page and GM Desk, signed in, are open in the in-app browser. A live check uses those two, reloads only to see a new version, and never signs out.
-- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986. None marked wrong.
+- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058). None marked wrong.
 
 ### Decided since the last merged state PR
 
