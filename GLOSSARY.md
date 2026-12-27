@@ -239,8 +239,12 @@ and one per Scoring Period)
 
 **Inferred Move**:
 A claim, drop or trade worked out from two Roster Captures, not read from
-Fantrax's transactions. Its id starts with `diff:`. A download by hand replaces
-it with the exact move.
+Fantrax's transactions. Its id starts with `diff:`. It is **covered** once the
+older file of a download by hand was made after the later capture, unless the
+loader left out a row that names the player. Until then it is **pending**. A
+covered move is **confirmed** (the file holds the same move), **corrected** (the
+file explains the change by other moves) or **unconfirmed** (it explains
+nothing). The file's rows replace the first two (ADR-0016).
 _Avoid_: estimated move, guess
 
 ### Checks
