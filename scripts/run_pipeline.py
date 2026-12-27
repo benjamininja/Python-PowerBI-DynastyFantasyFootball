@@ -44,9 +44,11 @@ on its Close Day, or on the first run after it with no success for that week
 in ops.etl_run_log; `--cadence all` runs every step. The week is
 (season, period) in season and the ISO week off season.
 
-NOT scheduled, by design: live-draft chain (04w -> 02d -> 02e -> 05a), the
-03-group rookie chain (manual Excel gates), and review applies (03z; a
-crosswalk decision is the Record a crosswalk override workflow). Nothing here writes to Fantrax: the one
+NOT scheduled, by design: live-draft chain (04w -> 02d -> 02e -> 05a) and the
+manual-Excel rookie steps (03x, 03y). The review applies are scheduled (#789):
+03z (fuzzy matches), 04z_apply_review (the Fantrax crosswalk) and 04h_apply_review
+(the dynasty crosswalk) each read the decisions the review queue page wrote and
+apply them, with no sign-in. Nothing here writes to Fantrax: the one
 write-side path (`04v --apply`) was removed under ADR-0011 and stays removed
 (ADR-0019: Fantrax sets the `Minor` contract itself). Nothing here signs in to
 Fantrax either (the owner's ruling of 2026-11-28, #760): a step that names a
@@ -113,9 +115,9 @@ CADENCES = ("due", "all")
 # Review queues surfaced (never blocking): ops table -> the action that drains
 # it. The counts are the table's open rows (#784).
 REVIEW_QUEUES = {
-    "review_fuzzy_matches": "run 03z_apply_fuzzy_review",
-    "review_fantrax_crosswalk": "GitHub Actions: Record a crosswalk override",
-    "review_dynasty_crosswalk": "manual (no apply script exists yet)",
+    "review_fuzzy_matches": "decide on the review page; the daily run applies it (03z)",
+    "review_fantrax_crosswalk": "decide on the review page; the daily run applies it (04z_apply_review)",
+    "review_dynasty_crosswalk": "decide on the review page; the daily run applies it (04h_apply_review)",
 }
 
 
@@ -331,6 +333,16 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04a_scrape"], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "04a_backfill_gp", "cmd": _script("04a_fantrax_weekly_scrape.py", "--backfill-gp"),
          "phases": {"INSEASON"}, "needs": ["04a_scrape"], "chain": "fantrax_core", "group": "regular_season"},
+        # The decisions of the review queue page on the Fantrax crosswalk (no
+        # sign-in; #789): one row of the override table for each decision that
+        # passes the Record a crosswalk override workflow's check, which 04z
+        # reads first. It writes only that private table, which no reload
+        # touches, so a held fantrax_core never takes its rows back; it sits in
+        # this Chain because its rows are 04z's input, so a failure of the
+        # step holds the whole Chain's publish for the run. It needs nothing,
+        # so the retired pulls never stop it.
+        {"name": "04z_apply_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_fantrax_crosswalk_review.py")],
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "04z_crosswalk", "cmd": _nbconvert("04z_fantrax_crosswalk.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04a_scrape", "04t_txn_history", "04a_backfill_gp"], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "04v_minor_contracts", "cmd": _script("04v_minor_contracts.py"),
@@ -379,9 +391,14 @@ def build_steps(profile: str | None) -> list[dict]:
         {"name": "02l_contract_choices", "cmd": _script("02l_contract_choices.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "contract_choices", "group": "pre_season"},
         # Rookie chain (auto-safe scrapes only): 03b and 03d ingest expert
-        # sources directly. Deliberately stops here — 03x (manual Excel), 03y/03z
-        # (fuzzy-review + apply) need a human in the loop, per
-        # notebooks/README.md, and are never added to this orchestrator.
+        # sources directly. 03x (manual Excel) and 03y need a human in the
+        # loop, per notebooks/README.md, and are never added to this
+        # orchestrator. 03z applies the decisions the review queue page wrote
+        # (#789): a decision in the table is the human's word, a row with none
+        # stays open. It runs first, so the matching below uses the aliases it
+        # records.
+        {"name": "03z_apply_fuzzy_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_fuzzy_review.py")],
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "rookie", "group": "rookie"},
         {"name": "03b_walterfootball", "cmd": _nbconvert("03b_walterfootball_rankings.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "rookie", "group": "rookie"},
         {"name": "03d_draftsharks_rookie", "cmd": _nbconvert("03d_draftsharks_rankings.ipynb"),
@@ -391,6 +408,12 @@ def build_steps(profile: str | None) -> list[dict]:
         # each Close Day; one Chain verdict covers both. 04y stays under the profile.
         # 04h also reads tables of 01e and 04p (the nflverse and fantrax_core
         # Chains) as an earlier run left them, so only 04c is named in needs.
+        # The decisions of the review queue page on the dynasty crosswalk (no
+        # sign-in; #789), kept on the player's own row of dim_dynasty_crosswalk,
+        # which 04h and 04x read first. It runs daily and before them, so a
+        # decision lands before the next rebuild; it needs nothing.
+        {"name": "04h_apply_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_dynasty_crosswalk_review.py")],
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
         {"name": "04c_dim_dynasty_metric", "cmd": _nbconvert("04c_dim_dynasty_metric.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
         {"name": "04h_draftsharks_boards", "cmd": _nbconvert("04h_draftsharks_boards.ipynb"),
@@ -550,12 +573,29 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
 SHADOW_PREFIX = "[shadow]"
 
 
+REVIEW_APPLY_PREFIX = "[review-apply] "
+
+# Each review apply step and its queue. A decision whose write a reload took
+# back (a held Chain, a failed export, a run that never published) is applied
+# again by the step itself at its next start (`etl_review_apply`, F1 of #1036),
+# so nothing here undoes a stamp.
+APPLY_STEPS = {
+    "03z_apply_fuzzy_review": "review_fuzzy_matches",
+    "04z_apply_review": "review_fantrax_crosswalk",
+    "04h_apply_review": "review_dynasty_crosswalk",
+}
+
+
 def shadow_lines(text: str | None) -> list[str]:
     """A passing step's shadow-check lines (#520): counts a shadow build prints
-    beside the build it may replace. A step's other output is kept only when it
-    fails; these are kept when it passes, so the run log and the notice carry
-    them."""
-    return [line.strip() for line in (text or "").splitlines() if line.startswith(SHADOW_PREFIX)]
+    beside the build it may replace, and every line of a review apply (#789: its
+    count line, then one line for each kind of reason it refused a decision, with
+    how many). A step's other output is kept only when it fails; these are kept
+    when it passes, so the run log and the notice carry them. A review apply
+    prints no key, name, source id or gsis_id on those lines, since the log is
+    public (`etl_review_apply.report_lines`)."""
+    return [line.strip() for line in (text or "").splitlines()
+            if line.startswith((SHADOW_PREFIX, REVIEW_APPLY_PREFIX))]
 
 
 ACCESS_STEP = "access_loads"
@@ -611,7 +651,27 @@ def review_counts() -> dict:
             n = etl_helpers.open_queue_rows(name)
         except Exception:
             n = -1
-        counts[name] = {"rows": n, "action": action}
+        counts[name] = {"rows": n, "action": action, "refused": None}
+    return counts
+
+
+APPLY_COUNT_LINE = re.compile(rf"^{re.escape(REVIEW_APPLY_PREFIX)}(\w+): applied \d+, refused (\d+)")
+
+
+def refused_counts(results: list[dict]) -> dict[str, int | None]:
+    """Per review queue, the decisions that stand refused at this run, read from
+    the count line of its apply step (F3 of #1036). A refused row stays open, so
+    each daily run counts it again: this is the number at this run, never a sum.
+    None where the line cannot be read (the step did not run, failed, or had no
+    database), so the digest says so and shows no 0."""
+    counts: dict[str, int | None] = {queue: None for queue in REVIEW_QUEUES}
+    for r in results:
+        if r["name"] not in APPLY_STEPS or r["status"] != "ok":
+            continue
+        for line in (r.get("detail") or "").splitlines():
+            m = APPLY_COUNT_LINE.match(line)
+            if m and m.group(1) in counts:
+                counts[m.group(1)] = int(m.group(2))
     return counts
 
 
@@ -1895,8 +1955,17 @@ def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
         lines.append(f"🔎 Review findings: {findings['new']} new, {findings['cleared']} cleared, "
                      f"{findings['open']} open")
     if queues:
-        lines.append("📥 Review queues: " + " · ".join(
-            f"{name} {'not available' if v['rows'] < 0 else v['rows']}" for name, v in queues.items()))
+        def queue_text(name: str, v: dict) -> str:
+            if v["rows"] < 0:
+                return f"{name} not available"
+            if "refused" not in v:
+                return f"{name} {v['rows']}"
+            refused = "refused: not read" if v["refused"] is None else f"{v['refused']} refused"
+            return f"{name} {v['rows']} open ({refused})"
+        lines.append("📥 Review queues: " + " · ".join(queue_text(n, v) for n, v in queues.items()))
+        if any("refused" in v for v in queues.values()):
+            lines.append("↳ refused = decisions that stand refused at this run, counted again each "
+                         "day, not summed; the reasons are in the run log of each apply step")
     lines.append(terms_line())
     return "\n".join(lines)
 
@@ -2146,6 +2215,9 @@ def main() -> int:
                 [r for r in suite if r.table in plan["publish"] and r.table not in riders])
 
         reviews = review_counts()
+        for queue, refused in refused_counts(results).items():
+            if queue in reviews:
+                reviews[queue]["refused"] = refused
         rows, landed = None, {}
         if args.dry_run:
             commit_line = "commit skipped (flag)"

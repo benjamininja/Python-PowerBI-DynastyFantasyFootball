@@ -155,11 +155,34 @@ def test_each_person_signed_in_sees_their_own_roles_and_nothing_more(tab, site, 
     assert page.locator("#role-list li").all_text_contents() == SHOWN[person]
     assert page.locator("#no-role").is_visible() is (SHOWN[person] == [])
     assert page.locator("#signed-out").is_hidden()
+    assert page.locator("#review-link").is_visible() is (person in ("commissioner", "app_admin"))
     reads = sorted(path for method, path, _, _ in backend.calls if path.startswith("/rest/v1/"))
     assert reads == ["/rest/v1/my_roles", "/rest/v1/my_teams"]
     assert all(auth.endswith(f".fake-{person}") and profile == "app"
                for _, path, auth, profile in backend.calls if path.startswith("/rest/v1/"))
     _hosts_are_the_page_the_build_and_the_backend(requested, site)
+
+
+def test_a_commissioner_of_another_league_does_not_see_the_review_link_and_the_link_names_the_page(tab, site, monkeypatch):
+    context, backend, _ = tab
+    monkeypatch.setitem(READS, "other_commissioner", {"my_teams": [], "my_roles": [{"role": "commissioner", "league_key": "other"}]})
+    monkeypatch.setitem(UIDS, "other_commissioner", "00000000-0000-0000-0000-000000000799")
+    page = context.new_page()
+    _seed(page, "other_commissioner")
+    page.goto(site)
+    page.wait_for_selector(SIGNED_IN)
+    page.locator(SETTLED).first.wait_for()
+    assert page.locator("#role-list li").all_text_contents() != []
+    assert page.locator("#review-link").is_hidden()
+    assert page.locator("#review-item").is_hidden()
+
+    admin = context.new_page()
+    _seed(admin, "app_admin")
+    admin.goto(site)
+    admin.wait_for_selector(SIGNED_IN)
+    admin.locator(SETTLED).first.wait_for()
+    assert admin.locator("#review-link").get_attribute("href") == "review.html"
+    assert admin.locator("#review-link").text_content() == "Review queue"
 
 
 def _root(site):

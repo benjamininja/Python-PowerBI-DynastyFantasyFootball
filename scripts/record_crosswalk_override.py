@@ -30,16 +30,12 @@ import etl_helpers as etl  # noqa: E402
 OVERRIDE_TABLE = "dim_fantrax_crosswalk_override"
 CROSSWALK_TABLE = "dim_fantrax_crosswalk"
 PLAYERS_TABLE = "dim_nfl_players"
-NEW_MARK = "new"
+NEW_MARK = etl.OVERRIDE_NEW
 ORIGIN = "form"
 COLUMNS = ["scorer_id", "gsis_id", "note", "recorded_at", "origin"]
 SCORER_SHAPE = re.compile(r"[0-9a-z]{5}")
 GSIS_SHAPE = re.compile(r"[0-9A-Za-z-]{1,24}")
 RUN_SHAPE = re.compile(r"[0-9]{1,20}")
-
-
-def _current(ids: pd.Series, links: pd.DataFrame | None) -> pd.Series:
-    return ids.copy() if links is None else etl.current_gsis(ids, links)
 
 
 def shape_problems(scorer_id: str, gsis_id: str, replace: str, run_id: str) -> list[str]:
@@ -62,24 +58,10 @@ def validate(scorer_id: str, gsis_id: str, replace: bool, crosswalk: pd.DataFram
              links: pd.DataFrame | None = None) -> list[str]:
     """The problems with recording `gsis_id` for `scorer_id`, given the stored
     tables; empty when the row may be written. Shapes are checked first
-    (`shape_problems`), so the ids here are safe to name."""
-    problems = []
-    if scorer_id not in set(crosswalk["scorer_id"]):
-        problems.append(f"scorer_id {scorer_id} is not in {CROSSWALK_TABLE}")
-    if gsis_id != NEW_MARK:
-        known = set(players["gsis_id"]) | (set(links["old_gsis_id"]) if links is not None else set())
-        if gsis_id not in known:
-            problems.append(f"gsis_id {gsis_id} is not in {PLAYERS_TABLE} and is not {NEW_MARK}")
-        else:
-            target = _current(pd.Series([gsis_id]), links).iat[0]
-            for table, frame in ((CROSSWALK_TABLE, crosswalk), (OVERRIDE_TABLE, overrides)):
-                other = frame[(frame["scorer_id"] != scorer_id) & frame["gsis_id"].notna()]
-                mine = _current(other["gsis_id"], links) == target
-                for sid in sorted(set(other.loc[mine, "scorer_id"])):
-                    problems.append(f"gsis_id {gsis_id} is already claimed by scorer_id {sid} in {table}")
-    if scorer_id in set(overrides["scorer_id"]) and not replace:
-        problems.append(f"scorer_id {scorer_id} already has an override; tick replace to change it")
-    return problems
+    (`shape_problems`), so the ids here are safe to name. The check is
+    `etl.crosswalk_override_problems`, shared with the apply step of the review
+    queue (#789)."""
+    return etl.crosswalk_override_problems(scorer_id, gsis_id, replace, crosswalk, players, overrides, links)
 
 
 def row(scorer_id: str, gsis_id: str, run_id: str, now=None) -> pd.DataFrame:
