@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 18:02 UTC, session `b2d34c8f-d6a7-45d6-a83e-e03a44bfb20d`, the lane's thirty-fourth, reset by dff-planner. Not prepared; no compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and the three conditions were checked at this reset. The chat's folder is the main checkout. `main` is at `38ecd3d` (PR #1089); its `tests` run was going at the save.
+**Saved:** 2026-12-27, 18:11 UTC, session `b2d34c8f-d6a7-45d6-a83e-e03a44bfb20d`, the lane's thirty-fourth, reset by dff-planner. Not prepared; no compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and the three conditions were checked at this reset. The chat's folder is the main checkout. `main` is at `b3e09f0` (another lane's merge); its `tests` run was going at the save.
 
 ### Next (in order)
 
-**First: PR #1091** (#1090) at `3e5969b`: the review found nothing (PR #1091 issuecomment-8126794862). Left: `tests` and `storage-pg` at the head, the re-proof, then Ben's merge word by button (a workflow and an ADR). The merge waits for a green `main`, as each one does; dff-app-manager (PR #1086) and dff-docs-manager (PR #1085) have their turn now. After it: one line to dff-planner, who puts Ben's two starts for #953 in the queue. Closeout: `e1090-accept-shrink`.
+**First: merge PR #1091** (#1090) at `3e5969b`: Green, reviewed, re-proved (PR #1091 issuecomment-8127040744), and Ben's word is given (issuecomment-8127073428). It waits for two things: dff-planner's read (`waits:planner` on the PR; Ben's word holds only if it finds no breach) and a green `main`. After the merge: one line to dff-planner, who puts Ben's two starts for #953 in the queue. Closeout: `e1090-accept-shrink`.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
 
@@ -49,7 +49,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing of this lane but the entry of #1006, which is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** the read of PR #1091; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
@@ -76,6 +76,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ### Decided since the last merged state PR
 
+- 2026-12-27: Ben, "Merge #1091 (Recommended)" at `3e5969b`, after dff-planner's read.
 - 2026-12-27: Ben, "Merge #1089 (Recommended)" at `10ff4e0`: merged (`38ecd3d`).
 - 2026-12-27: Ben, "Merge #1062 (Recommended)" at `5df6a93` (PR #1062 issuecomment-8126096708): merged (`98b9833`); and "As soon as it is Green" for PR #1083 (#558 issuecomment-8126097253): merged (`1b10dd3`).
 - 2026-12-27: Ben, "Merge #1067", at `7dcafe2`: merged (`3e40424`).
