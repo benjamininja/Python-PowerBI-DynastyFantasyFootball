@@ -1088,8 +1088,13 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
     overrides:  optional {source_player_id: gsis_id} manual fixes (nickname vets,
         e.g. KTC 'Gabriel Davis' -> Gabe Davis). source_player_id compared as str.
         The value "new" (OVERRIDE_NEW) says the player is in no registry: no
-        gsis_id, match_method "new". `stored_manual_overrides` reads the
-        decisions kept on the stored crosswalk's own rows back into this form.
+        gsis_id, match_method "new". It stops the fuzzy guess the person
+        refused, and gives way to an exact cleaned-name match: the resolver
+        files only review and unmatched rows, so a name that matches exactly now
+        is a player the registry has gained since. A manual id has no such end:
+        it stays until a notebook's own override replaces it.
+        `stored_manual_overrides` reads the decisions kept on the stored
+        crosswalk's own rows back into this form.
 
     Returns a crosswalk DataFrame keyed (source, source_player_id):
         source, source_player_id, source_player_name, source_position, source_team,
@@ -1137,7 +1142,7 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
         cn = _clean(r.player_name)
         pos = re.sub(r"\d+", "", str(r.position_raw)).upper().strip()  # 'QB1' -> 'QB'
         gsis, method, score = None, "unmatched", 0
-        if spid in overrides:
+        if spid in overrides and not (overrides[spid] == OVERRIDE_NEW and cn in npl_by_name):
             if overrides[spid] == OVERRIDE_NEW:
                 method, score = "new", 100
             else:
@@ -1762,37 +1767,79 @@ def apply_review(name: str, planner: Callable, reads: Mapping[str, Sequence[str]
         raise StorageError(f"{name}: {exc}") from exc
 
 
+def reopen_applied(name: str, since) -> int:
+    """Open again the rows of the review table `name` that an apply stamped
+    `applied:...` at or after `since` (the run's start): `resolved_at` and
+    `resolution` go back to null, so the live decision on the row is applied
+    again by the next run (#789, F1). The run does this for a queue whose target
+    tables were reloaded from the snapshot after the apply (a held Chain), since
+    what the apply wrote is gone and the stamp would say it was done. Only if the
+    open rows are still those it read (`upsert_if_open_unchanged`). Returns how
+    many rows it opened; a table with none to open is not written."""
+    if not table_exists(name):
+        return 0
+    key = [k for k in table_grain(_table_entry(name)) if k != "created_at"]
+    start = review_stamp(since)
+    for _ in range(REVIEW_WRITE_TRIES):
+        stored = read_table(name)
+        done = stored[stored["resolved_at"].notna() & (stored["resolved_at"] >= start)
+                      & stored["resolution"].fillna("").str.startswith("applied:")]
+        if not len(done):
+            return 0
+        batch = done.copy()
+        batch["resolved_at"] = pd.Series(pd.NaT, index=batch.index, dtype="datetime64[us, UTC]")
+        batch["resolution"] = None
+        if upsert_if_open_unchanged(name, batch, key, open_review_rows(stored, key)):
+            return len(done)
+    raise StorageError(f"{name}: its open rows changed under {REVIEW_WRITE_TRIES} reads in a row; "
+                       f"nothing opened again")
+
+
 OVERRIDE_NEW = "new"
 
 
-def crosswalk_override_problems(scorer_id: str, gsis_id: str, replace: bool, crosswalk: pd.DataFrame,
-                                players: pd.DataFrame, overrides: pd.DataFrame,
-                                links: pd.DataFrame | None = None) -> list[str]:
+def crosswalk_override_issues(scorer_id: str, gsis_id: str, replace: bool, crosswalk: pd.DataFrame,
+                              players: pd.DataFrame, overrides: pd.DataFrame,
+                              links: pd.DataFrame | None = None) -> list[tuple[str, str]]:
     """The problems with recording `gsis_id` (or "new") for the Fantrax
-    `scorer_id`, given the stored tables; empty when the override row may be
-    written. The one check of the Record a crosswalk override workflow and of
-    the apply step of the review queue (#789). The ids must already have
-    passed their shape check, so a message may name them."""
+    `scorer_id`, given the stored tables, as `(kind, message)`: `kind` is a fixed
+    sentence that holds no value of a row (the apply step's run log is public),
+    `message` names the ids for a person who typed them. Empty when the override
+    row may be written. The ids must already have passed their shape check."""
     def newest(ids: pd.Series) -> pd.Series:
         return ids.copy() if links is None else current_gsis(ids, links)
 
     problems = []
     if scorer_id not in set(crosswalk["scorer_id"]):
-        problems.append(f"scorer_id {scorer_id} is not in dim_fantrax_crosswalk")
+        problems.append(("the scorer_id is not in dim_fantrax_crosswalk",
+                         f"scorer_id {scorer_id} is not in dim_fantrax_crosswalk"))
     if gsis_id != OVERRIDE_NEW:
         known = set(players["gsis_id"]) | (set(links["old_gsis_id"]) if links is not None else set())
         if gsis_id not in known:
-            problems.append(f"gsis_id {gsis_id} is not in dim_nfl_players and is not {OVERRIDE_NEW}")
+            problems.append((f"the gsis_id is not in dim_nfl_players and is not {OVERRIDE_NEW}",
+                             f"gsis_id {gsis_id} is not in dim_nfl_players and is not {OVERRIDE_NEW}"))
         else:
             target = newest(pd.Series([gsis_id])).iat[0]
             for table, frame in (("dim_fantrax_crosswalk", crosswalk), ("dim_fantrax_crosswalk_override", overrides)):
                 other = frame[(frame["scorer_id"] != scorer_id) & frame["gsis_id"].notna()]
                 mine = newest(other["gsis_id"]) == target
                 for sid in sorted(set(other.loc[mine, "scorer_id"])):
-                    problems.append(f"gsis_id {gsis_id} is already claimed by scorer_id {sid} in {table}")
+                    problems.append((f"the gsis_id is already claimed by another scorer_id in {table}",
+                                     f"gsis_id {gsis_id} is already claimed by scorer_id {sid} in {table}"))
     if scorer_id in set(overrides["scorer_id"]) and not replace:
-        problems.append(f"scorer_id {scorer_id} already has an override; tick replace to change it")
+        problems.append(("the scorer_id already has an override",
+                         f"scorer_id {scorer_id} already has an override; tick replace to change it"))
     return problems
+
+
+def crosswalk_override_problems(scorer_id: str, gsis_id: str, replace: bool, crosswalk: pd.DataFrame,
+                                players: pd.DataFrame, overrides: pd.DataFrame,
+                                links: pd.DataFrame | None = None) -> list[str]:
+    """The messages of `crosswalk_override_issues`; empty when the override row
+    may be written. The one check of the Record a crosswalk override workflow and
+    of the apply step of the review queue (#789)."""
+    return [message for _, message in crosswalk_override_issues(
+        scorer_id, gsis_id, replace, crosswalk, players, overrides, links)]
 
 
 def write_tables_once(frames: Mapping[str, pd.DataFrame]) -> dict[str, int]:

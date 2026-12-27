@@ -336,9 +336,11 @@ def build_steps(profile: str | None) -> list[dict]:
         # The decisions of the review queue page on the Fantrax crosswalk (no
         # sign-in; #789): one row of the override table for each decision that
         # passes the Record a crosswalk override workflow's check, which 04z
-        # reads first. It writes only that private table, so it holds no
-        # published table; it sits in this Chain because its rows are 04z's
-        # input, and it needs nothing, so the retired pulls never stop it.
+        # reads first. It writes only that private table, which no reload
+        # touches, so a held fantrax_core never takes its rows back; it sits in
+        # this Chain because its rows are 04z's input, so a failure of the
+        # step holds the whole Chain's publish for the run. It needs nothing,
+        # so the retired pulls never stop it.
         {"name": "04z_apply_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_fantrax_crosswalk_review.py")],
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "regular_season"},
         {"name": "04z_crosswalk", "cmd": _nbconvert("04z_fantrax_crosswalk.ipynb"),
@@ -573,17 +575,67 @@ SHADOW_PREFIX = "[shadow]"
 
 REVIEW_APPLY_PREFIX = "[review-apply] "
 
+# Each review apply step: its queue, and the tables its writes land in. A table
+# a reload put back from the snapshot after the apply has lost the write (a held
+# Chain, a refused reload that was redone for all, a failed export), so the
+# queue's rows the step stamped `applied:` this run are opened again
+# (`reopen_lost_decisions`). dim_fantrax_crosswalk_override has no Chain, so no
+# reload ever takes it back.
+APPLY_STEPS = {
+    "03z_apply_fuzzy_review": ("review_fuzzy_matches", ("dim_rookie_prospect", "dim_player_alias")),
+    "04z_apply_review": ("review_fantrax_crosswalk", ("dim_fantrax_crosswalk_override",)),
+    "04h_apply_review": ("review_dynasty_crosswalk", ("dim_dynasty_crosswalk",)),
+}
+RELOADED: set[str] = set()
+
+
+def reopen_lost_decisions(results: list[dict], reloaded, since, reopen=None) -> tuple[list[str], bool]:
+    """F1 of #1036: a decision is stamped `applied:` only if what it wrote also
+    survives the run. For each review apply step that passed, when one of its
+    target tables was reloaded from the snapshot after it (`reloaded`), the
+    queue's rows it stamped since `since` (the run's start) are opened again, so
+    the next run applies the live decision again. Returns the lines to print
+    (table names and counts only) and whether every reopening held; a False
+    makes the run fail, since a decision could be lost."""
+    reopen = reopen or etl_helpers.reopen_applied
+    lines, ok = [], True
+    for r in results:
+        spec = APPLY_STEPS.get(r["name"])
+        if spec is None or r["status"] != "ok":
+            continue
+        queue, targets = spec
+        lost = sorted(set(targets) & set(reloaded))
+        if not lost:
+            continue
+        try:
+            n = reopen(queue, since)
+        except Exception as exc:
+            ok = False
+            lines.append(f"{REVIEW_APPLY_PREFIX}{queue}: FAILED to open the applied decisions again "
+                         f"({type(exc).__name__}); {', '.join(lost)} reloaded from the snapshot")
+            continue
+        lines.append(f"{REVIEW_APPLY_PREFIX}{queue}: {n} applied decision(s) opened again, "
+                     f"{', '.join(lost)} reloaded from the snapshot")
+    return lines, ok
+
+
+def _reopen_after_publish(results: list[dict], since) -> bool:
+    lines, ok = reopen_lost_decisions(results, RELOADED, since)
+    for line in lines:
+        print(line)
+    return ok
+
 
 def shadow_lines(text: str | None) -> list[str]:
     """A passing step's shadow-check lines (#520): counts a shadow build prints
-    beside the build it may replace, and the count line of each review apply
-    (#789: applied, refused, not sure, on a closed row). A step's other output
-    is kept only when it fails; these are kept when it passes, so the run log and
-    the notice carry them. A review apply's refusal lines, which name a row, are
-    indented and stay in the step's own output."""
+    beside the build it may replace, and every line of a review apply (#789: its
+    count line, then one line for each kind of reason it refused a decision, with
+    how many). A step's other output is kept only when it fails; these are kept
+    when it passes, so the run log and the notice carry them. A review apply
+    prints no key, name, source id or gsis_id on those lines, since the log is
+    public (`etl_review_apply.report_lines`)."""
     return [line.strip() for line in (text or "").splitlines()
-            if line.startswith(SHADOW_PREFIX)
-            or (line.startswith(REVIEW_APPLY_PREFIX) and not line[len(REVIEW_APPLY_PREFIX):].startswith(" "))]
+            if line.startswith((SHADOW_PREFIX, REVIEW_APPLY_PREFIX))]
 
 
 ACCESS_STEP = "access_loads"
@@ -639,7 +691,27 @@ def review_counts() -> dict:
             n = etl_helpers.open_queue_rows(name)
         except Exception:
             n = -1
-        counts[name] = {"rows": n, "action": action}
+        counts[name] = {"rows": n, "action": action, "refused": None}
+    return counts
+
+
+APPLY_COUNT_LINE = re.compile(rf"^{re.escape(REVIEW_APPLY_PREFIX)}(\w+): applied \d+, refused (\d+)")
+
+
+def refused_counts(results: list[dict]) -> dict[str, int | None]:
+    """Per review queue, the decisions that stand refused at this run, read from
+    the count line of its apply step (F3 of #1036). A refused row stays open, so
+    each daily run counts it again: this is the number at this run, never a sum.
+    None where the line cannot be read (the step did not run, failed, or had no
+    database), so the digest says so and shows no 0."""
+    counts: dict[str, int | None] = {queue: None for queue in REVIEW_QUEUES}
+    for r in results:
+        if r["name"] not in APPLY_STEPS or r["status"] != "ok":
+            continue
+        for line in (r.get("detail") or "").splitlines():
+            m = APPLY_COUNT_LINE.match(line)
+            if m and m.group(1) in counts:
+                counts[m.group(1)] = int(m.group(2))
     return counts
 
 
@@ -926,6 +998,16 @@ def _data_to_head(tables: list[str], cwd: Path) -> None:
         (cwd / path).unlink(missing_ok=True)
 
 
+def _reload(url: str, tables, data: Path):
+    """`pg.reload_snapshot`, and RELOADED learns the tables it really put back
+    (none when the database refused), for `reopen_lost_decisions`."""
+    import etl_storage_pg as pg
+    loaded = pg.reload_snapshot(url, tables, data)
+    if not loaded.problems:
+        RELOADED.update(tables)
+    return loaded
+
+
 def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str | None:
     """The Postgres branch of the publish step (#136, ADR-0014). The steps
     wrote to the database and left data/ equal to HEAD. The failed Chains'
@@ -951,12 +1033,12 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
                 _withhold(plan)
                 return (f"ABORTED: {moved} file(s) under data/ differ from HEAD "
                         f"with ETL_STORAGE=postgres; the snapshot to reload from is not clean")
-            loaded = pg.reload_snapshot(url, plan["restore"], data)
+            loaded = _reload(url, plan["restore"], data)
             if loaded.problems:
                 notes.append(f"reload of the held Chains refused ({loaded.problems[0]}); "
                              f"all {len(written)} table(s) the run wrote reloaded from the snapshot, "
                              f"nothing published")
-                loaded = pg.reload_snapshot(url, written, data)
+                loaded = _reload(url, written, data)
                 if loaded.problems:
                     _withhold(plan)
                     return f"ABORTED: reload from the snapshot refused: {loaded.problems[0]}"
@@ -977,7 +1059,7 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
             _withhold(plan)
             try:
                 _data_to_head(published, cwd)
-                loaded = pg.reload_snapshot(url, sorted(set(published) | set(plan["restore"])), data)
+                loaded = _reload(url, sorted(set(published) | set(plan["restore"])), data)
                 if loaded.problems:
                     raise RuntimeError(loaded.problems[0])
             except Exception as again:
@@ -1000,7 +1082,7 @@ def restore_to_head(tables: list[str], cwd: Path = REPO) -> None:
     moved = _dirty_data(tables, cwd)
     if moved:
         raise RuntimeError(f"{moved} file(s) under data/ differ from HEAD; the snapshot to reload from is not clean")
-    loaded = pg.reload_snapshot(url, tables, cwd / "data")
+    loaded = _reload(url, tables, cwd / "data")
     if loaded.problems:
         raise RuntimeError(loaded.problems[0])
 
@@ -1923,8 +2005,17 @@ def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
         lines.append(f"🔎 Review findings: {findings['new']} new, {findings['cleared']} cleared, "
                      f"{findings['open']} open")
     if queues:
-        lines.append("📥 Review queues: " + " · ".join(
-            f"{name} {'not available' if v['rows'] < 0 else v['rows']}" for name, v in queues.items()))
+        def queue_text(name: str, v: dict) -> str:
+            if v["rows"] < 0:
+                return f"{name} not available"
+            if "refused" not in v:
+                return f"{name} {v['rows']}"
+            refused = "refused: not read" if v["refused"] is None else f"{v['refused']} refused"
+            return f"{name} {v['rows']} open ({refused})"
+        lines.append("📥 Review queues: " + " · ".join(queue_text(n, v) for n, v in queues.items()))
+        if any("refused" in v for v in queues.values()):
+            lines.append("↳ refused = decisions that stand refused at this run, counted again each "
+                         "day, not summed; the reasons are in the run log of each apply step")
     lines.append(terms_line())
     return "\n".join(lines)
 
@@ -2115,6 +2206,7 @@ def main() -> int:
     blocked: list[str] = []
     contract_before = contract_after = None
     access = None
+    started, reopen_ok = None, True
     if not args.dry_run:
         runlog.start(etl_run_log.head_sha(REPO))
     try:
@@ -2136,6 +2228,8 @@ def main() -> int:
             print(f"[retired] {retired}")
         if not args.dry_run and not args.no_commit:
             contract_before = read_contract_list()
+        RELOADED.clear()
+        started = etl_helpers.review_stamp()
         results = run_steps(steps, phase, only, args.dry_run, groups)
         access = run_access_loads(args.dry_run, args.no_commit, only, groups)
         logins = fantrax_logins(session)
@@ -2174,6 +2268,9 @@ def main() -> int:
                 [r for r in suite if r.table in plan["publish"] and r.table not in riders])
 
         reviews = review_counts()
+        for queue, refused in refused_counts(results).items():
+            if queue in reviews:
+                reviews[queue]["refused"] = refused
         rows, landed = None, {}
         if args.dry_run:
             commit_line = "commit skipped (flag)"
@@ -2181,9 +2278,11 @@ def main() -> int:
             # The database is the system of record: a held Chain's rows go
             # back to the snapshot even when nothing is exported or committed.
             aborted = publish_postgres(plan, export=False) if storage_is_postgres() else None
+            reopen_ok = _reopen_after_publish(results, started)
             commit_line = aborted or "commit skipped (flag)"
         else:
             aborted = publish_postgres(plan) if storage_is_postgres() else None
+            reopen_ok = _reopen_after_publish(results, started)
             if not aborted:
                 rows = etl_run_log.row_counts(plan["publish"])
                 if CONTRACT_TABLE in plan["publish"]:
@@ -2196,7 +2295,9 @@ def main() -> int:
         failed = bool(plan and plan["failed"]) or any(
             r["status"] not in ("ok", "dry-run") for r in results) or bool(
             access and access["status"] == "failed")
-        code = 1 if failed or commit_line.startswith("ABORTED") else 0
+        if not reopen_ok:
+            runlog.add_error("a decision applied in this run could not be opened again after a reload")
+        code = 1 if failed or commit_line.startswith("ABORTED") or not reopen_ok else 0
 
         cadence["done"] = [] if args.no_commit or not cadence["week_key"] else close_steps_done(
             cadence, results, steps, plan, commit_line)

@@ -8,8 +8,12 @@ before the decisions are read, so a decision withdrawn before that is not
 applied and one withdrawn after it is refused by the database.
 
 A live decision applies only to the open row its `row_created_at` names. A
-decision the checks refuse leaves its row open: the reason is in the run log and
-in the count, never on the row (the review tables have no column for it).
+decision the checks refuse leaves its row open: its reason is a fixed sentence
+(the REASON_* constants and the kinds of `etl.crosswalk_override_issues`), and
+the run log, which is public, holds each reason with how many decisions it
+stopped and no value of a row: no key, name, source id or gsis_id. Which row it
+is, a person sees on the review page, where it stays open. The review tables
+have no column for a reason.
 `not_sure` applies nothing and leaves its row open. A withdrawn decision is
 never read as live. Nothing here signs in or reads a file.
 
@@ -18,6 +22,7 @@ decision.
 """
 import json
 import re
+from collections import Counter
 
 import pandas as pd
 
@@ -32,6 +37,17 @@ DYNASTY_KEY = ["source_uid"]
 APPLIED = "applied:"
 GSIS_SHAPE = re.compile(r"[0-9A-Za-z-]{1,24}")
 OVERRIDE_COLUMNS = ["scorer_id", "gsis_id", "note", "recorded_at", "origin"]
+REASON_NO_KEY = "no player_key to link to"
+REASON_NOT_PROSPECT = "the chosen player_key is not in dim_rookie_prospect"
+REASON_GUESS_GONE = "the best match is not in dim_rookie_prospect"
+REASON_NAME_TAKEN = "the clean name is a prospect already: choose that player"
+REASON_CONFLICT = "two decisions of this run give one clean name two different players"
+REASON_NO_GSIS = "no gsis_id to record"
+REASON_NO_GUESS = "no gsis_id to record: the row has no guess, choose a candidate"
+REASON_SHAPE = "the gsis_id is not shaped like a registry id"
+REASON_NOT_REGISTRY = "the gsis_id is not in dim_nfl_players"
+REASON_NOT_NEWEST = "the newest id of the gsis_id is not in dim_nfl_players"
+REASON_HELD = "the gsis_id is already held by another source_uid of the source in dim_dynasty_crosswalk"
 OVERRIDE_ORIGIN = "apply_script"
 
 FUZZY_READS = {"dim_rookie_prospect": None, "dim_position": None, "dim_school": None,
@@ -70,8 +86,8 @@ def _pairs(name: str, key: list[str], rows: pd.DataFrame, live: pd.DataFrame | N
     return pairs
 
 
-def _refuse(report: dict, row: dict, key: list[str], why: str) -> None:
-    report["refused"].append(("|".join(_text(row[k]) for k in key), why))
+def _refuse(report: dict, why: str) -> None:
+    report["refused"].append(why)
 
 
 def _stamp(row: dict, decision: str, when) -> dict:
@@ -91,8 +107,10 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
     report = blank_report()
     prospects = stored["dim_rookie_prospect"]
     known = set(prospects["player_key"])
+    taken = set(prospects["player_name_clean"].where(prospects["player_name_clean"].notna(),
+                                                     prospects["player_name"].map(etl.clean_player_name)))
     pos_map, sch_map = stored["dim_position"], stored["dim_school"]
-    new_rows, aliases, stamped = [], [], []
+    cands = []
     for row, d in _pairs(FUZZY, FUZZY_KEY, rows, live, report):
         if d is None:
             continue
@@ -103,41 +121,68 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         pos = _text(row["new_position"]).upper()
         school = _text(row["new_school"])
         name = _text(row["new_name"])
+        clean = _text(row["new_name_clean"]) or etl.clean_player_name(name)
         if kind == "new_player":
             pkey = etl.generate_player_key(name, pos, school)
-            if pkey not in known:
-                p = pos_map[pos_map["position_raw"] == pos]
-                s = sch_map[sch_map["school_raw"] == school]
-                new_rows.append({
-                    "player_key": pkey, "player_name": name,
-                    "player_name_clean": etl.clean_player_name(name),
-                    "position_raw": pos,
-                    "position_detail": p["position_detail"].iloc[0] if len(p) else None,
-                    "position_group": p["position_group"].iloc[0] if len(p) else None,
-                    "side_of_ball": p["side_of_ball"].iloc[0] if len(p) else None,
-                    "fantasy_relevant": p["fantasy_relevant"].iloc[0] if len(p) else False,
-                    "school_raw": school,
-                    "school_canonical": s["school_canonical"].iloc[0] if len(s) else school,
-                    "conference": s["conference"].iloc[0] if len(s) else "Unknown",
-                    "height_inches": None, "weight": None, "pfr_id": None, "cfb_id": None,
-                    "gsis_id": pd.NA, "draft_year": etl.CFG.draft_year,
-                    "source": _text(row["source"]) or "review", "added_date": etl.TODAY})
-                known.add(pkey)
+            if pkey in known or clean in taken:
+                _refuse(report, REASON_NAME_TAKEN)
+                continue
             alias_decision = "new"
         else:
             pkey = _text(row["best_match_key"]) if kind == "same_player" else _text(d["chosen_player_key"])
             if not pkey:
-                _refuse(report, row, FUZZY_KEY, "no player_key to link to")
+                _refuse(report, REASON_NO_KEY)
                 continue
-            if kind == "another_candidate" and pkey not in known:
-                _refuse(report, row, FUZZY_KEY, "the chosen player_key is not in dim_rookie_prospect")
+            if pkey not in known:
+                _refuse(report, REASON_NOT_PROSPECT if kind == "another_candidate" else REASON_GUESS_GONE)
                 continue
             alias_decision = "match"
-        clean = _text(row["new_name_clean"]) or etl.clean_player_name(name)
-        aliases.append({"name_clean": clean, "position_raw": pos, "player_key": pkey,
-                        "decision": alias_decision, "source_example": _text(row["source"]),
+        cands.append({"row": row, "kind": kind, "pkey": pkey, "clean": clean, "pos": pos, "school": school,
+                      "name": name, "alias": alias_decision})
+    by_name: dict = {}
+    for c in cands:
+        by_name.setdefault(c["clean"], []).append(c)
+    dropped = set()
+    for group in by_name.values():
+        if len({c["pkey"] for c in group}) == 1:
+            continue
+        schooled = {c["pkey"] for c in group if c["kind"] == "new_player" and c["school"]}
+        if all(c["kind"] == "new_player" for c in group) and len(schooled) == 1:
+            made = next(iter(schooled))
+            why = REASON_NAME_TAKEN
+        else:
+            made, why = None, REASON_CONFLICT
+        for c in group:
+            if c["pkey"] != made:
+                dropped.add(id(c))
+                _refuse(report, why)
+    new_rows, aliases, stamped = [], [], []
+    for c in cands:
+        if id(c) in dropped:
+            continue
+        row, pkey, pos, school, name = c["row"], c["pkey"], c["pos"], c["school"], c["name"]
+        if c["kind"] == "new_player" and pkey not in known:
+            p = pos_map[pos_map["position_raw"] == pos]
+            s = sch_map[sch_map["school_raw"] == school]
+            new_rows.append({
+                "player_key": pkey, "player_name": name,
+                "player_name_clean": etl.clean_player_name(name),
+                "position_raw": pos,
+                "position_detail": p["position_detail"].iloc[0] if len(p) else None,
+                "position_group": p["position_group"].iloc[0] if len(p) else None,
+                "side_of_ball": p["side_of_ball"].iloc[0] if len(p) else None,
+                "fantasy_relevant": p["fantasy_relevant"].iloc[0] if len(p) else False,
+                "school_raw": school,
+                "school_canonical": s["school_canonical"].iloc[0] if len(s) else school,
+                "conference": s["conference"].iloc[0] if len(s) else "Unknown",
+                "height_inches": None, "weight": None, "pfr_id": None, "cfb_id": None,
+                "gsis_id": pd.NA, "draft_year": etl.CFG.draft_year,
+                "source": _text(row["source"]) or "review", "added_date": etl.TODAY})
+            known.add(pkey)
+        aliases.append({"name_clean": c["clean"], "position_raw": pos, "player_key": pkey,
+                        "decision": c["alias"], "source_example": _text(row["source"]),
                         "decided_date": etl.TODAY})
-        stamped.append(_stamp(row, kind, now))
+        stamped.append(_stamp(row, c["kind"], now))
         report["applied"] += 1
     writes = []
     if new_rows:
@@ -182,15 +227,15 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
         else:
             target = _text(d["chosen_gsis_id"])
         if not target:
-            _refuse(report, row, FANTRAX_KEY, "no gsis_id to record")
+            _refuse(report, REASON_NO_GSIS)
             continue
         if target != etl.OVERRIDE_NEW and not GSIS_SHAPE.fullmatch(target):
-            _refuse(report, row, FANTRAX_KEY, "the gsis_id is not shaped like a registry id")
+            _refuse(report, REASON_SHAPE)
             continue
         sid = _text(row["scorer_id"])
-        problems = etl.crosswalk_override_problems(sid, target, False, crosswalk, players, overrides, links)
-        if problems:
-            _refuse(report, row, FANTRAX_KEY, "; ".join(problems))
+        issues = etl.crosswalk_override_issues(sid, target, False, crosswalk, players, overrides, links)
+        if issues:
+            _refuse(report, "; ".join(dict.fromkeys(kind for kind, _ in issues)))
             continue
         added.append({"scorer_id": sid, "gsis_id": target, "note": f"review decision {d['decision_id']}",
                       "recorded_at": now.floor("us"), "origin": OVERRIDE_ORIGIN})
@@ -239,28 +284,27 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
         if kind == "new_player":
             gsis, method = None, "new"
         elif kind == "same_player":
-            _refuse(report, row, DYNASTY_KEY, "no gsis_id to record: the row has no guess, choose a candidate")
+            _refuse(report, REASON_NO_GUESS)
             continue
         else:
             target = _text(d["chosen_gsis_id"])
             if not target:
-                _refuse(report, row, DYNASTY_KEY, "no gsis_id to record")
+                _refuse(report, REASON_NO_GSIS)
                 continue
             if not GSIS_SHAPE.fullmatch(target):
-                _refuse(report, row, DYNASTY_KEY, "the gsis_id is not shaped like a registry id")
+                _refuse(report, REASON_SHAPE)
                 continue
             if target not in known:
-                _refuse(report, row, DYNASTY_KEY, f"gsis_id {target} is not in dim_nfl_players")
+                _refuse(report, REASON_NOT_REGISTRY)
                 continue
             gsis = etl.current_gsis(pd.Series([target]), links).iat[0]
             if gsis not in registry:
-                _refuse(report, row, DYNASTY_KEY, f"gsis_id {target} (now {gsis}) is not in dim_nfl_players")
+                _refuse(report, REASON_NOT_NEWEST)
                 continue
             rivals = sorted(u for u, (s, g) in held.items() if s == source and u != uid
                             and etl.current_gsis(pd.Series([g]), links).iat[0] == gsis)
             if rivals:
-                _refuse(report, row, DYNASTY_KEY,
-                        f"gsis_id {target} is already held by source_uid {rivals[0]} in dim_dynasty_crosswalk")
+                _refuse(report, REASON_HELD)
                 continue
             method = "manual"
         if gsis is None:
@@ -277,13 +321,17 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
 
 
 def report_lines(name: str, report: dict) -> list[str]:
-    """The run log's lines for one queue: the counts, then each refusal with
-    its reason. The first line is the one the run's digest keeps."""
+    """The run log's lines for one queue: the counts, then one line for each
+    kind of reason with how many decisions it stopped. A reason is a fixed
+    sentence: no key, name, source id or gsis_id, since the log is public. The
+    first line is the count line the run's digest reads."""
+    reasons = Counter(report["refused"])
     refused = len(report["refused"])
-    where = " (reasons in the step's log)" if refused else ""
+    where = " (reasons in the run log)" if refused else ""
     lines = [f"[review-apply] {name}: applied {report['applied']}, refused {refused}{where}, "
              f"not sure {report['not_sure']}, decision on a closed row {report['closed']}"]
-    lines += [f"[review-apply]   refused {key}: {why}" for key, why in report["refused"]]
+    lines += [f"[review-apply] {name}: {n} refused: {why}"
+              for why, n in sorted(reasons.items(), key=lambda item: (-item[1], item[0]))]
     return lines
 
 

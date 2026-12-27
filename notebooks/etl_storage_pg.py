@@ -409,9 +409,11 @@ def apply_decided(review: dict, reads: dict, plan, decisions=("app", "review_dec
             with _waiting_on(where):
                 conn.execute(sql.SQL("SELECT 1 FROM {} WHERE resolved_at IS NULL FOR UPDATE")
                              .format(_table(spec))).fetchall()
-                for name in sorted(reads):
+            for name in sorted(reads):
+                read_spec = _spec(reads[name][0])
+                with _waiting_on(f"{read_spec['schema']}.{name}"):
                     conn.execute(sql.SQL("LOCK TABLE {} IN SHARE ROW EXCLUSIVE MODE")
-                                 .format(_table(_spec(reads[name][0]))))
+                                 .format(_table(read_spec)))
             rows = read_on(conn, review)
             live = read_source_on(conn, decisions[0], decisions[1])
             stored = {name: read_on(conn, entry, cols) for name, (entry, cols) in reads.items()}

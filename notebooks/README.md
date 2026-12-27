@@ -193,20 +193,35 @@ status) against the list the previous good run published (#545).
   first (`etl.stored_manual_overrides`), a name in their own `MANUAL_OVERRIDES` winning
   over a stored row, so the next rebuild keeps the decision. A dynasty row has no guess
   id, so `same_player` is refused there: the page's decision names a candidate. A
-  decision the checks refuse leaves its row open; the run log names the row and the
-  reason, and the digest carries the counts (applied, refused with where the reasons
-  stand, not sure, on a closed row). A withdrawn decision, and one on a row a changed
-  guess closed, is never applied. The apply steps print "nothing applied" without a
-  database. `fact_dynasty_ranking_metrics` rows already loaded take a new id at the
-  source's next `04h` load. No run files `review_fantrax_crosswalk` today (04z needs
-  the retired Fantrax pulls); its stored open rows stay decidable.
+  decision the checks refuse leaves its row open. The run log is public, so it holds
+  each kind of reason with how many decisions it stopped and no value of a row (no
+  key, name, source id or gsis_id); which row it is, a person sees on the review page.
+  The run's summary keeps the count line, and the weekly digest shows, per queue, the
+  decisions that stand refused at that run (a refused row is counted again each day,
+  so it is no sum) and says that the reasons are in the run log; an unreadable count
+  reads "not read", never 0. One clean name is one rookie: a `new_player` whose clean
+  name a prospect already has is refused, and so are two decisions of one run that give
+  one clean name two different players (of two `new_player` rows, the one that names a
+  school makes the prospect). A stored `new` stops the fuzzy guess and gives way to an
+  exact name match the registry gained since; a stored `manual` id stays until a
+  notebook's `MANUAL_OVERRIDES` replaces it. A withdrawn decision, and one on a row a
+  changed guess closed, is never applied. A decision stays stamped `applied:` only if
+  what it wrote survives the run: when a held Chain's tables are reloaded from the
+  snapshot after its apply step, the run opens that queue's rows it stamped this run
+  again (`etl.reopen_applied`), and the next run applies the live decision again. The
+  apply steps print "nothing applied" without a database.
+  `fact_dynasty_ranking_metrics` rows already loaded take a new id at the source's next
+  `04h` load. No run files `review_fantrax_crosswalk` today (04z needs the retired
+  Fantrax pulls); its stored open rows stay decidable.
 - **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files) and the
   manual-Excel rookie steps (`03x`, `03y`).
   The Record a crosswalk override workflow stays for a Fantrax `scorer_id` that is
   not in the queue: Actions → Record a crosswalk override → Run workflow (on `main`), then
   enter the Fantrax `scorer_id` and a registry `gsis_id` (or `new`); tick
   `replace` to change a decision that already exists. It writes one row to
-  `dim_fantrax_crosswalk_override`, and the next Daily Run's `04z` reads it
+  `dim_fantrax_crosswalk_override`; the row is stored, and `04z` uses it once `04z`
+  runs again (#523): it is off the schedule since #760. The same holds for a Fantrax
+  decision made on the review page
   (`scripts/record_crosswalk_override.py`; its check is `etl.crosswalk_override_problems`,
   the one the apply step uses). No step writes to Fantrax — the one
   write-side path (`04v --apply`) was removed along with its contract

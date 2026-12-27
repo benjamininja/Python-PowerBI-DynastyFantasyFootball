@@ -1,7 +1,9 @@
 """#789: the daily run's three review apply steps and how the notice keeps their counts."""
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "notebooks"))
@@ -49,23 +51,89 @@ class TestTheSteps:
 
 
 class TestTheNoticeKeepsTheCounts:
-    OUT = ("[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the step's log), "
+    OUT = ("[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the run log), "
            "not sure 0, decision on a closed row 0\n"
-           "[review-apply]   refused abcde: gsis_id 00-1 is already claimed by scorer_id fghij in dim_fantrax_crosswalk\n"
+           "[review-apply] review_fantrax_crosswalk: 1 refused: the gsis_id is already claimed by another "
+           "scorer_id in dim_fantrax_crosswalk\n"
            "other chatter\n"
            "[shadow] a shadow count\n")
 
-    def test_a_count_line_is_kept_and_a_refusal_line_naming_a_row_is_not(self):
+    def test_the_count_line_and_each_reason_line_are_kept_and_other_output_is_not(self):
         assert rp.shadow_lines(self.OUT) == [
-            "[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the step's log), "
+            "[review-apply] review_fantrax_crosswalk: applied 1, refused 1 (reasons in the run log), "
             "not sure 0, decision on a closed row 0",
+            "[review-apply] review_fantrax_crosswalk: 1 refused: the gsis_id is already claimed by another "
+            "scorer_id in dim_fantrax_crosswalk",
             "[shadow] a shadow count"]
 
-    def test_the_lines_the_apply_prints_are_the_ones_kept(self):
+    def test_the_lines_the_apply_prints_are_all_kept_and_hold_no_value_of_a_row(self):
         lines = ra.report_lines("review_fuzzy_matches",
-                                {"applied": 2, "refused": [("A One|src", "no player_key to link to")],
+                                {"applied": 2, "refused": [ra.REASON_NO_KEY, ra.REASON_NO_KEY, ra.REASON_CONFLICT],
                                  "not_sure": 1, "closed": 3})
-        assert rp.shadow_lines("\n".join(lines)) == [lines[0]]
+        assert rp.shadow_lines("\n".join(lines)) == lines and len(lines) == 3
+        assert lines[1].endswith(f"2 refused: {ra.REASON_NO_KEY}")
+
+
+class TestTheDigestCountsTheRefusedDecisions:
+    COUNT = ("[review-apply] {q}: applied 1, refused {n} (reasons in the run log), "
+             "not sure 0, decision on a closed row 0")
+
+    @staticmethod
+    def result(name, status, detail):
+        return {"name": name, "status": status, "detail": detail}
+
+    def test_the_count_is_read_from_each_apply_steps_count_line(self):
+        results = [self.result("03z_apply_fuzzy_review", "ok", self.COUNT.format(q="review_fuzzy_matches", n=2)),
+                   self.result("04h_apply_review", "ok", self.COUNT.format(q="review_dynasty_crosswalk", n=0)
+                               + "\n[review-apply] review_dynasty_crosswalk: 3 refused: a reason")]
+        assert rp.refused_counts(results) == {"review_fuzzy_matches": 2, "review_fantrax_crosswalk": None,
+                                              "review_dynasty_crosswalk": 0}
+
+    def test_a_step_that_failed_or_had_no_database_reads_as_none_never_as_zero(self):
+        results = [self.result("03z_apply_fuzzy_review", "failed", ""),
+                   self.result("04z_apply_review", "ok",
+                               "[review-apply] review_fantrax_crosswalk: ETL_STORAGE is not postgres; the "
+                               "decisions are in the database only, nothing applied"),
+                   self.result("04h_apply_review", "skipped", "")]
+        assert set(rp.refused_counts(results).values()) == {None}
+
+    def test_the_digest_shows_the_number_at_this_run_and_where_the_reasons_are(self):
+        text = rp.digest_text(date(2026, 12, 29), None, None, {
+            "review_fuzzy_matches": {"rows": 9, "action": "x", "refused": 2},
+            "review_fantrax_crosswalk": {"rows": 1, "action": "x", "refused": None},
+            "review_dynasty_crosswalk": {"rows": -1, "action": "x", "refused": 4}})
+        assert ("📥 Review queues: review_fuzzy_matches 9 open (2 refused) · "
+                "review_fantrax_crosswalk 1 open (refused: not read) · review_dynasty_crosswalk not available") in text
+        assert "not summed; the reasons are in the run log of each apply step" in text
+        assert "refused 0" not in text and "(0 refused)" not in text
+
+    def test_review_counts_start_with_the_refused_count_unread(self, monkeypatch):
+        monkeypatch.setattr(rp.etl_helpers, "open_queue_rows", lambda name: 1)
+        assert {v["refused"] for v in rp.review_counts().values()} == {None}
+
+
+class TestTheReloadsAreRecorded:
+    def test_a_reload_that_took_the_tables_back_is_recorded_and_a_refused_one_is_not(self, monkeypatch):
+        import etl_storage_pg as pg
+        rp.RELOADED.clear()
+        monkeypatch.setattr(pg, "reload_snapshot", lambda url, names, data: SimpleNamespace(problems=[]))
+        rp._reload("url", ["dim_dynasty_crosswalk"], Path("data"))
+        assert rp.RELOADED == {"dim_dynasty_crosswalk"}
+        monkeypatch.setattr(pg, "reload_snapshot", lambda url, names, data: SimpleNamespace(problems=["refused"]))
+        rp._reload("url", ["dim_player_alias"], Path("data"))
+        assert rp.RELOADED == {"dim_dynasty_crosswalk"}
+        rp.RELOADED.clear()
+
+    def test_publish_postgres_records_the_tables_of_a_held_chain_it_reloaded(self, monkeypatch):
+        import etl_storage_pg as pg
+        rp.RELOADED.clear()
+        monkeypatch.setenv(pg.URL_ENV, "postgresql://u@h/d")
+        monkeypatch.setattr(rp, "_git", lambda *a, **k: SimpleNamespace(returncode=0, stdout="", stderr=""))
+        monkeypatch.setattr(pg, "reload_snapshot", lambda url, names, data: SimpleNamespace(problems=[]))
+        plan = {"publish": [], "restore": ["dim_dynasty_crosswalk"], "passed": [], "failed": {"dynasty_profile": ["x"]}}
+        assert rp.publish_postgres(plan, export=False) is None
+        assert rp.RELOADED == {"dim_dynasty_crosswalk"}
+        rp.RELOADED.clear()
 
 
 @pytest.mark.parametrize("script", ["apply_fuzzy_review.py", "apply_fantrax_crosswalk_review.py",
