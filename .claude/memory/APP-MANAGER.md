@@ -6,14 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 15:45 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. One background command waits for `main`'s `tests` run on `7bcd6d3`. Worktrees of this lane: `a1059-preview`, `a868-retire` and the state worktree.
+**Saved:** 2026-12-27, 15:47 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. One background command waits for `main`'s `tests` run on `7bcd6d3`. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510). Worktrees of this lane: `a868-retire` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **PR #1066** (#1059, the local preview of GM Desk) is merged as `7bcd6d3`. Left: the closeout of `a1059-preview` (its session is stopped, the dry run passes), once dff-docs-manager reports the pull of the main checkout; then `claude rm 7c65eb84`.
-   Then **#1065**, Ben's batch of page updates: after the pull he gets the command and the address of the preview (the trade-bud README's section on it), his list goes on the ticket, and dff-planner sorts it. One item stands there already. Its builder starts after #868's PR 2.
+1. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. Its builder starts after #868's PR 2 has merged.
 2. **#1057**, Ben's live test of the review queue page: its steps are in his queue. After it, the counts of the next Daily Run go on #1057, with no name.
 3. **#868 PR 2**, the retirement of the two old pages (medium, not heavy): **PR #1068**, on Ben's go. The code review is over at `c2244d8`, two passes, no blocking finding; the manager sent back three lost test rules, since the brief's done condition is that none is lost (PR #1068 issuecomment-8123773042). `a868-retire` has pushed the three (`cec72e8`), and the manager has read them: all three are back. It was told that PR #1066 is on `main`; it takes `main` in and brings `preview.py`, its tests and the README's preview section in line. The two `contracts.json` are compared: the same bytes at `c2244d8`, and the backend has not changed since. At re-proof: read the next push, compare again if the backend changed, open the two old addresses, then **Ben's word by button.** #1069 holds the two stale texts of other lanes. **#999's PR 1 starts after this PR has merged,** and this lane moves that card to Ready and In Progress itself (#868 issuecomment-8122847753).
 4. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 after #868's PR 2 has merged** (the order there; PR #1061 is on `main`), and when the heavy slot is free (Reads and checks due); PR 2 after PR 1. Ben's word merges each.
@@ -23,14 +22,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the live test of #1057 (dff-planner's entry in his queue), and his list for #1065.
+- **On Ben:** the live test of #1057 (dff-planner's entry in his queue), and his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes", sent to dff-docs-manager, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
 - **On the planner:** nothing that holds this lane. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
-- **On the other lanes:** dff-docs-manager's line that the main checkout is pulled to `7bcd6d3`.
+- **On the other lanes:** nothing.
 
 ### In flight
 
-- `a1059-preview` (#1059), session `7c65eb84`, stopped: PR #1066 is merged; only the closeout is left.
-- `a868-retire` (#868 PR 2, medium, not heavy), session `cf9cb7bd-8b0b-4c19-8ee8-88dbc5a422f2`, branch `worktree-a868-retire`: PR #1068, Green checks at `cec72e8`; takes `main` in now.
+- `a868-retire` (#868 PR 2, medium, not heavy), session `cf9cb7bd-8b0b-4c19-8ee8-88dbc5a422f2`, branch `worktree-a868-retire`: PR #1068 at `d3adea4`, `main` taken in, CI running, not read yet.
 
 ### Peers
 
