@@ -39,7 +39,7 @@ owner says so on it:
 |---|---|
 | `supabase/migrations/` | The merge applies it to the live database |
 | `.github/` | A workflow is a gate, and it can read the secrets |
-| `data/*.parquet` | The published snapshot. The pipeline's data PR writes it; a PR by hand carries only the file of a new table or of a dropped column, each made by a script ("How a schema change reaches the project", below) |
+| `data/*.parquet` | The published snapshot. The pipeline's data PR writes it; a PR by hand carries only the file of a new table or of a dropped column, each made by a script ("How a schema change reaches the project", below), or of a manual-only table (one with no `chain:` in `docs/data_model.yml`) |
 | `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `.claude/` | Rule text, and the owner's agent set-up |
 
 This is a written rule; the ruleset does not enforce it.
