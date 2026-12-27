@@ -72,23 +72,23 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-27, about 12:33Z, session `cfe9e799-57ec-42b0-b307-7b325b2981d6`. At work, not prepared; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-27, about 12:42Z, session `cfe9e799-57ec-42b0-b307-7b325b2981d6`. At work, not prepared; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-1. **#1031 and #1042 (both medium) wait for dff-planner's word,** label `waits:planner`: the cards go to Ready, #1042's line becomes `venv: light`, and whether #1031's PR may correct `README.md`'s Checks paragraph (#1031 issuecomment-8120406087, #1042 issuecomment-8120407000). Ben's go is given for both, and for #1029 and #1044 (#884 issuecomment-8120330517); his words were found in the planner's transcript. Then dispatch `d1031-public-texts` and `d1042-personas`: medium, `venv: light`, not heavy, no profile. The dry runs passed; the briefs are written again from the tickets and those two comments.
-2. **#1029 (low) goes after #1031,** since both change `README.md`: first ask dff-etl-manager for the turn on `docs/data_model.yml` and the notebooks. PR #1037 has merged. **#1044 (medium, the stale notes) goes after #521 and #789.**
+1. **#1029 (low), as `d1029-glossary`:** dispatch on dff-etl-manager's yes to the turn on `docs/data_model.yml`, asked 2026-12-27 (the order: #884 issuecomment-8120512475). `venv: light`, not heavy, no profile; the dry run passed. A builder has no allow rule for `git grep`: it uses the Grep tool. The hook pin is `1fe3df5553f0d43b5acdea0299575631f9aab75c`. The merge needs Ben's word.
+2. **#1031 (medium), as `d1031-public-texts`:** dispatch right after #1029's; the two may be open side by side. `venv: light`, not heavy, no profile. The README words and the planner's rulings: #1031 issuecomment-8120512880. **#1044 (medium, the stale notes) goes after #521 and #789.** Ben's go for all of them: #884 issuecomment-8120330517, found in the planner's transcript.
 3. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); the one mention of `CONTEXT.md`, if #1029 has merged by then. #633 stays open for this alone (#633 issuecomment-8100279390).
 4. **#895** waits for the open PRs #901 and #865, which both change `CLAUDE.md`; then it needs Ben's go. #237 has no open box. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
 - **On Ben:** no entry of this manager. In the queue: the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `88f462e3-df3f-4d81-b277-faf178516575`.
-- **On dff-planner:** the two answers of Next 1. Its own two text PRs are not written yet (#884 issuecomment-8100278925); they come to this manager for the merge question.
+- **On dff-planner:** nothing for a dispatch. Its own two text PRs are not written yet (#884 issuecomment-8100278925); they come to this manager for the merge question.
 
 ### In flight
 
-- Builders: none.
+- Builders: `d1042-personas` (#1042, medium), session `c555da23-8426-4c50-ba94-df96b2ac2e6f`, dispatched 2026-12-27 from `8aadcf2`. No PR yet; its merge needs Ben's word (`docs/`).
 - Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036 (etl lane), #901, #1043 (app lane), #827 (draft, #473, parked).
 - Background tasks: none. No reviewer runs.
 - `main` is `8aadcf2` (PR #1037), and the main checkout is pulled to it; its `tests` run was still going at the save.
