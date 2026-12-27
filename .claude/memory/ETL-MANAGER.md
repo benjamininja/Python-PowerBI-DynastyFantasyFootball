@@ -6,15 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 14:19 UTC, session `111a421a-6948-4859-a728-938b563a4f5d`, the lane's twenty-ninth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `63357ab`; its `tests` run was still going at 14:19 UTC. The Daily Run of 2026-12-27 had not started then.
+**Saved:** 2026-12-27, 14:28 UTC, session `111a421a-6948-4859-a728-938b563a4f5d`, the lane's twenty-ninth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `e0405f8` (PR #901, 14:25 UTC); its `tests` run had just started. The Daily Run of 2026-12-27 had not started then.
 
 ### Next (in order)
 
-**First: read `main`'s `tests` run on `63357ab`** (run 52121300331), the merge of PR #1036 (Ben's word: issuecomment-8122010547); a red run means a revert PR and an Action for Ben. #789 is closed and its builder is closed out. Merge nothing before PR #901 of the app lane, which is next.
+**First: the two builders at work** (In flight): re-prove and review each PR when its builder reports it green. The merge of PR #1036 (`63357ab`) left `main` green.
 
 **After the first Daily Run that holds the three new apply steps** (`03z_apply_fuzzy_review`, `04z_apply_review`, `04h_apply_review`): read that each passed and that its Chain published, and post it on #789.
 
-**Right after PR #901 has merged: #1040** (medium; Ben's go of 2026-12-27, "Show it the next day": #1040 issuecomment-8120308642; found in dff-planner's transcript, 12:25 UTC). Its body is the brief; the dispatch text names the final way of F1 (PR #1036 issuecomment-8120839388 and issuecomment-8121631547). A PR of its own, no turn on `scripts/run_pipeline.py`, before #790. It changes `review.js` and its two tests, so tell dff-app-manager before the dispatch. Ben's word merges it.
+**#1040 is at work** (see In flight; Ben's go: #1040 issuecomment-8120308642), before #790. Its merge needs Ben's word. After it, read the first daily run that applied a dynasty decision and post the count there.
 
 **#559 PR 2 is at work** (see In flight), first on `scripts/run_pipeline.py` and on migrations (dff-planner's order of 2026-12-27: #884 issuecomment-8120512475). Then #558 brief 5, then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration and waits for #559 PR 2 only on `docs/data_model.yml`.
 
@@ -47,7 +47,8 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- **`e559-rollover`,** session `9a3f549c-34ea-4f20-8ba4-f2fbdd0f76d0`, on PR 2 of #559, medium, dispatched 2026-12-27, 14:17 UTC, from `63357ab` (#559 issuecomment-8122396026). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations. At its re-proof: the cap-ledger-auditor's and the supabase-auditor's rules, and Ben's word.
+- **`e559-rollover`,** session `9a3f549c-34ea-4f20-8ba4-f2fbdd0f76d0`, on PR 2 of #559, medium, dispatched 2026-12-27, 14:17 UTC, from `63357ab` (#559 issuecomment-8122396026). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations. At its re-proof: the cap-ledger-auditor's and the supabase-auditor's rules, and Ben's word. Its plan holds (issuecomment-8122490990): a Chain of its own, `rollover_label`.
+- **`e1040-rank-ids`,** session `22822260-b440-4c9b-8cd6-e81862305510`, on #1040, medium, dispatched 2026-12-27, 14:27 UTC, from `e0405f8` (#1040 issuecomment-8122583924). It changes one sentence of the app lane's `review.js` and its two tests; dff-app-manager was told.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
 
 ### Peers
