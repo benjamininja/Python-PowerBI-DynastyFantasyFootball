@@ -72,26 +72,26 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-26, about 18:36Z, session `3ed632af-b26e-4c72-bc9f-2c13d2cc828b`. **Prepared for the night,** past the 300K alarm; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-26. **The accuracy pass was made** on every ticket and PR this block names, on GitHub; not checked: the grouping and columns of board 2's view By result, which stand on Ben's tick. Size: 54 lines, about 7,098 bytes; the read list about 44,633 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-27, about 12:30Z, session `cfe9e799-57ec-42b0-b307-7b325b2981d6`. At work, not prepared; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-1. **Pull the main checkout first:** it is one commit behind (`0839f74`, against `5be7140`, PR #1028). At the save the `tests` run on `5be7140` was still going: read it.
-2. **Three tickets of this lane have a tier and no go:** #1029 (low, `CONTEXT.md` becomes `GLOSSARY.md`), #1031 (medium, the check against drifting public texts), #1042 (medium, the persona pages). dff-planner asks Ben for all three in the morning; #1029 waits for that answer too, though the trial would let a low ticket go without it.
-3. **The stale notes** found today (#884 issuecomment-8100355946): dff-planner sizes the text PR for `docs/reference/`.
-4. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text). #633 stays open for this alone (#633 issuecomment-8100279390).
-5. **#895** waits for the open PRs #901 and #865, which both change `CLAUDE.md`; then it needs Ben's go. #237 has no open box. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
+1. **Three tickets of this lane have a tier and no go:** #1031 (medium, the check against drifting public texts), #1042 (medium, the persona pages; Ben also names the roles), #1029 (low, `CONTEXT.md` becomes `GLOSSARY.md`). dff-planner asks Ben for all three; #1029 waits for that answer too, though the trial would let a low ticket go without it. **#1029 also waits for PR #1037 to merge:** both change `docs/data_model.yml` and ADR-0019 (#1029 issuecomment-8120158942). Then ask dff-etl-manager for the turn on that file and the notebooks, and dispatch.
+2. **The stale notes** (#884 issuecomment-8100355946): dff-planner sizes the text PR for `docs/reference/`.
+3. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim. It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); the one mention of `CONTEXT.md`, if #1029 has merged by then. #633 stays open for this alone (#633 issuecomment-8100279390).
+4. **#895** waits for the open PRs #901 and #865, which both change `CLAUDE.md`; then it needs Ben's go. #237 has no open box. The order of all work: #884 issuecomment-8046088876 and issuecomment-8070080540.
 
 ### Waiting
 
-- **On Ben:** no entry of this manager. In the queue: the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `86db4fd9-d267-477e-a55d-d57f5f9e8f3e`.
-- **On dff-planner:** Ben's go on the three tickets of Next 2; the size of Next 3. Its own two text PRs are not written yet (#884 issuecomment-8100278925); they come to this manager for the merge question.
+- **On Ben:** no entry of this manager. In the queue: the Action "Give the PC its database login back, then run the first count of the monthly load" (#1006), dff-planner's, `Session:` `88f462e3-df3f-4d81-b277-faf178516575`.
+- **On dff-planner:** Ben's go on the three tickets of Next 1; the size of Next 2. Its own two text PRs are not written yet (#884 issuecomment-8100278925); they come to this manager for the merge question.
 
 ### In flight
 
 - Builders: none.
-- Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036, #1037 (etl lane), #901 (app lane), #827 (draft, #473, parked).
+- Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: #1036, #1037 (etl lane), #901, #1043 (app lane), #827 (draft, #473, parked).
 - Background tasks: none. No reviewer runs.
+- `main` is `5be7140`, its `tests` run green; the main checkout is pulled to it.
 
 ### The ground
 
