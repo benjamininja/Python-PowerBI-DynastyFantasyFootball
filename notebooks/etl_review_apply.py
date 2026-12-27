@@ -25,7 +25,9 @@ A decision stamped `applied:` whose write is not in its target table any more
 commit, a run never published) is applied again by the same planner in the next
 step (F1 of #1036). Each planner says when a write is lost; the bounds: only
 the newest applied decision of a target key counts, a key with an open row is
-left alone, the checks run again and a refusal opens the row, and the count line
+left alone (in the rookie queue a `new_player` is not, when an open row of the
+key has a live `new_player`: both are worked and the school rule picks one), the
+checks run again and a refusal opens the row, and the count line
 says how many were applied again. The database refuses to withdraw a decision
 whose row is stamped, so no lock is added.
 """
@@ -76,7 +78,7 @@ def _text(value) -> str:
 
 
 def _pairs(name: str, key: list[str], rows: pd.DataFrame, live: pd.DataFrame | None, report: dict,
-           target=None, lost=None):
+           target=None, lost=None, new_joins_open=False):
     """The rows to work, each with the live decision it has, as
     `[(row, decision or None, again)]`: the open rows (`again` False), then,
     when `lost` is given, the rows stamped `applied:` whose write is lost
@@ -89,31 +91,34 @@ def _pairs(name: str, key: list[str], rows: pd.DataFrame, live: pd.DataFrame | N
     row is left alone, the person is asked again on the page. `lost(row,
     decision, older)` says whether the write of that decision is missing from
     the stored target table, `older` being the earlier applied
-    `[(row, decision)]` of the same target key."""
+    `[(row, decision)]` of the same target key. With `new_joins_open` (the
+    rookie queue) bound 2 has one exception: an applied `new_player` goes
+    through `lost` too when an open row of its key has a live `new_player`."""
     decided = {}
     if live is not None and len(live):
         mine = live[(live["review_table"] == name) & ~live["withdrawn"].astype(bool)]
         for d in mine.to_dict("records"):
             ids = json.loads(d["row_key"])
             decided[tuple(str(ids.get(k)) for k in key) + (d["row_created_at"],)] = d
-    pairs, applied, open_targets = [], {}, set()
+    pairs, applied, open_targets = [], {}, {}
     for row in rows.to_dict("records"):
         stamp = tuple(str(row[k]) for k in key) + (row["created_at"],)
         d = decided.get(stamp)
         if pd.isna(row["resolved_at"]):
             pairs.append((row, d, False))
             if lost is not None:
-                open_targets.add(target(row))
+                open_targets.setdefault(target(row), []).append(d)
         elif d is not None and not _text(row["resolution"]).startswith(APPLIED):
             report["closed"] += 1
         elif d is not None and lost is not None:
             applied.setdefault(target(row), []).append((row, d))
     for t, group in applied.items():
-        if t in open_targets:
-            continue
         newest = max(r["resolved_at"] for r, _ in group)
         older = [(r, d) for r, d in group if r["resolved_at"] < newest]
         for r, d in group:
+            if t in open_targets and not (new_joins_open and d["decision"] == "new_player" and any(
+                    o is not None and o["decision"] == "new_player" for o in open_targets[t])):
+                continue
             if r["resolved_at"] == newest and d["decision"] != "not_sure" and lost(r, d, older):
                 pairs.append((r, d, True))
     return pairs
@@ -190,7 +195,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         return have != _fuzzy_pkey(row, d) and have in {_fuzzy_pkey(r, o) for r, o in older}
 
     cands = []
-    for row, d, again in _pairs(FUZZY, FUZZY_KEY, rows, live, report, _fuzzy_target, lost):
+    for row, d, again in _pairs(FUZZY, FUZZY_KEY, rows, live, report, _fuzzy_target, lost, True):
         if d is None:
             continue
         kind = d["decision"]

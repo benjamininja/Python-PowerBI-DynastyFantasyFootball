@@ -735,6 +735,60 @@ class TestAWriteThatWasLostIsAppliedAgain:
         assert len(etl.read_table(EMPTY_ALIAS)) == 0
         assert stored(apply.FUZZY)["resolution"].fillna("").tolist().count("applied:same_player") == 1
 
+    def file_one_rookie_twice(self, undecided=False):
+        no_school = fuzzy("New Rookie", source="src1").assign(new_school="")
+        school = fuzzy("New Rookie", source="src2")
+        extra = [fuzzy("New Rookie", source="src3").assign(new_school="")] if undecided else []
+        etl.file_queue(apply.FUZZY, pd.concat([no_school, school, *extra]), apply.FUZZY_KEY, now=T1)
+        return [decision(apply.FUZZY, ("New Rookie", "src1"), T1, "new_player", did="a"),
+                decision(apply.FUZZY, ("New Rookie", "src2"), T1, "new_player", did="b")]
+
+    def a_held_chain_takes_the_prospect_and_the_alias_away(self, rows, before):
+        added = etl.read_table("dim_rookie_prospect")
+        added = added[~added["player_key"].isin(before["player_key"])]
+        put_back("dim_rookie_prospect", before)
+        put_back(EMPTY_ALIAS, etl.read_table(EMPTY_ALIAS).iloc[0:0])
+        return added
+
+    @pytest.mark.parametrize("undecided", [False, True])
+    def test_a_school_row_applied_before_a_held_chain_keeps_its_school_and_key_when_a_row_without_a_school_is_open(
+            self, fuzzy_store, undecided):
+        rows = self.file_one_rookie_twice(undecided)
+        before = etl.read_table("dim_rookie_prospect")
+        first = run_fuzzy(rows)
+        assert (first["applied"], first["refused"]) == (1, [apply.REASON_NAME_TAKEN])
+        added = self.a_held_chain_takes_the_prospect_and_the_alias_away(rows, before)
+        assert len(added) == 1 and added.iloc[0].school_raw == "Made Up U"
+        report = run_fuzzy_later(rows)
+        assert (report["applied"], report["again"], report["refused"]) == (1, 1, [apply.REASON_NAME_TAKEN])
+        got = etl.read_table("dim_rookie_prospect")
+        made = got[~got["player_key"].isin(before["player_key"])]
+        assert made["player_key"].tolist() == added["player_key"].tolist()
+        assert made.iloc[0].school_raw == "Made Up U"
+        assert etl.read_table(EMPTY_ALIAS).iloc[0].player_key == added.iloc[0].player_key
+        rows_now = stored(apply.FUZZY).set_index("source")
+        assert rows_now.loc["src2", "resolved_at"] == LATER
+        assert pd.isna(rows_now.loc["src1", "resolved_at"])
+        assert not undecided or pd.isna(rows_now.loc["src3", "resolved_at"])
+        kept = (got, etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
+        third = apply.apply_fuzzy(decisions=decisions(*rows), now=LATER + pd.Timedelta(days=1), out=lambda line: None)
+        assert (third["applied"], third["again"]) == (0, 0)
+        for was, now in zip(kept, (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS),
+                                   stored(apply.FUZZY))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_a_key_with_an_open_row_that_is_not_a_new_player_leaves_the_applied_new_player_alone(self, fuzzy_store):
+        rows = self.file_one_rookie_twice()
+        before = etl.read_table("dim_rookie_prospect")
+        run_fuzzy(rows)
+        self.a_held_chain_takes_the_prospect_and_the_alias_away(rows, before)
+        same = decision(apply.FUZZY, ("New Rookie", "src1"), T1, "same_player", did="a")
+        report = run_fuzzy_later([same, rows[1]])
+        assert (report["applied"], report["again"], report["refused"]) == (1, 0, [])
+        assert len(etl.read_table("dim_rookie_prospect")) == 2
+        assert etl.read_table(EMPTY_ALIAS).iloc[0].player_key == "pk1"
+        assert stored(apply.FUZZY).set_index("source").loc["src2", "resolved_at"] == RUN
+
     def test_a_decision_the_checks_refuse_the_second_time_opens_its_row(self, fuzzy_store):
         etl.file_queue(apply.FUZZY, fuzzy("A One", best="pk1"), apply.FUZZY_KEY, now=T1)
         rows = [decision(apply.FUZZY, ("A One", "src1"), T1, "same_player")]
