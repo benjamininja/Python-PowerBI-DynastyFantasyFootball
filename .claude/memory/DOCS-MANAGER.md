@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-27, 16:16Z, session `b51700fe-b9f9-4f1e-8ebf-e48121321149`, started by dff-planner's reset at about 16:12Z. Not prepared for a clear, and not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and the word carried over that reset (the sender's app id is the one under Peers; `SKILL.md` read whole). No background command runs. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-27, 16:22Z, session `b51700fe-b9f9-4f1e-8ebf-e48121321149`, started by dff-planner's reset at about 16:12Z. Not prepared for a clear, and not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and the word carried over that reset (the sender's app id is the one under Peers; `SKILL.md` read whole). No background command runs. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
@@ -86,20 +86,20 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
    - **Next: #964** (app), once PR #1062 is merged.
    - #980 was the try (#980 issuecomment-8123814261).
    - **Then the bylaws draft (#864),** on Ben's answer (#864 issuecomment-8124549842): each open point of 2027-28 with its options, due 2027-03-01; dff-planner checks it before Ben sees it. It starts once the read of #964 is posted.
-4. **#564:** Ben's line is on `main` for the builders' file (PR #1071). The same line for `.claude/research.settings.json` is asked of him in the queue (Waiting; #564 issuecomment-8124733872). It stands in the main checkout since about 16:16Z, uncommitted and checked: one line, valid JSON, no shared deny rule missing. The entry was not ticked yet. When he has ticked it: check the diff again, copy it unchanged to a branch and a PR, ask for his merge word, then restore the main checkout's copy and pull.
+4. **#564: PR #1074** (this manager's own, `chore/564-research-web-tool`, worktree `d564-research-line`, head `a99d307`) brings Ben's line for `.claude/research.settings.json` to `main`. The document review has no finding (PR #1074 issuecomment-8124885022). It waits for its last checks, for the `tests` run on `main`'s newest commit, and for Ben's merge word, asked by button in this chat. After the merge: restore the main checkout's copy of the file, pull, `closeout.py` for the worktree, the branch sweep.
 5. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim: dff-planner's text for "Lanes" stands ready (#633 issuecomment-8123239582). It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); `CONTEXT.md` in the docs row is `GLOSSARY.md` now (#1029 is merged); in `GOAL-RUN-MERGE.md`, the row of `checks` gains "and the front page and the contributor guide match the repository" (PR #1048 is merged; issuecomment-8120866038). #633 stays open for this alone (#633 issuecomment-8100279390).
 6. **#1053** (medium; Ben's go stands in its body) waits for #1069 and for #868, which is still open after its PR 2 (PR #1068). When both close and the card is in Ready, dispatch it with no new go. One builder may take #1069 and #1053, one PR after the other (#1069 issuecomment-8124750641).
 7. **#895** waits for PR #865, which changes `CLAUDE.md`; then it needs Ben's go. Ben was given the text to send his partner for PR #865 on 2026-12-27; no reply stands on that PR yet. #237 has no open box. The order of all work: #884 issuecomment-8046088876, issuecomment-8070080540 and issuecomment-8120512475.
 
 ### Waiting
 
-- **On Ben,** one queue Action of this manager, `Session:` `b51700fe-b9f9-4f1e-8ebf-e48121321149`: "Give the research builders their own web tool: one line in the research settings file" (#564). He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997). The other entries in the queue file are dff-planner's and dff-app-manager's (#1065).
+- **On Ben:** the merge word for PR #1074, in this chat. No queue entry of this manager is open. He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997). The entries in the queue file are dff-planner's and dff-app-manager's (#1065).
 - **On dff-planner:** nothing that holds this manager's work. The four questions on #558 brief 5 are answered (#558 issuecomment-8124511536). The six on #981 (issuecomment-8124385149) are due before it is dispatched. The card of #1069 to Ready. Not answered yet: the skill name in `docs/adr/0009-first-subagent-roster.md`, line 43, which no longer exists (PR #1051 issuecomment-8121437329).
 
 ### In flight
 
 - Builders of this manager: none.
-- Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
+- Open PRs of this manager: #1074 (Next, 4). Of dff-planner: #865 (draft, #673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
 - `main` is `0a5f036` (PR #1068; its `tests` run was queued at the save, and `df9126f` before it was green: read it before the next merge) and the main checkout is pulled to it.
 
 ### The ground
