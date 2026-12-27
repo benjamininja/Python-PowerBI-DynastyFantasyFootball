@@ -6,27 +6,26 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 18:23 UTC, session `b2d34c8f-d6a7-45d6-a83e-e03a44bfb20d`, the lane's thirty-fourth, reset by dff-planner. Not prepared; no compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and the three conditions were checked at this reset. The chat's folder is the main checkout. `main` is at `b280f11` (PR #1091); its `tests` run was going at the save. Ben has ended the day: no builder is started.
+**Saved:** 2026-12-27, 18:37 UTC, session `b2d34c8f-d6a7-45d6-a83e-e03a44bfb20d`, the lane's thirty-fourth. **Prepared for a clear, at the end of Ben's day,** at about 330,000 tokens; no background run is left. No compact since the last clear. **The accuracy pass is made:** every ticket and PR named here was read with `state_refs.py`; the older comments that the numbered items link were not opened again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 82 lines, about 13,200 bytes; read list about 52,000 bytes. `main` is at `6992551` (PR #1092); its `tests` run ended green.
 
 ### Next (in order)
 
-**First: PR #1092** (`Part of #1079`) at `2299ba3`: its code review runs (one pass, high, with the supabase-auditor file). It merges on Green alone: every path is under `notebooks/` or `tests/`. Closeout: `e1079-new-player`. After the first Daily Run with it, post on #1079 that the 6 rows are gone from the review page; then the ticket closes. #1045 waits for this PR, and so does #558 brief 5 (`notebooks/etl_helpers.py`).
+**First, in the morning:** no builder of this lane is left to replace. Two slots are free: **#1087** (low, no go needed up to 2027-01-18; on `main` before 2027-03-01), and **#558 brief 5** (below; PR #1092 is merged, so `notebooks/etl_helpers.py` is free). They share no file: #1087 changes `notebooks/02m_fact_rollover_label.py` and its test alone.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
-
-**#1087** (low, no go needed) takes the next free builder slot; on `main` before 2027-03-01.
 
 **#953:** the way through is on `main` (#1090, PR #1091, `b280f11`). Left are Ben's two starts, in one sitting, after a Daily Run has ended: `owner-steps` with `delete-removed-sources`, then at once `etl-daily` with `accept_shrink` set to `fact_rookie_rankings` (#953 issuecomment-8127306095); dff-planner puts them in the queue. Then read the published table: none of the three sources, every other source with the rows it had. #953 closes on that, and #954 starts.
 
 **After the next Daily Run** (due 2026-12-28, 05:47 UTC; GitHub starts it hours late):
 
+- **#1079** (PR #1092, `6992551`): post that the 6 rows are gone from the review page. `03b`'s repair of the draft year runs on a Close Day only: its count (3 prospects expected) follows the next one, and then the ticket closes (#1079 issuecomment-8127473474).
 - **#1057:** the count line of `03z` should say "applied again 36", and `dim_rookie_prospect` (478) and `dim_player_alias` (55) should grow in the data PR. Today's 36 were applied and then taken back by the hold (#1057 issuecomment-8126401616). Post it there; dff-planner then closes the ticket.
 - **#559:** the counts of the first publication of `fact_rollover_label` (#559 issuecomment-8126544184 names them).
 - The dynasty list had no decision today (0 applied), so nothing is known yet for #1045 (#884 issuecomment-8123246224).
 
 **After the first daily run that applied a dynasty decision:** post the count of corrected ranking rows on #1040. On or after 2027-01-10 the manager posts the start times on #1060.
 
-**`scripts/run_pipeline.py`, `docs/data_model.yml` and migrations are free** since PR #1062 merged. In dff-planner's order (#884 issuecomment-8120512475): **#558 brief 5** next (its questions are answered: #558 issuecomment-8124511536, with the packet issuecomment-8124180398; it merges from 2027-01-08 and by 2027-01-31), then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration. Brief 5 also changes `notebooks/etl_helpers.py`, as #1079 does: it starts after #1079's PR.
+**`scripts/run_pipeline.py`, `docs/data_model.yml` and migrations are free** since PR #1062 merged. In dff-planner's order (#884 issuecomment-8120512475): **#558 brief 5** next (its questions are answered: #558 issuecomment-8124511536, with the packet issuecomment-8124180398; it merges from 2027-01-08 and by 2027-01-31), then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration.
 
 **Ben's hand steps:** the two starts of #953 (above), and the PC's login and the first count of #1006, in a sitting of its own; Ben's two downloads are used only there. No session starts a workflow, sees a password or runs the count. A finished entry leaves the queue through dff-docs-manager.
 
@@ -47,12 +46,12 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it; the tier of #1093 (the two advisories of PR #1092).
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- **`e1079-new-player`,** session `761b1d03-c746-4e0f-9dc3-90ade3bf31cc`: #1079, medium, on Ben's go, dispatched 2026-12-27, 18:01 UTC; branch `worktree-e1079-new-player`, PR #1092 at `2299ba3`.
+- No builder runs, and no PR of this lane is open but draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -69,10 +68,11 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
 - For the planner's count on #746 by 2027-01-18: this lane made 7 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-27, 17:44 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: merged 1 (not this lane's; dff-docs-manager sweeps), 0 in every other class.
+- 2026-12-27, 18:31 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 0; no readable HEAD 0; refused for another reason 5 (four state branches and dff-planner's text worktree); outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
+- 2026-12-27: Ben asked why a player with 14 games this season is due on `1st`, and confirmed that career games count ("Yes, it stands"); the lists stay as they are.
 - 2026-12-27: Ben, "Merge #1091 (Recommended)" at `3e5969b`, after dff-planner's read: merged (`b280f11`).
 - 2026-12-27: Ben, "Merge #1089 (Recommended)" at `10ff4e0`: merged (`38ecd3d`).
 - 2026-12-27: Ben, "Merge #1062 (Recommended)" at `5df6a93` (PR #1062 issuecomment-8126096708): merged (`98b9833`); and "As soon as it is Green" for PR #1083 (#558 issuecomment-8126097253): merged (`1b10dd3`).
