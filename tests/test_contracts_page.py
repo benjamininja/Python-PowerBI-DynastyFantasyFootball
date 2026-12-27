@@ -234,6 +234,16 @@ def test_a_saved_card_stays_in_to_decide_until_the_list_is_changed():
     assert search.index("state.pinned.clear();") < search.index("renderFilterButtons();") < search.index("repaintCards();")
 
 
+def test_the_planners_words_for_a_refused_save_and_for_the_next_season_sentence_are_in_the_page():
+    assert _const("NOT_SAVED") == ("The choice was not saved. The window may be closed or the save was refused. "
+                                   "Reload to see what is saved.")
+    assert _const("NEXT_SEASON_OWN") == ("Next season counts the contracts already set for it. "
+                                         "The line below takes off the free agents you keep.")
+    assert _const("NEXT_SEASON_OTHER") == "Next season counts the contracts already set for it, and no free agents yet."
+    one = _function("teamOverview", JS)
+    assert 'state.mine.has(team.team_key) ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in one
+
+
 def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_the_published_figure():
     room = _function("nextRoom", JS)
     assert "cap_room" in room and "- player.price" in room
@@ -251,11 +261,55 @@ def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_th
 
 
 def test_the_share_switch_stands_on_each_own_teams_block_and_one_team_view_and_nowhere_else():
-    assert "shareToggle(team)" in _function("overviewBlock", JS)
+    assert "shareSwitch(team)" in _function("overviewBlock", JS)
     one = _function("teamOverview", JS)
-    assert "shareToggle(team)" in one and "state.mine.has(team.team_key)" in one
-    assert JS.count("shareToggle(") == 3
+    assert "shareSwitch(team)" in one and "state.mine.has(team.team_key)" in one
+    assert JS.count("shareSwitch(") == 3
+    assert JS.count("shareToggle(") == 2 and "shareToggle(team)" in _function("shareSwitch", JS)
     assert "state.windows.values()" in _block("anyOpen", JS) and 'state === "open"' in _block("anyOpen", JS)
+
+
+def test_a_share_write_ends_on_the_switch_that_is_on_the_page_around_the_moved_text():
+    switch = _function("shareSwitch", JS)
+    assert "shareToggle(team)" in switch and "label.dataset.team = team.team_key;" in switch
+    assert "new MutationObserver(" in switch and "paintShares(team.team_key)" in switch
+    assert switch.index("paintShare(label)") < switch.index("new MutationObserver(")
+    paint = _function("paintShare", JS)
+    assert paint.index("note.saving") < paint.index("state.sharing.get(teamKey) === true")
+    assert "box.disabled = true;" in paint and "say(status, SAVING);" in paint and "say(status, note.text, note.kind);" in paint
+    assert "state.sharing.set(" not in JS.replace(_function("shareToggle", JS), "")
+    assert "state.shareNotes = new Map();" in _function("load", JS)
+    for name in ("writeChoice", "writeShared", "shareToggle", "say"):
+        assert _function(name, JS) == _function(name, CHOICES_JS), name
+
+
+def test_a_save_pins_its_card_only_from_the_to_decide_list_and_only_while_the_list_is_unchanged():
+    save = _function("saveChoice", JS)
+    assert "const pinning = activeFilter().key === FILTERS.to_decide.key;" in save
+    assert "const epoch = state.listEpoch;" in save
+    assert save.index("const pinning") < save.index("await writeChoice(") < save.index("pinning && epoch === state.listEpoch")
+    assert save.count("state.pinned.add(") == 1 and save.index("pinning && epoch === state.listEpoch") < save.index("state.pinned.add(")
+    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("renderFilterButtons", JS)):
+        assert place.index("state.pinned.clear();") < place.index("state.listEpoch += 1;"), place[:40]
+    assert JS.count("state.listEpoch += 1;") == 3 and "state.listEpoch" not in _function("repaintChoices", JS)
+
+
+def test_after_a_save_the_focus_moves_only_when_the_redraw_lost_it_and_the_status_is_set_after_it_is_in_the_page():
+    save = _function("saveChoice", JS)
+    assert save.index("repaintChoices();") < save.index("document.activeElement") < save.index(".focus()")
+    assert "active === document.body" in save and "!active" in save
+    assert save.count(".focus()") == 1
+    assert save.index('state.notes.set(key, { text: "", kind: "" });') < save.index("repaintChoices();")
+    assert save.index("repaintChoices();") < save.index("state.notes.set(key, note);") < save.rindex("say(status, note.text, note.kind);")
+    assert 'setAttribute("role", "status")' in _function("choiceActions", JS)
+
+
+def test_the_readme_says_the_contracts_page_writes_the_choices_and_the_share_switch_in_an_open_window():
+    readme = (FRONTEND.parent / "README.md").read_text(encoding="utf-8")
+    (lines,) = re.findall(r"^frontend/contracts\.html(.*?)^frontend/team\.html", readme, flags=re.S | re.M)
+    text = " ".join(lines.split())
+    assert "read only for now" not in text and "it writes nothing" not in text
+    assert "choices and the share switch" in text and "Data API" in text and "while a window is open" in text
 
 
 def test_the_search_field_is_made_by_the_script_once_so_no_failed_or_teamless_page_has_one():

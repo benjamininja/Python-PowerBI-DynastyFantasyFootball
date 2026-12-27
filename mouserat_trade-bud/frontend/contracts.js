@@ -8,7 +8,10 @@ const CONTRACTS_URL = "data/contracts.json";
 const FA_KIND = "fa_keep";
 const DUPLICATE_KEY = "23505";
 const NEXT_ROOM = "Next season's cap room with the kept players";
-const NOT_SAVED = "The choice was not saved. The window may be closed or the save was refused.";
+const NOT_SAVED = "The choice was not saved. The window may be closed or the save was refused. Reload to see what is saved.";
+const NEXT_SEASON_OWN = "Next season counts the contracts already set for it. The line below takes off the free agents you keep.";
+const NEXT_SEASON_OTHER = "Next season counts the contracts already set for it, and no free agents yet.";
+const SAVING = "Saving…";
 const MINE = "mine";
 const LEAGUE = "league";
 const MINOR_LIST = "minor-to-1st";
@@ -237,8 +240,10 @@ const state = {
   filter: "all",
   search: "",
   pinned: new Set(),
+  listEpoch: 0,
   saving: new Set(),
   notes: new Map(),
+  shareNotes: new Map(),
 };
 
 const choiceKey = (teamKey, scorerId, kind) => `${teamKey}|${scorerId}|${kind}`;
@@ -316,6 +321,54 @@ function shareToggle(team) {
       say(status, "Not saved. The window may be closed or the save was refused.", "bad");
     }
   });
+  return label;
+}
+
+function paintShare(label) {
+  const teamKey = label.dataset.team;
+  const note = state.shareNotes.get(teamKey);
+  if (!note) {
+    return;
+  }
+  const box = label.querySelector("input");
+  const status = label.querySelector(".status");
+  if (note.saving) {
+    box.checked = note.wanted;
+    box.disabled = true;
+    say(status, SAVING);
+    return;
+  }
+  box.checked = state.sharing.get(teamKey) === true;
+  box.disabled = !anyOpen();
+  say(status, note.text, note.kind);
+}
+
+function paintShares(teamKey) {
+  for (const label of document.querySelectorAll("label.share")) {
+    if (label.dataset.team === teamKey) {
+      paintShare(label);
+    }
+  }
+}
+
+function shareSwitch(team) {
+  const label = shareToggle(team);
+  label.dataset.team = team.team_key;
+  const box = label.querySelector("input");
+  const status = label.querySelector(".status");
+  paintShare(label);
+  box.addEventListener("change", () => {
+    state.shareNotes.set(team.team_key, { saving: true, wanted: box.checked, text: SAVING, kind: "" });
+  });
+  new MutationObserver(() => {
+    const note = state.shareNotes.get(team.team_key);
+    const kind = status.classList.contains("good") ? "good" : status.classList.contains("bad") ? "bad" : "";
+    if (!note || !note.saving || kind === "") {
+      return;
+    }
+    state.shareNotes.set(team.team_key, { saving: false, wanted: note.wanted, text: status.textContent, kind });
+    paintShares(team.team_key);
+  }).observe(status, { childList: true, characterData: true, attributes: true, subtree: true });
   return label;
 }
 
@@ -536,13 +589,15 @@ async function saveChoice(team, player, value) {
   if (state.saving.has(key)) {
     return;
   }
+  const pinning = activeFilter().key === FILTERS.to_decide.key;
+  const epoch = state.listEpoch;
   state.saving.add(key);
-  state.notes.set(key, { text: "Saving…", kind: "" });
+  state.notes.set(key, { text: SAVING, kind: "" });
   for (const button of choiceButtons(key)) {
     button.disabled = true;
   }
   for (const status of choiceStatuses(key)) {
-    say(status, "Saving…");
+    say(status, SAVING);
     status.classList.add("choice-status");
   }
   let ok = false;
@@ -552,17 +607,29 @@ async function saveChoice(team, player, value) {
     ok = false;
   }
   state.saving.delete(key);
+  let note;
   if (ok) {
     state.choices.set(key, value);
-    state.pinned.add(key);
-    state.notes.set(key, { text: "Saved.", kind: "good" });
+    if (pinning && epoch === state.listEpoch) {
+      state.pinned.add(key);
+    }
+    note = { text: "Saved.", kind: "good" };
   } else {
-    state.notes.set(key, { text: NOT_SAVED, kind: "bad" });
+    note = { text: NOT_SAVED, kind: "bad" };
   }
+  state.notes.set(key, { text: "", kind: "" });
   repaintChoices();
-  const again = choiceButtons(key).find((button) => button.dataset.choice === value);
-  if (again) {
-    again.focus();
+  const active = document.activeElement;
+  if (!active || active === document.body) {
+    const again = choiceButtons(key).find((button) => button.dataset.choice === value);
+    if (again) {
+      again.focus();
+    }
+  }
+  state.notes.set(key, note);
+  for (const status of choiceStatuses(key)) {
+    say(status, note.text, note.kind);
+    status.classList.add("choice-status");
   }
 }
 
@@ -881,7 +948,7 @@ function overviewBlock(team) {
     choose.addEventListener("click", () => setView(team.team_key, FILTERS.to_decide.key));
     block.appendChild(choose);
   }
-  block.appendChild(shareToggle(team));
+  block.appendChild(shareSwitch(team));
   return block;
 }
 
@@ -903,10 +970,10 @@ function teamOverview(team) {
   }
   wrap.appendChild(dayNote(team));
   wrap.appendChild(deadMoneyLine(state.file.dead_money_as_of, "cap"));
-  wrap.appendChild(node("p", "Next season counts the contracts already set for it. A free agent counts there only once kept.", "muted next-season"));
+  wrap.appendChild(node("p", state.mine.has(team.team_key) ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"));
   if (state.mine.has(team.team_key)) {
     wrap.appendChild(nextRoomLine(team, "p"));
-    wrap.appendChild(shareToggle(team));
+    wrap.appendChild(shareSwitch(team));
   }
   return wrap;
 }
@@ -999,6 +1066,7 @@ function renderFilterButtons() {
     button.appendChild(node("span", String(countOf(spec)), "count"));
     button.addEventListener("click", () => {
       state.pinned.clear();
+      state.listEpoch += 1;
       state.filter = spec.key;
       renderFilterButtons();
       repaintCards();
@@ -1088,6 +1156,7 @@ function repaintCards() {
 
 function setView(view, filter = "all") {
   state.pinned.clear();
+  state.listEpoch += 1;
   state.view = view;
   state.filter = filter;
   state.search = "";
@@ -1112,6 +1181,7 @@ function ensureSearch() {
   input.maxLength = 60;
   input.addEventListener("input", () => {
     state.pinned.clear();
+    state.listEpoch += 1;
     state.search = input.value;
     renderFilterButtons();
     repaintCards();
@@ -1205,6 +1275,7 @@ async function load() {
     state.pinned = new Set();
     state.saving = new Set();
     state.notes = new Map();
+    state.shareNotes = new Map();
     fillPicker(file.teams);
     ensureSearch();
     el("search").value = "";

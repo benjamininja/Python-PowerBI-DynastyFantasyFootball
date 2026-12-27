@@ -144,10 +144,16 @@ TABLE_KEY = {"contract_choices": KEY, "team_choice_sharing": ("season_id", "team
 
 class FakeBackend:
     """`refuse` makes every write fail as a policy would. `unseen` rows are stored but not
-    returned by a read, as when another tab wrote them after this page loaded."""
+    returned by a read, as when another tab wrote them after this page loaded. `refuse_tables`
+    refuses the writes to those tables only. A write to a table in `hold` is not answered until
+    the test calls `release(table)`: the page then waits for it, as for a slow network."""
 
-    def __init__(self, person, window_rows, choices=(), sharing=(), fail=(), refuse=False, unseen=()):
+    def __init__(self, person, window_rows, choices=(), sharing=(), fail=(), refuse=False, unseen=(),
+                 refuse_tables=(), hold=()):
         self.person = person
+        self.refuse_tables = set(refuse_tables)
+        self.hold = set(hold)
+        self.held = []
         self.mine = set(PEOPLE[person])
         self.windows = window_rows
         self.choices = [dict(r) for r in choices]
@@ -183,10 +189,22 @@ class FakeBackend:
             return route.fulfill(status=406, headers=cors, json={"message": "not in the fake"})
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         if request.method != "GET":
-            return self._write(route, cors, request.method, table, query, request.post_data_json)
+            call = (route, cors, request.method, table, query, request.post_data_json)
+            if table in self.hold:
+                self.held.append(call)
+                return None
+            return self._write(*call)
         if table in self.fail:
             return route.fulfill(status=500, headers=cors, json={"message": "the fake fails this read"})
         return route.fulfill(status=200, headers=cors, json=self._read(table, query))
+
+    def release(self, table):
+        """Answer, in the order they came, the writes held for this table; later ones go through."""
+        self.hold.discard(table)
+        waiting = [call for call in self.held if call[3] == table]
+        self.held = [call for call in self.held if call[3] != table]
+        for call in waiting:
+            self._write(*call)
 
     def _read(self, table, query):
         if table == "my_teams":
@@ -213,8 +231,9 @@ class FakeBackend:
         self.writes.append((method, table, dict(body), {k: v.removeprefix("eq.") for k, v in query.items() if v.startswith("eq.")}))
         if table not in TABLE_KEY or set(body) - (INSERT_COLUMNS if method == "POST" else UPDATE_COLUMNS)[table]:
             return route.fulfill(status=403, headers=cors, json={"code": "42501", "message": "permission denied"})
+        refuse = self.refuse or table in self.refuse_tables
         if method == "POST":
-            if self.refuse or not self._can_write(table, body):
+            if refuse or not self._can_write(table, body):
                 return route.fulfill(status=403, headers=cors, json=refused)
             if self._find(table, {k: body[k] for k in TABLE_KEY[table]}) is not None:
                 return route.fulfill(status=409, headers=cors, json={"code": "23505", "message": "duplicate key"})
@@ -225,7 +244,7 @@ class FakeBackend:
             return route.fulfill(status=201, headers=cors, json=[self._shown(table, body)])
         keys = {k: query[k].removeprefix("eq.") for k in TABLE_KEY[table] if k in query}
         found = self._find(table, keys)
-        if found is None or self.refuse or not self._can_write(table, {**keys, **body}):
+        if found is None or refuse or not self._can_write(table, {**keys, **body}):
             return route.fulfill(status=200, headers=cors, json=[])
         if table == "contract_choices":
             found.update(body)

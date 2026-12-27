@@ -96,9 +96,9 @@ def tab(browser, site, request):
     context.on("request", lambda r: requested.append(r.url))
 
     def open_page(person, window_rows=None, choices=(), sharing=(), fail=(), file_status=200, get_session=None,
-                  file=None, refuse=False, unseen=()):
+                  file=None, refuse=False, unseen=(), refuse_tables=(), hold=()):
         backend = FakeBackend(person, windows() if window_rows is None else window_rows, choices, sharing, fail,
-                              refuse, unseen)
+                              refuse, unseen, refuse_tables, hold)
         context.route(f"{BACKEND}/**", backend.handle)
         body = CONTRACTS if file is None else file
         context.route("**/data/contracts.json", lambda route: route.fulfill(status=file_status, json=body))
@@ -350,7 +350,7 @@ def test_one_team_shows_both_seasons_the_read_day_the_next_season_line_and_the_d
     day = page.locator(".team-overview .day").text_content()
     assert "Salaries from the roster read on Nov 22, 2026" in day and "ET" in day
     assert page.locator(".team-overview .next-season").text_content() == (
-        "Next season counts the contracts already set for it. A free agent counts there only once kept.")
+        "Next season counts the contracts already set for it. The line below takes off the free agents you keep.")
     assert page.locator(".team-overview .dead-money-day").text_content() == DEAD_MONEY_LINE
     assert page.locator("#overview .block").count() == 0
     assert page.locator("section.team-cards h2").text_content() == "Players"
@@ -1000,7 +1000,7 @@ def test_the_filters_the_search_and_the_whole_league_write_nothing(tab):
 
 SEASON = THIS
 ROOM = "Next season's cap room with the kept players:"
-NOT_SAVED = "The choice was not saved."
+NOT_SAVED = "The choice was not saved. The window may be closed or the save was refused. Reload to see what is saved."
 
 
 def choice_button(page, scorer_id, value, team="T1"):
@@ -1207,7 +1207,7 @@ def test_a_choice_made_in_the_whole_league_saves_and_shows_in_its_row(tab):
     expect(page.locator('tr.league-row[data-scorer="s-102"] .choice-status')).to_have_text("Saved.")
     due = league_cell(page, "s-102", "due")
     assert "Your choice: Keep" in due and f"{ROOM} $32,500,000." in due
-    assert counts(page)["to_decide"] == 2
+    assert counts(page)["to_decide"] == 1
     assert [m for m, *_ in backend.writes] == ["POST"]
     assert backend.writes[0][2]["scorer_id"] == "s-102" and backend.writes[0][2]["team_key"] == "T1"
 
@@ -1307,3 +1307,185 @@ def test_on_a_phone_the_buttons_the_status_and_the_share_switch_stay_inside_the_
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     pick_league(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
+
+
+def share_box(page, team="T1"):
+    return page.locator(f'label.share[data-team="{team}"] input')
+
+
+def share_status(page, team="T1"):
+    return page.locator(f'label.share[data-team="{team}"] .status')
+
+
+def show_mine(page):
+    page.select_option("#picker", "mine")
+    page.locator('.block[data-team="T1"]').wait_for()
+
+
+def to_decide_count(page):
+    return page.locator('#filter-buttons button[data-filter="to_decide"] .count')
+
+
+def test_a_keep_under_all_moves_the_to_decide_count_down_by_one(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    assert counts(page)["to_decide"] == 2
+    choice_button(page, "s-102", "keep").click()
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    assert counts(page)["to_decide"] == 1
+    assert page.locator('.block[data-team="T1"] .choices-left').text_content() == "1 of 2 choices left to make."
+    apply_filter(page, "to_decide")
+    assert order(page, "T1") == ["s-101"]
+    assert counts(page)["to_decide"] == 1
+
+
+@pytest.mark.parametrize("change", ["filter", "search", "picker", "league"])
+def test_a_save_that_returns_after_the_list_was_changed_pins_nothing(tab, change):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", hold=("contract_choices",))
+    apply_filter(page, "to_decide")
+    choice_button(page, "s-102", "keep").click()
+    expect(choice_button(page, "s-102", "keep")).to_be_disabled()
+    if change == "filter":
+        apply_filter(page, "free_agents")
+    elif change == "search":
+        search(page, "Rob")
+    elif change == "picker":
+        pick(page, "T1")
+    else:
+        pick_league(page)
+    backend.release("contract_choices")
+    expect(to_decide_count(page)).to_have_text("1")
+    assert [m for m, *_ in backend.writes] == ["POST"]
+    if change == "search":
+        assert cards(page, "T1").locator("li.card").count() == 0
+        assert page.locator("section.team-cards .no-hit").count() == 1
+
+
+def test_a_save_made_under_to_decide_and_answered_before_any_change_still_pins_its_card(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", hold=("contract_choices",))
+    apply_filter(page, "to_decide")
+    choice_button(page, "s-102", "keep").click()
+    expect(choice_button(page, "s-102", "keep")).to_be_disabled()
+    backend.release("contract_choices")
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    assert order(page, "T1") == ["s-102", "s-101"]
+    assert counts(page)["to_decide"] == 2
+    apply_filter(page, "all")
+    assert counts(page)["to_decide"] == 1
+
+
+def test_a_share_write_still_running_when_a_choice_save_returns_ends_on_the_switch_that_is_on_the_page(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", hold=("team_choice_sharing",))
+    share_box(page).click()
+    expect(share_status(page)).to_have_text("Saving…")
+    assert share_box(page).is_disabled()
+
+    choice_button(page, "s-102", "keep").click()
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    expect(share_status(page)).to_have_text("Saving…")
+    assert share_box(page).is_disabled() and share_box(page).is_checked()
+
+    backend.release("team_choice_sharing")
+    expect(share_status(page)).to_have_text("Shared.")
+    assert share_box(page).is_checked() and share_box(page).is_enabled()
+    assert backend.sharing == {"T1": True}
+
+    choice_button(page, "s-102", "let_go").click()
+    expect(card(page, "s-102").locator(".choice-shown")).to_have_text("Your choice: Let go")
+    assert share_box(page).is_checked() and share_box(page).is_enabled()
+    expect(share_status(page)).to_have_text("Shared.")
+
+
+def test_a_share_write_still_running_when_the_view_changes_ends_on_the_switch_of_the_view_that_is_on_the_page(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", hold=("team_choice_sharing",))
+    share_box(page).click()
+    pick(page, "T1")
+    expect(share_status(page)).to_have_text("Saving…")
+    assert share_box(page).is_disabled() and share_box(page).is_checked()
+    show_mine(page)
+    expect(share_status(page)).to_have_text("Saving…")
+    assert share_box(page).is_disabled() and share_box(page).is_checked()
+    pick(page, "T1")
+
+    backend.release("team_choice_sharing")
+    expect(share_status(page)).to_have_text("Shared.")
+    assert share_box(page).is_checked() and share_box(page).is_enabled()
+    show_mine(page)
+    assert share_box(page).is_checked() and share_box(page).is_enabled()
+    assert share_status(page).text_content() == "Shared."
+    assert backend.sharing == {"T1": True} and [m for m, *_ in backend.writes] == ["POST"]
+
+
+def test_a_refused_share_shows_its_message_on_the_switch_that_is_on_the_page(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", hold=("team_choice_sharing",), refuse_tables=("team_choice_sharing",))
+    share_box(page).click()
+    choice_button(page, "s-102", "keep").click()
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    pick(page, "T1")
+    expect(share_status(page)).to_have_text("Saving…")
+
+    backend.release("team_choice_sharing")
+    expect(share_status(page)).to_contain_text("Not saved.")
+    assert not share_box(page).is_checked() and share_box(page).is_enabled()
+    assert backend.sharing == {}
+    assert [(m, t) for m, t, *_ in backend.writes] == [("POST", "contract_choices"), ("POST", "team_choice_sharing")]
+
+
+def test_after_a_save_the_focus_stays_in_the_search_box(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", hold=("contract_choices",))
+    choice_button(page, "s-102", "keep").click()
+    search(page, "r")
+    assert page.evaluate("document.activeElement.id") == "search"
+    backend.release("contract_choices")
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    assert page.evaluate("document.activeElement.id") == "search"
+
+
+def test_after_a_save_the_focus_goes_to_the_pressed_button_when_the_redraw_lost_it(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", hold=("contract_choices",))
+    choice_button(page, "s-102", "let_go").click()
+    page.locator('#filter-buttons button[data-filter="free_agents"]').focus()
+    assert page.evaluate("document.activeElement.dataset.filter") == "free_agents"
+    backend.release("contract_choices")
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    assert page.evaluate("document.activeElement.dataset.choice") == "let_go"
+    assert page.evaluate("document.activeElement.dataset.scorer") == "s-102"
+
+
+def test_the_next_season_sentence_points_to_the_line_below_only_on_the_readers_own_team(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    pick(page, "T2")
+    assert page.locator(".team-overview .next-season").text_content() == (
+        "Next season counts the contracts already set for it, and no free agents yet.")
+    assert page.locator(".team-overview .next-room").count() == 0
+    pick(page, "T1")
+    assert page.locator(".team-overview .next-season").text_content() == (
+        "Next season counts the contracts already set for it. The line below takes off the free agents you keep.")
+    assert page.locator(".team-overview .next-room").count() == 1
+
+
+def test_the_status_of_a_card_is_in_the_page_before_its_text_is_set(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    assert status(page, "s-102").get_attribute("role") == "status" and status(page, "s-102").text_content() == ""
+    page.evaluate("""() => {
+      window.__said = [];
+      new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.target.classList && record.target.classList.contains("choice-status")) {
+            for (const added of record.addedNodes) { window.__said.push(added.textContent); }
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    }""")
+    choice_button(page, "s-102", "keep").click()
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    assert "Saved." in page.evaluate("window.__said")
