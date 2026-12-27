@@ -72,14 +72,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-27, 16:55Z, session `b51700fe-b9f9-4f1e-8ebf-e48121321149`, started by dff-planner's reset at about 16:12Z. **Prepared for a clear,** on Ben's word at about 335K tokens; not compacted since its last clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and the word carried over that reset. No background command runs. The last accuracy pass was 2026-12-26, about 18:36Z. Size: 63 lines, about 11321 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-27, 17:15Z, session `08aec234-4830-426a-bb9d-55219e657d9b`, not compacted since its last clear, at work (not prepared). Ben typed `session-dispatch` in this chat on 2026-12-27. The last accuracy pass was 2026-12-26, about 18:36Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-0. **#1053** (medium; Ben's go stands in its body): nothing blocks it since #1069 closed. Its card stands in Backlog, and it carries `waits:planner` for issuecomment-8125219650: `docs/product/personas.md` still says that the review-queue page is not on `main`. When dff-planner has answered, taken the label off and moved the card to Ready, dispatch it with no new go, tier medium.
+0. **#1081** (low, `docs/product/personas.md` alone): builder `d1081-personas-review` works it (#1081 issuecomment-8125731546). When its PR is Green: re-proof, then Ben's merge word by button, since `docs/` is not on the closed list; then merge, pull, closeout. **Then #1053** (medium; Ben's go stands in its body, #1053 issuecomment-8125600917): blocked by #1081 alone. dff-planner moves its card to Ready when #1081 closes; dispatch it then with no new go.
 
-1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-27, about 16:43Z, at the closeout of `d1069-personas`: no card needs a move. #869 shows as `held-closed` too, but its line holds until Ben's date, 2027-03-01, so it is right. dff-planner has since answered both points, #462 and #1069 (#1069 issuecomment-8124750641). #988 shows as `held-closed`, but it waits for a daily run, so its line is right. Next: at the next closeout.
-2. **The pull of the main checkout** at each merge of another lane, on its manager's line; that manager then gets one line back. Done after PR #1078 (`091d1d6`). Open PRs of other lanes: #1062 and #1067 (etl), #1077 (app).
+1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-27, about 17:05Z: no card needs a move. #869 shows as `held-closed` too, but its line holds until Ben's date, 2027-03-01, so it is right. dff-planner has since answered both points, #462 and #1069 (#1069 issuecomment-8124750641). #988 shows as `held-closed`, but it waits for a daily run, so its line is right. Next: at the next closeout.
+2. **The pull of the main checkout** at each merge of another lane, on its manager's line; that manager then gets one line back. Done after PR #1078 (`091d1d6`). PR #1077 (app) merged at 17:01Z as `2f78bc7`: its pull waits for dff-app-manager's line. Open PRs of other lanes: #1062, #1067 and #1083 (etl).
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    - #558 brief 5: done, with four questions for dff-planner (#558 issuecomment-8124180398).
    - #981: done, with six questions for dff-planner (#981 issuecomment-8124385149).
@@ -93,13 +93,13 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### Waiting
 
 - **On Ben:** nothing of this manager. He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997). The entries in the queue file are dff-planner's, dff-app-manager's (#1065) and dff-etl-manager's (#1076).
-- **On dff-planner:** #1053, by the label `waits:planner` (Next, 0). The four questions on #558 brief 5 are answered (#558 issuecomment-8124511536). The six on #981 (issuecomment-8124385149) are due before it is dispatched. Not answered yet: the skill name in `docs/adr/0009-first-subagent-roster.md`, line 43, which no longer exists (PR #1051 issuecomment-8121437329).
+- **On dff-planner:** the card of #1053 to Ready once #1081 closes. The four questions on #558 brief 5 are answered (#558 issuecomment-8124511536). The six on #981 (issuecomment-8124385149) are due before it is dispatched. Not answered yet: the skill name in `docs/adr/0009-first-subagent-roster.md`, line 43, which no longer exists (PR #1051 issuecomment-8121437329).
 
 ### In flight
 
-- Builders of this manager: none.
-- Open PRs of this manager: none. Of dff-planner: #865 (draft, #673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
-- `main` is `091d1d6` (PR #1078), green in `tests`, and the main checkout is pulled to it and clean.
+- Builders of this manager: `d1081-personas-review`, session `3b265b89-15d1-4b34-833f-b861bb79dbd2`, ticket #1081, low, dispatched 2026-12-27 with no go; no PR yet.
+- Open PRs of this manager: none. Of dff-planner: #1084 (its state PR) and #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
+- `main` is `2f78bc7` (PR #1077); its `tests` run was still going at 17:10Z. The main checkout is at `091d1d6` and clean.
 
 ### The ground
 
@@ -116,7 +116,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 
 ### Reads and checks due
 
-- **By 2027-01-18:** the go-word trial ends (low and haiku, not held). Each no-go dispatch of this manager gets a line on #746, below issuecomment-8070459777; the last is #1069; #620 had his go.
+- **By 2027-01-18:** the go-word trial ends (low and haiku, not held). Each no-go dispatch of this manager gets a line on #746, below issuecomment-8070459777; the last is #1081; #620 had his go.
 - **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974).
 - **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last run: 2026-12-27, after PR #1078: nothing left to delete. `closeout.py --apply` right after `claude stop` can refuse, because the lock leaves by itself in between: start again from a dry run.
 - **dff-planner's own restart is on hold** (tools PR #564, `references/reset.md`): no session sends a planner's start line, and Ben types the two lines. Asked for it, this manager puts the two lines in Ben's queue as an Action, and takes the entry out once that chat is at work. When the claim leaves a planner's queue entry on its old id, this manager puts the new id in, after a look at `claude agents --json`.
