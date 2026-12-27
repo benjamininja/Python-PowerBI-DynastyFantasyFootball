@@ -6,13 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 13:45 UTC, session `499b932b-f770-43f9-bafb-7eed9c7e269c`, the lane's twenty-eighth. At work, not prepared. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 68 lines, 12,000 bytes; read list about 49,500 bytes.
+**Saved:** 2026-12-27, 13:38 UTC, session `499b932b-f770-43f9-bafb-7eed9c7e269c`, the lane's twenty-eighth. **Prepared for a clear** at about 305,000 tokens; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 70 lines, 12,500 bytes; read list about 50,000 bytes. `main` is at `9fcad55`; its `tests` run was still going at 13:38 UTC. The Daily Run of 2026-12-27 had not started then.
 
 ### Next (in order)
 
-**First: PR #1036** (#789, head `a855d7a`, CI green, merge state clean). F1 to F5 are closed; the manager's check of the F1 fix found **N1** (issuecomment-8121587127): after a held Chain, bound 2 of dff-planner's rule lets a row without a school make the prospect, with a wrong `player_key`. dff-planner has the question (label `waits:planner`): a small exception to bound 2 now, or a merge as it is with a ticket. Next: relay the answer to `e789-review-apply`; check the exception and its test; post the ruling table and the re-proof at the new head; then Ben's merge word by button. It merges first, and PR #901 of the app lane right after it: tell dff-app-manager when it is Green.
+**First: dispatch a sixth `e789-review-apply` for N1 of PR #1036** (#789, medium, not heavy; the same go of Ben, #789 issuecomment-8035215140), on its worktree and branch at `a855d7a`, pushed and green. The fifth has ended at its size limit and has not started N1; its state-back is #789 issuecomment-8121642660. Stop session `ed09b1f7` first, check that its row is gone, then `dispatch.ps1` with the same name and `-NoSetup` (`dispatch.md`, "Follow up"). The brief is dff-planner's ruling, whole: PR #1036 issuecomment-8121631547 (an exception to bound 2, rookie queue only, three tests); the gap is issuecomment-8121587127. The files are `notebooks/etl_review_apply.py`, `tests/test_review_apply.py` and the PR body where it describes bound 2; it takes `origin/main` in.
 
-**Right after that pair: #1040** (medium; Ben's go of 2026-12-27, "Show it the next day": #1040 issuecomment-8120308642; found in dff-planner's transcript, 12:25 UTC). Its body is the brief; a PR of its own, no turn on `scripts/run_pipeline.py`, before #790. It leans on the fix of F1, so its dispatch text names the final one. It changes `review.js` and its two tests, so tell dff-app-manager before the dispatch. Ben's word merges it.
+**Then PR #1036 itself.** F1 to F5 are closed: the manager read the F1 fix against the ruling (issuecomment-8121587127). There is no second review round. Next: check N1 against dff-planner's comment; post the ruling table with F1 closed and N1, then the re-proof at the new head; then Ben's merge word by button, since the PR changes `scripts/run_pipeline.py` and `docs/site/stages.yml`. It closes #789 only. It merges first, and PR #901 of the app lane right after it (open, clean at `c4823af`): tell dff-app-manager when PR #1036 is Green.
+
+**Right after that pair: #1040** (medium; Ben's go of 2026-12-27, "Show it the next day": #1040 issuecomment-8120308642; found in dff-planner's transcript, 12:25 UTC). Its body is the brief, and dff-planner has said that the final way of F1 changes nothing in it; the dispatch text names that way (PR #1036 issuecomment-8120839388 and issuecomment-8121631547). A PR of its own, no turn on `scripts/run_pipeline.py`, before #790. It changes `review.js` and its two tests, so tell dff-app-manager before the dispatch. Ben's word merges it.
 
 **Beside #1040, also right after that pair: #559 PR 2** (medium; Ben's go), first on `scripts/run_pipeline.py` and on migrations (dff-planner's order of 2026-12-27: #884 issuecomment-8120512475). Then #558 brief 5, then item 4 as it stands. **#980** goes beside #558 brief 5 (PR #1043 of the app lane is merged, `325ff96`); it adds no migration and waits for #559 PR 2 only on `docs/data_model.yml`. PR #1036 merges first, PR #901 right after it.
 
@@ -40,12 +42,12 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's.
-- **On dff-planner:** N1 of PR #1036 (issuecomment-8121587127); whether #1044 takes more stale places (#1044 issuecomment-8120220876); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** whether #1044 takes more stale places (#1044 issuecomment-8120220876); three stale texts named on #559 (issuecomment-8095090045); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #473 brief 4b, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow 4b. #403 waits for July 2027.
 
 ### In flight
 
-- `e789-review-apply`, #789 (medium, not heavy): session `ed09b1f7-fc63-4db2-966b-c8ac1d9395a4`, the fifth, dispatched 2026-12-27 (#789 issuecomment-8120909293) for F1 alone, on `worktree-e789-review-apply`; idle at `a855d7a`, waits for the answer on N1. The fourth is stopped. It holds the turn on `scripts/run_pipeline.py` until the merge.
+- **PR #1036,** head `a855d7a`: green, held by N1 alone. Its fifth builder, session `ed09b1f7-fc63-4db2-966b-c8ac1d9395a4`, has ended and is still listed; no builder of this lane is at work. #789 holds the turn on `scripts/run_pipeline.py` until the merge.
 - **The turn for `docs/data_model.yml`** is free again (PR #1047 of #1029 is merged, `0395abc`; `CONTEXT.md` is now `GLOSSARY.md`), and so is **the turn for migrations**; #559 PR 2 is next on both. `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue. PR 2 of #559 also takes `shrinks_by_design` for `dim_choice_window`, and Ben's merge question there names it. The next etl change of `docs/data_model.yml` also mends its header, lines 121 to 123 (a drop applies on Ben's approval, not on a run by hand).
 
 ### Peers
@@ -61,7 +63,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule).
 - For the planner's count on #746 by 2027-01-18: this lane made 5 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-27, 12:48 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 5; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-27, 13:38 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
@@ -81,7 +83,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - A comment whose text names a push command is written with the Write tool and posted in a call of its own: the git guard reads the words in a heredoc as a push.
 - The main checkout's `check_pii.py` reads a scratchpad file too (since #984); a missing file inside the repository counts as clean. Check a comment's text before it is posted, never in the same batch.
 - Never `cd` into a builder's worktree: it moves this session there.
-- **State saves:** on 2026-12-25 the eighteenth session wrote, committed and pushed from the branch's own worktree with no refusal, hooks included. The write guard refused it again on 2026-12-26 after a clear: use a small sparse clone of `state/dff-etl-manager` in the session's scratchpad (`.claude/memory` and `scripts`) and run its `scripts/check_pii.py` on each file by hand, since the clone has no commit hook.
+- **State saves:** on 2026-12-25 and 2026-12-27 a session wrote, committed and pushed from the branch's own worktree with no refusal, hooks included. If the write guard refuses it (2026-12-26, after a clear), use a small sparse clone of `state/dff-etl-manager` (`.claude/memory` and `scripts`) and run its `scripts/check_pii.py` on each file by hand, since the clone has no commit hook.
 - A builder's push form: `git push -u origin <branch>`. `git push origin HEAD` is refused by the builders' settings (#879 issuecomment-8040381383).
 - A reviewer packet also allows `git cat-file -p` and `git status`: Git Bash rewrites `origin/main:<path>` for a reviewer (PR #938 issuecomment-8042844408).
 - `claude agents --json` in PowerShell 5.1: put the parsed list in a variable and loop over it. Piped straight to `Select-Object` it prints one empty row.
