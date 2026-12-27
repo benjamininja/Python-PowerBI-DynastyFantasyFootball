@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 15:47 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. One background command waits for `main`'s `tests` run on `7bcd6d3`. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510). Worktrees of this lane: `a868-retire` and the state worktree.
+**Saved:** 2026-12-27, 16:03 UTC, by session `7a60311c-3a73-4055-8a58-1497a2ea0c96`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-27. It has not compacted since its clear. No background command is running. `main` stands at `7bcd6d3`, its `tests` run green. The preview of `main` runs in this chat's terminal panel (tab GM Desk preview, port 8510). Worktrees of this lane: `a868-retire` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -14,7 +14,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 1. **#1065**, Ben's batch of page updates (medium): the preview of #1059 is merged as `7bcd6d3`, closed out and tried from `main` (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it. One item stands there already. Its builder starts after #868's PR 2 has merged.
 2. **#1057**, Ben's live test of the review queue page: its steps are in his queue. After it, the counts of the next Daily Run go on #1057, with no name.
-3. **#868 PR 2**, the retirement of the two old pages (medium, not heavy): **PR #1068**, on Ben's go. The code review is over at `c2244d8`, two passes, no blocking finding; the manager sent back three lost test rules, since the brief's done condition is that none is lost (PR #1068 issuecomment-8123773042). `a868-retire` has pushed the three (`cec72e8`), and the manager has read them: all three are back. It was told that PR #1066 is on `main`; it takes `main` in and brings `preview.py`, its tests and the README's preview section in line. The two `contracts.json` are compared: the same bytes at `c2244d8`, and the backend has not changed since. At re-proof: read the next push, compare again if the backend changed, open the two old addresses, then **Ben's word by button.** #1069 holds the two stale texts of other lanes. **#999's PR 1 starts after this PR has merged,** and this lane moves that card to Ready and In Progress itself (#868 issuecomment-8122847753).
+3. **#868 PR 2**, the retirement of the two old pages (medium): **PR #1068 is Green at `d3adea4`** (PR #1068 issuecomment-8124498194) and **waits for Ben's word, asked by button in this chat,** for the merge and the closeout of `a868-retire`. Then: `main`'s newest `tests` run, the merge with `--match-head-commit`, one line to dff-docs-manager (the pull), the closeout, and one look at the two old live addresses. The PR closes no ticket: #868 gets a comment that says what is left. #1069 holds the two stale texts of other lanes. **#999's PR 1 starts after this PR has merged,** and this lane moves that card to Ready and In Progress itself (#868 issuecomment-8122847753).
 4. **#999**, the overview page (two PRs, each medium, `venv: light`, heavy; takes in #924): Ben's go for both is given (#999 issuecomment-8120730645, found in dff-planner's transcript), the briefs are issuecomment-8120591613. **PR 1 after #868's PR 2 has merged** (the order there; PR #1061 is on `main`), and when the heavy slot is free (Reads and checks due); PR 2 after PR 1. Ben's word merges each.
 5. **#964**, the locked decisions on the Contracts page (medium, heavy): Ben's go is given (#964 issuecomment-8069684775). After #559's PR 2; live by 2027-02-15.
 6. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -22,13 +22,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the live test of #1057 (dff-planner's entry in his queue), and his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes", sent to dff-docs-manager, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
+- **On Ben:** his word for PR #1068 (button in this chat); the live test of #1057 (dff-planner's entry in his queue), and his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes", sent to dff-docs-manager, `Session:` `7a60311c-3a73-4055-8a58-1497a2ea0c96`).
 - **On the planner:** nothing that holds this lane. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the other lanes:** nothing.
 
 ### In flight
 
-- `a868-retire` (#868 PR 2, medium, not heavy), session `cf9cb7bd-8b0b-4c19-8ee8-88dbc5a422f2`, branch `worktree-a868-retire`: PR #1068 at `d3adea4`, `main` taken in, CI running, not read yet.
+- `a868-retire` (#868 PR 2, medium, not heavy), session `cf9cb7bd-8b0b-4c19-8ee8-88dbc5a422f2`, branch `worktree-a868-retire`: PR #1068 at `d3adea4`, Green; waits for Ben's word. The session is idle.
 
 ### Peers
 
