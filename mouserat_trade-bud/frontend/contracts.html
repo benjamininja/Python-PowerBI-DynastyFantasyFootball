@@ -87,6 +87,14 @@
   .move-status, .commissioners, .private { color: var(--muted); font-size: 13px; }
   .choice-title { margin-right: 6px; color: var(--muted); }
   .choice-shown { font-weight: 600; }
+  .choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0; }
+  .choice-actions button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .choice-actions button:disabled, label.share input:disabled { cursor: not-allowed; opacity: 0.6; }
+  .status { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+  .status.good { color: var(--good); }
+  .status.bad { color: var(--bad); }
+  .next-room { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  label.share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 14px; }
   .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   button.filter[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.filter .count { margin-left: 2px; font-weight: 600; }
