@@ -218,8 +218,15 @@ status) against the list the previous good run published (#545).
   dynasty decision is lost when the player's row is `review` or `unmatched` again or
   gone; a Fantrax one when `dim_fantrax_crosswalk_override` has no row for the
   `scorer_id`. The apply steps print "nothing applied" without a database.
-  `fact_dynasty_ranking_metrics` rows already loaded take a new id at the source's next
-  `04h` load. No run files `review_fantrax_crosswalk` today (04z needs the retired
+  The same transaction of `04h_apply_review` sets the chosen id on the
+  `fact_dynasty_ranking_metrics` rows already loaded (#1040), so a dynasty decision shows in
+  the rankings at the next daily run: the rows of the review row's `source` and
+  `source_player_id` in that source's newest `snapshot_date` whose `gsis_id` is empty, and
+  only that column. A row that holds an id, an older snapshot, a `new_player`, a refused,
+  a withdrawn and a `not_sure` decision are left alone, and the dynasty count line ends
+  with how many ranking rows it corrected. The ranking rows share the Chain of the
+  crosswalk row, so a held Chain that is reloaded loses both and the decision applied
+  again corrects both; the rule of what is lost is the crosswalk's alone. No run files `review_fantrax_crosswalk` today (04z needs the retired
   Fantrax pulls); its stored open rows stay decidable.
 - **Never scheduled**: the live-draft chain (`04w` is retired, #857; `02d → 02f → 02e → 05a` read its saved files) and the
   manual-Excel rookie steps (`03x`, `03y`).

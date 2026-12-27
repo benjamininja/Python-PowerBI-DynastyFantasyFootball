@@ -84,7 +84,7 @@ def test_the_export_publishes_the_page_beside_index():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
     assert (
         '("index.html", "trade.html", "app.html", "app.js", "choices.html", "choices.js",\n'
-        '                 "contracts.html", "contracts.js", "team.html", "team.js")'
+        '                 "contracts.html", "contracts.js", "review.html", "review.js", "team.html", "team.js")'
     ) in export
 
 
@@ -135,9 +135,24 @@ def _scripts(html):
 def test_the_signed_in_section_links_to_contracts_beside_the_two_old_pages():
     (section,) = re.findall(r'<section class="panel" id="signed-in"[^>]*>(.*?)</section>', HTML, flags=re.S)
     links = re.findall(r'<a href="([a-z]+\.html)" id="([a-z-]+)">', section)
-    assert links == [("contracts.html", "contracts-link"), ("choices.html", "choices-link"), ("team.html", "team-link")]
+    assert links == [("contracts.html", "contracts-link"), ("choices.html", "choices-link"), ("team.html", "team-link"),
+                     ("review.html", "review-link")]
     assert '<p><a href="contracts.html" id="contracts-link">Contracts</a></p>' in section
+    team_line = '<p><a href="team.html" id="team-link">Your team\'s cap and dead money</a></p>'
+    review_line = '<p id="review-item" hidden><a href="review.html" id="review-link">Review queue</a></p>'
+    assert section.index(review_line) > section.index(team_line)
+    assert section.index(review_line) < section.index('id="sign-out"')
     assert "contracts.html" not in re.search(r'<nav class="panel" id="open-pages">(.*?)</nav>', HTML, flags=re.S).group(1)
+    assert "review.html" not in re.search(r'<nav class="panel" id="open-pages">(.*?)</nav>', HTML, flags=re.S).group(1)
+
+
+def test_the_review_link_is_hidden_at_each_render_and_decided_from_the_roles_already_read():
+    render = JS[JS.index("async function renderSignedIn()"):]
+    render = render[:render.index("\n}\n")]
+    assert render.index('el("review-item").hidden = true;') < render.index('client.from("my_teams")')
+    assert render.index('el("review-item").hidden = !mayReview(roles.data || []);') > render.index("if (teams.error || roles.error)")
+    assert render.count("client.from(") == 2, "no second read of the roles"
+    assert 'r.role === "app_admin" || (r.role === "commissioner" && String(r.league_key) === "football")' in JS
 
 
 def test_the_choices_page_policy_is_the_shell_policy_with_its_own_origin_for_the_static_file():
