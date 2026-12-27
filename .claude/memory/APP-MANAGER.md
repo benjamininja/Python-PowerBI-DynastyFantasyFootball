@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-27, 14:47 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. No background command is running. `main` stands at `e0405f8`, green. Current block: about 68 lines and 10,500 bytes. Worktrees of this lane: `a1050-pick-year`, `a1059-preview` and the state worktree.
+**Saved:** 2026-12-27, 14:54 UTC, by session `1461edcf-48f4-4c8b-a55d-1c7f516d54ce`, reset by dff-planner and at work, not prepared for a clear. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. It has not compacted since its clear. One background command waits for `main`'s `tests` run on `1506fd2`. Current block: about 68 lines and 10,500 bytes. Worktrees of this lane: `a1050-pick-year`, `a1059-preview` and the state worktree.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **PR #1061** (#1050 and #1058, prices for the 2029 picks and the two small rank tables; low, heavy), head `fce1b8d`: the code review is over with no blocking finding (issuecomment-8122758827; 111,995 tokens), and the last push adds the test that every published pick costs the same as on `main`, read and right. Next: CI green at this head, the re-proof, then Ben's word by button (site and ADR-0013). It merges before PR #1063 (docs lane, the same paragraph of `mouserat-trade-bud.md`, PR #1063 issuecomment-8122847345). Before #394's PR 2 (etl lane).
+1. **PR #1061** (#1050 and #1058, prices for the 2029 picks and the two small rank tables; low, heavy), head `fce1b8d`: the code review is over with no blocking finding (issuecomment-8122758827; 111,995 tokens), and the last push adds the test that every published pick costs the same as on `main`, read and right. The re-proof was Green there (issuecomment-8123005462), and Ben gave his word for the merge and the closeout at that head (issuecomment-8123119944). Then PR #1063 (docs lane) merged first, so the builder takes `main` in: one paragraph of `mouserat-trade-bud.md` (issuecomment by this manager after it). Next: CI at the new head, a check that nothing but PR #1063's files moved, Ben's word again by button, the merge with the lane's wait, the live page, the closeout. Before #394's PR 2 (etl lane).
 2. **#1059**, the local preview of GM Desk (medium, not heavy): dispatched 2026-12-27 as `a1059-preview`, on Ben's go (issuecomment-8122802485). At re-proof the manager runs the server in the builder's worktree and opens the pages. Then **#1065**, Ben's batch of page updates, blocked by it: his list goes there, and dff-planner sorts it.
    **#1057**, Ben's live test of the review queue page: its steps are in his queue. After it, the counts of the next Daily Run go on #1057, with no name.
 3. **#868 PR 2**, the retirement of the two old pages (medium, `venv: light`, not heavy): Ben's word is given (#868 issuecomment-8120860374); the brief is #868 issuecomment-8121005411. **Dispatch when the PR of #1040 (etl lane, builder `e1040-rank-ids`) (PR #1064) has merged:** both change `tests/test_review_page.py` and `tests/test_review_page_browser.py`. **#868's PR 2 and #999's PR 1 run one after the other,** whichever is free first, this one when both are; this lane moves each card to Ready and In Progress itself (#868 issuecomment-8122847753). `docs/reference/mouserat-trade-bud.md` is also a file of #1044 (docs lane): the second PR takes `main` in. At re-proof: the export on `main` and on the head, the two `contracts.json` compared, then the two old addresses opened.
@@ -29,8 +29,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: PR #1061 at `fce1b8d`, CI running.
-- `a1059-preview` (#1059, medium, not heavy), session `7c65eb84-0679-498e-9afc-2faed7639c50`, branch `worktree-a1059-preview`: at work.
+- `a1050-pick-year` (#1050 and #1058, low, heavy), session `f366a70d-7ac0-4fd3-aede-ed2ef1a2729b`, branch `worktree-a1050-pick-year`: takes `main` into PR #1061.
+- `a1059-preview` (#1059, medium, not heavy), session `7c65eb84-0679-498e-9afc-2faed7639c50`, branch `worktree-a1059-preview`: at work, PR #1066 is open.
 
 ### Peers
 
