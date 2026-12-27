@@ -6,15 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 16:07 UTC, session `ca9850d5-1f3a-412f-b463-de1b5f80364e`, the lane's thirty-first, at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. `main` is at `2fc27eb` (PR #1064); its `tests` run was still going at 15:28 UTC: no merge before it is green. The Daily Run of 2026-12-27 had not started at 15:28 UTC.
+**Saved:** 2026-12-27, 16:20 UTC, session `ca9850d5-1f3a-412f-b463-de1b5f80364e`, the lane's thirty-first. **Prepared for a clear** at about 305,000 tokens; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. Current block: 79 lines, about 14,200 bytes; read list about 50,000 bytes. `main` is at `0a5f036` (PR #1068) and its `tests` run was still going at 16:17 UTC: no merge before it is green. The Daily Run of 2026-12-27 had not started at 16:17 UTC.
 
 ### Next (in order)
 
-**First: PR #1062 (#559 PR 2).** F1 closed; F10 blocking, pushed at `32b7211`; dff-planner answered F11 with a code change (PR #1062 issuecomment-8124511523), sent to its builder at 16:07 UTC. The builder posts its one answer. Then a fresh reviewer re-checks F10 and what F11 changed, and nothing else (first re-check: issuecomment-8123905330). Then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Ben has ruled that a keep goes with a traded player (#559 issuecomment-8124155741): it changes nothing in this PR.
+**First: merge PR #1070 (#551 brief 2)** at `2a9b4d4`, on Green alone, as soon as `main`'s `tests` run is green. The round is over (two passes, no blocking finding open) and the re-proof is posted: PR #1070 issuecomment-8124784097. After the merge: a line on #551 that says what is left (briefs 3 to 5 and 7), then the closeout of `e551-roster-diff`. A1 to A4 of that comment are for brief 4: dff-planner adds the lines. Briefs 3 and 4 also have new lines: #551 issuecomment-8124511534.
 
-**PR #1067 (#1060): two start times, `7dcafe2`.** Green, reviewed, dff-planner reads no breach, the re-proof is posted. **Ben's word is given for `7dcafe2`** (button in this chat, 16:09 UTC; recorded on the PR). Merge only after the Daily Run of 2026-12-27 has started (a background wait in this chat tells it; a clear drops the wait), and not between 05:47 and 11:17 UTC. Then the closeout of `e1060-daily-start`.
+**Then PR #1062 (#559 PR 2)** at `8136a7e`, every check SUCCESS, CLEAN. The builder's one answer: issuecomment-8124755720. A fresh reviewer re-checks F10 (the finding: issuecomment-8123905330) and reads what F11 changed, `_relabelled` and `stored_expectations` in `notebooks/etl_rollover.py`, against dff-planner's rule (issuecomment-8124511523), and nothing else. Then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Ben has ruled that a keep goes with a traded player (#559 issuecomment-8124155741): it changes nothing in this PR.
 
-**PR #1070 (#551 brief 2).** First review: issuecomment-8124282406 (F1 and F2 blocking and upheld). dff-planner answered F3 and the six readings with two small changes (issuecomment-8124511508), sent to its builder at 16:07 UTC. After its one answer a fresh reviewer re-checks F1, F2 and those two. Both files are on the closed list, so it merges on Green alone. Briefs 3 and 4 have new lines: #551 issuecomment-8124511534.
+**PR #1067 (#1060): two start times.** Green, reviewed, no breach, the re-proof is posted. **Ben's word is given for `7dcafe2`** (button in this chat, 16:09 UTC; PR #1067 issuecomment-8124632951). Merge once the Daily Run of 2026-12-27 has started (look with `gh run list --workflow etl-daily.yml --limit 1`; no wait is running), and not between 05:47 and 11:17 UTC. Then the closeout of `e1060-daily-start`.
 
 **After the first Daily Run that holds the three new apply steps** (`03z_apply_fuzzy_review`, `04z_apply_review`, `04h_apply_review`): read that each passed and that its Chain published, and post it on #789. Post its counts per list on #1057 too: the dynasty list's count tells whether dff-planner asks Ben for #1045 now (#884 issuecomment-8123246224).
 
@@ -45,14 +45,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** brief 5 of #551; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** brief 5 of #551, and the lines for brief 4 from PR #1070 (issuecomment-8124784097); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- **`e551-roster-diff`,** session `80c3374c-276b-49ee-8dd8-fb1c7667e78a`: #551 brief 2, medium, dispatched 2026-12-27, 15:29 UTC (#551 issuecomment-8123835069). PR #1070; fixing F1 and F2 since 15:55 UTC.
-- **`e559-rollover`,** session `b0b1b27f-2856-4624-98ac-ccc0a42409fa`, the second on this branch: PR #1062 for #559 PR 2, medium, dispatched 2026-12-27, 15:18 UTC (#559 issuecomment-8123517676). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
-- **`e1060-daily-start`,** session `3cd34b4c-5ca4-4f30-ad56-b3df9ab8f887`, the second on this branch: PR #1067, low, dispatched 2026-12-27, 15:48 UTC.
+- **`e551-roster-diff`,** session `80c3374c-276b-49ee-8dd8-fb1c7667e78a`: PR #1070, done and idle; pushes nothing more. Closeout after the merge.
+- **`e559-rollover`,** session `b0b1b27f-2856-4624-98ac-ccc0a42409fa`, the second on this branch: PR #1062 for #559 PR 2, medium, dispatched 2026-12-27, 15:18 UTC (#559 issuecomment-8123517676); idle, pushes nothing more. It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
+- **`e1060-daily-start`,** session `3cd34b4c-5ca4-4f30-ad56-b3df9ab8f887`, the second on this branch: PR #1067, low, dispatched 2026-12-27, 15:48 UTC; done and idle.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -69,7 +69,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
 - For the planner's count on #746 by 2027-01-18: this lane made 5 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-27, 15:23 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 5; no readable HEAD 0; refused for another reason 4; outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-27, 16:17 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 3; no readable HEAD 0; refused for another reason 6; outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
