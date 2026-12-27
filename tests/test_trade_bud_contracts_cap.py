@@ -1,12 +1,11 @@
-"""The figures of GM Desk's team page (#867): the router, and the file the exporter writes from it.
+"""The cap and dead money figures of GM Desk's Contracts page (#868, from the team page of #867):
+the router's `teams` entries (seasons, drops, charges, names, the day), and the file the exporter writes.
 
 Made-up teams, players and amounts in the router tests. The last class runs on the published
 snapshot: every figure the file shares with data_access.teams_with_cap() (the reader that
 tests/test_cap_consumers.py holds equal to the bot's) is equal to it, and a team's charges
-add up to its dead money."""
-import importlib.util
+add up to its dead money. The rest of the file, the roster and its moves, is in test_trade_bud_contracts.py."""
 import json
-import re
 import sys
 import types
 from pathlib import Path
@@ -33,7 +32,7 @@ except ImportError:
     sys.modules["fastapi"] = _stub
 
 import data_access as da  # noqa: E402
-from routers import team  # noqa: E402
+from routers import contracts  # noqa: E402
 
 CAPTURED = pd.Timestamp("2026-11-22T15:30:00", tz="UTC")
 
@@ -55,6 +54,14 @@ def _drop(transaction_id, scorer_id, season_id, gsis_id, pct, money, source="ros
             "cap_hit_pct": pct, "dead_money": money, "contract_source": source}
 
 
+def _ledger(first, second):
+    """The roster table: one made-up copy per team, only to carry the ledger day of each."""
+    return pd.DataFrame({
+        "team_key": ["T1", "T2"], "scorer_id": ["r1", "r2"], "gsis_id": [None, None], "contract_id": ["1st", "1st"],
+        "contract_value": [1.0, 1.0], "roster_slot": ["Bench", "Bench"], "season": ["2026-2027", "2026-2027"],
+        "ledger_captured_at": pd.Series([first, second], dtype="datetime64[us, UTC]")})
+
+
 def _tables():
     caps = _cap_rows("T2") + _cap_rows("T1")
     dead = [
@@ -66,22 +73,32 @@ def _tables():
         _drop("t4", "s4", "2025-2026", "g1", 0.5, 9.0, when="2025-10-01"),
     ]
     return {
-        "dim_fantasy_teams": pd.DataFrame({"team_key": ["T2", "T1"], "team_name": ["Team Two", "Team One"]}),
+        "dim_season": pd.DataFrame({"season_id": ["2026-2027", "2027-2028"], "season_start_year": [2026, 2027]}),
+        "dim_fantasy_teams": pd.DataFrame({"team_key": ["T2", "T1"], "team_name": ["Team Two", "Team One"],
+                                           "conference": ["East", "East"], "division": ["North", "North"]}),
+        "dim_position": pd.DataFrame({"position_raw": ["WR", "TE"], "position_group": ["WR", "TE"],
+                                      "side_of_ball_sort_order": [1, 1], "position_sort_order": [3, 4]}),
         "fact_team_cap": pd.DataFrame(caps),
         "fact_dead_money": pd.DataFrame(dead),
         "dim_nfl_players": pd.DataFrame({"gsis_id": ["g1", None], "display_name": ["Pat Placeholder", "No Key"],
-                                         "position": ["WR", "TE"]}),
-        "dim_fantrax_crosswalk": pd.DataFrame({"scorer_id": ["s2", "s9"], "player_name": ["Quinn Crosswalk", "Other"]}),
-        "fact_fantasy_teams": pd.DataFrame({"team_key": ["T1", "T2"], "ledger_captured_at": pd.Series(
-            [pd.Timestamp("2026-11-20T15:00:00", tz="UTC"), pd.Timestamp("2026-12-03T15:00:00", tz="UTC")],
-            dtype="datetime64[us, UTC]")}),
+                                         "position": ["WR", "TE"], "team_abbr": ["AAA", "BBB"],
+                                         "birth_date": ["2000-06-15", "1999-01-01"]}),
+        "dim_fantrax_crosswalk": pd.DataFrame({"scorer_id": ["s2", "s9"], "player_name": ["Quinn Crosswalk", "Other"],
+                                               "position_raw": ["WR", "TE"], "nfl_team": ["CCC", "DDD"]}),
+        "fact_fantasy_teams": _ledger(pd.Timestamp("2026-11-20T15:00:00", tz="UTC"),
+                                      pd.Timestamp("2026-12-03T15:00:00", tz="UTC")),
+        "fact_salary_price_list": pd.DataFrame({"season": [2027], "scorer_id": ["r1"], "salary": [1.0]}),
+        "fact_contract_move": pd.DataFrame({"list_name": [], "team_key": [], "scorer_id": [], "move_to": [],
+                                            "reason": [], "status": []}),
+        "dim_scoring_period": pd.DataFrame({"season_id": ["2026-2027"], "period": [17],
+                                            "end_date": pd.to_datetime(["2027-01-10"])}),
     }
 
 
 def _run(monkeypatch, tables=None):
     tables = tables or _tables()
-    monkeypatch.setattr(team.da, "read_parquet", lambda name: tables[name])
-    return team.cap()
+    monkeypatch.setattr(contracts.da, "read_parquet", lambda name: tables[name])
+    return contracts.contracts()
 
 
 def _team(out, key):
@@ -181,8 +198,7 @@ def test_the_file_carries_the_day_the_dead_money_is_from_as_the_one_function_wor
 
 def test_a_table_with_no_ledger_date_gives_a_null_day_never_a_guess(monkeypatch):
     tables = _tables()
-    tables["fact_fantasy_teams"] = pd.DataFrame({"team_key": ["T1", "T2"],
-                                                 "ledger_captured_at": pd.Series([pd.NaT, pd.NaT], dtype="datetime64[us, UTC]")})
+    tables["fact_fantasy_teams"] = _ledger(pd.NaT, pd.NaT)
     out = _run(monkeypatch, tables)
     assert "dead_money_as_of" in out and out["dead_money_as_of"] is None
     assert [t["team_key"] for t in out["teams"]] == ["T1", "T2"]
@@ -192,7 +208,7 @@ def test_the_payload_is_browser_strict_json(monkeypatch, tmp_path):
     src = (REPO / "mouserat_trade-bud" / "export_static.py").read_text(encoding="utf-8")
     ns = {"json": json, "Path": Path, "pd": pd}
     exec(src[src.index("def _nulls_for_nan"): src.index("def export(")], ns)
-    path = tmp_path / "team_cap.json"
+    path = tmp_path / "contracts.json"
     tables = _tables()
     tables["fact_team_cap"].loc[0, "cap_room"] = float("nan")
     ns["_write_json"](path, _run(monkeypatch, tables))
@@ -206,29 +222,13 @@ def test_the_payload_is_browser_strict_json(monkeypatch, tmp_path):
     assert _team(parsed, "T1")["drops"][1]["charges"][0]["dead_money"] == 10.0
 
 
-def test_the_local_dev_server_includes_the_team_and_the_choices_routers():
-    text = (_BACKEND / "main.py").read_text(encoding="utf-8")
-    assert re.search(r"^from routers import .*\bchoices\b.*\bteam\b", text, flags=re.M)
-    assert "app.include_router(choices.router)" in text and "app.include_router(team.router)" in text
-
-
-def test_the_local_dev_server_serves_the_two_routes():
-    if not hasattr(sys.modules["fastapi"], "FastAPI"):
-        pytest.skip("the real fastapi is not installed")
-    spec = importlib.util.spec_from_file_location("trade_bud_dev_server", _BACKEND / "main.py")
-    server = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(server)
-    paths = {route.path for route in server.app.routes}
-    assert {"/team/cap", "/choices/candidates"} <= paths
-
-
 def _same(a, b):
     return (a is None and pd.isna(b)) or (a is not None and a == b)
 
 
 @pytest.fixture(scope="module")
 def file():
-    return team.cap()
+    return contracts.contracts()
 
 
 class TestPublishedSnapshot:

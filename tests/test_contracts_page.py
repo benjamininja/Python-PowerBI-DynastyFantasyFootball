@@ -1,18 +1,17 @@
 """Static checks of GM Desk's Contracts page, contracts.html and contracts.js (#868, PRs 1b-1,
-1b-2 and 1c; ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those of
-choices.html: no rule is loosened. Since 1c the page writes, in two functions only, moved from
-choices.js and held equal to it by text; what it moved from team.js is held the same way. The
-filters, the search and the whole league of 1b-2 add no request, no sort and no markup: every
-value is still written as text."""
+1b-2, 1c and 2; ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those
+of the shell, app.html and app.js, with its own origin for the static file and no sign-in
+callback: no rule is loosened. The page writes, in two functions only. It is the one page of
+GM Desk that holds the choices, the share switch, the cap and the dead money, since choices.html
+and team.html only send the visitor on (test_app_page.py). The filters, the search and the whole
+league add no request, no sort and no markup: every value is still written as text, and a figure
+that is missing never reads as zero."""
 import re
 from pathlib import Path
 
 FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
 SHELL_HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
 SHELL_JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
-CHOICES_HTML = (FRONTEND / "choices.html").read_text(encoding="utf-8")
-CHOICES_JS = (FRONTEND / "choices.js").read_text(encoding="utf-8")
-TEAM_JS = (FRONTEND / "team.js").read_text(encoding="utf-8")
 HTML = (FRONTEND / "contracts.html").read_text(encoding="utf-8")
 JS = (FRONTEND / "contracts.js").read_text(encoding="utf-8")
 
@@ -47,9 +46,10 @@ def _block(name, js):
     return js[start.start(): js.index("\n", js.index(";\n", start.start()))]
 
 
-def test_the_policy_is_the_one_of_the_choices_page():
-    csp = _csp(HTML)
-    assert csp == _csp(CHOICES_HTML)
+def test_the_policy_is_the_shells_but_for_its_own_origin_for_the_static_file():
+    csp, shell = _csp(HTML), _csp(SHELL_HTML)
+    assert {k: v for k, v in csp.items() if k != "connect-src"} == {k: v for k, v in shell.items() if k != "connect-src"}
+    assert shell["connect-src"] == [BACKEND]
     assert csp["default-src"] == ["'none'"]
     assert csp["connect-src"] == ["'self'", BACKEND]
     assert csp["script-src"] == ["'self'", CDN_BUILD]
@@ -73,7 +73,9 @@ def test_the_page_holds_the_shells_constants_and_the_tab_only_session():
     for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY"):
         assert _const(name) == _const(name, SHELL_JS), name
     assert _const("PUBLISHABLE_KEY").startswith("sb_publishable_")
-    assert _block("client", JS) == _block("client", CHOICES_JS)
+    shell_client = _block("client", SHELL_JS)
+    assert "detectSessionInUrl: true" in shell_client
+    assert _block("client", JS) == shell_client.replace("detectSessionInUrl: true", "detectSessionInUrl: false")
     assert "storage: window.sessionStorage" in JS
     assert "persistSession: true" in JS and 'flowType: "pkce"' in JS and "detectSessionInUrl: false" in JS
     assert "localStorage" not in JS and "document.cookie" not in JS
@@ -100,7 +102,7 @@ def _without_writes(js):
 def test_the_page_uses_only_the_four_app_tables_and_writes_in_the_two_moved_functions_only():
     assert 'db: { schema: "app" }' in JS
     assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', JS))) == TABLES
-    for needle in (".upsert(", ").delete(", ".rpc(", ".schema("):
+    for needle in (".upsert(", ").delete(", ".rpc(", ".schema(", "locked_value", "changed_at", "action_id"):
         assert needle not in JS, needle
     assert not re.search(r'from\("[a-z_]+"\)\s*\.delete\(', JS) and "table.delete(" not in JS
     rest = _without_writes(JS)
@@ -134,7 +136,7 @@ def test_the_network_layer_is_one_static_function_and_one_client():
     assert "http://" not in JS and "http://" not in HTML
 
 
-def test_the_read_order_is_the_choices_pages():
+def test_the_read_order_is_the_session_the_teams_the_windows_the_file_the_choices_and_the_sharing():
     load = _function("load", JS)
     read = [m for m in re.findall(r'client\.auth\.getSession|from\("([a-z_]+)"\)|api\(([A-Z_]+)\)', load)]
     assert [a or b or "getSession" for a, b in read] == [
@@ -144,21 +146,8 @@ def test_the_read_order_is_the_choices_pages():
     assert load.index("window.location.replace(SHELL_URL)") < load.index('from("my_teams")')
 
 
-def test_what_was_moved_is_moved_as_it_was():
-    for name in ("node", "api", "when", "show"):
-        assert _function(name, JS) == _function(name, CHOICES_JS), name
-    for name in ("money", "rate", "seasonTitle", "capTable", "dayNote", "deadMoneyLine", "dropRow", "dropList"):
-        assert _function(name, JS) == _function(name, TEAM_JS), name
-    for name in ("CAP_ROWS", "DOLLARS", "MONTHS", "DAY_PATTERN"):
-        assert _block(name, JS) == _block(name, TEAM_JS), name
-    assert _const("NOT_AVAILABLE") == _const("NOT_AVAILABLE", TEAM_JS)
-    assert _const("NOT_APPLICABLE") == _const("NOT_APPLICABLE", TEAM_JS)
-
-
-def test_the_writes_and_the_share_switch_are_moved_from_the_choices_page_as_they_were():
-    for name in ("writeChoice", "writeShared", "shareToggle", "say"):
-        assert _function(name, JS) == _function(name, CHOICES_JS), name
-    assert _const("DUPLICATE_KEY") == _const("DUPLICATE_KEY", CHOICES_JS) == "23505"
+def test_the_writes_and_the_share_switch_keep_their_order_of_insert_then_update_and_their_words():
+    assert _const("DUPLICATE_KEY") == "23505"
     write = _function("writeChoice", JS)
     assert write.index("table.insert(") < write.index("made.error.code !== DUPLICATE_KEY") < write.index("table.update(")
     assert write.count("data.length === 1") == 2
@@ -260,6 +249,18 @@ def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_th
     assert "+ player.price" not in JS and "+= player.price" not in JS
 
 
+def test_the_page_adds_up_no_figure_it_prints_in_the_cap_table_or_the_dead_money_charges():
+    for name in ("money", "rate", "capTable", "dropRow", "dropList"):
+        text = _function(name, JS)
+        for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.max", "Math.min", "Math.abs",
+                       "Math.floor", "Math.ceil", "Math.trunc", "parseFloat(", "Number("):
+            assert needle not in text, (name, needle)
+        assert set(re.findall(r"Math\.\w+", text)) <= {"Math.round"}, name
+        assert not re.search(r"[\w)\]] [-*/%] [\w(]", text), f"{name}: no arithmetic between two values"
+        assert not re.search(r"[\w)\]] \+ [\w(\d]", text), f"{name}: no addition of two values"
+        assert re.findall(r"\+\+|--", text) == [], name
+
+
 def test_the_share_switch_stands_on_each_own_teams_block_and_one_team_view_and_nowhere_else():
     assert "shareSwitch(team)" in _function("overviewBlock", JS)
     one = _function("teamOverview", JS)
@@ -279,8 +280,6 @@ def test_a_share_write_ends_on_the_switch_that_is_on_the_page_around_the_moved_t
     assert "box.disabled = true;" in paint and "say(status, SAVING);" in paint and "say(status, note.text, note.kind);" in paint
     assert "state.sharing.set(" not in JS.replace(_function("shareToggle", JS), "")
     assert "state.shareNotes = new Map();" in _function("load", JS)
-    for name in ("writeChoice", "writeShared", "shareToggle", "say"):
-        assert _function(name, JS) == _function(name, CHOICES_JS), name
 
 
 def test_a_save_pins_its_card_only_from_the_to_decide_list_and_only_while_the_list_is_unchanged():
@@ -306,7 +305,7 @@ def test_after_a_save_the_focus_moves_only_when_the_redraw_lost_it_and_the_statu
 
 def test_the_readme_says_the_contracts_page_writes_the_choices_and_the_share_switch_in_an_open_window():
     readme = (FRONTEND.parent / "README.md").read_text(encoding="utf-8")
-    (lines,) = re.findall(r"^frontend/contracts\.html(.*?)^frontend/team\.html", readme, flags=re.S | re.M)
+    (lines,) = re.findall(r"^frontend/contracts\.html(.*?)^frontend/review\.html", readme, flags=re.S | re.M)
     text = " ".join(lines.split())
     assert "read only for now" not in text and "it writes nothing" not in text
     assert "choices and the share switch" in text and "Data API" in text and "while a window is open" in text
@@ -414,6 +413,52 @@ def test_the_page_is_named_gm_desk_and_credits_its_sources():
     assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
     assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
     assert "/docs/DATA-USE.md" in footer
+
+
+def test_a_figure_that_is_missing_reads_as_missing_never_as_zero():
+    assert re.search(r'const NOT_AVAILABLE = "Not available";', JS)
+    assert "|| 0" not in JS and "?? 0" not in JS
+
+
+def test_an_amount_is_printed_by_the_currency_format_so_a_negative_reads_minus_dollar():
+    assert 'new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })' in JS
+    assert "DOLLARS.format(value)" in JS
+    assert "`$${" not in JS, "no hand-built dollar string, which prints a negative as $-5"
+
+
+def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error_text():
+    load = _function("load", JS)
+    assert load.index("try {") < load.index("client.auth.getSession()") < load.index("} catch")
+    assert "const { data, error } = await client.auth.getSession();" in load
+    assert re.search(r'if \(error\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert load.index("if (error)") < load.index("window.location.replace(SHELL_URL)")
+    assert 'catch (failure) {\n    show("read-error");' in load
+
+
+def test_the_dead_money_line_is_the_trade_pages_words_written_as_text_never_through_a_date():
+    trade = (FRONTEND / "trade.html").read_text(encoding="utf-8")
+    assert "'Dead Money as of '" in trade
+    assert "`Dead Money as of ${text}`" in JS and '"unknown"' in JS and "'unknown'" in trade
+    months = re.findall(r"'(\w{3})'", re.search(r"const MONTHS = \[(.*?)\];", trade, flags=re.S).group(1))
+    assert re.findall(r'"\d\d": "(\w{3})"', JS) == months and len(months) == 12
+    line = _function("deadMoneyLine", JS)
+    assert "Date" not in line and "timeZone" not in line
+    assert re.search(r"typeof day === \"string\" \? DAY_PATTERN\.exec\(day\) : null", line)
+    assert 'node("p", `Dead Money as of ${text}`' in line
+
+
+def test_the_line_stands_under_the_cap_table_of_the_one_team_view_and_under_the_charges_heading():
+    one = _function("teamOverview", JS)
+    assert 'wrap.appendChild(deadMoneyLine(state.file.dead_money_as_of, "cap"));' in one
+    assert one.index("capTable(team)") < one.index("dayNote(team)") < one.index('deadMoneyLine(state.file.dead_money_as_of, "cap")')
+    drops = _function("dropList", JS)
+    assert drops.index('node("h3", "Dead money charges")') < drops.index('deadMoneyLine(day, "charges")') < drops.index("team.drops.length === 0")
+    assert "dropList({ ...team, drops }, state.file.dead_money_as_of)" in _function("renderDead", JS)
+
+
+def test_the_roster_read_sentences_speak_of_salaries():
+    assert "`Salaries from the roster read on ${at}. They cover both seasons.`" in JS
+    assert '"The day of the roster read is not recorded for these salaries."' in JS
 
 
 def test_the_export_publishes_the_page_and_its_script():

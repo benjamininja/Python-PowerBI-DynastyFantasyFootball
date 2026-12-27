@@ -3,7 +3,7 @@
 The page is served from the frontend folder over http and run in Chromium with the real,
 pinned supabase-js build from its CDN. Every request to the one backend goes to the fake of
 app_page_review, and the lookup file is answered with made-up rows. A made-up session is put
-in the tab's sessionStorage, as test_choices_page_browser does. Marked `browser`: it skips
+in the tab's sessionStorage, as test_contracts_page_browser does. Marked `browser`: it skips
 where Chromium is not installed; CI runs it in the app-browser job, where REQUIRE_BROWSER=1
 makes that skip a failure.
 """

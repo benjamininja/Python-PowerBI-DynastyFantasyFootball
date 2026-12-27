@@ -41,9 +41,10 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
   profiles.py         stance / risk / trade-activity inference + confidence tiers
   pick_value.py       draft-pick valuation off dim_pick_value_curve
   pareto.py           asset valuation + trade asymmetry math
-  routers/            teams, assets, positional, trade, choices, team, contracts
+  routers/            teams, assets, positional, trade, contracts
   routers/contracts.py  GM Desk's Contracts page (#868): each team's roster with contract, position
-                      group, FA price and due moves, beside its cap (data/contracts.json, written by the exporter)
+                      group, FA price and due moves, beside its cap and dead money (data/contracts.json,
+                      written by the exporter)
 frontend/trade.html Single dependency-free page. No build step, no framework.
 frontend/index.html The site's main address (#944): no script, no style; it sends the
                     visitor on to app.html, GM Desk's front page.
@@ -51,10 +52,6 @@ frontend/app.html   The app's signed-in shell (#786): Discord sign-in through Su
   app.js              Auth, the session kept for the tab only, the caller's roles read
                       from app.my_teams and app.my_roles. Loads one pinned supabase-js
                       build; its CSP pins network calls to the one backend.
-frontend/choices.html GM Desk's contract choices page (#682): an owner's candidates with
-  choices.js          their locked prices (data/choices.json, from routers/choices.py), his
-                      saved choices and share toggle through the Data API, read only outside
-                      an open window. Same session, same build, same constants as the shell.
 frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the whole league), the
   contracts.js        window line, the overview, filters with counts and a search by name, a
                       card per player with what is due, and dead money by drop
@@ -62,17 +59,16 @@ frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the wh
                       window and the saved choices through the Data API. It writes the owner's
                       choices and the share switch through the Data API, only while a window is
                       open, and nothing else. Same session, same build, same constants as the shell.
-frontend/team.html  GM Desk's team page (#867): an owner's cap for this season and the next,
-  team.js             and each dead money charge (data/team_cap.json, from routers/team.py),
-                      his team from app.my_teams only; reads and writes nothing else.
 frontend/review.html GM Desk's review queue page (#788): what the pipeline could not link, for a
   review.js           commissioner of football or an app admin, settled with one click each
                       (data/review.json, from routers/review.py; the rows and decisions come
                       through the Data API). The shell links it for those two roles only.
+frontend/choices.html The two retired addresses of GM Desk's choices and team pages (#868): no
+  team.html           script, no style; each only sends the visitor on to contracts.html.
 export_static.py    Renders every GET endpoint to JSON, positional-league.json (all players) and
                     positional-league-contract.json (contract players only); copies index.html,
-                    trade.html, app.html, app.js, choices.html, choices.js, contracts.html,
-                    contracts.js, review.html, review.js, team.html, team.js
+                    trade.html, app.html, app.js, choices.html, contracts.html,
+                    contracts.js, review.html, review.js, team.html
 _site/              Build output. Gitignored - never committed.
 ```
 
@@ -99,6 +95,34 @@ uvicorn main:app --port 8420
 There is no `--reload` in that invocation, so restart it after editing a `.py`.
 Note the frontend no longer talks to it — it reads static JSON — so after a
 backend change, re-run the exporter to see the effect in the browser.
+
+**Local preview of GM Desk's pages** (for trying a change to a page on reload):
+
+```bash
+.venv/Scripts/python.exe mouserat_trade-bud/preview.py
+```
+
+Open <http://127.0.0.1:8510/app.html>, press the page's sign-in button and pick
+who to be (a team, a commissioner of football, an app admin, or nobody).
+`--port` and `--data <folder>` change the port and take the `data` folder of a
+local export instead of the live site's figures. Stop it with Ctrl+C.
+
+- Pages come from `frontend/` at each request. The backend's address is swapped
+  for the preview's own while serving, so no page file changes.
+- The sign-in is pretend and the backend is the browser tests' two fakes
+  (`tests/app_page_contracts.py`, `tests/app_page_review.py`), so what a page
+  saves lives until the preview stops and is never sent anywhere.
+- It does **not** show real saved choices, test the real sign-in or the real
+  rules (`test_migrations_apply.py` holds those), or hold the re-sign window,
+  which the contracts fake does not answer. A change that needs a new backend
+  number costs more than one of layout, words or order; export the figure
+  locally and pass `--data`.
+- The review page's rows are made up (the fake's own). Next to the live
+  figures, each guess reads "details not published": that is the made-up rows
+  meeting the live lookup file, not a fault of the page.
+- It listens on 127.0.0.1 only, writes no file, and is not on the exporter's
+  list of pages, so it never reaches the site. A second start on a port in use
+  stops with a message; pass `--port` to use another.
 
 ## Deployment
 

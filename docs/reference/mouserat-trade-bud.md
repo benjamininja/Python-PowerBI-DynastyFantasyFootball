@@ -27,7 +27,7 @@ percentage and a side, not a verdict, and blocks no trade the league allows.
   [subfolder README](../../mouserat_trade-bud/README.md).
 - The backend imports nothing from `discord_bot/` and computes no cap total: it
   reads `dim_fantasy_teams`, `fact_team_cap`, `fact_fantasy_teams` and, for GM
-  Desk's team page, `fact_dead_money`. It does work
+  Desk's Contracts page, `fact_dead_money`. It does work
   out each player's next-season salary from `dim_contract`, with a copy of the ETL's
   `carries_next_season` rule (`data_access.py`; a test holds the two equal).
 - **Production is static JSON, no server, no secret**
@@ -106,7 +106,10 @@ left out; one with no label counts). The set is picked once, on
 `fact_fantasy_teams`. The exporter writes `positional-league.json` (`all`) and
 `positional-league-contract.json`, and the trade page opens on `contract`. A
 row's `has_values` is false where no copy at a position has a value; its rank
-is then not shown.
+is then not shown. A filter on Positional Overview switches the set, and the
+two small tables of Trade Analysis follow it. They show a dash for Rank and
+Signal where a position has no player values, and sort it as the worst value,
+as the big table does.
 
 **Profile** (`profiles.py`):
 

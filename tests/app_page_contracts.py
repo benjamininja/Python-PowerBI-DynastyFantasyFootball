@@ -16,15 +16,60 @@ import json
 import time
 from urllib.parse import parse_qs, urlparse
 
-from app_page_team import TEAM_CAP
-
 SEASON = "2026-2027"
 KIND = "fa_keep"
 
 PEOPLE = {"owner": ["T1"], "two": ["T1", "T2"], "stranger": []}
 UIDS = {person: f"00000000-0000-0000-0000-0000000007{n:02d}" for n, person in enumerate(PEOPLE, start=1)}
 
+NEXT = "2027-2028"
+THIS = "2026-2027"
+
+
+def _season(season_id, current, **figures):
+    base = {"season_id": season_id, "is_current_season": current, "original_cap": 100000000.0,
+            "reinvestment_cap": 0.0, "charged_salary": 60000000.0, "ir_salary": 0.0, "minors_salary": 0.0,
+            "dead_money": 0.0, "cap_room": 40000000.0}
+    return {**base, **figures}
+
+
+def _charge(season_id, pct, money):
+    return {"season_id": season_id, "cap_hit_pct": pct, "dead_money": money}
+
+
+DEAD_MONEY_AS_OF = "2026-12-03"
 DEAD_MONEY_LINE = "Dead Money as of 3 Dec 2026"
+DEAD_MONEY_UNKNOWN = "Dead Money as of unknown"
+
+TEAM_CAP = {"dead_money_as_of": DEAD_MONEY_AS_OF, "teams": [
+    {"team_key": "T1", "team_name": "Test Team One", "roster_captured_at": "2026-11-22T15:30:00+00:00",
+     "seasons": [
+         _season(THIS, True, ir_salary=3000000.0, minors_salary=1250000.0, dead_money=7500000.0, cap_room=32500000.0),
+         _season(NEXT, False, dead_money=6000000.0, cap_room=34000000.0, charged_salary=60000000.0),
+     ],
+     "drops": [
+         {"scorer_id": "s-100", "name": "Pat Placeholder", "position": "WR", "drop_date": "2026-10-05",
+          "contract_id": "1st", "contract_value": 10000000.0, "assumed": False,
+          "charges": [_charge(THIS, 0.5, 5000000.0), _charge(NEXT, 0.4, 4000000.0)]},
+         {"scorer_id": "s-101", "name": "Quinn Sample", "position": "DL", "drop_date": "2026-11-01",
+          "contract_id": "2nd", "contract_value": 5000000.0, "assumed": False,
+          "charges": [_charge(THIS, 0.5, 2500000.0)]},
+         {"scorer_id": "s-102", "name": None, "position": None, "drop_date": "2026-11-10",
+          "contract_id": "Tag", "contract_value": 4000000.0, "assumed": True,
+          "charges": [_charge(NEXT, 0.5, 2000000.0)]},
+     ]},
+    {"team_key": "T2", "team_name": "Test Team Two", "roster_captured_at": None,
+     "seasons": [
+         _season(THIS, True, reinvestment_cap=2500000.0, cap_room=-5000000.0),
+         _season(NEXT, False, cap_room=-1250000.0),
+     ],
+     "drops": []},
+    {"team_key": "T3", "team_name": "Test Team Three", "roster_captured_at": "2026-11-22T15:30:00+00:00",
+     "seasons": [_season(THIS, True, dead_money=1000000.0), _season(NEXT, False)],
+     "drops": [{"scorer_id": "s-300", "name": "Uma Unnamed", "position": "TE", "drop_date": "2026-09-01",
+                "contract_id": "1st", "contract_value": 2000000.0, "assumed": False,
+                "charges": [_charge(THIS, 0.5, 1000000.0)]}]},
+]}
 
 RANGE = {"low": 500000.0, "median": 2000000.0, "high": 8000000.0}
 SALARY_RANGE = {
@@ -144,12 +189,13 @@ TABLE_KEY = {"contract_choices": KEY, "team_choice_sharing": ("season_id", "team
 
 class FakeBackend:
     """`refuse` makes every write fail as a policy would. `unseen` rows are stored but not
-    returned by a read, as when another tab wrote them after this page loaded. `refuse_tables`
+    returned by a read, as when another tab wrote them after this page loaded; `unseen_sharing`
+    does the same for share rows, as (team_key, shared) pairs. `refuse_tables`
     refuses the writes to those tables only. A write to a table in `hold` is not answered until
     the test calls `release(table)`: the page then waits for it, as for a slow network."""
 
     def __init__(self, person, window_rows, choices=(), sharing=(), fail=(), refuse=False, unseen=(),
-                 refuse_tables=(), hold=()):
+                 refuse_tables=(), hold=(), unseen_sharing=()):
         self.person = person
         self.refuse_tables = set(refuse_tables)
         self.hold = set(hold)
@@ -160,6 +206,8 @@ class FakeBackend:
         self.unseen = [dict(r) for r in unseen]
         self.choices.extend(self.unseen)
         self.sharing = {team: shared for team, shared in sharing}
+        self.unseen_sharing = {team for team, _ in unseen_sharing}
+        self.sharing.update({team: shared for team, shared in unseen_sharing})
         self.fail = set(fail)
         self.refuse = refuse
         self.calls = []
@@ -216,7 +264,8 @@ class FakeBackend:
             return [r for r in self.choices if r["season_id"] == wanted and self._visible(r)
                     and not any(r is u for u in self.unseen)]
         if table == "team_choice_sharing":
-            return [{"season_id": SEASON, "team_key": t, "shared": s} for t, s in sorted(self.sharing.items())]
+            return [{"season_id": SEASON, "team_key": t, "shared": s} for t, s in sorted(self.sharing.items())
+                    if t not in self.unseen_sharing]
         return []
 
     def _can_write(self, table, body):

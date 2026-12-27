@@ -1,5 +1,5 @@
 """Static checks of GM Desk's review queue page, review.html and review.js (#788), held to the
-rules test_app_page.py holds the shell and the choices page to."""
+rules test_app_page.py holds the shell to and test_contracts_page.py holds the Contracts page to."""
 import re
 from pathlib import Path
 
@@ -8,7 +8,7 @@ HTML = (FRONTEND / "review.html").read_text(encoding="utf-8")
 JS = (FRONTEND / "review.js").read_text(encoding="utf-8")
 SHELL_HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
 SHELL_JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
-CHOICES_HTML = (FRONTEND / "choices.html").read_text(encoding="utf-8")
+CONTRACTS_HTML = (FRONTEND / "contracts.html").read_text(encoding="utf-8")
 
 BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
 CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
@@ -31,8 +31,8 @@ def _const(name, js=JS):
     return value
 
 
-def test_the_policy_is_the_choices_page_policy():
-    assert _csp(HTML) == _csp(CHOICES_HTML)
+def test_the_policy_is_the_contracts_page_policy():
+    assert _csp(HTML) == _csp(CONTRACTS_HTML)
     csp = _csp(HTML)
     assert csp["default-src"] == ["'none'"]
     assert csp["connect-src"] == ["'self'", BACKEND]
