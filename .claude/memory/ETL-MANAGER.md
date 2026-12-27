@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 15:40 UTC, session `ca9850d5-1f3a-412f-b463-de1b5f80364e`, the lane's thirty-first, at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. `main` is at `2fc27eb` (PR #1064); its `tests` run was still going at 15:28 UTC: no merge before it is green. The Daily Run of 2026-12-27 had not started at 15:28 UTC.
+**Saved:** 2026-12-27, 15:37 UTC, session `ca9850d5-1f3a-412f-b463-de1b5f80364e`, the lane's thirty-first, at work. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), as it did for this start. The chat's folder is the main checkout. `main` is at `2fc27eb` (PR #1064); its `tests` run was still going at 15:28 UTC: no merge before it is green. The Daily Run of 2026-12-27 had not started at 15:28 UTC.
 
 ### Next (in order)
 
-**First: PR #1062 (#559 PR 2).** The builder's one answer is posted (PR #1062 issuecomment-8123797795); head `09fc5d3`, every check SUCCESS, CLEAN. A fresh reviewer re-checks F1 and reads the new code of F2, F3 and F8, started 15:35 UTC in this chat (a clear drops it: start it again). Then the record table, the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Whether a keep goes with a trade is in Ben's queue (dff-planner's); the merge does not wait for it.
+**First: PR #1062 (#559 PR 2).** The re-check of `09fc5d3` is posted (PR #1062 issuecomment-8123905330): F1 closed, **F10 blocking and upheld**, F11 to F13 advisory. Its builder fixes F10 with F12 and F13. F11 is a rule question for dff-planner (`waits:planner`); when it is answered, send the builder one line. The builder then posts its one answer. A fresh reviewer re-checks F10 and what F11 changed, and nothing else. Then the re-proof and Ben's merge word by button. The question names the migration, that `dim_choice_window` leaves the shrink Gate, that the next Daily Run publishes the table's first rows, and the "Check by hand" rows. Whether a keep goes with a trade is in Ben's queue (dff-planner's); the merge does not wait for it.
 
 **PR #1067 (#1060) waits for Ben's answer on the start time** (his queue; PR #1067 issuecomment-8123750726). The go is paused. dff-planner then posts the lines to write on #1060: a fresh builder writes them. Then Ben's merge word. Merge only after the Daily Run of 2026-12-27 has started, and not between 05:47 and 11:17 UTC.
 
@@ -43,12 +43,12 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** nothing of this lane's is open. The entry of #1006 is dff-planner's. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the lines for PR #1067 after Ben's answer; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** F11 on PR #1062; the lines for PR #1067 after Ben's answer; a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056, and #523 on #521 too. #111 is held until #523 and #789 are merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- **`e551-roster-diff`,** session `80c3374c-276b-49ee-8dd8-fb1c7667e78a`: #551 brief 2, medium, dispatched 2026-12-27, 15:35 UTC (#551 issuecomment-8123835069). The PR says Part of #551; the cap-ledger-auditor reads it.
+- **`e551-roster-diff`,** session `80c3374c-276b-49ee-8dd8-fb1c7667e78a`: #551 brief 2, medium, dispatched 2026-12-27, 15:29 UTC (#551 issuecomment-8123835069). The PR says Part of #551; the cap-ledger-auditor reads it.
 - **`e559-rollover`,** session `b0b1b27f-2856-4624-98ac-ccc0a42409fa`, the second on this branch: PR #1062 for #559 PR 2, medium, dispatched 2026-12-27, 15:18 UTC (#559 issuecomment-8123517676). It holds the turns on `scripts/run_pipeline.py`, on `docs/data_model.yml` and on migrations until the merge.
 - **`e1060-daily-start`,** PR #1067 for #1060, low: its session `7f877b83` is done and stopped (dispatched 2026-12-27, #1060 issuecomment-8123468479); the worktree stays, clean and pushed at `b9c09f9`, until the merge.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
