@@ -24,7 +24,8 @@ import preview  # noqa: E402
 
 REAL_FRONTEND = APP / "frontend"
 BACKEND = re.search(r'const BACKEND_URL = "([^"]+)"', (REAL_FRONTEND / "app.js").read_text(encoding="utf-8")).group(1)
-PAGES = ("app", "choices", "contracts", "review", "team")
+PAGES = ("app", "contracts", "review")
+REDIRECTS = ("choices.html", "team.html")
 TEAM_KEYS = [t["team_key"] for t in contracts.CONTRACTS["teams"]]
 
 
@@ -117,11 +118,11 @@ def test_each_policy_is_as_strict_as_before_but_for_that_one_address(site):
             r"connect-src [^;]*;", "", re.search(r'Content-Security-Policy" content="([^"]+)"', original).group(1))
 
 
-def test_the_real_pinned_library_stays_and_trade_and_index_go_as_they_are(site):
+def test_the_real_pinned_library_stays_and_trade_and_index_and_the_two_redirect_pages_go_as_they_are(site):
     _, served = site.get("/app.html")
     assert "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" in served
-    for name in ("trade.html", "index.html"):
-        assert site.call("GET", f"/{name}")[2] == (REAL_FRONTEND / name).read_bytes()
+    for name in ("trade.html", "index.html", *REDIRECTS):
+        assert site.call("GET", f"/{name}")[2] == (REAL_FRONTEND / name).read_bytes(), name
 
 
 def test_pages_are_sent_with_no_store(site):
@@ -141,7 +142,7 @@ def test_a_changed_page_file_shows_at_the_next_request(site):
     assert site.get("/trade.html") == (200, "<p>new trade page</p>")
 
 
-@pytest.mark.parametrize("name", ["app.html", "contracts.js", "review.html", "team.js"])
+@pytest.mark.parametrize("name", ["app.html", "contracts.js", "review.html", "review.js"])
 def test_a_page_without_the_text_to_replace_answers_500_and_names_it(site, name):
     file = site.frontend / name
     file.write_text(file.read_text(encoding="utf-8").replace(BACKEND, "https://elsewhere.example"), encoding="utf-8")
@@ -151,10 +152,10 @@ def test_a_page_without_the_text_to_replace_answers_500_and_names_it(site, name)
 
 
 def test_a_page_with_the_text_twice_answers_500_too(site):
-    file = site.frontend / "choices.js"
+    file = site.frontend / "review.js"
     file.write_text(file.read_text(encoding="utf-8") + f'\nconst AGAIN = "{BACKEND}";\n', encoding="utf-8")
-    status, text = site.get("/choices.js")
-    assert status == 500 and "choices.js" in text and "2 times" in text
+    status, text = site.get("/review.js")
+    assert status == 500 and "review.js" in text and "2 times" in text
 
 
 def test_a_missing_page_address_constant_answers_500(site):
@@ -206,6 +207,11 @@ def test_a_served_file_that_still_holds_the_backend_address_answers_500(site):
     file.write_bytes(file.read_bytes() + f"\n<!-- {BACKEND} -->\n".encode())
     status, text = site.get("/trade.html")
     assert status == 500 and "trade.html" in text and "SWAPPED" in text
+    for name in REDIRECTS:
+        file = site.frontend / name
+        file.write_bytes(file.read_bytes() + f"\n<!-- {BACKEND} -->\n".encode())
+        status, text = site.get(f"/{name}")
+        assert status == 500 and name in text and "SWAPPED" in text, name
     (site.frontend / "notes.txt").write_text(f"see {BACKEND}", encoding="utf-8")
     assert site.get("/notes.txt")[0] == 500
 

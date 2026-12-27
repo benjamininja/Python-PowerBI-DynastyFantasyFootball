@@ -3,7 +3,7 @@
 The page is served from the frontend folder over http and run in Chromium with the real,
 pinned supabase-js build from its CDN. Every request to the one backend goes to the fake of
 app_page_contracts, and the contracts file is answered with made-up rows. A made-up session is
-put in the tab's sessionStorage, as test_team_page_browser does. Reading, filtering and
+put in the tab's sessionStorage, as test_review_page_browser does. Reading, filtering and
 looking write nothing, so those tests hold that the fake saw no write; the tests of 1c click Keep,
 Let go and the share switch, and read what the fake was sent. Marked `browser`: it skips where
 Chromium is not installed; CI runs it in the app-browser job, where REQUIRE_BROWSER=1 makes that
@@ -20,8 +20,8 @@ from urllib.parse import urlparse
 
 import pytest
 
-from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, UIDS, FakeBackend, choice_row, player,
-                                session, windows, with_players)
+from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, DEAD_MONEY_UNKNOWN, UIDS, FakeBackend,
+                                choice_row, player, session, windows, with_players)
 
 pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -34,6 +34,7 @@ STORAGE_KEY = "mouserat-app-auth"
 SETTLED = "#content:not([hidden]), #no-team:not([hidden]), #read-error:not([hidden])"
 SIGNED_OUT = "#signed-out:not([hidden])"
 THIS, NEXT = "2026-2027", "2027-2028"
+MISSING = object()
 
 _BREAK_GET_SESSION = """
 (() => {
@@ -96,9 +97,9 @@ def tab(browser, site, request):
     context.on("request", lambda r: requested.append(r.url))
 
     def open_page(person, window_rows=None, choices=(), sharing=(), fail=(), file_status=200, get_session=None,
-                  file=None, refuse=False, unseen=(), refuse_tables=(), hold=()):
+                  file=None, refuse=False, unseen=(), refuse_tables=(), hold=(), unseen_sharing=()):
         backend = FakeBackend(person, windows() if window_rows is None else window_rows, choices, sharing, fail,
-                              refuse, unseen, refuse_tables, hold)
+                              refuse, unseen, refuse_tables, hold, unseen_sharing)
         context.route(f"{BACKEND}/**", backend.handle)
         body = CONTRACTS if file is None else file
         context.route("**/data/contracts.json", lambda route: route.fulfill(status=file_status, json=body))
@@ -347,6 +348,12 @@ def test_one_team_shows_both_seasons_the_read_day_the_next_season_line_and_the_d
     assert cell(page, "T1", "charged_salary", THIS) == "$60,000,000"
     assert cell(page, "T1", "dead_money", THIS) == "$7,500,000" and cell(page, "T1", "dead_money", NEXT) == "$6,000,000"
     assert cell(page, "T1", "cap_room", THIS) == "$32,500,000" and cell(page, "T1", "cap_room", NEXT) == "$34,000,000"
+    assert page.locator('.team-overview[data-team="T1"] tr[data-row="reinvestment_cap"]').count() == 0
+    assert cell(page, "T1", "ir_salary", THIS) == "$3,000,000" and cell(page, "T1", "ir_salary", NEXT) == "—"
+    assert cell(page, "T1", "minors_salary", THIS) == "$1,250,000" and cell(page, "T1", "minors_salary", NEXT) == "—"
+    for row in ("ir_salary", "minors_salary"):
+        label = page.locator(f'.team-overview[data-team="T1"] tr[data-row="{row}"] td').first.text_content()
+        assert "not counted" in label
     day = page.locator(".team-overview .day").text_content()
     assert "Salaries from the roster read on Nov 22, 2026" in day and "ET" in day
     assert page.locator(".team-overview .next-season").text_content() == (
@@ -364,13 +371,50 @@ def test_one_team_shows_both_seasons_the_read_day_the_next_season_line_and_the_d
     assert details.locator("li.drop").first.is_visible()
     assert details.locator(".dead-money-day").text_content() == DEAD_MONEY_LINE
     first = details.locator('li.drop[data-scorer="s-100"]')
+    assert first.locator(".who").text_content() == "Pat Placeholder WR"
     assert first.locator(".when-dropped").text_content() == "Dropped 2026-10-05. Contract 1st, salary $10,000,000."
     assert first.locator("li.charge").all_text_contents() == [
         f"{THIS}: 50% of salary, $5,000,000", f"{NEXT}: 40% of salary, $4,000,000"]
+    one_season = details.locator('li.drop[data-scorer="s-101"]')
+    assert one_season.locator("li.charge").all_text_contents() == [f"{THIS}: 50% of salary, $2,500,000"]
+    assert one_season.locator(f'li.charge[data-season="{NEXT}"]').count() == 0
+    assert one_season.locator(".assumed").count() == 0
     assert details.locator('li.drop[data-scorer="s-102"] .assumed').text_content() == (
         "Contract assumed: it was not read from a roster.")
     assert details.locator('li.drop[data-scorer="s-102"] .who').text_content() == "Unnamed player"
     assert backend.writes == []
+
+
+def file_with_day(day):
+    if day is MISSING:
+        return {key: value for key, value in CONTRACTS.items() if key != "dead_money_as_of"}
+    return {**CONTRACTS, "dead_money_as_of": day}
+
+
+def dead_money_lines(page):
+    return page.locator(".dead-money-day")
+
+
+@pytest.mark.parametrize("day", [MISSING, None, "", "   ", "not a day", "2026-13-01", "2026-00-10", "2026-12-00",
+                                 "2026-12-32", "2026-12-3", " 2026-12-03", "2026-12-03T15:30:00+00:00", 20261203, True, {}, []])
+def test_a_missing_blank_or_unreadable_day_reads_unknown_never_a_guess(tab, day):
+    _, open_page, _ = tab
+    page, _ = open_page("two", file=file_with_day(day))
+    for key in ("T1", "T2"):
+        pick(page, key)
+        assert dead_money_lines(page).all_text_contents() == [DEAD_MONEY_UNKNOWN, DEAD_MONEY_UNKNOWN]
+        assert "2026" not in "".join(dead_money_lines(page).all_text_contents())
+    assert page.locator("#content").is_visible()
+
+
+@pytest.mark.parametrize("day, text", [("2026-11-22", "Dead Money as of 22 Nov 2026"),
+                                       ("2026-12-01", "Dead Money as of 1 Dec 2026"),
+                                       ("2027-01-31", "Dead Money as of 31 Jan 2027")])
+def test_the_day_is_written_as_the_file_holds_it(tab, day, text):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", file=file_with_day(day))
+    pick(page, "T1")
+    assert dead_money_lines(page).all_text_contents() == [text, text]
 
 
 def test_a_team_with_no_drop_a_team_with_nothing_due_and_a_team_with_no_cap_each_say_so(tab):
@@ -379,6 +423,8 @@ def test_a_team_with_no_drop_a_team_with_nothing_due_and_a_team_with_no_cap_each
     pick(page, "T2")
     assert cell(page, "T2", "cap_room", THIS) == "-$5,000,000"
     assert cell(page, "T2", "reinvestment_cap", THIS) == "$2,500,000"
+    assert cell(page, "T2", "reinvestment_cap", NEXT) == "$0"
+    assert cell(page, "T2", "cap_room", NEXT) == "-$1,250,000"
     assert "not recorded" in page.locator(".team-overview .day").text_content()
     assert page.locator("#dead-money summary").text_content() == "Dead money by drop (0)"
     page.locator("#dead-money summary").click()
@@ -1280,6 +1326,21 @@ def test_a_refused_share_goes_back_and_says_it_was_not_saved(tab):
     expect(page.locator('.block[data-team="T1"] label.share .status')).to_contain_text("Not saved.")
     assert not box.is_checked() and box.is_enabled()
     assert backend.sharing == {} and [m for m, *_ in backend.writes] == ["POST"]
+
+
+def test_a_share_switch_on_a_row_another_tab_already_wrote_is_retried_as_an_update(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", unseen_sharing=[("T1", False)])
+    box = page.locator('.block[data-team="T1"] label.share input')
+    assert not box.is_checked()
+    box.click()
+    expect(page.locator('.block[data-team="T1"] label.share .status')).to_have_text("Shared.")
+    assert box.is_checked()
+    assert [(m, t) for m, t, _, _ in backend.writes] == [("POST", "team_choice_sharing"), ("PATCH", "team_choice_sharing")]
+    assert backend.writes[0][2] == {"season_id": SEASON, "team_key": "T1", "shared": True, "changed_by": UIDS["owner"]}
+    assert backend.writes[1][2] == {"shared": True, "changed_by": UIDS["owner"]}
+    assert backend.writes[1][3] == {"season_id": SEASON, "team_key": "T1"}
+    assert backend.sharing == {"T1": True}
 
 
 @pytest.mark.parametrize("fa_keep, resign, usable", [

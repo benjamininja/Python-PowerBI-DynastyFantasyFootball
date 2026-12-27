@@ -45,11 +45,9 @@ if str(BACKEND_DIR) not in sys.path:
 
 import data_access as da  # noqa: E402 -- needs sys.path set up first
 from routers import assets as assets_router  # noqa: E402
-from routers import choices as choices_router  # noqa: E402
 from routers import contracts as contracts_router  # noqa: E402
 from routers import positional as positional_router  # noqa: E402
 from routers import review as review_router  # noqa: E402
-from routers import team as team_router  # noqa: E402
 from routers import teams as teams_router  # noqa: E402
 
 DEFAULT_OUT = APP_DIR / "_site"
@@ -175,22 +173,9 @@ def export(out_dir: Path) -> None:
     total += asset_bytes
     print(f"[ok] assets/*.json              {len(team_keys)} files, {asset_bytes / 1024:.0f} KB")
 
-    # GM Desk's choices page (#682): each team's re-sign and FA-keep candidates
-    # with their locked price. The choices themselves are never exported.
-    candidates = choices_router.candidates()
-    total += _write_json(data_dir / "choices.json", candidates)
-    n_candidates = sum(len(t["candidates"]) for t in candidates["teams"])
-    print(f"[ok] choices.json               {n_candidates} candidates across {len(candidates['teams'])} teams")
-
-    # GM Desk's team page (#867): every team's cap for both seasons and its dead
-    # money charges, from the published tables.
-    team_cap = team_router.cap()
-    total += _write_json(data_dir / "team_cap.json", team_cap)
-    n_drops = sum(len(t["drops"]) for t in team_cap["teams"])
-    print(f"[ok] team_cap.json              {n_drops} drops across {len(team_cap['teams'])} teams")
-
     # GM Desk's Contracts page (#868): every team's roster with its contract, position
-    # group, FA price and due moves, beside its cap, from the published tables.
+    # group, FA price and due moves, beside its cap, from the published tables. The
+    # choices themselves are never exported.
     contracts_file = contracts_router.contracts()
     total += _write_json(data_dir / "contracts.json", contracts_file)
     n_players = sum(len(t["players"]) for t in contracts_file["teams"])
@@ -218,15 +203,15 @@ def export(out_dir: Path) -> None:
         "stances": list(da.STANCES),
     })
 
-    for page in ("index.html", "trade.html", "app.html", "app.js", "choices.html", "choices.js",
-                 "contracts.html", "contracts.js", "review.html", "review.js", "team.html", "team.js"):
+    for page in ("index.html", "trade.html", "app.html", "app.js", "choices.html",
+                 "contracts.html", "contracts.js", "review.html", "review.js", "team.html"):
         shutil.copy2(APP_DIR / "frontend" / page, out_dir / page)
     # Pages' default Jekyll processing would drop files/dirs starting with
     # "_"; harmless here, but this makes the upload verbatim regardless.
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
-    print("[ok] index.html, trade.html, app.html, app.js, choices.html, choices.js, contracts.html, contracts.js, "
-          "review.html, review.js, team.html, team.js + .nojekyll")
+    print("[ok] index.html, trade.html, app.html, app.js, choices.html, contracts.html, contracts.js, "
+          "review.html, review.js, team.html + .nojekyll")
     print(f"[done] {out_dir}  ({total / 1024:.0f} KB of JSON)")
 
 
