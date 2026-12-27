@@ -68,8 +68,10 @@ def test_it_leaves_sign_in_and_sign_out_to_the_shell():
     assert re.search(r'<a href="app\.html"', HTML)
 
 
-def test_it_is_not_linked_from_the_shell_until_the_apply_steps_are_live():
-    assert "review.html" not in SHELL_HTML and "review.html" not in SHELL_JS
+def test_it_is_linked_from_the_shell_once_and_hidden_until_the_roles_say_so():
+    assert SHELL_HTML.count("review.html") == 1 and "review.html" not in SHELL_JS
+    assert '<p id="review-item" hidden><a href="review.html" id="review-link">Review queue</a></p>' in SHELL_HTML
+    assert 'el("review-item").hidden = !mayReview(' in SHELL_JS
 
 
 def test_it_reads_and_writes_only_the_listed_app_tables_and_columns():

@@ -68,11 +68,11 @@ frontend/team.html  GM Desk's team page (#867): an owner's cap for this season a
 frontend/review.html GM Desk's review queue page (#788): what the pipeline could not link, for a
   review.js           commissioner of football or an app admin, settled with one click each
                       (data/review.json, from routers/review.py; the rows and decisions come
-                      through the Data API). Not linked from the shell until #789 is live.
+                      through the Data API). The shell links it for those two roles only.
 export_static.py    Renders every GET endpoint to JSON, positional-league.json (all players) and
                     positional-league-contract.json (contract players only); copies index.html,
                     trade.html, app.html, app.js, choices.html, choices.js, contracts.html,
-                    contracts.js, team.html, team.js, review.html, review.js
+                    contracts.js, review.html, review.js, team.html, team.js
 _site/              Build output. Gitignored - never committed.
 ```
 
