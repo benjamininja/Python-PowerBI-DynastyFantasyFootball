@@ -41,7 +41,8 @@ CATEGORIES = pd.DataFrame({
     "category_group": ["Passing", "Defense, tackles", "Special teams", "Special teams"],
     "group_sort_order": [1, 5, 4, 4],
     "unit": ["Offense", "Defense", "Special Teams", "Special Teams"],
-    "nflverse_columns": ["passing_yards", "def_tackles_solo", "kickoff_return_yards+punt_return_yards", None],
+    "nflverse_columns": ["passing_yards", "def_tackles_solo+def_tackles_with_assist",
+                         "kickoff_return_yards+punt_return_yards", None],
 })
 POSITIONS = pd.DataFrame({
     "position_raw": ["QB", "LB", "DE", "DL", "T", "CB"],
@@ -51,12 +52,14 @@ PLAYERS = pd.DataFrame({"gsis_id": ["g1", "g2", "g3", "g4"], "pfr_id": ["p1", "p
                         "status": ["ACT"] * 4})
 CROSSWALK = pd.DataFrame({"scorer_id": ["s1", "s3"], "gsis_id": ["g1", "g3"],
                           "position_raw": ["QB", "DL,LB"]})
-STAT_COLS = ["passing_yards", "def_tackles_solo", "kickoff_return_yards", "punt_return_yards"]
+STAT_COLS = ["passing_yards", "def_tackles_solo", "def_tackles_with_assist", "kickoff_return_yards",
+             "punt_return_yards"]
 
 
-def stat(pid, season, pos, games, py=0.0, tks=0.0, kr=0.0, pr=0.0):
+def stat(pid, season, pos, games, py=0.0, tks=0.0, kr=0.0, pr=0.0, tka=0.0):
     return {"player_id": pid, "season": season, "position": pos, "games": games, "passing_yards": py,
-            "def_tackles_solo": tks, "kickoff_return_yards": kr, "punt_return_yards": pr}
+            "def_tackles_solo": tks, "def_tackles_with_assist": tka, "kickoff_return_yards": kr,
+            "punt_return_yards": pr}
 
 
 def season_stats():
@@ -83,7 +86,7 @@ def week(pid, game, wk, py=0.0, tks=0.0, tka=0.0):
 
 
 WEEKS = pd.DataFrame([week("g1", "G1", 1, py=250), week("g1", "G2", 2, py=250),
-                      week("g3", "G1", 1, tks=3, tka=1), week("g3", "G2", 2, tks=3, tka=2), week(None, "G1", 1)])
+                      week("g3", "G1", 1, tks=3), week("g3", "G2", 2, tks=3), week(None, "G1", 1)])
 SCHEDULE = pd.DataFrame({"game_id": ["G1", "G2"], "gameday": ["2026-09-13", "2026-09-20"], "week": [1, 2],
                          "game_type": ["REG", "REG"]})
 PERIODS = pd.DataFrame({
@@ -154,6 +157,13 @@ class TestScoring:
         stats, _, _ = build(frame)
         row = stats[(stats["gsis_id"] == "g2") & (stats["category_id"] == "3218")].iloc[0]
         assert row["stat_count"] == 120.0 and row["points"] == pytest.approx(12.0)
+
+    def test_a_player_with_one_solo_tackle_and_one_with_an_assist_is_paid_for_two(self):
+        frame = pd.concat([season_stats(), pd.DataFrame([stat("g2", 2026, "LB", 1, tks=1, tka=1)])])
+        stats, _, _ = build(frame)
+        row = stats[(stats["gsis_id"] == "g2") & (stats["season"] == 2026)
+                    & (stats["category_id"] == "3120")].iloc[0]
+        assert (row["stat_count"], row["points"]) == (2.0, 3.0)
 
     def test_a_zero_count_writes_no_row(self):
         stats, players, _ = build()
@@ -415,22 +425,6 @@ class TestAdpAgainstOurPeriods:
         assert capsys.readouterr().out.splitlines() == ["[drift] label: all positions: 0 players compared"]
 
 
-class TestTackleColumns:
-    def test_the_two_columns_are_summed_per_position_over_the_compared_player_periods(self):
-        weeks = pd.DataFrame({"gsis_id": ["g3", "g3", "g3", "g2"], "period": [1, 1, 12, 1],
-                              "def_tackles_solo": [3.0, 2.0, 40.0, 7.0],
-                              "def_tackles_with_assist": [1.0, 2.0, 9.0, 4.0]})
-        compared = pd.DataFrame({"gsis_id": ["g3", "g2", "g3"], "period": [1, 1, 12],
-                                 "position": ["DL", "LB", "DL"]})
-        got = sh.tackle_columns(weeks, compared)
-        assert got == {"DL": (5.0, 3.0), "LB": (7.0, 4.0), "DB": (0.0, 0.0)}
-
-    def test_a_missing_column_is_none(self):
-        compared = pd.DataFrame({"gsis_id": ["g3"], "period": [1], "position": ["DL"]})
-        assert sh.tackle_columns(pd.DataFrame({"gsis_id": ["g3"], "period": [1], "def_tackles_solo": [1.0]}),
-                                 compared) is None
-
-
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))
@@ -471,8 +465,7 @@ class TestMain:
         assert ("2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: all positions: 2 players; exact "
                 "(within 0.05) 100.0%; inside the bar 100.0%; summed gap +0.0 (+0.00%)") in out
         assert "2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: position DL: 1 players" in out
-        assert "2026-2027 tackle counts, periods 1 to 9, compared players: DL solo 3, with assist 1, together 4" in out
-        assert "LB solo 0, with assist 0, together 0" in out
+        assert "tackle counts" not in out
 
     def test_an_unchanged_run_writes_nothing(self, world, capsys, monkeypatch):
         tmp, calls = world

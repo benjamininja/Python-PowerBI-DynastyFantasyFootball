@@ -50,8 +50,14 @@
 # its last period against the `fact_fantrax_adp` row of that season whose
 # `week` is that period's number (Fantrax pays each player at his own
 # position there, and the table holds free agents too), one line per position
-# and one in all; and, for periods 1 to 9, the summed `def_tackles_solo` beside
-# `def_tackles_with_assist` for the compared DL, LB and DB.
+# and one in all.
+#
+# **Tackles:** Fantrax pays a tackle with an assist as a solo tackle (#1056, the
+# planner's ruling: in 107 of 111 player-periods the whole gap in defense
+# points was that), so `dim_scoring_category` maps Tackles - Solo to
+# `def_tackles_solo+def_tackles_with_assist`. A change of a category's column
+# list is not seen by `rules_changed`: both tables are then built again from
+# nothing.
 #
 # **Change detection:** the current season is pulled every run and compared
 # with the stored rows; past seasons are pulled only when absent or when the
@@ -99,9 +105,6 @@ EXACT = 0.05              # the exact share: within this many points
 BAR_POINTS, BAR_PCT, BAR_SHARE, BAR_POSITION = 1.0, 0.05, 0.90, 0.02   # the owner's bar, 2026-11-09
 TIGHT_POINTS, TIGHT_PCT = 0.5, 0.02           # the tighter per-player bar, printed only
 HALF, EQUAL = (0.4, 0.6), (0.9, 1.1)          # ratio bands of a miss, ours over Fantrax's
-IDP_POSITIONS = ("DL", "LB", "DB")
-TACKLE_COLUMNS = ("def_tackles_solo", "def_tackles_with_assist")
-TACKLE_PERIODS = 9        # the tackle counts print for periods 1 to this
 ROW_AGREE = 0.01          # a scorer's two rows (one per Conference) agree within this
 MAX_ROWS = 2              # rows per scorer and period: one per Conference
 UNIT_COLUMNS = {"Offense": "fpts_offense", "Defense": "fpts_defense",
@@ -622,20 +625,6 @@ def print_adp_lines(label: str, df: pd.DataFrame) -> None:
               f"summed gap {gap:+.1f} ({rel})")
 
 
-def tackle_columns(weeks: pd.DataFrame, compared: pd.DataFrame) -> dict[str, tuple[float, float]] | None:
-    """The summed solo tackles beside the summed tackles with an assist, per
-    IDP position, over the compared player-periods up to TACKLE_PERIODS.
-    `weeks` holds one row per `gsis_id` and `period`. None where nflverse's
-    frame lacks a column."""
-    if any(c not in weeks.columns for c in TACKLE_COLUMNS):
-        return None
-    c = compared.loc[compared["period"] <= TACKLE_PERIODS, ["gsis_id", "period", "position"]]
-    m = c.merge(weeks[["gsis_id", "period", *TACKLE_COLUMNS]], on=["gsis_id", "period"], how="left")
-    sums = m.groupby("position")[list(TACKLE_COLUMNS)].sum()
-    return {pos: tuple(float(sums.at[pos, col]) if pos in sums.index else 0.0 for col in TACKLE_COLUMNS)
-            for pos in IDP_POSITIONS}
-
-
 def unit_gaps(df: pd.DataFrame) -> dict[str, float]:
     return {u: float((df[f"ours_{u}"] - df[f"theirs_{u}"]).sum()) for u in UNIT_COLUMNS}
 
@@ -808,15 +797,6 @@ def main() -> int:
             print(f"[drift] {label}: {adp_df.attrs['not_league']} player(s) outside the league's seven "
                   f"positions left out")
             print_adp_lines(label, adp_df)
-        agg = to_players(stamped, ["gsis_id", "period"], [c for c in TACKLE_COLUMNS if c in stamped.columns],
-                         links, known)[0]
-        tackles = tackle_columns(agg, df)
-        if tackles is None:
-            print(f"[warn] {season_id}: nflverse's week frame lacks {list(TACKLE_COLUMNS)}: no tackle counts")
-        else:
-            print(f"[drift] {season_id} tackle counts, periods 1 to {TACKLE_PERIODS}, compared players: "
-                  + "; ".join(f"{pos} solo {solo:g}, with assist {assist:g}, together {solo + assist:g}"
-                              for pos, (solo, assist) in tackles.items()))
         gaps = unit_gaps(df)
         for unit, codes in zero_units:
             print(f"[drift]   cost of the 0-scored {sorted(codes)} (the {unit} residual): "
