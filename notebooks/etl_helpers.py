@@ -714,16 +714,20 @@ def rookie_class_year(source_name: str) -> int:
 
 def repair_prospect_draft_year(prospects: pd.DataFrame, rankings: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     """`dim_rookie_prospect` with the class put right where it is wrong: a
-    prospect with no `gsis_id` whose rows in `fact_rookie_rankings` are all of
-    one `draft_year` takes that year as his own. A prospect with rows of two
-    classes, with none, or with a `gsis_id` is left as he is. Returns the frame
-    and how many prospects changed."""
+    prospect whose rows in `fact_rookie_rankings` are all of one `draft_year`
+    takes that year as his own. A prospect with rows of two classes or with
+    none is left as he is, and so is one whose `source` is `nflverse_combine`:
+    the combine a player took part in fixes his class, a ranking page does not.
+    Returns the frame and how many prospects changed."""
     if prospects is None or rankings is None or not len(prospects) or not len(rankings):
         return prospects, 0
     years = rankings.dropna(subset=["draft_year"]).groupby("player_key")["draft_year"].agg(["nunique", "first"])
     years = years[years["nunique"] == 1]["first"]
     want = prospects["player_key"].map(years)
-    free = prospects["gsis_id"].isna() | prospects["gsis_id"].astype(str).str.strip().eq("")
+    if "source" in prospects.columns:
+        free = ~prospects["source"].astype(str).str.strip().eq("nflverse_combine")
+    else:
+        free = pd.Series(True, index=prospects.index)
     wrong = free & want.notna() & prospects["draft_year"].ne(want)
     if not wrong.any():
         return prospects, 0

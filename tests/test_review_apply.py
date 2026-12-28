@@ -1042,6 +1042,55 @@ class TestAWriteThatWasLostIsAppliedAgain:
                                    stored(apply.FUZZY))):
             pd.testing.assert_frame_equal(was, now)
 
+    def a_player_with_three_rows_at_one_position(self):
+        sources = {"DT": "WalterFootball_DT", "NT": "WalterFootball_NT", "NT2": "WalterFootball_NT2",
+                   "NT3": "WalterFootball_NT3"}
+
+        def file(which, pos, now):
+            etl.file_queue(apply.FUZZY, fuzzy("New Rookie", source=sources[which]).assign(new_position=pos),
+                           apply.FUZZY_KEY, now=now, within={"source": {sources[which]}})
+
+        def new(which, created):
+            return decision(apply.FUZZY, ("New Rookie", sources[which]), created, "new_player", did=which)
+
+        def run(rows, days):
+            return apply.apply_fuzzy(decisions=decisions(*rows), now=RUN + pd.Timedelta(days=days),
+                                     out=lambda line: None)
+
+        file("DT", "DT", T1)
+        file("NT", "NT", T1)
+        rows = [new("DT", T1), new("NT", T1)]
+        run(rows, 0)
+        prospects = etl.read_table("dim_rookie_prospect")
+        made = prospects[~prospects["player_key"].isin(["pk1", "pk2"])].iloc[0].player_key
+        file("NT2", "NT", T2)
+        rows.append(decision(apply.FUZZY, ("New Rookie", sources["NT2"]), T2, "another_candidate", pkey=made,
+                             did="NT2"))
+        run(rows, 1)
+        file("NT3", "NT", T3)
+        rows.append(new("NT3", T3))
+        assert run(rows, 2)["applied"] == 1
+        return rows, run, made
+
+    def test_a_player_decided_new_then_another_candidate_then_new_is_not_counted_again_in_a_fourth_run(
+            self, fuzzy_store):
+        rows, run, made = self.a_player_with_three_rows_at_one_position()
+        kept = (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
+        assert etl.read_table(EMPTY_ALIAS).set_index("position_raw")["player_key"].to_dict() == {"DT": made, "NT": made}
+        report = run(rows, 3)
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [])
+        for was, now in zip(kept, (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS),
+                                   stored(apply.FUZZY))):
+            pd.testing.assert_frame_equal(was, now)
+
+    def test_an_alias_of_that_player_that_is_really_gone_is_written_again(self, fuzzy_store):
+        rows, run, made = self.a_player_with_three_rows_at_one_position()
+        aliases = etl.read_table(EMPTY_ALIAS)
+        put_back(EMPTY_ALIAS, aliases[aliases["position_raw"] != "NT"])
+        report = run(rows, 3)
+        assert (report["applied"], report["again"], report["refused"]) == (1, 1, [])
+        assert etl.read_table(EMPTY_ALIAS).set_index("position_raw")["player_key"].to_dict() == {"DT": made, "NT": made}
+
     def test_a_key_with_an_open_row_that_is_not_a_new_player_leaves_the_applied_new_player_alone(self, fuzzy_store):
         rows = self.file_one_rookie_twice()
         before = etl.read_table("dim_rookie_prospect")

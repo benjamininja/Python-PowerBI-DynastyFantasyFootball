@@ -27,8 +27,8 @@ def test_the_two_years_differ_so_the_function_has_something_to_choose():
     assert etl.CFG.rookie_class_year != etl.CFG.draft_year
 
 
-def prospect(key, year, gsis=None):
-    return {"player_key": key, "player_name": key, "gsis_id": gsis, "draft_year": year}
+def prospect(key, year, source="seed"):
+    return {"player_key": key, "player_name": key, "source": source, "draft_year": year}
 
 
 def rank(key, year, source="s"):
@@ -39,10 +39,10 @@ class TestRepair:
     def frames(self):
         prospects = pd.DataFrame([
             prospect("wrong", 2026), prospect("right", 2027), prospect("two", 2026), prospect("none", 2026),
-            prospect("signed", 2026, gsis="G1"), prospect("blank", 2026, gsis="  "), prospect("noyear", None)])
+            prospect("combine", 2026, "nflverse_combine"), prospect("noyear", None)])
         rankings = pd.DataFrame([
             rank("wrong", 2027), rank("wrong", 2027, "t"), rank("right", 2027),
-            rank("two", 2026), rank("two", 2027, "t"), rank("signed", 2027), rank("blank", 2027),
+            rank("two", 2026), rank("two", 2027, "t"), rank("combine", 2027), rank("combine", 2027, "t"),
             rank("noyear", 2027), rank("elsewhere", 2027)])
         return prospects, rankings
 
@@ -50,9 +50,20 @@ class TestRepair:
         prospects, rankings = self.frames()
         fixed, count = etl.repair_prospect_draft_year(prospects, rankings)
         got = dict(zip(fixed["player_key"], fixed["draft_year"]))
-        assert count == 3
-        assert got["wrong"] == 2027 and got["blank"] == 2027 and got["noyear"] == 2027
-        assert got["right"] == 2027 and got["two"] == 2026 and got["none"] == 2026 and got["signed"] == 2026
+        assert count == 2
+        assert got["wrong"] == 2027 and got["noyear"] == 2027
+        assert got["right"] == 2027 and got["two"] == 2026 and got["none"] == 2026 and got["combine"] == 2026
+
+    def test_a_combine_prospect_keeps_his_class_and_one_of_another_source_gets_the_ranking_year(self):
+        prospects = pd.DataFrame([prospect("c", 2026, "nflverse_combine"), prospect("f", 2026, "FantasyPros")])
+        rankings = pd.DataFrame([rank("c", 2027), rank("f", 2027)])
+        fixed, count = etl.repair_prospect_draft_year(prospects, rankings)
+        assert count == 1 and dict(zip(fixed["player_key"], fixed["draft_year"])) == {"c": 2026, "f": 2027}
+
+    def test_a_frame_with_no_source_column_is_repaired_as_any_other_source(self):
+        prospects = pd.DataFrame([{"player_key": "x", "draft_year": 2026}])
+        fixed, count = etl.repair_prospect_draft_year(prospects, pd.DataFrame([rank("x", 2027)]))
+        assert count == 1 and fixed.loc[0, "draft_year"] == 2027
 
     def test_nothing_but_draft_year_changes_and_the_input_is_kept(self):
         prospects, rankings = self.frames()
