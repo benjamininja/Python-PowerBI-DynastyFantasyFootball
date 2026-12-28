@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 22:05 UTC, session `7c68fa1d-9b01-40e6-892d-297de169bc7d`, the lane's fortieth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. No compact since the last clear. #1056, #553, #1111 and the open PRs were read live in this session; the older items were not read again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and the skill was read whole at this start. `main` is at `d79ec55` (PR #1123, app lane). Current block: 94 lines, 15,516 bytes.
+**Saved:** 2026-12-28, 21:54 UTC, session `7c68fa1d-9b01-40e6-892d-297de169bc7d`, the lane's fortieth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. No compact since the last clear. #1056, #553, #1111 and the open PRs were read live in this session; the older items were not read again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and the skill was read whole at this start. `main` is at `d79ec55` (PR #1123, app lane). Current block: 95 lines, 15,745 bytes.
 
 ### Next (in order)
 
@@ -43,20 +43,21 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 3. **F4 of #879** (should a hand load survive a held Chain) goes to Ben with his decision on leaving the shadow; #968 is done (PR #1002). The next PR that changes `scripts/load_fantrax_history.py` makes `newest_at` of `build_unit` a required argument (PR #1002 issuecomment-8094581413).
 4. **`scripts/run_pipeline.py`, one builder at a time; Ben's word merges each PR here (three workflows name the script):** next #1125 (above), then #558 brief 5 (merges from 2027-01-08 and by 2027-01-31), then #1109 (low), then #1041 (low; it changes `02j`, as brief 5 does), then #981 (medium; Ben's go; before #391), then #719 with #720 (medium, one builder; Ben's go: #719 issuecomment-8066776307). #996 (medium) goes behind the dated tickets here (#884 issuecomment-8093189240).
 5. **#484** (low; free to start, since the first Close Day run of #413 is posted: #413 issuecomment-8042843195; it edits a comment and a help text of `scripts/run_pipeline.py`, so it takes a turn there), with #997 riding on it (low; advisories of PR #994; alone if #484 has not started by the end of January 2027). **#790** (medium; rewritten 2026-12-27) has no go; #1040 is live since 2026-12-27, so dff-planner can ask Ben again. **#1045** (medium: F6, F7 and F12 of PR #1036) waits for Ben's go alone, which dff-planner asks; its body holds PR #1064's two advisories; #1045 before #484 when both are free. **#592** (low, not heavy) after #553 is merged; never beside #1056, which goes first; on `main` before 2027-03-01; no go needed up to 2027-01-18 (both: #884 issuecomment-8123246224); its body now also takes out `trade_deadline`.
-6. **#553** can start beside #1056 and PR #1100, but its card stands in Backlog and no etl card is in Ready: dff-planner is asked (#553 issuecomment-8165450665, `waits:planner`). Dispatch it once the card is in Ready (medium; Ben's go: #553 issuecomment-8094993930; on `main` before 2027-03-01; it touches an ADR, so Ben's word merges it; the cap-ledger-auditor reads it); then **#963**, by 2027-02-28.
+6. **#553** is at work since 2026-12-28 (In flight; medium; Ben's go: #553 issuecomment-8094993930; on `main` before 2027-03-01; it touches an ADR, so Ben's word merges it; the cap-ledger-auditor reads it); then **#963**, by 2027-02-28.
 7. **#551** (high): **Ben's go is given.** Brief 2 is merged (PR #1070, `4563c66`). Brief 5 has its new text (#551 issuecomment-8124696566); briefs 3 and 4 have added lines (issuecomment-8124511534, and for brief 4 issuecomment-8124975929); brief 7 is merged (above). Briefs 3 to 5 at their turn, after #558 brief 5. The final briefs and his answers: issuecomment-8097036284, which replaces the scoping's. dff-planner writes brief 1 itself. Read the briefs there for the turns on migrations and `scripts/run_pipeline.py`; the migration that drops `ops.change_poll_state` stops if the table holds a row, and its PR merges on Ben's word.
 8. **#391** (medium) after the chain of item 4, then #392, #393, and #906 (held until #392 has split `01a`).
 
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the card of #553 (Next, item 6).
+- **On dff-planner:** nothing.
 - **Behind other tickets:** #1125 waits on #1056; #522 and #523 on both, since the tables fill with #1125. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
 - `e1056-scored-seasons`, session `1e26c7ae-a872-4b58-9619-64c07de6e22e` (the third): #1056, medium, on Ben's go of 2026-12-28 (PR #1121 issuecomment-8164239857; read in dff-planner's transcript). Branch `worktree-e1056-scored-seasons`, PR #1121.
+- `e553-march-reset`, session `b75fece0-e688-4023-8129-a80493364b96`: #553, medium, on Ben's go (#553 issuecomment-8094993930) and dff-planner's start (issuecomment-8165477871). Branch `worktree-e553-march-reset`. It shares `02d` with PR #1100, in other lines. At its Green the cap-ledger-auditor reads it if every changed path, tests aside, is on its list; else `pr-code-reviewer` with that file as a further ruleset.
 - Open PRs of this lane: #1121, #1100.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
