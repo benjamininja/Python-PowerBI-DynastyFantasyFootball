@@ -1,9 +1,5 @@
 "use strict";
 
-const BACKEND_URL = "https://vulbdywraotfodcmlawy.supabase.co";
-const PUBLISHABLE_KEY = "sb_publishable_IehxEu_bTKdOzv0gNe9W9Q_yDcXAuSQ";
-const STORAGE_KEY = "mouserat-app-auth";
-const SHELL_URL = "app.html";
 const CONTRACTS_URL = "data/contracts.json";
 const FA_KIND = "fa_keep";
 const DUPLICATE_KEY = "23505";
@@ -81,17 +77,7 @@ const HELP = {
   },
 };
 
-const client = window.supabase && window.supabase.createClient(BACKEND_URL, PUBLISHABLE_KEY, {
-  auth: {
-    flowType: "pkce",
-    storage: window.sessionStorage,
-    storageKey: STORAGE_KEY,
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: false,
-  },
-  db: { schema: "app" },
-});
+const client = Desk.client;
 
 const el = (id) => document.getElementById(id);
 
@@ -1401,32 +1387,33 @@ function fillPicker(teams) {
 async function load() {
   show("loading");
   try {
-    const { data, error } = await client.auth.getSession();
-    if (error) {
+    const desk = await Desk.read();
+    if (desk.sessionFailed) {
       show("read-error");
       return;
     }
-    const session = data && data.session;
-    if (!session) {
-      window.location.replace(SHELL_URL);
+    if (!desk.session) {
+      window.location.replace(Desk.SHELL_URL);
       return;
     }
-    state.userId = session.user.id;
-    const [teams, windows, file] = await Promise.all([
-      client.from("my_teams").select("team_key"),
+    if (desk.failed) {
+      show("read-error");
+      return;
+    }
+    state.userId = desk.session.user.id;
+    const [windows, file] = await Promise.all([
       client.from("choice_windows").select("season_id,choice_kind,state,deadline_at,final_at"),
       api(CONTRACTS_URL),
     ]);
-    if (teams.error || windows.error || !file || !Array.isArray(file.teams) || typeof file.season_id !== "string") {
+    if (windows.error || !file || !Array.isArray(file.teams) || typeof file.season_id !== "string") {
       show("read-error");
       return;
     }
     state.file = file;
     state.seasonId = file.season_id;
     state.windows = new Map((windows.data || []).filter((w) => w.season_id === state.seasonId).map((w) => [w.choice_kind, w]));
-    state.mine = new Set((teams.data || []).map((t) => t.team_key));
+    state.mine = new Set(desk.teams.map((t) => t.team_key));
     if (state.mine.size === 0) {
-      el("who").hidden = false;
       show("no-team");
       return;
     }
@@ -1455,7 +1442,6 @@ async function load() {
     fillPicker(file.teams);
     ensureSearch();
     el("search").value = "";
-    el("who").hidden = false;
     render();
     show("content");
   } catch (failure) {
@@ -1474,5 +1460,6 @@ window.addEventListener("pageshow", (event) => {
 if (client) {
   load();
 } else {
+  show("loading");
   el("loading").querySelector("p").textContent = "The sign-in library did not load. Reload the page to try again.";
 }

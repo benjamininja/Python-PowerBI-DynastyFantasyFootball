@@ -11,13 +11,13 @@ from pathlib import Path
 
 FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
 SHELL_HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
-SHELL_JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
+DESK = (FRONTEND / "desk.js").read_text(encoding="utf-8")
 HTML = (FRONTEND / "contracts.html").read_text(encoding="utf-8")
 JS = (FRONTEND / "contracts.js").read_text(encoding="utf-8")
 
 BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
 CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
-TABLES = ["choice_windows", "contract_choices", "my_teams", "team_choice_sharing"]
+TABLES = ["choice_windows", "contract_choices", "team_choice_sharing"]
 
 
 def _csp(html):
@@ -53,15 +53,15 @@ def test_the_policy_is_the_shells_but_for_its_own_origin_for_the_static_file():
     assert csp["default-src"] == ["'none'"]
     assert csp["connect-src"] == ["'self'", BACKEND]
     assert csp["script-src"] == ["'self'", CDN_BUILD]
-    assert csp["style-src"] == ["'unsafe-inline'"]
+    assert csp["style-src"] == ["'self'", "'unsafe-inline'"] and csp["img-src"] == ["'self'"]
     assert csp["base-uri"] == ["'none'"] and csp["form-action"] == ["'none'"]
-    assert _const("BACKEND_URL") == BACKEND
+    assert BACKEND not in JS and BACKEND in DESK
 
 
-def test_the_page_loads_its_own_file_and_the_same_pinned_build_with_the_same_hash_and_no_inline_script():
+def test_the_page_loads_desk_js_its_own_file_and_the_same_pinned_build_with_the_same_hash_and_no_inline_script():
     scripts = _scripts(HTML)
     assert all(body.strip() == "" for _, body in scripts), "no inline script"
-    assert [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts] == [CDN_BUILD, "contracts.js"]
+    assert [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts] == [CDN_BUILD, "desk.js", "contracts.js"]
     shell_cdn = _scripts(SHELL_HTML)[0][0]
     cdn = scripts[0][0]
     assert re.search(r'integrity="([^"]+)"', cdn).group(1) == re.search(r'integrity="([^"]+)"', shell_cdn).group(1)
@@ -69,28 +69,24 @@ def test_the_page_loads_its_own_file_and_the_same_pinned_build_with_the_same_has
     assert not re.search(r"\son[a-z]+=", HTML), "no inline handler"
 
 
-def test_the_page_holds_the_shells_constants_and_the_tab_only_session():
-    for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY"):
-        assert _const(name) == _const(name, SHELL_JS), name
-    assert _const("PUBLISHABLE_KEY").startswith("sb_publishable_")
-    shell_client = _block("client", SHELL_JS)
-    assert "detectSessionInUrl: true" in shell_client
-    assert _block("client", JS) == shell_client.replace("detectSessionInUrl: true", "detectSessionInUrl: false")
-    assert "storage: window.sessionStorage" in JS
-    assert "persistSession: true" in JS and 'flowType: "pkce"' in JS and "detectSessionInUrl: false" in JS
-    assert "localStorage" not in JS and "document.cookie" not in JS
+def test_the_page_holds_no_constant_and_no_session_rule_of_the_shared_script_and_uses_its_client():
+    for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY", "PAGE_URL", "SHELL_URL"):
+        assert f"const {name}" not in JS, name
+    assert "const client = Desk.client;" in JS
+    for needle in ("storage:", "persistSession", "flowType", "detectSessionInUrl", "sessionStorage", "localStorage", "document.cookie"):
+        assert needle not in JS, needle
     assert "sb_secret_" not in JS and "service_role" not in JS
+    assert 'data-callback="no"' in HTML
 
 
-def test_sign_in_and_sign_out_stay_in_the_shell():
-    assert _const("SHELL_URL") == "app.html"
-    assert "window.location.replace(SHELL_URL)" in JS
+def test_sign_in_and_sign_out_are_the_shared_scripts_and_the_page_holds_the_head_of_no_other_page():
+    assert "window.location.replace(Desk.SHELL_URL)" in JS
     for needle in ("signInWithOAuth", "signOut", "redirectTo", "provider:"):
         assert needle not in JS, needle
-    assert '<a href="app.html" id="sign-out">Sign out</a>' in HTML
-    assert '<a href="contracts.html" aria-current="page">Contracts</a>' in HTML
-    assert '<a href="trade.html">Trade-Bud</a>' in HTML
-    assert "<span" in HTML and ">Signed in</span>" in HTML
+    assert '<header id="desk-head" data-page="contracts.html" data-callback="no"></header>' in HTML
+    assert "<h1>Contracts</h1>" in HTML
+    for gone in ('class="head"', 'id="menu"', 'id="who"', 'id="sign-out"', "Back to GM Desk", "<nav"):
+        assert gone not in HTML, gone
 
 
 def _without_writes(js):
@@ -99,8 +95,8 @@ def _without_writes(js):
     return js
 
 
-def test_the_page_uses_only_the_four_app_tables_and_writes_in_the_two_moved_functions_only():
-    assert 'db: { schema: "app" }' in JS
+def test_the_page_uses_only_its_three_app_tables_and_writes_in_the_two_moved_functions_only():
+    assert 'db: { schema: "app" }' in DESK and 'db: { schema' not in JS
     assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', JS))) == TABLES
     for needle in (".upsert(", ").delete(", ".rpc(", ".schema(", "locked_value", "changed_at", "action_id"):
         assert needle not in JS, needle
@@ -116,8 +112,8 @@ def test_the_page_uses_only_the_four_app_tables_and_writes_in_the_two_moved_func
 def test_no_discord_id_or_profile_is_read_and_nothing_is_logged():
     for needle in ("user_metadata", "identities", "provider_id", "getUser", "console."):
         assert needle not in JS, needle
-    assert JS.count("session.user") == 1 and "state.userId = session.user.id;" in _function("load", JS)
-    assert "Signed in" in HTML and "@" not in re.search(r'<header class="head">.*?</header>', HTML, flags=re.S).group(0)
+    assert JS.count("session.user") == 1 and "state.userId = desk.session.user.id;" in _function("load", JS)
+    assert "@" not in re.search(r"<header\b.*?</header>", HTML, flags=re.S).group(0)
 
 
 def test_every_value_is_written_as_text_never_as_markup():
@@ -129,21 +125,22 @@ def test_every_value_is_written_as_text_never_as_markup():
 def test_the_network_layer_is_one_static_function_and_one_client():
     assert len(re.findall(r"\bfunction api\(", JS)) == 1
     assert len(re.findall(r"\bfetch\(", JS)) == 1
-    assert len(re.findall(r"\bcreateClient\(", JS)) == 1
+    assert len(re.findall(r"\bcreateClient\(", JS)) == 0 and len(re.findall(r"\bcreateClient\(", DESK)) == 1
     for needle in ("XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "import("):
         assert needle not in JS, needle
     assert _const("CONTRACTS_URL") == "data/contracts.json"
     assert "http://" not in JS and "http://" not in HTML
 
 
-def test_the_read_order_is_the_session_the_teams_the_windows_the_file_the_choices_and_the_sharing():
+def test_the_read_order_is_the_desk_read_the_windows_the_file_the_choices_and_the_sharing():
     load = _function("load", JS)
-    read = [m for m in re.findall(r'client\.auth\.getSession|from\("([a-z_]+)"\)|api\(([A-Z_]+)\)', load)]
-    assert [a or b or "getSession" for a, b in read] == [
-        "getSession", "my_teams", "choice_windows", "CONTRACTS_URL", "contract_choices", "team_choice_sharing"]
+    read = [m for m in re.findall(r'Desk\.read\(\)|from\("([a-z_]+)"\)|api\(([A-Z_]+)\)', load)]
+    assert [a or b or "Desk.read" for a, b in read] == [
+        "Desk.read", "choice_windows", "CONTRACTS_URL", "contract_choices", "team_choice_sharing"]
     assert 'filter((w) => w.season_id === state.seasonId)' in load
     assert load.count('.eq("season_id", state.seasonId)') == 2
-    assert load.index("window.location.replace(SHELL_URL)") < load.index('from("my_teams")')
+    assert load.index("window.location.replace(Desk.SHELL_URL)") < load.index('from("choice_windows")')
+    assert "state.mine = new Set(desk.teams.map((t) => t.team_key));" in load
 
 
 def test_the_writes_and_the_share_switch_keep_their_order_of_insert_then_update_and_their_words():
@@ -417,7 +414,7 @@ def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():
 
 def test_the_page_is_named_gm_desk_and_credits_its_sources():
     assert re.search(r"<title>GM Desk\b", HTML)
-    assert re.search(r"<h1>GM Desk</h1>", HTML)
+    assert re.search(r"<h1>Contracts</h1>", HTML)
     (footer,) = re.findall(r'<footer class="source-credit">(.*?)</footer>', HTML, flags=re.S)
     assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
     assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
@@ -437,10 +434,12 @@ def test_an_amount_is_printed_by_the_currency_format_so_a_negative_reads_minus_d
 
 def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error_text():
     load = _function("load", JS)
-    assert load.index("try {") < load.index("client.auth.getSession()") < load.index("} catch")
-    assert "const { data, error } = await client.auth.getSession();" in load
-    assert re.search(r'if \(error\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
-    assert load.index("if (error)") < load.index("window.location.replace(SHELL_URL)")
+    assert load.index("try {") < load.index("Desk.read()") < load.index("} catch")
+    assert "const desk = await Desk.read();" in load
+    assert re.search(r'if \(desk\.sessionFailed\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert re.search(r'if \(desk\.failed\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert load.index("if (desk.sessionFailed)") < load.index("window.location.replace(Desk.SHELL_URL)")
+    assert 'client.auth.getSession' in DESK and 'getSession' not in JS
     assert 'catch (failure) {\n    show("read-error");' in load
 
 

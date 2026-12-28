@@ -3,51 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src 'self' https://vulbdywraotfodcmlawy.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src 'self' https://vulbdywraotfodcmlawy.supabase.co; img-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>GM Desk: Contracts</title>
+<link rel="stylesheet" href="desk.css">
 <style>
-  :root {
-    --bg: #14161c; --panel: #1c1f28; --border: #333846;
-    --text: #e6e8ee; --muted: #8a90a2; --accent: #5b8cff; --bad: #ff5c7a; --good: #4cc38a;
-  }
-  * { box-sizing: border-box; }
-  body {
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
-    margin: 0; padding: 16px 12px 24px; line-height: 1.4;
-  }
-  main { max-width: 880px; margin: 0 auto; }
-  h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 17px; margin: 0 0 8px; }
   h3 { font-size: 15px; margin: 0 0 6px; }
-  a { color: var(--accent); }
-  header.head {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px;
-    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
-  }
-  header.head nav { display: flex; gap: 14px; flex: 1 1 auto; }
-  header.head nav a[aria-current="page"] { color: var(--text); font-weight: 600; text-decoration: none; }
-  .panel {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 14px; margin-bottom: 14px;
-  }
-  .muted { color: var(--muted); font-size: 13px; }
-  .error { color: var(--bad); }
+  .panel { padding: 14px; }
   .picker label { margin-right: 8px; }
-  select {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
-    padding: 6px 8px; font-size: 14px; max-width: 100%;
-  }
-  button {
-    background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
-    padding: 6px 12px; font-size: 14px; cursor: pointer;
-  }
   button.help {
-    padding: 0 6px; margin-left: 6px; font-size: 12px; line-height: 18px; border-radius: 10px; color: var(--muted);
+    padding: 0 6px; margin-left: 6px; font-size: 12px; min-width: 44px; border-radius: 22px; color: var(--muted);
   }
-  button.help[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.help[aria-expanded="true"] { background: var(--main); border-color: var(--main); color: var(--on-main); }
   .help-text {
     display: block; margin: 6px 0; padding: 8px 10px; font-size: 13px; font-weight: 400;
     background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
@@ -60,11 +29,10 @@
   .block dt { color: var(--muted); }
   .block dd { margin: 0; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 6px 8px; text-align: right; border-top: 1px solid var(--border); font-size: 14px; }
+  th, td { padding: 6px 8px; text-align: right; border-top: 1px solid var(--line); font-size: 14px; }
   th:first-child, td:first-child { text-align: left; }
   thead th { border-top: none; color: var(--muted); font-weight: 600; }
   tr.not-counted td { color: var(--muted); }
-  ul { margin: 0; padding: 0; list-style: none; }
   .team-cards { margin-bottom: 18px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 8px 0; }
   li.card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--panel); min-width: 0; }
@@ -80,19 +48,19 @@
   .bar { position: relative; margin: 8px 0 2px; }
   .bar-track { height: 6px; background: var(--border); border-radius: 3px; }
   .bar .tick, .bar .mark { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--muted); }
-  .bar .mark { width: 4px; margin-left: -2px; top: -4px; height: 14px; background: var(--accent); border-radius: 2px; }
+  .bar .mark { width: 4px; margin-left: -2px; top: -4px; height: 14px; background: var(--main); border-radius: 2px; }
   .bar-scale { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--muted); }
-  ul.moves li { padding: 4px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  ul.moves li { padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
   ul.moves .move-to { font-weight: 600; }
   .move-status, .commissioners, .private { color: var(--muted); font-size: 13px; }
   .choice-title { margin-right: 6px; color: var(--muted); }
   .choice-shown { font-weight: 600; }
   .choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0; }
-  .choice-actions button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .choice-actions button[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--on-main); }
   .choice-actions button:disabled, label.share input:disabled { cursor: not-allowed; opacity: 0.6; }
   .status { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
   .status.good { color: var(--good); }
-  .status.bad { color: var(--bad); }
+  .status.bad { color: var(--error); }
   .next-room { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
   .choice { overflow-wrap: anywhere; }
   .choice-after { display: block; color: var(--muted); font-size: 13px; }
@@ -100,15 +68,11 @@
   .next-season-line .next-title { margin-right: 6px; color: var(--muted); }
   .next-season-line .next-value { font-weight: 600; }
   .follows-today, .provisional, .rollover-day { margin: 2px 0; overflow-wrap: anywhere; }
-  label.share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 14px; }
+  label.share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 14px; min-height: 44px; }
   .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  button.filter[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.filter[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--on-main); }
   button.filter .count { margin-left: 2px; font-weight: 600; }
   .search { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  .search input {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
-    padding: 6px 8px; font-size: 14px; max-width: 100%;
-  }
   .range-note { margin: 2px 0 0; }
   table.league td, table.league th { text-align: left; vertical-align: top; overflow-wrap: anywhere; }
   table.league ul.moves li { padding: 2px 0; }
@@ -121,26 +85,19 @@
     table.league td[data-cell="due"]::before, table.league td[data-cell="next"]::before { display: block; }
   }
   details { margin-bottom: 14px; }
-  summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
-  li.drop { padding: 8px 0; border-top: 1px solid var(--border); }
-  .assumed { color: var(--bad); font-size: 13px; }
+  summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; min-height: 44px; display: flex; align-items: center; }
+  li.drop { padding: 8px 0; border-top: 1px solid var(--line); }
+  .assumed { color: var(--error); font-size: 13px; }
   footer.source-credit { font-size: 12px; color: var(--muted); margin-top: 24px; }
-  [hidden] { display: none !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha256-/anWf4DM5AdPeNY3O7E26Ew0yyNbipHF5ChAaNpt3EI=" crossorigin="anonymous" defer></script>
+<script src="desk.js" defer></script>
 <script src="contracts.js" defer></script>
 </head>
 <body>
+<header id="desk-head" data-page="contracts.html" data-callback="no"></header>
 <main>
-  <header class="head">
-    <h1>GM Desk</h1>
-    <nav id="menu" aria-label="GM Desk">
-      <a href="contracts.html" aria-current="page">Contracts</a>
-      <a href="trade.html">Trade-Bud</a>
-    </nav>
-    <span class="muted" id="who" hidden>Signed in</span>
-    <a href="app.html" id="sign-out">Sign out</a>
-  </header>
+  <h1>Contracts</h1>
 
   <section class="panel" id="loading">
     <p class="muted">Loading…</p>

@@ -186,11 +186,11 @@ def pick(page, team):
 def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards(tab, site):
     context, open_page, requested = tab
     page, backend = open_page("owner")
-    assert page.locator("h1").text_content() == "GM Desk"
-    assert page.locator("#menu a").all_text_contents() == ["Contracts", "Trade-Bud"]
-    assert page.locator("#menu a").first.get_attribute("aria-current") == "page"
-    assert page.locator("#who").text_content() == "Signed in" and page.locator("#who").is_visible()
-    assert page.locator("#sign-out").get_attribute("href") == "app.html"
+    assert page.locator("h1").text_content() == "Contracts"
+    assert page.locator(".desk-tab-name").all_text_contents() == ["Overview", "Contracts", "Trade-Bud"]
+    assert page.locator('.desk-tab[aria-current="page"] .desk-tab-name').all_text_contents() == ["Contracts"]
+    assert page.locator("#who").text_content() == "Signed in as an owner" and page.locator("#who").is_visible()
+    assert page.locator("#sign-out").text_content() == "Sign out"
     assert UIDS["owner"] not in page.locator("body").inner_text()
     assert page.input_value("#picker") == "mine"
     assert page.locator("#picker option").all_text_contents() == [
@@ -221,7 +221,9 @@ def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_th
     for url in requested:
         assert url == CDN_BUILD or url.startswith(page_origin + "/") or url.startswith(BACKEND + "/"), url
     assert sorted({path.rsplit("/", 1)[-1] for _, path in backend.calls if path.startswith("/rest/")}) == [
-        "choice_windows", "contract_choices", "my_teams", "team_choice_sharing"]
+        "choice_windows", "contract_choices", "my_roles", "my_teams", "team_choice_sharing"]
+    assert sorted(path.rsplit("/", 1)[-1] for _, path in backend.calls if path.endswith(("/my_teams", "/my_roles"))) == [
+        "my_roles", "my_teams"], "each of the two is read once"
     assert backend.writes == [] and {m for m, _ in backend.calls} == {"GET"}
 
 
@@ -533,7 +535,7 @@ def test_a_person_with_no_team_is_told_so_and_sees_no_card_no_picker_and_no_cont
     assert page.locator("#no-team").is_visible()
     assert "You own no team in GM Desk" in page.locator("#no-team").text_content()
     assert page.locator("#content").is_hidden()
-    assert page.locator("button").count() == 0 and page.locator("input").count() == 0
+    assert page.locator("main button").count() == 0 and page.locator("main input").count() == 0
     assert page.locator("#picker").is_hidden() and page.locator("#picker option").count() == 0
     assert page.locator("li.card").count() == 0
     assert "Robin Example" not in page.locator("body").inner_text()
@@ -550,7 +552,7 @@ def test_a_failed_read_says_the_contracts_could_not_be_read_and_never_looks_empt
     assert page.locator("#read-error").is_visible()
     assert page.locator("#read-error").text_content().strip() == "The contracts could not be read. Try again later."
     assert page.locator("#content").is_hidden() and page.locator("#no-team").is_hidden() and page.locator("#loading").is_hidden()
-    assert page.locator("li.card").count() == 0 and page.locator("button").count() == 0
+    assert page.locator("li.card").count() == 0 and page.locator("main button").count() == 0
     assert "$" not in page.locator("body").inner_text() and "Nothing is due" not in page.locator("body").inner_text()
     assert backend.writes == []
 
