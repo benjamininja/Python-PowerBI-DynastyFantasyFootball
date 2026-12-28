@@ -55,14 +55,14 @@ for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
         sys.path.insert(0, str(_p)); break
 import etl_checks as ec
 from etl_cap import LEAGUE_TZ
-from etl_helpers import CFG as FX_CFG, DATA, fantrax_public_get, read_table, table_exists, write_table
+from etl_helpers import CFG as FX_CFG, DATA, fantrax_public_get, read_table, season_id_of, table_exists, write_table
+from etl_helpers import LEAGUEINFO_RAW as RAW_NAME
 
 # fantrax_league_id/raw_dir live on etl_helpers' LeagueConfig.
 
 PERIODS_PATH = DATA / "dim_scoring_period.parquet"
 DIVISION_PATH = DATA / "dim_division.parquet"
 RULES_PATH = DATA / "dim_fantrax_scoring_rule.parquet"
-RAW_NAME = "fantrax_public_leagueinfo.json"
 
 # Fantrax serves period bounds with an Eastern offset; the calendar dates
 # (`start_date`, `end_date`) are days on that clock (etl_cap.LEAGUE_TZ).
@@ -83,11 +83,6 @@ RULE_GROUP = {"1010": "Offense", "1020": "Defense"}
 
 
 # %%
-def season_id_of(info: dict) -> str:
-    year = int(info["seasonYear"])
-    return f"{year}-{year + 1}"
-
-
 def update_set_state(start_at, end_at, next_end_at, now, is_playoff,
                      prior=None, checks_pass=False):
     """The Update-Set state of one Scoring Period at `now`.
@@ -198,7 +193,7 @@ def close_checks(season_id: str, due: list[int], load) -> dict[int, list[str]]:
         try:
             out[n] = ec.close_errors(season_id, n, load)
         except Exception as e:
-            out[n] = [f"check raised: {e}"]
+            out[n] = [f"check raised: {ec.describe_read_error(e)}"]
     return out
 
 

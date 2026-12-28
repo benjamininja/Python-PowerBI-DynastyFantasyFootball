@@ -771,3 +771,73 @@ class TestFiling:
         assert list(back.columns) == ec.FILING_COLUMNS and len(back) == 1
         clean = [ec.Result("grain_null_key", "t", "rookie", "review", True)]
         assert ec.file_review(clean, "r3", path=path, now="2026-11-12T11:17:00Z")["cleared"] == 1
+
+
+class TestSeasonHold:
+    """ADR-0024, decision 10, and the hold both ways (#558, brief 5): the season
+    Fantrax reports against the dim_season season of the run's league day."""
+
+    SPANS = ec.etl.season_spans(pd.DataFrame({
+        "season_id": ["2026-2027", "2027-2028"],
+        "season_fantasy_start_date": pd.to_datetime(["2026-03-01", "2027-03-01"]),
+        "season_fantasy_end_date": pd.to_datetime(["2027-02-28", "2028-02-29"]),
+    }))
+
+    def hold(self, day, fantrax):
+        return ec.season_hold(fantrax, pd.Timestamp(day).date(), self.SPANS)
+
+    def test_an_early_renewal_holds(self):
+        line = self.hold("2027-02-20", "2027-2028")
+        assert line and "2027-2028" in line and "2026-2027" in line
+
+    def test_the_first_day_of_the_new_season_does_not_hold(self):
+        assert self.hold("2027-03-01", "2027-2028") is None
+
+    def test_a_day_in_the_season_fantrax_reports_does_not_hold_today(self):
+        assert self.hold("2026-11-14", "2026-2027") is None
+
+    def test_a_late_renewal_holds(self):
+        line = self.hold("2027-03-05", "2026-2027")
+        assert line and "2026-2027" in line and "2027-2028" in line
+
+    def test_the_last_day_of_february_belongs_to_the_old_season(self):
+        assert self.hold("2027-02-28", "2026-2027") is None
+        assert self.hold("2027-02-28", "2027-2028")
+
+    def test_a_day_no_span_holds_holds(self):
+        assert "no dim_season span holds the league day" in self.hold("2031-03-05", "2026-2027")
+
+    def test_the_line_names_the_two_seasons_and_no_row_value(self):
+        line = self.hold("2027-02-20", "2027-2028")
+        assert line == ("Fantrax reports season 2027-2028, the league day is in 2026-2027, so fantrax_core "
+                        "publishes nothing until the two agree")
+
+    def test_the_result_is_one_review_finding_of_the_chain(self):
+        res = ec.season_hold_result(self.hold("2027-02-20", "2027-2028"))
+        assert (res.check, res.table, res.chain, res.tier, res.ok) == (
+            "season_hold", "dim_scoring_period", "fantrax_core", "review", False)
+        assert [k for k, _ in res.findings] == ["fantrax_core"]
+
+    def test_no_hold_is_an_ok_result_with_no_finding(self):
+        res = ec.season_hold_result(None)
+        assert res.ok and res.findings == [] and res.ran
+
+    def test_one_open_row_for_the_whole_hold_and_the_first_agreeing_run_clears_it(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
+        path = tmp_path / "review_check.csv"
+        held = [ec.season_hold_result(self.hold("2027-02-20", "2027-2028"))]
+        assert ec.file_review(held, "r1", path=path, now="2027-02-20T11:17:00Z")["opened"] == 1
+        assert ec.file_review(held, "r2", path=path, now="2027-02-21T11:17:00Z") == {
+            "opened": 0, "repeated": 1, "cleared": 0, "open": 1}
+        agreed = [ec.season_hold_result(self.hold("2027-03-01", "2027-2028"))]
+        assert ec.file_review(agreed, "r3", path=path, now="2027-03-01T11:17:00Z")["cleared"] == 1
+        back = pd.read_csv(path, dtype=str, keep_default_na=False)
+        assert len(back) == 1 and back.loc[0, "resolution"] == "cleared"
+
+    def test_a_run_that_made_no_season_check_clears_nothing(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
+        path = tmp_path / "review_check.csv"
+        held = [ec.season_hold_result(self.hold("2027-02-20", "2027-2028"))]
+        ec.file_review(held, "r1", path=path, now="2027-02-20T11:17:00Z")
+        other = [ec.Result("grain_null_key", "t", "rookie", "review", True)]
+        assert ec.file_review(other, "r2", path=path, now="2027-02-21T11:17:00Z")["open"] == 1

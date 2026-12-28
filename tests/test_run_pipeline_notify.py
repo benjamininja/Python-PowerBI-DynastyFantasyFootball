@@ -1105,3 +1105,171 @@ class TestDigestParts:
         monkeypatch.setattr(rl, "_write", broken)
         log.add_error(text)
         assert log.warning.startswith("⚠️ run log not written: server closed the connection")
+
+
+SEASONS = pd.DataFrame({
+    "season_id": ["2026-2027", "2027-2028"],
+    "season_fantasy_start_date": pd.to_datetime(["2026-03-01", "2027-03-01"]),
+    "season_fantasy_end_date": pd.to_datetime(["2027-02-28", "2028-02-29"]),
+})
+OK = {"status": "ok", "detail": ""}
+HELD_NOTE = "Chain fantrax_core held for the season"
+
+
+@pytest.fixture
+def renewal(world, monkeypatch):
+    """main() with 04p's reply saying `fantrax` and two Chains: fantrax_core
+    (04p, and a second step) and nflverse. The re-key is recorded, not run."""
+    state = SimpleNamespace(fantrax="2027-2028", filed=[], rekeyed=[], world=world)
+    pipe = world.pipe
+    steps = [{"name": "04p_league_info", "chain": "fantrax_core"},
+             {"name": "fx2", "chain": "fantrax_core"},
+             {"name": "nv1", "chain": "nflverse"}]
+    monkeypatch.setattr(rp, "build_steps", lambda profile: steps)
+    monkeypatch.setattr(rp.etl_checks, "chain_tables",
+                        lambda reg: {"fantrax_core": ["fa"], "nflverse": ["nv"]})
+    pipe.counts.update(fa=1, nv=1)
+    monkeypatch.setattr(rp, "fantrax_season", lambda results, raw_dir=None: state.fantrax)
+    monkeypatch.setattr(rp, "read_seasons", lambda: SEASONS)
+    monkeypatch.setattr(rp.etl_checks, "file_review",
+                        lambda results, run_id: state.filed.append(list(results))
+                        or {"open": 1, "opened": 1, "cleared": 0, "repeated": 0})
+    monkeypatch.setattr(rp, "rekey_gsis_links",
+                        lambda plan, chains, accept, read_from: state.rekeyed.append(
+                            (dict(plan.get("held", {})), dict(plan["failed"]), list(plan["restore"]))))
+    state.results = lambda **status: [{"name": n, "status": status.get(n, "ok"), "detail": "boom"}
+                                      for n in ("04p_league_info", "fx2", "nv1")]
+
+    def at(day):
+        world.at(day)
+        pipe.results = state.results()
+    state.at = at
+    return state
+
+
+class TestTheSeasonHold:
+    """#558, brief 5: Fantrax renewed before Mar 1 (or not by it) holds the
+    Fantrax Chain alone, and the run stays green."""
+
+    def test_an_early_renewal_holds_fantrax_core_and_nflverse_publishes(self, renewal):
+        renewal.at(date(2027, 2, 20))
+        assert renewal.world.pipe.run("--trigger", "daily") == 0
+        (commit,) = renewal.world.pipe.committed
+        assert commit["publish"] == ["nv"] and commit["restore"] == ["fa"]
+        summary = renewal.world.pipe.summary()
+        assert "🛑 fantrax_core: HELD: season — Fantrax reports season 2027-2028" in summary
+        assert "✅ nflverse: published" in summary and "held at HEAD" not in summary
+        assert posts(renewal.world) == []
+
+    def test_a_late_renewal_holds_it_too(self, renewal):
+        renewal.fantrax = "2026-2027"
+        renewal.at(date(2027, 3, 5))
+        assert renewal.world.pipe.run("--trigger", "daily") == 0
+        (commit,) = renewal.world.pipe.committed
+        assert commit["publish"] == ["nv"] and commit["restore"] == ["fa"]
+        assert "HELD: season — Fantrax reports season 2026-2027" in renewal.world.pipe.summary()
+
+    def test_the_first_day_of_the_new_season_does_not_hold(self, renewal):
+        renewal.at(date(2027, 3, 1))
+        assert renewal.world.pipe.run("--trigger", "daily") == 0
+        (commit,) = renewal.world.pipe.committed
+        assert commit["publish"] == ["fa", "nv"] and commit["restore"] == []
+        assert "HELD: season" not in renewal.world.pipe.summary()
+
+    def test_today_does_not_hold(self, renewal):
+        renewal.fantrax = "2026-2027"
+        renewal.at(date(2026, 11, 14))
+        assert renewal.world.pipe.run("--trigger", "daily") == 0
+        assert renewal.world.pipe.committed[0]["restore"] == []
+
+    def test_the_hold_is_made_before_the_rekey_sees_the_plan(self, renewal):
+        renewal.at(date(2027, 2, 20))
+        renewal.world.pipe.run("--trigger", "daily")
+        ((held, failed, restore),) = renewal.rekeyed
+        assert list(held) == ["fantrax_core"] and failed == {} and restore == ["fa"]
+
+    def test_one_review_row_is_filed_by_the_hold_itself(self, renewal):
+        renewal.at(date(2027, 2, 20))
+        renewal.world.pipe.run("--trigger", "daily")
+        (filed,) = renewal.filed
+        (row,) = [r for r in filed if r.check == "season_hold"]
+        assert not row.ok and [k for k, _ in row.findings] == ["fantrax_core"]
+        assert "2027-2028" in row.findings[0][1] and "2026-2027" in row.findings[0][1]
+
+    def test_a_run_that_agrees_files_the_check_clean_so_the_row_clears(self, renewal):
+        renewal.at(date(2027, 3, 1))
+        renewal.world.pipe.run("--trigger", "daily")
+        (filed,) = renewal.filed
+        (row,) = [r for r in filed if r.check == "season_hold"]
+        assert row.ok and row.findings == [] and row.ran
+
+    def test_a_run_whose_04p_did_not_pass_files_no_season_check(self, renewal, monkeypatch):
+        monkeypatch.setattr(rp, "fantrax_season", lambda results, raw_dir=None: None)
+        renewal.at(date(2027, 2, 20))
+        renewal.world.pipe.run("--trigger", "daily")
+        assert all(r.check != "season_hold" for r in renewal.filed[0])
+
+    def test_the_run_log_carries_the_note_and_is_not_failed(self, renewal):
+        renewal.at(date(2027, 2, 20))
+        renewal.world.pipe.run("--trigger", "daily")
+        row = renewal.world.log.rows[-1]
+        assert row["status"] in ("published", "committed") and row["error"] == HELD_NOTE
+        assert rl.season_held(row["error"]) == [("fantrax_core", [])]
+        assert rl.held_chains(row["error"]) == []
+
+    def test_a_gate_that_fails_is_part_of_the_hold_and_named(self, renewal, monkeypatch):
+        monkeypatch.setattr(rp.etl_checks, "run_suite", lambda tables=None, accept=None, **k: [
+            rp.etl_checks.Result("coverage", "fa", "fantrax_core", "gate", False, "3 teams short")])
+        renewal.at(date(2027, 2, 20))
+        assert renewal.world.pipe.run("--trigger", "daily") == 0
+        assert renewal.world.pipe.committed[0]["restore"] == ["fa"]
+        assert "coverage fa: 3 teams short" in renewal.world.pipe.summary()
+        assert renewal.world.log.rows[-1]["error"] == "Gate coverage fa would fail, " + HELD_NOTE
+
+    def test_a_step_of_the_chain_that_fails_still_turns_the_run_red(self, renewal):
+        renewal.world.at(date(2027, 2, 20))
+        renewal.world.pipe.results = renewal.results(fx2="failed")
+        assert renewal.world.pipe.run("--trigger", "daily") == 1
+        error = renewal.world.log.rows[-1]["error"]
+        assert error.startswith("Chain fantrax_core held; step fx2 failed")
+        assert HELD_NOTE not in error
+        assert "held at HEAD" in renewal.world.pipe.summary() and "HELD: season" not in renewal.world.pipe.summary()
+
+    def test_a_real_failure_in_the_same_run_still_sets_the_exit_code(self, renewal):
+        renewal.world.at(date(2027, 2, 20))
+        renewal.world.pipe.results = renewal.results(nv1="failed")
+        assert renewal.world.pipe.run("--trigger", "daily") == 1
+        error = renewal.world.log.rows[-1]["error"]
+        assert error == "Chain nflverse held; step nv1 failed; " + HELD_NOTE
+        assert rl.held_chains(error) == ["nflverse"]
+        (post,) = posts(renewal.world)
+        assert "🛑 nflverse: held at HEAD" in post and "HELD: season" in post
+        assert renewal.world.pipe.committed[0]["restore"] == ["fa", "nv"]
+
+    def test_the_weekly_digest_names_the_hold_and_counts_its_days(self, renewal):
+        renewal.world.log.rows += [
+            {**run_row(30, "published", run_id="h1"), "error": HELD_NOTE,
+             "started_at": datetime(2026, 11, 29, 11, 17, tzinfo=timezone.utc)},
+            {**run_row(30, "published", run_id="h2"), "error": "Gate coverage fa would fail, " + HELD_NOTE,
+             "started_at": datetime(2026, 11, 30, 11, 17, tzinfo=timezone.utc)},
+        ]
+        renewal.at(TUESDAY)
+        assert renewal.world.pipe.run("--trigger", "daily") == 0
+        (digest,) = [p for p in renewal.world.pipe.notified if p.startswith("**Weekly digest")]
+        assert "🛑 Chains held: none" in digest
+        assert ("🗓️ Season hold (HELD: season): fantrax_core ×3 day(s), "
+                "Gate(s) that would fail: coverage fa") in digest
+
+    def test_a_week_with_no_hold_has_no_hold_line(self):
+        assert "Season hold" not in rp.digest_text(TUESDAY, [run_row(25, "committed")], None, {})
+
+
+class TestSeasonNoteReading:
+    def test_the_two_notes_are_read_apart(self):
+        error = ("Chain c1 held; Gate coverage fa, grain fb would fail, Chain fantrax_core "
+                 "held for the season; Chain c2 held")
+        assert rl.held_chains(error) == ["c1", "c2"]
+        assert rl.season_held(error) == [("fantrax_core", ["coverage fa", "grain fb"])]
+
+    def test_an_error_with_no_note_reads_none(self):
+        assert rl.season_held(None) == [] and rl.season_held("step s1 failed") == []

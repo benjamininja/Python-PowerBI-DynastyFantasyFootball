@@ -71,6 +71,111 @@ class TestPlanPublish:
         assert plan["passed"] == ["dynasty_profile"]
 
 
+LINE = "Fantrax reports season 2027-2028, the league day is in 2026-2027, so fantrax_core publishes nothing"
+
+
+class TestHoldSeason:
+    """The season hold (ADR-0024, decision 10): fantrax_core publishes nothing,
+    the other Chains publish, and nothing of it is a failure."""
+
+    def plan(self, results, gates=()):
+        return rp.plan_publish(STEPS, results, list(gates), CHAINS)
+
+    def test_a_passing_chain_is_put_back_and_the_others_publish(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie")])
+        assert rp.hold_season(plan, CHAINS, LINE) is True
+        assert plan["failed"] == {}
+        assert plan["held"] == {"fantrax_core": [LINE]}
+        assert plan["passed"] == ["rookie"]
+        assert plan["publish"] == ["ra"] and plan["restore"] == ["fa", "fb"]
+
+    def test_it_puts_the_chain_back_with_hold_chain_and_moves_nothing_else(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie")])
+        plan["riders"] = ["fa"]
+        plan["publish"] = sorted({*plan["publish"], "fa"})
+        rp.hold_season(plan, CHAINS, LINE)
+        assert "riders" not in plan and "fa" not in plan["publish"] and "fa" in plan["restore"]
+
+    def test_a_gate_that_fails_is_part_of_the_hold_and_is_named(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie")], [_gate("fb", "fantrax_core", ok=False)])
+        assert plan["failed"] == {"fantrax_core": ["grain fb: boom"]}
+        assert rp.hold_season(plan, CHAINS, LINE) is True
+        assert plan["failed"] == {}
+        assert plan["held"] == {"fantrax_core": [LINE, "grain fb: boom"]}
+        assert plan["publish"] == ["ra"] and plan["restore"] == ["fa", "fb"]
+
+    def test_a_step_that_fails_stays_a_failure(self):
+        plan = self.plan([_r("s_core", "failed"), _r("s_core2", "skipped"), _r("s_rookie")])
+        assert rp.hold_season(plan, CHAINS, LINE) is False
+        assert plan["failed"] == {"fantrax_core": ["step s_core failed", "step s_core2 skipped"]}
+        assert "held" not in plan
+
+    def test_a_failed_step_and_a_failed_gate_together_stay_a_failure(self):
+        plan = self.plan([_r("s_core", "failed")], [_gate("fb", "fantrax_core", ok=False)])
+        assert rp.hold_season(plan, CHAINS, LINE) is False
+        assert "fantrax_core" in plan["failed"]
+
+    def test_a_chain_that_did_not_run_is_not_held(self):
+        plan = self.plan([_r("s_rookie")])
+        assert rp.hold_season(plan, CHAINS, LINE) is False
+        assert "held" not in plan and plan["publish"] == ["ra"]
+
+    def test_another_chain_that_fails_stays_a_failure(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie", "failed")])
+        rp.hold_season(plan, CHAINS, LINE)
+        assert plan["failed"] == {"rookie": ["step s_rookie failed"]}
+        assert plan["held"] == {"fantrax_core": [LINE]}
+        assert plan["restore"] == ["fa", "fb", "ra"]
+
+    def test_no_other_chain_is_held(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie"), _r("s_dyn")])
+        rp.hold_season(plan, CHAINS, LINE)
+        assert plan["passed"] == ["dynasty_profile", "rookie"]
+
+    def test_the_summary_says_held_season_and_names_the_gate(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie")], [_gate("fb", "fantrax_core", ok=False)])
+        rp.hold_season(plan, CHAINS, LINE)
+        text = "\n".join(rp.held_lines(plan))
+        assert "🛑 fantrax_core: HELD: season — " in text and "grain fb" in text
+        assert "held at HEAD" not in text
+
+    def test_a_failed_chain_keeps_its_old_line(self):
+        plan = self.plan([_r("s_rookie", "failed")])
+        assert rp.held_lines(plan) == ["🛑 rookie: held at HEAD — step s_rookie failed"]
+
+    def test_the_failure_cause_never_names_a_hold(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie")], [_gate("fb", "fantrax_core", ok=False)])
+        rp.hold_season(plan, CHAINS, LINE)
+        assert rp.etl_run_log.failure_summary([_r("s_core")], plan, "committed") == "run exited non-zero"
+
+    def test_the_close_day_steps_of_a_held_chain_are_not_done(self):
+        plan = self.plan([_r("s_core"), _r("s_rookie")])
+        rp.hold_season(plan, CHAINS, LINE)
+        report = {"ran": ["s_core", "s_rookie"]}
+        done = rp.close_steps_done(report, [_r("s_core"), _r("s_rookie")], STEPS, plan, "committed 1 file(s)")
+        assert done == ["s_rookie"]
+
+
+class TestSeasonNote:
+    def test_a_hold_with_no_gate_is_a_plain_note(self):
+        assert rp.season_note("fantrax_core", [LINE]) == "Chain fantrax_core held for the season"
+
+    def test_a_gate_that_would_fail_comes_first_by_check_and_table_with_no_detail(self):
+        text = rp.season_note("fantrax_core", [LINE, "coverage fact_fantasy_teams: 3 teams short",
+                                               "grain fb: boom"])
+        assert text == ("Gate coverage fact_fantasy_teams, grain fb would fail, "
+                        "Chain fantrax_core held for the season")
+        assert "; " not in text and "3 teams" not in text
+
+    def test_the_note_is_a_note_of_the_run_not_a_cause_of_failure(self):
+        error = "step s9 failed; Chain nflverse held; " + rp.season_note("fantrax_core", [LINE])
+        causes, notes = rp.cause_parts(error)
+        assert causes == ["step s9 failed", "Chain nflverse held"]
+        assert notes == ["Chain fantrax_core held for the season"]
+        assert rp.etl_run_log.held_chains(error) == ["nflverse"]
+        assert rp.etl_run_log.season_held(error) == [("fantrax_core", [])]
+
+
 def _write(repo, table, n):
     pd.DataFrame({"a": range(n)}).to_parquet(repo / "data" / f"{table}.parquet")
 
