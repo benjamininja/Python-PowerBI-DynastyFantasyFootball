@@ -33,19 +33,19 @@ owner's.
 
 ## 3. Steps
 
-1. **Open `app.html`, or the site's address.** The page shows the link "Trade-Bud"
-   and the sentence "The trade tool: each team's surplus and need, and what a trade
-   does to both caps. Open to everyone, no sign-in." Signed out and signed in alike.
+1. **Open `app.html`, or the site's address.** The banner shows the tab "Trade-Bud"
+   with the line "What a trade changes". Signed out and signed in alike: the tab is
+   open to everyone, and it is drawn before the session is read.
    Test: `AB`
    `test_the_trade_tools_entry_shows_signed_out_and_opens_the_trade_page_and_the_link_goes_back`,
    `test_the_trade_tools_entry_shows_signed_in_too_and_opens_the_trade_page_with_no_sign_in`;
-   the words, static: `AS`
-   `test_the_trade_tools_entry_stands_outside_the_three_state_sections`.
-2. **Click "Trade-Bud".** The page [`trade.html`](../../../mouserat_trade-bud/frontend/trade.html)
+   the tab, static: `test_desk_banner.py`
+   `test_the_one_list_of_tabs_names_and_lines_and_who_sees_each`.
+2. **Click the tab "Trade-Bud".** The page [`trade.html`](../../../mouserat_trade-bud/frontend/trade.html)
    opens with the title and heading "GM Desk: Trade-Bud", the line "Dynasty trade
    diagnostic." and the link "Back to GM Desk". The page asks the backend for
    nothing.
-   Test: the same two `AB` tests; the link, static: `AS`
+   Test: the same two `AB` tests; the link back, static: `AS`
    `test_the_trade_page_links_to_gm_desk_and_app_html_is_named_gm_desk`.
 3. **Read the status line under the heading.** "● Data as of <time>."
    Test: no test.

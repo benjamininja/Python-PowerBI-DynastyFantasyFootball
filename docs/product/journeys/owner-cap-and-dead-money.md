@@ -35,21 +35,24 @@ every state of the window.
 
 ## 3. Steps
 
-1. **Click "Contracts" on `app.html`.** The page
+1. **Click the tab "Contracts" in the banner of `app.html`.** The page
    [`contracts.html`](../../../mouserat_trade-bud/frontend/contracts.html) opens
-   on "My teams".
-   Test: the link, static:
-   [`test_app_page.py`](../../../tests/test_app_page.py)
-   `test_the_signed_in_section_links_to_contracts_and_the_hidden_review_link_and_no_other_page`;
+   on "My teams", with the banner on top and the tab marked as the current page.
+   Test: the tab, static:
+   [`test_desk_banner.py`](../../../tests/test_desk_banner.py)
+   `test_the_one_list_of_tabs_names_and_lines_and_who_sees_each`; the tab and the
+   mark, in a browser:
+   [`test_desk_banner_browser.py`](../../../tests/test_desk_banner_browser.py)
+   `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`;
    the page:
    [`test_contracts_page_browser.py`](../../../tests/test_contracts_page_browser.py)
    `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`.
 2. **Read a team's block.** Under the team's name it shows "This season <id>" and
    three figures for that season: "Cap room", "Salaries counted" and "Dead
    money". "Cap room" and "Dead money" each have a "?" button. A click on a "?"
-   opens a text; for "Cap room": "The cap left after the salaries counted, the
-   dead money and any reinvestment charge, as the league's ledger figures it.
-   This page does not work it out." For "Dead money": "Cap still charged for
+   opens a text; for "Cap room": "The cap left after the salaries counted and the
+   dead money, with any reinvestment the team bought added, as the league's ledger
+   figures it. This page does not work it out." For "Dead money": "Cap still charged for
    players dropped earlier. Each charge is listed under Dead money by drop on a
    team's own view."
    Test: `test_contracts_page_browser.py`
@@ -70,8 +73,8 @@ every state of the window.
    view has the team's name as a heading and a table. The head row reads "This
    season <id>" and "Next season <id>". The rows read "Cap", "Salaries counted",
    "Dead money" and "Cap room", then "IR salary, not counted" and "Minors
-   salary, not counted", which show "—" for next season. A row "Reinvestment
-   charge" shows only when a season's charge is not zero.
+   salary, not counted", which show "—" for next season. A row "Reinvestment"
+   shows only when a season's reinvestment is not zero.
    Test: `test_contracts_page_browser.py`
    `test_one_team_shows_both_seasons_the_read_day_the_next_season_line_and_the_dead_money_by_drop`;
    the zero rule and a negative room:

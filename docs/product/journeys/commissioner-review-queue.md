@@ -11,6 +11,9 @@ A test named here runs on made-up data and a fake backend, in a browser
 
 - `AB` is [`test_app_page_browser.py`](../../../tests/test_app_page_browser.py);
 - `AS` is [`test_app_page.py`](../../../tests/test_app_page.py);
+- `DB` is [`test_desk_banner_browser.py`](../../../tests/test_desk_banner_browser.py);
+- `DS` is [`test_desk_banner.py`](../../../tests/test_desk_banner.py), which reads the
+  banner's source text and does not run it;
 - `RB` is [`test_review_page_browser.py`](../../../tests/test_review_page_browser.py);
 - `RS` is [`test_review_page.py`](../../../tests/test_review_page.py), which reads
   the page's source text and does not run it;
@@ -41,23 +44,26 @@ amended 2026-11-29).
 ## 3. Steps
 
 1. **Sign in and read the roles on `app.html`.** A football commissioner sees the
-   role "Commissioner, football" and the link "Review queue". A commissioner of
-   another league sees no link. An app admin ("App admin, all leagues") sees it.
+   role "Commissioner, football", and the banner shows "Signed in as a commissioner"
+   and the tab "Review queue". A commissioner of another league sees no tab. An app
+   admin ("App admin, all leagues") sees it.
    Test: `AB`
    `test_each_person_signed_in_sees_their_own_roles_and_nothing_more` (commissioner
    and app admin),
    `test_a_commissioner_of_another_league_does_not_see_the_review_link_and_the_link_names_the_page`;
-   static: `AS`
-   `test_the_review_link_is_hidden_at_each_render_and_decided_from_the_roles_already_read`.
-2. **Click "Review queue".** The page
+   `DB` `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`;
+   static: `DS`
+   `test_one_rule_says_who_may_use_the_review_queue_and_review_js_uses_it`.
+2. **Click the tab "Review queue".** The page
    [`review.html`](../../../mouserat_trade-bud/frontend/review.html) opens with the
-   heading "GM Desk: the review queue" and the link "Back to GM Desk".
+   banner (the tab is marked as the current page) and the heading "The review
+   queue". The old line "Back to GM Desk" is gone: the tab "Overview" leads back.
    Test: the page: `RB`
    `test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings`; the
-   link, static: `AS`
-   `test_the_signed_in_section_links_to_contracts_and_the_hidden_review_link_and_no_other_page`,
-   `RS` `test_it_is_linked_from_the_shell_once_and_hidden_until_the_roles_say_so`. No
-   test clicks the link: `PB`
+   tab, static: `DS`
+   `test_the_one_list_of_tabs_names_and_lines_and_who_sees_each`, `RS`
+   `test_it_is_a_tab_hidden_until_the_one_rule_says_so_and_asks_the_same_rule_itself`;
+   the marked tab: `DB` (the test of step 1). No test clicks the tab: `PB`
    `test_as_commissioner_the_review_page_shows_its_rows` opens the address.
 3. **Read "What waits".** It lists "New rookie names: <n> open, <m> decided",
    "Fantrax players: …", "Dynasty ranking players: …" and "Review findings: <n>
@@ -80,14 +86,17 @@ amended 2026-11-29).
    `test_a_decided_row_says_when_it_shows_in_the_words_of_its_own_list`; the button
    off with no guess:
    `test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings`.
-6. **Click "New player".** The row shows "Decided: New player, …".
-   Test: `RB` `test_a_decision_is_made_undone_and_made_again`.
-7. **Click "Pick another".** A search box "Search by name" opens. With two or more
-   letters it shows the players found as buttons, and a click on one shows "Decided:
-   Another player, …". With more than 20 found: "Showing the first 20. Type more of
-   the name to narrow it."
-   Test: `RB` `test_pick_another_searches_the_lookup_by_name_and_sends_the_one_chosen_id`.
-   The 20-hit line: no test.
+6. **Click "Different player: he is new".** The row shows "Decided: Different
+   player, he is new, …".
+   Test: `RB` `test_a_decision_is_made_undone_and_made_again`,
+   `test_a_decided_row_says_the_decision_as_a_fact_in_the_words_of_each_button`.
+7. **Click "Different player: pick him".** A search box "Search by name" opens. With
+   two or more letters it shows the players found as buttons, and a click on one shows
+   "Decided: Different player, picked, …". With more than 20 found: "Showing the
+   first 20. Type more of the name to narrow it."
+   Test: `RB` `test_pick_another_searches_the_lookup_by_name_and_sends_the_one_chosen_id`,
+   `test_a_decided_row_says_the_decision_as_a_fact_in_the_words_of_each_button`; the
+   20-hit line: `RB` `test_more_than_twenty_hits_show_the_first_twenty_and_say_to_type_more`.
 8. **A name finds nobody.** The page says "No player found by that name. Not sure
    leaves the row for the app admin." and shows a "Not sure" button. The rookie
    queue never offers a veteran.

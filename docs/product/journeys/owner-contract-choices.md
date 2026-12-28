@@ -36,14 +36,19 @@ Each step: what the person does, what the page then shows, the test.
 
 1. **Open the site's address.** The address `index.html` sends the visitor on to
    [`app.html`](../../../mouserat_trade-bud/frontend/app.html). Signed out, the
-   page shows the heading "GM Desk", the link "Trade-Bud", the sentence "Sign in
-   with your Discord account for your contract choices and your team's cap and
-   dead money.", the line "The sign-in lasts for this tab only. Closing the tab
-   signs you out." and the button "Sign in with Discord".
+   page shows the banner (the logo, "GM Desk", the button "Sign in with Discord"
+   and the tabs "Overview" and "Trade-Bud"), the heading "GM Desk", the sentence
+   "Sign in with your Discord account for your contract choices and your team's
+   cap and dead money." and the line "The sign-in lasts for this tab only. Closing
+   the tab signs you out."
    Test: [`test_app_page_browser.py`](../../../tests/test_app_page_browser.py)
-   `test_the_sites_root_lands_on_gm_desk`; the sentence:
+   `test_the_sites_root_lands_on_gm_desk`; the banner:
+   [`test_desk_banner_browser.py`](../../../tests/test_desk_banner_browser.py)
+   `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`
+   (the visitor); the sentence:
    [`test_app_page.py`](../../../tests/test_app_page.py)
-   `test_the_trade_tools_entry_stands_outside_the_three_state_sections` (static).
+   `test_under_the_banner_stand_the_heading_the_sentence_and_the_three_states_and_nothing_the_banner_holds`
+   (static).
 2. **Click "Sign in with Discord".** The browser goes to the backend's sign-in
    address for Discord, with a PKCE challenge, and is to come back to `app.html`.
    Test: `test_app_page_browser.py`
@@ -53,27 +58,33 @@ Each step: what the person does, what the page then shows, the test.
    the approval there: `no test`.
 3. **Come back from Discord.** The page shows "You are signed in." and "Your
    roles:" with one line per role. An owner's line reads "Owner of 1 team" or
-   "Owner of N teams". It shows the link "Contracts".
+   "Owner of N teams". The banner says "Signed in as an owner" (an owner who is
+   also a commissioner or an app admin has the words joined) and shows the tab
+   "Contracts".
    Test: `test_app_page_browser.py`
    `test_each_person_signed_in_sees_their_own_roles_and_nothing_more` (the owner
-   case); the link: `test_app_page.py`
-   `test_the_signed_in_section_links_to_contracts_and_the_hidden_review_link_and_no_other_page`
-   (static); the return from the stand-in sign-in:
+   case); the banner: `test_desk_banner_browser.py`
+   `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`;
+   the tab, static: [`test_desk_banner.py`](../../../tests/test_desk_banner.py)
+   `test_the_one_list_of_tabs_names_and_lines_and_who_sees_each`; the return from
+   the stand-in sign-in:
    [`test_preview_browser.py`](../../../tests/test_preview_browser.py)
    `test_a_team_s_link_leads_back_signed_in_and_the_contracts_page_shows_that_team`.
-4. **Click "Contracts".** The page
+4. **Click the tab "Contracts".** The page
    [`contracts.html`](../../../mouserat_trade-bud/frontend/contracts.html) opens,
    shows "Loading…", and then its content (step 5). The old addresses
    `choices.html` and `team.html` only send the visitor on to it.
-   Test: the link, static, in step 3's test; no test clicks it. The old
+   Test: the tab, static, in step 3's test; no test clicks it. The old
    addresses: `test_app_page.py`
    `test_a_retired_address_holds_no_script_and_sends_the_visitor_on_to_contracts`.
-5. **Read the head of the page.** It opens on "My teams". The menu reads
-   "Contracts" and "Trade-Bud"; "Signed in" and a "Sign out" link stand beside
-   it; a picker labelled "Show" is set to "My teams"; one block shows for each
-   team the person owns.
+5. **Read the head of the page.** The banner stands on top, with the tab
+   "Contracts" marked as the current page, "Signed in as an owner" and the
+   button "Sign out". Under it the heading "Contracts". The page opens on "My
+   teams"; a picker labelled "Show" is set to "My teams"; one block shows for each
+   team the person owns. The old line "Back to GM Desk" is gone.
    Test: [`test_contracts_page_browser.py`](../../../tests/test_contracts_page_browser.py)
-   `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`.
+   `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`;
+   the banner and the marked tab: `test_desk_banner_browser.py` (the test of step 3).
 6. **Read the window line.** While a window is open: "Open until <date and time>
    ET." and "A choice saves when you click it. It stays private until the
    deadline, unless you show it to the league." The other three states are in 4.
@@ -144,11 +155,12 @@ Each step: what the person does, what the page then shows, the test.
     Test: `test_contracts_page_browser.py`
     `test_after_the_deadline_a_card_shows_kept_let_go_or_that_the_choices_are_being_published`
     and `test_keep_and_let_go_stand_only_on_the_readers_own_free_agents_while_the_window_is_open`.
-17. **Sign out.** On `app.html`, "Sign out" shows the signed-out panel and the
-    tab keeps no session.
-    Test: `test_app_page_browser.py` `test_sign_out_ends_the_session_in_the_tab`.
-    The "Sign out" link in the head of the Contracts page is a different thing
-    (see 6).
+17. **Sign out.** The button "Sign out" in the banner, on any of the three pages,
+    ends the session in the tab and opens `app.html`, signed out. Going back shows
+    no signed-in page.
+    Test: `test_app_page_browser.py` `test_sign_out_ends_the_session_in_the_tab`;
+    on each page: `test_desk_banner_browser.py`
+    `test_sign_out_ends_the_session_on_each_page_and_going_back_shows_no_signed_in_page`.
 
 ## 4. When it goes another way
 
@@ -166,7 +178,9 @@ All of these are what the page does today.
   (`test_app_page_browser.py` `test_each_person_signed_in_sees_their_own_roles_and_nothing_more`,
   the person with no role).
 - **The roles cannot be read.** `app.html` says "Your roles could not be read.
-  Try again later." `no test`.
+  Try again later." The banner says only "Signed in" and shows the tabs open to
+  everyone. Test: `test_app_page_browser.py`
+  `test_roles_that_cannot_be_read_say_so_and_the_banner_says_only_signed_in`.
 - **The window is not open.** The window line reads "Locked since <day>.",
   "Final since <day>." or "No deadline set yet." There is no button, and the
   switch is off unless another window of the season is open.
@@ -189,7 +203,8 @@ All of these are what the page does today.
   A lost session shows the plain sign-in:
   `test_a_lost_session_with_no_sign_in_in_progress_shows_the_plain_sign_in`.
 - **The sign-in library does not load.** "The sign-in library did not load.
-  Reload the page to try again." `no test`.
+  Reload the page to try again." Test: `test_app_page_browser.py`
+  `test_a_library_that_does_not_load_says_so_and_the_banner_still_shows_the_tabs_open_to_everyone`.
 
 ## 5. Done
 
@@ -210,13 +225,9 @@ decision 1); it writes nothing to Fantrax.
 2. **How an owner learns that a window is open.** The page has the window line
    and no notice. The record shows none sent
    ([personas.md](../personas.md), Owner, "Open questions" 2).
-3. **The "Sign out" link in the head of the Contracts page.** From the code it
-   only opens `app.html`, which shows "You are signed in." while the tab holds a
-   session. The test checks its address and nothing more
-   (`test_contracts_page_browser.py`
-   `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`).
-   Whether it should end the session is not in the record. Parked on
-   [#1053](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1053).
+3. **The "Sign out" link in the head of the Contracts page.** Settled by
+   [#1065](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1065):
+   the banner's button "Sign out" ends the session on every page (step 17).
 4. **The first live walk of this journey** is
    [#1030](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1030)'s.
    Until it is done, no step here has been seen on the live page.
