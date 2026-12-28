@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 18:55 UTC, session `42ff3a4f-63c2-4f35-909b-45a903446ee6`, the lane's thirty-eighth, started by dff-planner's reset. **Not prepared: at work.** No compact since the last clear. (The time in the Saved of the thirty-seventh, 19:15 UTC, was about an hour ahead.) **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `7a1bf59` (PR #1105); its `tests` run was still going at this save.
+**Saved:** 2026-12-28, 18:46 UTC, session `42ff3a4f-63c2-4f35-909b-45a903446ee6`, the lane's thirty-eighth, started by dff-planner's reset. **Not prepared: at work.** No compact since the last clear. (The time in the Saved of the thirty-seventh, 19:15 UTC, was about an hour ahead.) **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `7a1bf59` (PR #1105); in its `tests` run only `storage-pg` was still going at this save.
 
 ### Next (in order)
 
-**First: PR #1110** (#980, medium, builder done) at `6249a01`: CI green, CLEAN, closes #980. The review (`pr-code-reviewer`, effort high, with both auditors' files named) runs since 18:45 UTC; if this session ends first, start it again. dff-planner's read is asked there, since it changes an ADR (PR #1110 issuecomment-8160588668, with four things to route). After both: the re-proof, one line to dff-app-manager, and Ben's word.
+**First: PR #1110** (#980, medium, builder done) at `6249a01` is Green and reviewed, no blocking finding (PR #1110 issuecomment-8160662042); it closes #980. It waits for dff-planner's read, since it changes an ADR (asked, with four things to route: issuecomment-8160588668). Then one line to dff-app-manager, and Ben's merge question. What the review left is #1115 (`Tier: unset`: a bought tier has no source, and a test pins the 0).
 
 **Second: PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, Green is read at the new head, and dff-planner's "no breach" on `tests/test_contract_post.py` is there (asked: issuecomment-8160587956). Its leftover advisories are #1109 (`Tier: unset`).
 
@@ -50,13 +50,13 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the cards of #683, #978 and #1056; the read of one stub line in PR #1100; the read of PR #1110; a tier for #1109. Each is asked on its ticket or PR with the label `waits:planner` (2026-12-28).
+- **On dff-planner:** the cards of #683, #978 and #1056; the read of one stub line in PR #1100; the read of PR #1110; a tier for #1109 and #1115. Each is asked on its ticket or PR with the label `waits:planner` (2026-12-28).
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- `e980-reinvestment`, session `b5d774a4-26ae-4e9c-9f8b-5b2300f61160`: #980, medium, on Ben's go (#980 issuecomment-8159960006). Branch `worktree-e980-reinvestment`, PR #1110, idle; it waits for the review.
+- `e980-reinvestment`, session `b5d774a4-26ae-4e9c-9f8b-5b2300f61160`: #980, medium, on Ben's go (#980 issuecomment-8159960006). Branch `worktree-e980-reinvestment`, PR #1110, idle; it waits for dff-planner's read and Ben's word.
 - Open PRs of this lane: #1110, #1100 and draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
