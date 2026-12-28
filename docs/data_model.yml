@@ -1633,6 +1633,79 @@ tables:
       dim_scoring_period; empty when it falls in none. Each run replaces
       the season. Not an Update-Set: no freeze, no Drift.
 
+  # The scored history of the MouseRatPresents Baseline (#473 brief 4b, ADR-0023).
+  # 02i scores nflverse's regular-season counts with the league's own rules; the
+  # two tables are one result, so each stat row has a player-season row (the
+  # step asserts it; the composite key is not declared).
+  - name: fact_scored_player_season
+    type: fact
+    grain: "(gsis_id, season)"
+    pk: [gsis_id, season]
+    fk:
+      - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
+    checks:
+      - "position_source IN ('fantrax', 'nflverse')"
+    required_keys: [gsis_id, season, games, position, position_source, rules_season_id]
+    columns:
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: season, dtype: int64, sql_type: integer }
+      - { name: games, dtype: int64, sql_type: integer }
+      - { name: position, dtype: str, sql_type: text }
+      - { name: position_source, dtype: str, sql_type: text }
+      - { name: rules_season_id, dtype: str, sql_type: text }
+    edges:
+      - { to: dim_nfl_players, via: direct, on: gsis_id }
+    notes: >
+      One row per player and NFL season, 2011 to the current one (02i, #473
+      brief 4b; ADR-0023). season is the NFL season (2026 is the league's
+      2026-2027). games is the regular-season games: with a snap from 2012 on
+      (load_snap_counts), a stats row before it, and the stats-row count where
+      a player-season has no mapped snap game. position is the league
+      position, QB, RB, WR, TE, DL, LB or DB: the first position Fantrax lists
+      for him (position_source fantrax), else nflverse's (nflverse), both
+      through dim_position. A player listed at more than one position keeps
+      the first here and is paid by every listed position (see
+      fact_scored_season_stat). A player with no league position (offensive
+      line, kicker, punter) has no row. rules_season_id is the season of
+      dim_fantrax_scoring_rule whose points scored the row. Every season is
+      scored under the rules the table holds today, not the rules of its own
+      year; a rules change rescores all of them. The current season is pulled
+      every run and the others only when absent or when the rules changed.
+      Not an Update-Set: no freeze, no Drift. No Chain yet (brief 10).
+
+  - name: fact_scored_season_stat
+    type: fact
+    grain: "(gsis_id, season, category_id)"
+    pk: [gsis_id, season, category_id]
+    fk:
+      - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
+      - { columns: [category_id], to: dim_scoring_category, ref: [category_id] }
+    required_keys: [gsis_id, season, category_id, stat_count, points]
+    columns:
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: season, dtype: int64, sql_type: integer }
+      - { name: category_id, dtype: str, sql_type: text }
+      - { name: stat_count, dtype: float64, sql_type: "double precision" }
+      - { name: points, dtype: float64, sql_type: "double precision" }
+    edges:
+      - { to: dim_nfl_players, via: direct, on: gsis_id }
+      - { to: dim_scoring_category, via: direct, on: category_id }
+    notes: >
+      One row per player, NFL season and Scoring Category where nflverse's
+      count is not 0 (02i, #473 brief 4b; ADR-0023; the category_id edge is
+      ADR-0018 decision 6, amended 2026-11-28). stat_count is the sum of the
+      nflverse columns dim_scoring_category maps to the category. points is
+      stat_count times the rules' points per unit: a player listed at more
+      than one position is paid, in each category, by the first listed
+      position whose points are not 0, else 0, so a WR,DB is paid on both
+      sides as Fantrax does. A counted stat that pays 0 keeps its row, with 0
+      points. A category with no nflverse column (blocked kicks) scores 0 and
+      has no row. Every season is scored under the rules the table holds
+      today, not the rules of its own year. Each row has a row in
+      fact_scored_player_season with the same gsis_id and season (02i asserts
+      it; the composite key is not declared). Not an Update-Set: no freeze, no
+      Drift. No Chain yet (brief 10).
+
   - name: fact_rookie_rankings
     type: fact
     grain: "(player_key, source_name, phase, draft_year)"

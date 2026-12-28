@@ -174,7 +174,7 @@ class TestTheRegistry:
         assert errs == []
 
     def test_every_table_has_a_pk_equal_to_its_grain(self):
-        assert len(PUBLISHED) == 44 and len(PRIVATE) == 8
+        assert len(PUBLISHED) == 46 and len(PRIVATE) == 8
         assert {t["name"] for t in PRIVATE} == {"dim_fantrax_crosswalk_override", "fact_startup_draft_slot",
                                                 "dim_startup_draft_scorer", "dim_fantasy_team_alias",
                                                 "review_fantrax_crosswalk", "review_dynasty_crosswalk",
@@ -216,7 +216,8 @@ class TestTheRegistry:
     def test_the_foreign_keys_are_the_clean_edges_of_decision_6(self):
         targets = {"gsis_id": "dim_nfl_players", "team_key": "dim_fantasy_teams",
                    "contract_id": "dim_contract", "metric_key": "dim_dynasty_metric",
-                   "asset_id": "dim_roster_asset", "season_id": "dim_season"}
+                   "asset_id": "dim_roster_asset", "season_id": "dim_season",
+                   "category_id": "dim_scoring_category"}
         for table, fk in FKS:
             assert fk["to"] in targets.values(), (table, fk)
             assert fk["ref"][0] in targets and targets[fk["ref"][0]] == fk["to"], (table, fk)
@@ -224,7 +225,7 @@ class TestTheRegistry:
         for dirty in ("player_key", "position_raw", "scorer_id", "school_raw", "team_abbr"):
             assert not any(dirty in cols for _, cols, _ in edges), dirty
         assert not any(len(cols) > 1 for _, cols, _ in edges)
-        assert len(edges) == 61
+        assert len(edges) == 64
 
     def test_the_zone_aware_columns_are_timestamptz(self):
         aware = {(t["name"], c["name"]) for t in TABLES for c in t["columns"]

@@ -76,14 +76,14 @@ SNAPS = pd.DataFrame([snap("p1", 2025, "a", off=60), snap("p1", 2025, "b", off=5
                       snap("p3", 2025, "a", dfn=40), snap("p3", 2025, "b"), snap("p1", 2024, "z", off=1)])
 
 
-def week(pid, game, wk, py=0.0, tks=0.0):
+def week(pid, game, wk, py=0.0, tks=0.0, tka=0.0):
     return {"player_id": pid, "season": 2026, "week": wk, "season_type": "REG", "game_id": game,
-            "passing_yards": py, "def_tackles_solo": tks, "kickoff_return_yards": 0.0,
-            "punt_return_yards": 0.0}
+            "passing_yards": py, "def_tackles_solo": tks, "def_tackles_with_assist": tka,
+            "kickoff_return_yards": 0.0, "punt_return_yards": 0.0}
 
 
 WEEKS = pd.DataFrame([week("g1", "G1", 1, py=250), week("g1", "G2", 2, py=250),
-                      week("g3", "G1", 1, tks=3), week("g3", "G2", 2, tks=3), week(None, "G1", 1)])
+                      week("g3", "G1", 1, tks=3, tka=1), week("g3", "G2", 2, tks=3, tka=2), week(None, "G1", 1)])
 SCHEDULE = pd.DataFrame({"game_id": ["G1", "G2"], "gameday": ["2026-09-13", "2026-09-20"], "week": [1, 2],
                          "game_type": ["REG", "REG"]})
 PERIODS = pd.DataFrame({
@@ -99,23 +99,38 @@ PERIOD_SCORING = pd.DataFrame({
 })
 
 
-def adp(g2_fpts=130.0):
+def adp(g2_fpts=130.0, week2=(20.0, 21.0, 0.0)):
     return pd.DataFrame({
-        "scorer_id": ["s1", "s2", "s3", "s9", "s1"], "season": [2025, 2025, 2025, 2025, 2026],
-        "week": ["YTD", "YTD", "YTD", "YTD", "YTD"], "position_raw": ["QB", "LB", "DL,LB", "WR", "QB"],
-        "fpts": [120.0, g2_fpts, 140.0, 300.0, 1.0], "games_played": [17.0, 15.0, 16.0, 4.0, 2.0],
-        "gsis_id": ["g1", "g2", "g3", "g9", "g1"]})
+        "scorer_id": ["s1", "s2", "s3", "s9", "s1", "s1", "s3", "s2"],
+        "season": [2025, 2025, 2025, 2025, 2026, 2026, 2026, 2026],
+        "week": ["YTD", "YTD", "YTD", "YTD", "YTD", "02", "02", "02"],
+        "position_raw": ["QB", "LB", "DL,LB", "WR", "QB", "QB", "DL,LB", "LB"],
+        "fpts": [120.0, g2_fpts, 140.0, 300.0, 1.0, *week2],
+        "games_played": [17.0, 15.0, 16.0, 4.0, 2.0, 2.0, 2.0, 0.0],
+        "gsis_id": ["g1", "g2", "g3", "g9", "g1", "g1", "g3", "g2"]})
 
 
 def points_series(rules=None):
     return sh.rule_points(rules_frame() if rules is None else rules, CATEGORIES)[1]
 
 
-def build(stats=None, snaps=SNAPS):
-    points = points_series()
+def build(stats=None, snaps=SNAPS, rules=None, crosswalk=None):
+    points = points_series(rules)
     colmap, _ = sh.column_map(CATEGORIES, points)
-    return sh.build_history(season_stats() if stats is None else stats, snaps, PLAYERS, CROSSWALK,
+    return sh.build_history(season_stats() if stats is None else stats, snaps, PLAYERS,
+                            CROSSWALK if crosswalk is None else crosswalk,
                             POSITIONS, colmap, points, "2026-2027", NO_LINKS)
+
+
+def two_sided_rules():
+    rules = rules_frame(tks_dl=0.0)
+    rules.loc[(rules["category_id"] == "3218") & (rules["position"] == "LB"), "points"] = 0.0
+    return rules
+
+
+def lists_of(crosswalk=None):
+    lookup = POSITIONS.set_index("position_raw")["position_group"]
+    return sh.fantrax_position_lists(CROSSWALK if crosswalk is None else crosswalk, lookup, NO_LINKS)
 
 
 class TestScoring:
@@ -185,6 +200,69 @@ class TestScoring:
         stats, players, _ = build()
         keys = set(map(tuple, players[["gsis_id", "season"]].to_numpy()))
         assert set(map(tuple, stats[["gsis_id", "season"]].to_numpy())) <= keys
+
+    def test_a_counted_stat_that_pays_0_keeps_its_row(self):
+        stats, _, _ = build(rules=two_sided_rules())
+        row = stats[(stats["gsis_id"] == "g2") & (stats["category_id"] == "3218")].iloc[0]
+        assert (row["stat_count"], row["points"]) == (100.0, 0.0)
+
+
+class TestTwoSidedPlayers:
+    def frame(self):
+        frame = season_stats()
+        frame.loc[frame["player_id"] == "g3", "kickoff_return_yards"] = 100.0
+        return frame
+
+    def test_the_position_lists_keep_the_league_positions_in_listed_order(self):
+        cw = pd.DataFrame({"scorer_id": ["s1", "s3", "s5", "s6", "s7"],
+                           "gsis_id": ["g1", "g3", "g5", "g6", "g7"],
+                           "position_raw": ["QB,CB", "DE,LB,DL", "T,LB", "ZZ,LB", "LB"]})
+        lists = lists_of(cw)
+        assert lists.to_dict() == {"g1": ("QB", "DB"), "g3": ("DL", "LB"), "g5": ("OL",), "g7": ("LB",)}
+
+    def test_the_first_listed_position_that_pays_the_category_is_paid(self):
+        stats, players, _ = build(self.frame(), rules=two_sided_rules())
+        per = stats.set_index(["gsis_id", "season", "category_id"])
+        assert per.loc[("g3", 2025, "3120"), "points"] == pytest.approx(60.0)   # DL pays 0, LB 1.5 on 40
+        assert per.loc[("g3", 2025, "3218"), "points"] == pytest.approx(10.0)   # DL pays 0.1: LB's 0 is not asked
+        g3 = players[(players["gsis_id"] == "g3") & (players["season"] == 2025)].iloc[0]
+        assert g3["position"] == "DL"
+
+    def test_a_category_nobody_listed_pays_scores_0_and_keeps_its_row(self):
+        rules = two_sided_rules()
+        rules.loc[(rules["category_id"] == "3218") & (rules["position"] == "DL"), "points"] = 0.0
+        stats, _, _ = build(self.frame(), rules=rules)
+        row = stats[(stats["gsis_id"] == "g3") & (stats["season"] == 2025) & (stats["category_id"] == "3218")].iloc[0]
+        assert (row["stat_count"], row["points"]) == (100.0, 0.0)
+
+    def test_a_listed_position_the_rules_lack_fails_by_name(self):
+        rules = two_sided_rules()
+        rules = rules[~((rules["category_id"] == "3120") & (rules["position"] == "LB"))]
+        with pytest.raises(ValueError, match="3120"):
+            build(self.frame(), rules=rules)
+
+    def test_rules_changed_reads_the_same_points_as_the_scoring(self):
+        rules = two_sided_rules()
+        points = points_series(rules)
+        colmap, _ = sh.column_map(CATEGORIES, points)
+        stats, players, _ = build(self.frame(), rules=rules)
+        assert not sh.rules_changed(stats, players, points, "2026-2027", colmap, lists_of())
+
+    def test_rules_changed_on_the_first_position_alone_would_read_him_as_changed(self):
+        rules = two_sided_rules()
+        points = points_series(rules)
+        colmap, _ = sh.column_map(CATEGORIES, points)
+        stats, players, _ = build(self.frame(), rules=rules)
+        assert sh.rules_changed(stats, players, points, "2026-2027", colmap, pd.Series(dtype="object"))
+
+    def test_rules_changed_sees_a_changed_rate(self):
+        rules = two_sided_rules()
+        stats, players, _ = build(self.frame(), rules=rules)
+        other = rules.copy()
+        other.loc[(other["category_id"] == "3120") & (other["position"] == "LB"), "points"] = 2.0
+        points = points_series(other)
+        colmap, _ = sh.column_map(CATEGORIES, points)
+        assert sh.rules_changed(stats, players, points, "2026-2027", colmap, lists_of())
 
 
 class TestGames:
@@ -287,82 +365,6 @@ class TestOneFigurePerScorer:
                                       "inside_vs_higher": 0.5, "inside_vs_lower": 0.5}
 
 
-class TestOffenseAndTE:
-    def test_the_offense_fit_finds_the_points_per_unit_that_fit(self):
-        rows = pd.DataFrame({"gsis_id": ["a", "b", "c"], "period": [1, 1, 2], "category_id": ["2870"] * 3,
-                             "stat_count": [100.0, 250.0, 300.0]})
-        df = pd.DataFrame({"gsis_id": ["a", "b", "c"], "period": [1, 1, 2], "position": ["QB"] * 3,
-                           "ours": [4.0, 10.0, 12.0], "theirs": [3.0, 7.5, 9.0]})
-        fit = sh.offense_fit(df, rows, CATEGORIES, points_series())["QB"]
-        assert fit["player_periods"] == 3 and fit["share_rules"] == pytest.approx(1 / 3, abs=1e-3)
-        assert fit["share_fitted"] == 1.0
-        (rule, fitted), = fit["points"].values()
-        assert rule == 0.04 and fitted == pytest.approx(0.03)
-
-    def test_the_te_gap_splits_by_bench_row(self):
-        df = pd.DataFrame({"position": ["TE", "TE", "TE", "WR"], "has_bench": [True, False, False, True],
-                           "ours": [10.0, 12.0, 8.0, 1.0], "theirs": [10.0, 10.0, 8.0, 5.0]})
-        got = sh.te_split(df)
-        assert got["with a bench row"] == {"player_periods": 1, "gap": 0.0, "gap_share": 0.0, "inside_bar": 1.0}
-        assert got["Starter rows only"] == {"player_periods": 2, "gap": 2.0, "gap_share": round(2 / 18, 4),
-                                             "inside_bar": 0.5}
-
-    def test_a_bench_row_is_flagged(self):
-        rows = pd.DataFrame({"scorer_id": ["s1", "s1", "s2"], "period": 1, "team_key": ["t1", "t15", "t1"],
-                             "is_starter": [True, False, True], "fpts": 5.0, "fpts_offense": 5.0,
-                             "fpts_defense": 0.0, "fpts_special_teams": 0.0})
-        one, _, _ = sh.one_figure(rows)
-        assert one.set_index("scorer_id")["has_bench"].to_dict() == {"s1": True, "s2": False}
-
-
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "fantrax" / "live_scoring.json"
-
-
-def live(entries_by_team):
-    """A getLiveScoringStats reply: {team: {scorer: (total, [(scipId, sv, fpts)])}}, all under ACTIVE."""
-    teams = {}
-    for team, entries in entries_by_team.items():
-        stats = {sid: {"object1": tot, "object2": [{"scipId": s, "sv": v, "fpts": f} for s, v, f in lines]}
-                 for sid, (tot, lines) in entries.items()}
-        stats["_1010"] = {"object1": 99.0, "object2": [{"scipId": "1010#2870#-1", "fpts": 99.0}]}
-        teams[team] = {"ACTIVE": {"statsMap": stats}, "BENCH": {"statsMap": {}}}
-    return {"responses": [{"data": {"statsPerTeam": {"allTeamsStats": teams}}}]}
-
-
-class TestCaptureComparison:
-    def test_the_committed_fixture_parses_into_stat_lines(self):
-        import json
-        lines = sh.capture_lines(json.loads(FIXTURE.read_text(encoding="utf-8")))
-        assert len(lines) and lines["category_id"].notna().all()
-        assert not lines["scorer_id"].str.startswith("_").any()
-        assert set(lines.columns) == {"team_id", "scorer_id", "player_fpts", "scip_id", "category_id", "sv", "fpts"}
-
-    def test_a_scorer_on_two_teams_counts_once_from_the_higher_total(self):
-        body = live({"T1": {"s1": (10.0, [("1010#2870#-1", 250, 10.0)])},
-                     "T2": {"s1": (8.0, [("1010#2870#-1", 250, 8.0)]), "s3": (9.0, [("1020#3120#-1", 3, 9.0)])}})
-        lines = sh.capture_lines(body).assign(period=1)
-        assert len(lines) == 3
-        rows = pd.DataFrame({"gsis_id": ["g1", "g3"], "period": [1, 1], "position": ["QB", "DL"],
-                             "category_id": ["2870", "3120"], "stat_count": [250.0, 2.0], "points": [10.0, 7.0]})
-        comp = sh.capture_comparison(lines, rows, CROSSWALK, pd.Series({"g1": "QB", "g3": "DL"}), NO_LINKS)
-        got = comp.set_index(["position", "category_id"])
-        qb = got.loc[("QB", "2870")]
-        assert (qb["ft_count"], qb["our_count"], qb["ft_points"], qb["count_differs"]) == (250, 250, 10.0, 0)
-        assert qb["ft_points_per_unit"] == pytest.approx(0.04)
-        dl = got.loc[("DL", "3120")]
-        assert (dl["ft_count"], dl["our_count"], dl["count_differs"], dl["count_abs_diff"]) == (3, 2, 1, 1.0)
-        assert dl["ft_points_per_unit"] == pytest.approx(3.0)
-
-    def test_a_line_with_no_sv_leaves_the_count_unknown(self):
-        body = live({"T1": {"s1": (10.0, [("1010#2870#-1", None, 10.0)])}})
-        rows = pd.DataFrame({"gsis_id": ["g1"], "period": [1], "position": ["QB"], "category_id": ["2870"],
-                             "stat_count": [250.0], "points": [10.0]})
-        comp = sh.capture_comparison(sh.capture_lines(body).assign(period=1), rows, CROSSWALK,
-                                     pd.Series({"g1": "QB"}), NO_LINKS)
-        row = comp.iloc[0]
-        assert pd.isna(row["ft_count"]) and row["count_differs"] == 0 and pd.isna(row["ft_points_per_unit"])
-
-
 class TestDiagnostics:
     def test_how_the_misses_miss(self):
         df = pd.DataFrame({"ours": [0.0, 0.0, 5.0, 9.6, 30.0, 10.0], "theirs": [0.0, 8.0, 10.0, 10.0, 10.0, 10.0],
@@ -370,24 +372,56 @@ class TestDiagnostics:
         assert sh.miss_counts(df) == {"compared": 6, "misses": 4, "ours_zero_theirs_above": 1, "near_half": 1,
                                       "near_equal": 1, "elsewhere": 1, "no_row_of_ours": 1}
 
-    def test_the_tackle_fit_finds_the_points_that_fit_and_tests_the_swap(self):
-        cats = pd.concat([CATEGORIES, pd.DataFrame({
-            "category_id": ["3110"], "category_code": ["TkA"], "category_name": ["Assisted Tackles"],
-            "category_group": ["Defense, tackles"], "group_sort_order": [5], "unit": ["Defense"],
-            "nflverse_columns": ["def_tackle_assists"]})], ignore_index=True)
-        rules = pd.concat([rules_frame(), rules_frame().query("category_id == '3120'")
-                           .assign(category_id="3110", points=1.0)], ignore_index=True)
-        points = sh.rule_points(rules, cats)[1]
-        rows = pd.DataFrame({"gsis_id": ["a", "a", "b", "b"], "category_id": ["3120", "3110", "3120", "3110"],
-                             "stat_count": [40.0, 20.0, 10.0, 30.0]})
-        rows["points"] = rows["stat_count"] * [1.5, 1.0, 1.5, 1.0]
-        ytd = pd.DataFrame({"gsis_id": ["a", "b"], "position": ["LB", "LB"],
-                            "ours": [80.0, 45.0], "theirs": [40 * 0.75 + 20 * 0.5, 10 * 0.75 + 30 * 0.5]})
-        fit = sh.tackle_fit(ytd, rows, cats, points)["LB"]
-        assert fit["fit_solo"] == pytest.approx(0.75) and fit["fit_assist"] == pytest.approx(0.5)
-        assert (fit["rule_solo"], fit["rule_assist"]) == (1.5, 1.0)
-        assert fit["share_fitted"] == 1.0 and fit["gap_fitted"] == pytest.approx(0.0)
-        assert fit["share_rules"] == 0.0 and fit["players"] == 2
+
+class TestAdpAgainstOurPeriods:
+    LOOKUP = POSITIONS.set_index("position_raw")["position_group"]
+
+    def rows(self, ids, raw, fpts):
+        return pd.DataFrame({"scorer_id": [f"s{i}" for i in ids], "gsis_id": ids, "position_raw": raw,
+                             "fpts": fpts})
+
+    def test_a_player_where_both_figures_are_0_is_left_out_and_a_player_of_ours_alone_is_in(self):
+        adp_rows = self.rows(["a", "b", "c", "d"], ["QB", "DL,LB", "LB", "QB"], [20.0, 21.0, 0.0, 9.0])
+        df = sh.adp_comparison(adp_rows, pd.Series({"a": 20.0, "b": 25.0, "e": 5.0}),
+                               pd.Series({"e": "WR"}), self.LOOKUP, NO_LINKS)
+        assert sorted(df["gsis_id"]) == ["a", "b", "d", "e"]
+        row = df.set_index("gsis_id")
+        assert (row.loc["e", "theirs"], row.loc["e", "ours"], row.loc["e", "position"]) == (0.0, 5.0, "WR")
+        assert (row.loc["b", "position"], row.loc["d", "ours"]) == ("DL", 0.0)
+
+    def test_a_position_the_league_does_not_score_is_left_out_and_counted(self):
+        adp_rows = self.rows(["a", "k"], ["QB", "T"], [20.0, 9.0])
+        df = sh.adp_comparison(adp_rows, pd.Series({"a": 20.0}), pd.Series(dtype="object"), self.LOOKUP, NO_LINKS)
+        assert list(df["gsis_id"]) == ["a"] and df.attrs["not_league"] == 1
+
+    def test_one_line_per_position_and_one_in_all(self, capsys):
+        df = pd.DataFrame({"gsis_id": list("abc"), "position": ["QB", "QB", "DL"], "theirs": [20.0, 10.0, 21.0],
+                           "ours": [20.0, 11.0, 21.0], "group": "all"})
+        sh.print_adp_lines("2026-2027 periods 1 to 2 against fact_fantrax_adp week 02", df)
+        out = capsys.readouterr().out.splitlines()
+        assert out == [
+            "[drift] 2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: position DL: 1 players; exact "
+            "(within 0.05) 100.0%; inside the bar 100.0%; summed gap +0.0 (+0.00%)",
+            "[drift] 2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: position QB: 2 players; exact "
+            "(within 0.05) 50.0%; inside the bar 100.0%; summed gap +1.0 (+3.33%)",
+            "[drift] 2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: all positions: 3 players; exact "
+            "(within 0.05) 66.7%; inside the bar 100.0%; summed gap +1.0 (+1.96%)"]
+
+
+class TestTackleColumns:
+    def test_the_two_columns_are_summed_per_position_over_the_compared_player_periods(self):
+        weeks = pd.DataFrame({"gsis_id": ["g3", "g3", "g3", "g2"], "period": [1, 1, 12, 1],
+                              "def_tackles_solo": [3.0, 2.0, 40.0, 7.0],
+                              "def_tackles_with_assist": [1.0, 2.0, 9.0, 4.0]})
+        compared = pd.DataFrame({"gsis_id": ["g3", "g2", "g3"], "period": [1, 1, 12],
+                                 "position": ["DL", "LB", "DL"]})
+        got = sh.tackle_columns(weeks, compared)
+        assert got == {"DL": (5.0, 3.0), "LB": (7.0, 4.0), "DB": (0.0, 0.0)}
+
+    def test_a_missing_column_is_none(self):
+        compared = pd.DataFrame({"gsis_id": ["g3"], "period": [1], "position": ["DL"]})
+        assert sh.tackle_columns(pd.DataFrame({"gsis_id": ["g3"], "period": [1], "def_tackles_solo": [1.0]}),
+                                 compared) is None
 
 
 @pytest.fixture
@@ -426,6 +460,12 @@ class TestMain:
         assert "'no_row_of_ours': 0" in out
         assert "{'players': 2, 'more_than_one': 0, 'max_rows': 1}" in out
         assert "'nfl_weeks_stamped': 1" in out
+        assert "0 of 28 rules rows of 2026-2027 pay 0" in out
+        assert ("2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: all positions: 2 players; exact "
+                "(within 0.05) 100.0%; inside the bar 100.0%; summed gap +0.0 (+0.00%)") in out
+        assert "2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: position DL: 1 players" in out
+        assert "2026-2027 tackle counts, periods 1 to 9, compared players: DL solo 3, with assist 1, together 4" in out
+        assert "LB solo 0, with assist 0, together 0" in out
 
     def test_an_unchanged_run_writes_nothing(self, world, capsys, monkeypatch):
         tmp, calls = world
@@ -442,8 +482,9 @@ class TestMain:
         rules = rules_frame(tks_dl=3.5)
         rules.loc[rules["category_id"] == "2870", "points"] = 0.05
         rules.to_parquet(tmp / "dim_fantrax_scoring_rule.parquet", index=False)
-        adp().assign(fpts=[150.0, 130.0, 140.0, 300.0, 1.0]).to_parquet(tmp / "fact_fantrax_adp.parquet",
-                                                                        index=False)
+        adp(week2=(25.0, 21.0, 0.0)).assign(fpts=lambda d: d["fpts"].where(
+            ~((d["scorer_id"] == "s1") & (d["season"] == 2025)), 150.0)).to_parquet(
+            tmp / "fact_fantrax_adp.parquet", index=False)
         PERIOD_SCORING.assign(fpts=[12.5, 10.5, 99.0]).to_parquet(tmp / "fact_period_scoring.parquet",
                                                                  index=False)
         assert sh.main() == 0
@@ -451,21 +492,21 @@ class TestMain:
         stats = etl.read_table(sh.STAT_TABLE).set_index(["gsis_id", "season", "category_id"])
         assert stats.loc[("g1", 2011, "2870"), "points"] == pytest.approx(200.0)
 
-    def test_the_capture_comparison_prints_only_where_the_file_is_present(self, world, capsys):
-        import json
-        tmp, _ = world
-        sh.main()
-        assert "no stored 04s capture read for period(s) [1]" in capsys.readouterr().out
-        (tmp / "raw").mkdir()
-        body = {"live_scoring": live({"T1": {"s1": (10.0, [("1010#2870#-1", 250, 10.0)])},
-                                      "T2": {"s3": (10.5, [("1020#3120#-1", 3, 10.5)])}})}
-        (tmp / "raw" / "fantrax_inseason_2026_p01.json").write_text(json.dumps(body), encoding="utf-8")
+    def test_a_second_run_with_a_two_sided_player_writes_nothing(self, world, capsys, monkeypatch):
+        tmp, calls = world
+        two_sided_rules().to_parquet(tmp / "dim_fantrax_scoring_rule.parquet", index=False)
+        PERIOD_SCORING.assign(fpts=[10.0, 4.5, 99.0], fpts_defense=[0.0, 4.5, 0.0]).to_parquet(
+            tmp / "fact_period_scoring.parquet", index=False)
         assert sh.main() == 0
+        stats = etl.read_table(sh.STAT_TABLE).set_index(["gsis_id", "season", "category_id"])
+        assert stats.loc[("g3", 2025, "3120"), "points"] == pytest.approx(60.0)
+        capsys.readouterr()
+        monkeypatch.setattr(sh, "write_table", lambda *a, **k: pytest.fail("a write on an unchanged run"))
+        assert sh.main() == 0
+        assert calls[1] == ([2026], [2026])
         out = capsys.readouterr().out
-        assert "capture comparison, periods [1]: 2 of 2 stat lines carry sv" in out
-        assert ("QB 2870 YDS: 1 player-periods; count Fantrax 250 ours 250; points Fantrax 10.0 ours 10.0; "
-                "counts differ in 0 (abs total 0); Fantrax points per unit 0.040") in out
-        assert "first downs (2657) stat ids in the capture: none" in out
+        assert "unchanged; pulling seasons [2026]" in out and "nothing written" in out
+        assert "2 of 28 rules rows of 2026-2027 pay 0" in out
 
     def test_a_checkout_without_the_two_declarations_still_prints_the_report(self, world, capsys, monkeypatch):
         tmp, _ = world

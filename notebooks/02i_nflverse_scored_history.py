@@ -10,8 +10,12 @@
 # rescores every season; `rules_season_id` records which rules scored a row.
 #
 # **`fact_scored_season_stat`**, grain `(gsis_id, season, category_id)`: the
-# count and its points. A row only where the count is not 0. A category with
-# no nflverse column scores 0 and has no row; each run names it.
+# count and its points. A row only where the count is not 0; a counted stat
+# that pays 0 keeps its row, with 0 points. A category with no nflverse
+# column scores 0 and has no row; each run names it. A player listed at more
+# than one position is paid, in each category, the points of the first listed
+# position that pays it (points not 0), else 0: a WR,DB is paid on both
+# sides, as Fantrax does.
 #
 # **`fact_scored_player_season`**, grain `(gsis_id, season)`: games, the
 # league position and where it came from, and the rules season. Position is
@@ -41,17 +45,22 @@
 # points differ by more than 2 percent (the owner's bar, 2026-11-09). The
 # figures print as counts and rates first, with the share inside the tighter
 # 0.5 plus 2 percent and the exact share, how the misses miss, the stored rows
-# per player and period, the NFL weeks each period holds, and a 2025 fit of
-# the tackle points per IDP position (#473 issuecomment-7244034527).
+# per player and period, and the NFL weeks each period holds. Printed only,
+# per league season `fact_period_scoring` holds: our points from period 1 to
+# its last period against the `fact_fantrax_adp` row of that season whose
+# `week` is that period's number (Fantrax pays each player at his own
+# position there, and the table holds free agents too), one line per position
+# and one in all; and, for periods 1 to 9, the summed `def_tackles_solo` beside
+# `def_tackles_with_assist` for the compared DL, LB and DB.
 #
 # **Change detection:** the current season is pulled every run and compared
 # with the stored rows; past seasons are pulled only when absent or when the
-# rules changed. Nothing changed: nothing is written.
+# rules (or a player's listed positions) changed. Nothing changed: nothing is
+# written.
 #
 # **Run:**  python notebooks/02i_nflverse_scored_history.py   (no login; after 01e, 04p and 01h)
 
 # %%
-import json
 import sys
 from pathlib import Path
 
@@ -87,11 +96,11 @@ EXACT = 0.05              # the exact share: within this many points
 BAR_POINTS, BAR_PCT, BAR_SHARE, BAR_POSITION = 1.0, 0.05, 0.90, 0.02   # the owner's bar, 2026-11-09
 TIGHT_POINTS, TIGHT_PCT = 0.5, 0.02           # the tighter per-player bar, printed only
 HALF, EQUAL = (0.4, 0.6), (0.9, 1.1)          # ratio bands of a miss, ours over Fantrax's
-TACKLE_CODES = ("TkS", "TkA")                 # solo, assisted
 IDP_POSITIONS = ("DL", "LB", "DB")
+TACKLE_COLUMNS = ("def_tackles_solo", "def_tackles_with_assist")
+TACKLE_PERIODS = 9        # the tackle counts print for periods 1 to this
 ROW_AGREE = 0.01          # a scorer's two rows (one per Conference) agree within this
 MAX_ROWS = 2              # rows per scorer and period: one per Conference
-CAPTURE_FILE = "fantrax_inseason_{year}_p{period:02d}.json"   # 04s's raw period capture
 UNIT_COLUMNS = {"Offense": "fpts_offense", "Defense": "fpts_defense",
                 "Special Teams": "fpts_special_teams"}
 
@@ -164,15 +173,63 @@ def to_players(stats: pd.DataFrame, keys: list[str], cols: list[str], links: pd.
     return df.groupby(keys, as_index=False)[cols].sum(), dropped
 
 
-def fantrax_positions(crosswalk: pd.DataFrame, lookup: pd.Series, links: pd.DataFrame) -> pd.Series:
-    """gsis_id -> league position from the crosswalk: the first listed
-    position of `position_raw`, through dim_position. A gsis_id with several
-    scorer ids takes the first by scorer_id."""
+def fantrax_position_lists(crosswalk: pd.DataFrame, lookup: pd.Series, links: pd.DataFrame) -> pd.Series:
+    """gsis_id -> the league positions of the crosswalk's `position_raw`, in
+    listed order, through dim_position, each once. The first is the player's
+    position; the others are kept only where the first is a league position
+    and they are too. A gsis_id with several scorer ids takes the first by
+    scorer_id; one whose first listed position dim_position lacks has no
+    list."""
     xw = crosswalk.dropna(subset=["gsis_id", "position_raw"]).copy()
     xw["gsis_id"] = etl.current_gsis(xw["gsis_id"].astype(str), links)
     xw = xw.sort_values("scorer_id").drop_duplicates("gsis_id")
-    first = xw["position_raw"].astype(str).str.split(",").str[0].str.strip()
-    return pd.Series(first.map(lookup).to_numpy(), index=xw["gsis_id"].to_numpy()).dropna()
+    out = {}
+    for gsis_id, raw in zip(xw["gsis_id"], xw["position_raw"]):
+        mapped = [lookup.get(token.strip()) for token in str(raw).split(",")]
+        first = mapped[0]
+        if first is None or pd.isna(first):
+            continue
+        rest = [m for m in mapped[1:] if m in LEAGUE_POSITIONS] if first in LEAGUE_POSITIONS else []
+        out[gsis_id] = tuple(dict.fromkeys([first, *rest]))
+    return pd.Series(out, dtype="object")
+
+
+def fantrax_positions(lists: pd.Series) -> pd.Series:
+    """gsis_id -> league position: the first of each list."""
+    return pd.Series([t[0] for t in lists], index=lists.index, dtype="object")
+
+
+def pay_lists(gsis_ids: pd.Series, positions: pd.Series, lists: pd.Series) -> pd.Series:
+    """The positions that pay each row, in order: the Fantrax list when its
+    first is the row's position, else the position alone."""
+    listed = gsis_ids.map(lists) if len(lists) else pd.Series(None, index=gsis_ids.index, dtype="object")
+    return pd.Series([lst if isinstance(lst, tuple) and lst[0] == pos else (pos,)
+                      for lst, pos in zip(listed, positions)], index=positions.index, dtype="object")
+
+
+def effective_points(points: pd.Series, categories, pays) -> tuple[np.ndarray, list]:
+    """Points per unit for each (category, paying positions): the points of
+    the first listed position whose points are not 0, else 0. A position the
+    rules lack is NaN, returned with the pairs asked for in vain."""
+    table = points.to_dict()
+    memo, missing = {}, set()
+    out = np.empty(len(categories), dtype="float64")
+    for i, key in enumerate(zip(categories, pays)):
+        value = memo.get(key)
+        if value is None:
+            value = 0.0
+            for pos in key[1]:
+                got = table.get((key[0], pos))
+                if got is None:
+                    missing.add((key[0], pos))
+                    value = np.nan
+                    break
+                if got != 0:
+                    value = got
+                    break
+            memo[key] = value
+        out[i] = value
+    return out, sorted(missing)
 
 
 def assign_positions(players: pd.DataFrame, fantrax: pd.Series,
@@ -217,22 +274,23 @@ def season_games(stats: pd.DataFrame, snaps: pd.DataFrame, pfr: dict,
 def score(frame: pd.DataFrame, keys: list[str], colmap: dict[str, list[str]],
           points: pd.Series) -> pd.DataFrame:
     """Long rows, one per `keys` and category where the count is not 0, with
-    `stat_count` and `points` (count times the rules' points for the row's
-    `position`)."""
+    `stat_count` and `points` (count times the rules' points, which are those
+    of the first position in the row's `pay` tuple that pays the category,
+    else 0; `pay` defaults to the row's `position` alone). A counted stat
+    that pays 0 keeps its row."""
+    frame = frame if "pay" in frame.columns else frame.assign(pay=[(p,) for p in frame["position"]])
     parts = []
     for cat, cols in colmap.items():
         count = frame[cols].fillna(0).sum(axis=1).astype(float)
-        part = frame[keys + ["position"]].assign(category_id=cat, stat_count=count)
+        part = frame[keys + ["position", "pay"]].assign(category_id=cat, stat_count=count)
         parts.append(part[part["stat_count"] != 0])
     long = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(
-        columns=keys + ["position", "category_id", "stat_count"])
-    idx = pd.MultiIndex.from_frame(long[["category_id", "position"]])
-    long["points"] = long["stat_count"] * points.reindex(idx).to_numpy()
-    if long["points"].isna().any():
-        bad = long.loc[long["points"].isna(), ["category_id", "position"]].drop_duplicates()
-        raise ValueError(f"no rules points for {len(bad)} (category, position) pair(s): "
-                         f"{bad.to_records(index=False).tolist()[:5]}")
-    return long
+        columns=keys + ["position", "pay", "category_id", "stat_count"])
+    rate, missing = effective_points(points, long["category_id"].to_numpy(), long["pay"].to_numpy())
+    if missing:
+        raise ValueError(f"no rules points for {len(missing)} (category, position) pair(s): {missing[:5]}")
+    long["points"] = long["stat_count"] * rate
+    return long.drop(columns="pay")
 
 
 def build_history(stats: pd.DataFrame, snaps: pd.DataFrame, players: pd.DataFrame,
@@ -250,7 +308,9 @@ def build_history(stats: pd.DataFrame, snaps: pd.DataFrame, players: pd.DataFram
            .dropna(subset=["position"]).drop_duplicates(PLAYER_KEY)[PLAYER_KEY + ["position"]])
     agg = agg.merge(pos, on=PLAYER_KEY, how="left")
     lookup = positions.drop_duplicates("position_raw").set_index("position_raw")["position_group"]
-    agg, unknown, left = assign_positions(agg, fantrax_positions(crosswalk, lookup, links), lookup)
+    lists = fantrax_position_lists(crosswalk, lookup, links)
+    agg, unknown, left = assign_positions(agg, fantrax_positions(lists), lookup)
+    agg["pay"] = pay_lists(agg["gsis_id"], agg["position"], lists)
     games, fallback = season_games(agg, snaps, etl.pfr_to_gsis_map(players), links)
     stat_rows = score(agg, PLAYER_KEY, colmap, points)
     player_rows = agg[PLAYER_KEY + ["position", "position_source"]].copy()
@@ -274,8 +334,11 @@ def build_history(stats: pd.DataFrame, snaps: pd.DataFrame, players: pd.DataFram
 
 # %%
 def rules_changed(stored_stats: pd.DataFrame, stored_players: pd.DataFrame, points: pd.Series,
-                  rules_season_id: str, colmap: dict[str, list[str]]) -> bool:
-    """Were the stored rows scored with other rules (or another map) than now?"""
+                  rules_season_id: str, colmap: dict[str, list[str]], lists: pd.Series) -> bool:
+    """Were the stored rows scored with other rules (or another map) than now?
+    The expected points are worked out as the scoring works them out: from
+    the Fantrax position lists `lists`, so a two-sided player does not read
+    as changed on every run."""
     if stored_players.empty:
         return False
     if (stored_players["rules_season_id"] != rules_season_id).any():
@@ -283,9 +346,9 @@ def rules_changed(stored_stats: pd.DataFrame, stored_players: pd.DataFrame, poin
     if not set(stored_stats["category_id"]) <= set(colmap):
         return True
     rows = stored_stats.merge(stored_players[PLAYER_KEY + ["position"]], on=PLAYER_KEY, how="left")
-    idx = pd.MultiIndex.from_frame(rows[["category_id", "position"]])
-    expect = rows["stat_count"].to_numpy() * points.reindex(idx).to_numpy()
-    return not np.allclose(expect, rows["points"].to_numpy(), rtol=0, atol=1e-9)
+    pay = pay_lists(rows["gsis_id"], rows["position"], lists)
+    rate, _ = effective_points(points, rows["category_id"].to_numpy(), pay.to_numpy())
+    return not np.allclose(rows["stat_count"].to_numpy() * rate, rows["points"].to_numpy(), rtol=0, atol=1e-9)
 
 
 def same_rows(a: pd.DataFrame, b: pd.DataFrame, key: list[str]) -> bool:
@@ -383,7 +446,7 @@ def one_figure(scoring: pd.DataFrame) -> tuple[pd.DataFrame, int, int]:
     too_many = int((by.size() > MAX_ROWS).sum())
     starters = (scoring["is_starter"].astype(bool).groupby([scoring["scorer_id"], scoring["period"]])
                 .transform("sum") if "is_starter" in scoring.columns else pd.Series(0, index=scoring.index))
-    one = (scoring.assign(_low=by["fpts"].transform("min"), _starters=starters, _n=by["fpts"].transform("size"))
+    one = (scoring.assign(_low=by["fpts"].transform("min"), _starters=starters)
            .sort_values(["scorer_id", "period", "fpts", "team_key"], ascending=[True, True, False, True])
            .drop_duplicates(["scorer_id", "period"]).reset_index(drop=True))
     disagree = (one["fpts"] - one["_low"]) > ROW_AGREE + 1e-9
@@ -393,8 +456,7 @@ def one_figure(scoring: pd.DataFrame) -> tuple[pd.DataFrame, int, int]:
     kind[disagree & (one["_starters"] == 1)] = "mixed"
     kind[disagree & (one["_starters"] >= 2)] = "both Starters"
     one["pair_kind"] = kind
-    one["has_bench"] = one["_starters"] < one["_n"]
-    return one[["scorer_id", "period", *cols, "low", "pair_kind", "has_bench"]], too_many, int(disagree.sum())
+    return one[["scorer_id", "period", *cols, "low", "pair_kind"]], too_many, int(disagree.sum())
 
 
 def pair_counts(df: pd.DataFrame) -> dict:
@@ -410,11 +472,33 @@ def pair_counts(df: pd.DataFrame) -> dict:
             "inside_vs_lower": round(float(inside(p["ours"], p["low"]).mean()), 3) if n else None}
 
 
+def stamped_weeks(weeks: pd.DataFrame, schedule: pd.DataFrame, periods: pd.DataFrame) -> pd.DataFrame:
+    """The regular-season week rows of one league season, each with the
+    Scoring Period its game falls in; a row in no period is dropped."""
+    wk = weeks[weeks["season_type"] == REGULAR].copy()
+    wk["period"] = stamp_period(wk["game_id"].map(schedule.set_index("game_id")["gameday"]), periods)
+    return wk[wk["period"].notna()].astype({"period": "int64"})
+
+
+def scored_weeks(wk: pd.DataFrame, keep, colmap: dict[str, list[str]], points: pd.Series,
+                 links: pd.DataFrame, known: set, player_positions: pd.Series, fantrax_pos: pd.Series,
+                 lists: pd.Series) -> pd.DataFrame:
+    """Our scored rows per player and Scoring Period of `keep`, for the
+    league positions: each player at his own position, a two-sided player
+    paid by the first listed position that pays a category."""
+    cols = sorted({c for cs in colmap.values() for c in cs})
+    wk, _ = to_players(wk[wk["period"].isin(keep)], ["gsis_id", "period"], cols, links, known)
+    wk["position"] = wk["gsis_id"].map(player_positions).fillna(wk["gsis_id"].map(fantrax_pos))
+    wk = wk[wk["position"].isin(LEAGUE_POSITIONS)].copy()
+    wk["pay"] = pay_lists(wk["gsis_id"], wk["position"], lists)
+    return score(wk, ["gsis_id", "period"], colmap, points)
+
+
 def period_comparison(weeks: pd.DataFrame, schedule: pd.DataFrame, periods: pd.DataFrame,
                       scoring: pd.DataFrame, crosswalk: pd.DataFrame, player_positions: pd.Series,
                       fantrax_pos: pd.Series, colmap: dict[str, list[str]], points: pd.Series,
-                      categories: pd.DataFrame, links: pd.DataFrame,
-                      known: set) -> tuple[pd.DataFrame, dict]:
+                      categories: pd.DataFrame, links: pd.DataFrame, known: set,
+                      lists: pd.Series) -> tuple[pd.DataFrame, dict]:
     """Our points per player and closed Scoring Period against
     fact_period_scoring, for one league season. Only periods the stored rows
     hold and dim_scoring_period marks closed are compared."""
@@ -448,15 +532,8 @@ def period_comparison(weeks: pd.DataFrame, schedule: pd.DataFrame, periods: pd.D
     theirs["gsis_id"] = etl.current_gsis(theirs["gsis_id"].astype(str), links)
     theirs = theirs.sort_values("scorer_id").drop_duplicates(["gsis_id", "period"])
 
-    cols = sorted({c for cs in colmap.values() for c in cs})
-    wk = weeks[weeks["season_type"] == REGULAR].copy()
-    wk["period"] = stamp_period(wk["game_id"].map(schedule.set_index("game_id")["gameday"]), periods)
-    wk = wk[wk["period"].notna()].astype({"period": "int64"})
-    wk = wk[wk["period"].isin(compared)]
-    wk, _ = to_players(wk, ["gsis_id", "period"], cols, links, known)
-    wk["position"] = wk["gsis_id"].map(player_positions).fillna(wk["gsis_id"].map(fantrax_pos))
-    wk = wk[wk["position"].isin(LEAGUE_POSITIONS)]
-    rows = score(wk, ["gsis_id", "period"], colmap, points)
+    rows = scored_weeks(stamped_weeks(weeks, schedule, periods), compared, colmap, points, links, known,
+                        player_positions, fantrax_pos, lists)
     rows["unit"] = rows["category_id"].map(categories.set_index("category_id")["unit"])
     ours = rows.groupby(["gsis_id", "period"])["points"].sum()
     units = (rows.groupby(["gsis_id", "period", "unit"])["points"].sum().unstack("unit")
@@ -471,10 +548,7 @@ def period_comparison(weeks: pd.DataFrame, schedule: pd.DataFrame, periods: pd.D
                        "joined": key.isin(ours.index),
                        "low": theirs["low"].to_numpy(),
                        "pair_kind": theirs["pair_kind"].to_numpy(),
-                       "has_bench": theirs["has_bench"].to_numpy(),
                        "gsis_id": theirs["gsis_id"].to_numpy()})
-    info["rows"] = rows
-    info["week_counts"] = wk
     for unit, col in UNIT_COLUMNS.items():
         df[f"theirs_{unit}"] = theirs[col].to_numpy()
         mine = units[unit] if unit in units.columns else pd.Series(dtype=float)
@@ -499,207 +573,57 @@ def miss_counts(df: pd.DataFrame) -> dict[str, int]:
             "no_row_of_ours": int((~df["joined"]).sum())}
 
 
-def tackle_fit(ytd: pd.DataFrame, rows: pd.DataFrame, categories: pd.DataFrame,
-               points: pd.Series) -> dict[str, dict]:
-    """Per IDP position, the points per solo and per assisted tackle that best
-    fit Fantrax's 2025 totals from our counts (least squares on the gap),
-    beside the rules' points; the share inside the bar under the fitted
-    points and the gap left; and the share and gap with the solo and
-    assisted counts swapped at the rules' points. A free fit is the same
-    with the columns swapped, so the swap is tested at the rules' points."""
-    code_to_id = categories.drop_duplicates("category_code").set_index("category_code")["category_id"]
-    solo_id, assist_id = (code_to_id.get(c) for c in TACKLE_CODES)
-    if solo_id is None or assist_id is None:
-        return {}
-    counts = rows.pivot_table(index="gsis_id", columns="category_id", values="stat_count", aggfunc="sum")
-    tackle_pts = rows[rows["category_id"].isin([solo_id, assist_id])].groupby("gsis_id")["points"].sum()
-    out = {}
-    for pos in IDP_POSITIONS:
-        part = ytd[ytd["position"] == pos]
-        if part.empty:
-            continue
-        col = lambda cid: (part["gsis_id"].map(counts[cid]) if cid in counts.columns
-                           else pd.Series(0.0, index=part.index)).fillna(0).to_numpy()
-        solo, assist = col(solo_id), col(assist_id)
-        theirs = part["theirs"].to_numpy()
-        other = part["ours"].to_numpy() - part["gsis_id"].map(tackle_pts).fillna(0).to_numpy()
-        fit, *_ = np.linalg.lstsq(np.column_stack([solo, assist]), theirs - other, rcond=None)
-        rule_solo, rule_assist = float(points[(solo_id, pos)]), float(points[(assist_id, pos)])
-        fitted = other + fit[0] * solo + fit[1] * assist
-        swapped = other + rule_solo * assist + rule_assist * solo
-        th = pd.Series(theirs)
-        out[pos] = {"players": int(len(part)), "fit_solo": float(fit[0]), "fit_assist": float(fit[1]),
-                    "rule_solo": rule_solo, "rule_assist": rule_assist,
-                    "share_rules": float(inside(part["ours"].reset_index(drop=True), th).mean()),
-                    "share_fitted": float(inside(pd.Series(fitted), th).mean()),
-                    "gap_fitted": float((fitted - theirs).sum()),
-                    "share_swapped": float(inside(pd.Series(swapped), th).mean()),
-                    "gap_swapped": float((swapped - theirs).sum())}
+def adp_comparison(adp_rows: pd.DataFrame, ours: pd.Series, our_positions: pd.Series, lookup: pd.Series,
+                   links: pd.DataFrame) -> pd.DataFrame:
+    """Our points per player against the `fact_fantrax_adp` rows of one
+    season and week: every player either side holds where either figure is
+    not 0, at his own position (Fantrax's first listed one, ours for a player
+    Fantrax does not list). A position outside the league's seven is left
+    out and counted in `attrs["not_league"]`."""
+    a = adp_rows[adp_rows["gsis_id"].notna()].copy()
+    a["gsis_id"] = etl.current_gsis(a["gsis_id"].astype(str), links)
+    a = a.sort_values("scorer_id").drop_duplicates("gsis_id")
+    first = a["position_raw"].astype(str).str.split(",").str[0].str.strip()
+    theirs = pd.DataFrame({"gsis_id": a["gsis_id"].to_numpy(), "theirs": a["fpts"].fillna(0).to_numpy(),
+                           "position": first.map(lookup).to_numpy()})
+    alone = ours.index.difference(theirs["gsis_id"])
+    extra = pd.DataFrame({"gsis_id": alone.to_numpy(), "theirs": 0.0,
+                          "position": our_positions.reindex(alone).to_numpy()})
+    df = pd.concat([theirs, extra], ignore_index=True)
+    df["ours"] = df["gsis_id"].map(ours).fillna(0.0)
+    df = df[(df["theirs"] != 0) | (df["ours"] != 0)]
+    league = df["position"].isin(LEAGUE_POSITIONS)
+    out = df[league].assign(group="all").reset_index(drop=True)
+    out.attrs["not_league"] = int((~league).sum())
     return out
 
 
-def offense_fit(df: pd.DataFrame, rows: pd.DataFrame, categories: pd.DataFrame,
-                points: pd.Series) -> dict[str, dict]:
-    """Per offense position, a least-squares fit of the gap (ours minus
-    Fantrax's) on our count of each Offense category over the compared
-    player-periods: the fitted points per unit (the rules' points less the
-    fitted coefficient) beside the rules' points, and the share inside the
-    bar under the fitted points."""
-    offense = sorted(categories.loc[categories["unit"] == "Offense", "category_id"])
-    off_rows = rows[rows["category_id"].isin(offense)]
-    if off_rows.empty:
-        return {}
-    counts = off_rows.pivot_table(index=["gsis_id", "period"], columns="category_id",
-                                  values="stat_count", aggfunc="sum")
-    codes = categories.set_index("category_id")["category_code"]
-    out = {}
-    for pos in ("QB", "RB", "WR", "TE"):
-        part = df[df["position"] == pos]
-        if part.empty:
-            continue
-        key = pd.MultiIndex.from_frame(part[["gsis_id", "period"]])
-        cats = [c for c in offense if c in counts.columns]
-        x = counts.reindex(key)[cats].fillna(0).to_numpy()
-        gap = (part["ours"] - part["theirs"]).to_numpy()
-        coef, *_ = np.linalg.lstsq(x, gap, rcond=None)
-        fitted = part["ours"].to_numpy() - x @ coef
-        used = x.any(axis=0)
-        out[pos] = {"player_periods": int(len(part)),
-                    "share_rules": round(float(inside(part["ours"], part["theirs"]).mean()), 3),
-                    "share_fitted": round(float(inside(pd.Series(fitted, index=part.index), part["theirs"]).mean()), 3),
-                    "points": {f"{c} {codes.get(c, '')}": (round(float(points[(c, pos)]), 3),
-                                                           round(float(points[(c, pos)] - k), 3))
-                               for c, k, u in zip(cats, coef, used) if u}}
-    return out
-
-
-def te_split(df: pd.DataFrame) -> dict[str, dict]:
-    """The TE gap split: player-periods with a bench row (a figure at his own
-    position's points) and those with Starter rows only."""
-    te = df[df["position"] == "TE"]
-    out = {}
-    for label, part in (("with a bench row", te[te["has_bench"]]), ("Starter rows only", te[~te["has_bench"]])):
-        theirs = float(part["theirs"].sum())
+def print_adp_lines(label: str, df: pd.DataFrame) -> None:
+    """One line per position and one in all: players, the exact share, the
+    share inside the bar, and the summed gap in points and percent."""
+    parts = [(f"position {pos}", part) for pos, part in sorted(df.groupby("position"))]
+    for name, part in parts + [("all positions", df)]:
+        fig = figures(part)
         gap = float((part["ours"] - part["theirs"]).sum())
-        out[label] = {"player_periods": int(len(part)), "gap": round(gap, 1),
-                      "gap_share": round(gap / theirs, 4) if theirs else None,
-                      "inside_bar": round(float(inside(part["ours"], part["theirs"]).mean()), 3) if len(part) else None}
-    return out
+        theirs = float(part["theirs"].sum())
+        rel = f"{gap / theirs:+.2%}" if theirs else "n/a"
+        print(f"[drift] {label}: {name}: {fig['compared']} players; exact (within {EXACT}) "
+              f"{fig['exact_share']:.1%}; inside the bar {fig['pass_share']:.1%}; "
+              f"summed gap {gap:+.1f} ({rel})")
 
 
-def capture_path(year: int, period: int) -> Path:
-    """04s's stored raw capture of one Scoring Period (gitignored; read only
-    where it is present, never fetched)."""
-    return Path(etl.CFG.data_dir) / "raw" / CAPTURE_FILE.format(year=year, period=period)
-
-
-def capture_lines(live: dict) -> pd.DataFrame:
-    """Every stat line of one getLiveScoringStats reply: team, scorer, the
-    player's served total, the category (the middle part of `scipId`), the
-    stat value `sv` (empty where absent) and the line's points. Group totals
-    (statsMap keys starting `_`) are skipped."""
-    data = (live.get("responses") or [{}])[0].get("data") or {}
-    recs = []
-    for team_id, groups in (data.get("statsPerTeam", {}).get("allTeamsStats") or {}).items():
-        for group in ("ACTIVE", "BENCH"):
-            for scorer_id, entry in ((groups.get(group) or {}).get("statsMap") or {}).items():
-                if scorer_id.startswith("_"):
-                    continue
-                for stat in entry.get("object2") or []:
-                    parts = str(stat.get("scipId", "")).split("#")
-                    recs.append((str(team_id), str(scorer_id), float(entry.get("object1") or 0.0),
-                                 str(stat.get("scipId")), parts[1] if len(parts) == 3 else None,
-                                 stat.get("sv"), float(stat.get("fpts") or 0.0)))
-    return pd.DataFrame(recs, columns=["team_id", "scorer_id", "player_fpts", "scip_id", "category_id",
-                                       "sv", "fpts"])
-
-
-def capture_comparison(lines: pd.DataFrame, rows: pd.DataFrame, crosswalk: pd.DataFrame,
-                       fantrax_pos: pd.Series, links: pd.DataFrame) -> pd.DataFrame:
-    """Per Fantrax position and category, over the compared players and
-    periods the captures hold: Fantrax's summed stat value and points beside
-    our summed count and points, the player-periods whose counts differ and
-    the total absolute count difference, and Fantrax's points per unit. A
-    scorer on two teams counts once, from the team that served him the higher
-    total (the higher-row ruling). `lines` carries a `period` column."""
-    if lines.empty:
-        return pd.DataFrame()
-    top = (lines.drop_duplicates(["period", "scorer_id", "team_id"])
-           .sort_values(["period", "scorer_id", "player_fpts", "team_id"], ascending=[True, True, False, True])
-           .drop_duplicates(["period", "scorer_id"])[["period", "scorer_id", "team_id"]])
-    ft = lines.merge(top, on=["period", "scorer_id", "team_id"])
-    xw = crosswalk.dropna(subset=["gsis_id"]).set_index("scorer_id")["gsis_id"]
-    ft = ft.assign(gsis_id=ft["scorer_id"].map(xw)).dropna(subset=["gsis_id"])
-    ft["gsis_id"] = etl.current_gsis(ft["gsis_id"].astype(str), links)
-    ft["sv"] = pd.to_numeric(ft["sv"], errors="coerce")
-    key = ["gsis_id", "period", "category_id"]
-    theirs = ft.groupby(key, as_index=False).agg(ft_count=("sv", lambda s: s.sum(min_count=1)),
-                                                 ft_points=("fpts", "sum"))
-    players = ft[["gsis_id", "period"]].drop_duplicates()
-    ours = rows.merge(players, on=["gsis_id", "period"])[key + ["stat_count", "points"]]
-    both = theirs.merge(ours, on=key, how="outer").fillna({"ft_points": 0.0, "stat_count": 0.0, "points": 0.0})
-    both["position"] = both["gsis_id"].map(fantrax_pos).fillna("(none)")
-    has_count = both["ft_count"].notna()
-    both["count_diff"] = (both["stat_count"] - both["ft_count"].fillna(0)).where(has_count)
-    out = both.groupby(["position", "category_id"]).agg(
-        player_periods=("gsis_id", "size"),
-        ft_count=("ft_count", lambda s: s.sum(min_count=1)), our_count=("stat_count", "sum"),
-        ft_points=("ft_points", "sum"), our_points=("points", "sum"),
-        count_differs=("count_diff", lambda s: int((s.abs() > 1e-9).sum())),
-        count_abs_diff=("count_diff", lambda s: float(s.abs().sum())))
-    out["ft_points_per_unit"] = out["ft_points"] / out["ft_count"].where(out["ft_count"] != 0)
-    return out.reset_index()
-
-
-FIRST_DOWN_COLUMNS = ("passing_first_downs", "rushing_first_downs", "receiving_first_downs")
-
-
-def print_capture_comparison(year: int, pinfo: dict, crosswalk: pd.DataFrame, fantrax_pos: pd.Series,
-                             links: pd.DataFrame, categories: pd.DataFrame) -> None:
-    """The per-category comparison against 04s's stored captures, printed
-    only for the compared periods whose capture file is present. Reads files
-    already written; fetches nothing."""
-    lines, missing = [], []
-    for period in pinfo["compared"]:
-        path = capture_path(year, period)
-        if not path.exists():
-            missing.append(period)
-            continue
-        try:
-            body = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            print(f"[warn] capture for period {period} not read ({type(exc).__name__})")
-            missing.append(period)
-            continue
-        lines.append(capture_lines(body.get("live_scoring") or {}).assign(period=period))
-    if missing:
-        print(f"[drift]   capture: no stored 04s capture read for period(s) {missing}; "
-              f"the category comparison leaves them out")
-    if not lines:
-        return
-    found = pd.concat(lines, ignore_index=True)
-    comp = capture_comparison(found, pinfo["rows"], crosswalk, fantrax_pos, links)
-    codes = categories.set_index("category_id")["category_code"]
-    print(f"[drift]   capture comparison, periods {sorted(found['period'].unique().tolist())}: "
-          f"{int(found['sv'].notna().sum())} of {len(found)} stat lines carry sv")
-    for r in comp.itertuples():
-        ppu = "n/a" if pd.isna(r.ft_points_per_unit) else f"{r.ft_points_per_unit:.3f}"
-        ftc = "n/a" if pd.isna(r.ft_count) else f"{r.ft_count:g}"
-        print(f"[drift]     {r.position} {r.category_id} {codes.get(r.category_id, '?')}: "
-              f"{r.player_periods} player-periods; count Fantrax {ftc} ours {r.our_count:g}; points Fantrax "
-              f"{r.ft_points:.1f} ours {r.our_points:.1f}; counts differ in {r.count_differs} "
-              f"(abs total {r.count_abs_diff:g}); Fantrax points per unit {ppu}")
-    first = found.loc[found["category_id"] == "2657", "scip_id"].value_counts().to_dict()
-    print(f"[drift]     first downs (2657) stat ids in the capture: {first or 'none'}")
-    wk = pinfo["week_counts"]
-    held = found[["scorer_id", "period"]].drop_duplicates()
-    xw = crosswalk.dropna(subset=["gsis_id"]).set_index("scorer_id")["gsis_id"]
-    held = held.assign(gsis_id=etl.current_gsis(held["scorer_id"].map(xw).astype("object"), links))
-    ours = wk.merge(held[["gsis_id", "period"]].drop_duplicates(), on=["gsis_id", "period"])
-    cols = [c for c in FIRST_DOWN_COLUMNS if c in ours.columns]
-    if cols:
-        split = ours.groupby("position")[cols].sum().round(1).to_dict(orient="index")
-        print(f"[drift]     our first downs by kind, per position: {split}")
+def tackle_columns(weeks: pd.DataFrame, compared: pd.DataFrame) -> dict[str, tuple[float, float]] | None:
+    """The summed solo tackles beside the summed tackles with an assist, per
+    IDP position, over the compared player-periods up to TACKLE_PERIODS.
+    `weeks` holds one row per `gsis_id` and `period`. None where nflverse's
+    frame lacks a column."""
+    if any(c not in weeks.columns for c in TACKLE_COLUMNS):
+        return None
+    c = compared.loc[compared["period"] <= TACKLE_PERIODS, ["gsis_id", "period", "position"]]
+    m = c.merge(weeks[["gsis_id", "period", *TACKLE_COLUMNS]], on=["gsis_id", "period"], how="left")
+    sums = m.groupby("position")[list(TACKLE_COLUMNS)].sum()
+    return {pos: tuple(float(sums.at[pos, col]) if pos in sums.index else 0.0 for col in TACKLE_COLUMNS)
+            for pos in IDP_POSITIONS}
 
 
 def unit_gaps(df: pd.DataFrame) -> dict[str, float]:
@@ -770,6 +694,8 @@ def main() -> int:
     seasons = list(range(season - SEASONS_BACK, season + 1))
     categories = read_table("dim_scoring_category")
     rules_season_id, points = rule_points(read_table("dim_fantrax_scoring_rule"), categories)
+    print(f"[info] {int((points == 0).sum())} of {len(points)} rules rows of {rules_season_id} pay 0 "
+          f"(the pairs Fantrax does not pay)")
     colmap, unmapped = column_map(categories, points)
     names = categories.set_index("category_id")
     for cat in unmapped:
@@ -784,9 +710,11 @@ def main() -> int:
     scoring = read_table("fact_period_scoring") if etl.table_exists("fact_period_scoring") else pd.DataFrame()
     week_ids = sorted(scoring["season_id"].unique().tolist()) if len(scoring) else []
 
+    lists = fantrax_position_lists(crosswalk, lookup, links)
+    fantrax_pos = fantrax_positions(lists)
     stored_stats = _stored(STAT_TABLE, STAT_DTYPES)
     stored_players = _stored(PLAYER_TABLE, PLAYER_DTYPES)
-    changed = rules_changed(stored_stats, stored_players, points, rules_season_id, colmap)
+    changed = rules_changed(stored_stats, stored_players, points, rules_season_id, colmap, lists)
     held = set(stored_players["season"].unique().tolist())
     pull = sorted({season} | {s for s in seasons if changed or s not in held})
     print(f"[info] rules {rules_season_id}; {'changed since the stored rows' if changed else 'unchanged'}; "
@@ -818,18 +746,12 @@ def main() -> int:
     history = pd.concat([stored_stats[keep], stat_new], ignore_index=True)
     player_all = pd.concat([stored_players[~stored_players["season"].isin(pull)], player_new],
                            ignore_index=True)
-    fantrax_pos = fantrax_positions(crosswalk, lookup, links)
 
     problems: list[str] = []
-    ytd = ytd_comparison(read_table("fact_fantrax_adp"), history, categories, lookup, links)
+    adp = read_table("fact_fantrax_adp")
+    ytd = ytd_comparison(adp, history, categories, lookup, links)
     fig = figures(ytd)
     print_figures(f"{YTD_SEASON} season totals", fig)
-    for pos, f in tackle_fit(ytd, history[history["season"] == YTD_SEASON], categories, points).items():
-        print(f"[drift]   {YTD_SEASON} tackle fit {pos} ({f['players']} players): fitted solo "
-              f"{f['fit_solo']:.3f}, assisted {f['fit_assist']:.3f} (rules {f['rule_solo']:g}, "
-              f"{f['rule_assist']:g}); inside the bar: rules {f['share_rules']:.1%}, fitted "
-              f"{f['share_fitted']:.1%} (gap left {f['gap_fitted']:+.1f}), solo and assisted swapped "
-              f"{f['share_swapped']:.1%} (gap {f['gap_swapped']:+.1f})")
     for line in failures(f"{YTD_SEASON}", fig):
         print(f"[drift]   printed only, does not fail the step: {line}")
     known = set(players["gsis_id"].dropna())
@@ -837,9 +759,10 @@ def main() -> int:
         nfl_year = nfl_season(season_id)
         per = periods_all[periods_all["season_id"] == season_id]
         positions_of = player_all[player_all["season"] == nfl_year].set_index("gsis_id")["position"]
-        df, pinfo = period_comparison(nfl["weeks"][nfl["weeks"]["season"] == nfl_year], nfl["schedule"], per,
+        year_weeks = nfl["weeks"][nfl["weeks"]["season"] == nfl_year]
+        df, pinfo = period_comparison(year_weeks, nfl["schedule"], per,
                                       scoring[scoring["season_id"] == season_id], crosswalk, positions_of,
-                                      fantrax_pos, colmap, points, categories, links, known)
+                                      fantrax_pos, colmap, points, categories, links, known, lists)
         print(f"[drift] {season_id}: periods held {pinfo['held']}, compared (closed) {pinfo['compared']}, "
               f"held but not closed {pinfo['not_closed']}, not compared (no Fantrax figure) "
               f"{pinfo['after_last_frozen']}; {pinfo['no_gsis_id']} scorer row(s) with no gsis_id")
@@ -860,12 +783,29 @@ def main() -> int:
         print_figures(f"{season_id} all compared periods", fig)
         print(f"[drift]   misses: {miss_counts(df)}")
         print(f"[drift]   disagreeing pairs: {pair_counts(df)}")
-        for pos, f in offense_fit(df, pinfo["rows"], categories, points).items():
-            print(f"[drift]   offense fit {pos}: {f['player_periods']} player-periods; inside the bar: rules "
-                  f"{f['share_rules']:.1%}, fitted {f['share_fitted']:.1%}; points per unit (rules, fitted): "
-                  f"{f['points']}")
-        print(f"[drift]   TE gap split: {te_split(df)}")
-        print_capture_comparison(nfl_year, pinfo, crosswalk, fantrax_pos, links, categories)
+        stamped = stamped_weeks(year_weeks, nfl["schedule"], per)
+        last = max(pinfo["held"])
+        wk_label = f"{last:02d}"
+        label = f"{season_id} periods 1 to {last} against fact_fantrax_adp week {wk_label}"
+        ours_to_last = scored_weeks(stamped, list(range(1, last + 1)), colmap, points, links, known, positions_of,
+                                    fantrax_pos, lists).groupby("gsis_id")["points"].sum()
+        week_rows = adp[(adp["season"] == nfl_year) & (adp["week"] == wk_label)]
+        if week_rows.empty:
+            print(f"[drift] {label}: no fact_fantrax_adp row of that week")
+        else:
+            adp_df = adp_comparison(week_rows, ours_to_last, positions_of, lookup, links)
+            print(f"[drift] {label}: {adp_df.attrs['not_league']} player(s) outside the league's seven "
+                  f"positions left out")
+            print_adp_lines(label, adp_df)
+        agg = to_players(stamped, ["gsis_id", "period"], [c for c in TACKLE_COLUMNS if c in stamped.columns],
+                         links, known)[0]
+        tackles = tackle_columns(agg, df)
+        if tackles is None:
+            print(f"[warn] {season_id}: nflverse's week frame lacks {list(TACKLE_COLUMNS)}: no tackle counts")
+        else:
+            print(f"[drift] {season_id} tackle counts, periods 1 to {TACKLE_PERIODS}, compared players: "
+                  + "; ".join(f"{pos} solo {solo:g}, with assist {assist:g}, together {solo + assist:g}"
+                              for pos, (solo, assist) in tackles.items()))
         gaps = unit_gaps(df)
         zero_units = categories[categories["category_id"].isin(unmapped)].groupby("unit")["category_code"]
         for unit, codes in zero_units:
