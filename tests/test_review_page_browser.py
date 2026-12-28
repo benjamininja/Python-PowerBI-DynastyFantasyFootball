@@ -307,6 +307,33 @@ def test_pick_another_searches_the_lookup_by_name_and_sends_the_one_chosen_id(ta
     assert backend.writes[1][2]["chosen_player_key"] == "k-2" and backend.writes[1][2]["chosen_gsis_id"] is None
 
 
+TOO_SMALL = (
+    "[...document.querySelectorAll('button, .desk-tab')]"
+    ".filter(e => e.getClientRects().length > 0)"
+    ".map(e => [e.className || e.id || e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)])"
+    ".filter(([, h]) => h < 44)")
+SIDEWAYS = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+
+
+def test_at_390_pixels_the_rows_do_not_scroll_sideways_and_each_button_is_44_pixels_high(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("commissioner", by_another())
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator("li.item").count() > 3 and len(f1_buttons(page)) == 4
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    row = item(page, FANTRAX, "sx-1")
+    row.locator('button[data-decision="another_candidate"]').click()
+    row.locator(".search input").fill("pat")
+    assert row.locator(".search button[data-pick]").count() == 1
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    row.locator(".search button[data-pick]").click()
+    expect(row).to_have_attribute("data-decided", "another_candidate")
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+
+
 def test_a_name_with_no_match_says_so_and_offers_not_sure_and_the_rookie_queue_never_offers_a_veteran(tab):
     _, open_page, _ = tab
     page, backend = open_page("commissioner")

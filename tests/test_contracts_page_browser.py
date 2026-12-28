@@ -388,6 +388,45 @@ def test_one_team_shows_both_seasons_the_read_day_the_next_season_line_and_the_d
     assert backend.writes == []
 
 
+TOO_SMALL = (
+    "[...document.querySelectorAll('button, summary, .desk-tab')]"
+    ".filter(e => e.getClientRects().length > 0)"
+    ".map(e => [e.className || e.id || e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)])"
+    ".filter(([, h]) => h < 44)")
+SIDEWAYS = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+
+
+def test_at_390_pixels_the_real_content_does_not_scroll_sideways_and_each_button_is_44_pixels_high(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator('.block[data-team="T1"] button[data-see]').count() == 1
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    page.locator('.block[data-team="T1"] button[data-see]').click()
+    page.locator('#dead-money details[data-team="T1"] summary').click()
+    page.locator("#dead-money li.drop").first.wait_for()
+    assert page.locator("button.help").count() > 0 and page.locator("button[data-choice]").count() > 0
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    pick_league(page)
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+
+
+def test_the_closed_dead_money_section_still_shows_the_browsers_triangle_and_is_44_pixels_high(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    page.locator('.block[data-team="T1"] button[data-see]').click()
+    summary = page.locator('#dead-money details[data-team="T1"] summary')
+    summary.wait_for()
+    assert page.locator('#dead-money details[data-team="T1"]').get_attribute("open") is None
+    shown = summary.evaluate(
+        "e => { const s = getComputedStyle(e); return [s.display, s.listStyleType, e.getBoundingClientRect().height]; }")
+    assert shown[0] == "list-item" and shown[1] not in ("none", ""), shown
+    assert shown[2] >= 44, shown
+
+
 def file_with_day(day):
     if day is MISSING:
         return {key: value for key, value in CONTRACTS.items() if key != "dead_money_as_of"}
