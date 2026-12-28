@@ -1,6 +1,6 @@
 # How this project uses other sites' data
 
-Last updated: 2026-12-20
+Last updated: 2026-12-28
 
 Material changes are noted here, at the top. Every change to this page goes
 through a pull request.
