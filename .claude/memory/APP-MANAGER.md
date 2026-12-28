@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 21:32 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, **not prepared**, with PR #1123 (#1065) Green and waiting for Ben. dff-planner reset this chat on 2026-12-28; Ben's `session-dispatch` word, typed here the same day, carried over. It has not compacted since its clear. One background command is running, the local preview of PR #1123 on port 8510 (stopped after Ben's look), and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree and `a1065-banner`.
+**Saved:** 2026-12-28, 21:28 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, **not prepared**, with PR #1123 (#1065) Green and waiting for Ben. dff-planner reset this chat on 2026-12-28; Ben's `session-dispatch` word, typed here the same day, carried over. It has not compacted since its clear. One background command is running, the local preview of PR #1123 on port 8510 (stopped after Ben's look), and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree and `a1065-banner`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -21,7 +21,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the Decision "GM Desk's new banner: look at the pages in the local preview, then merge PR #1123?" (#1065), sent to dff-docs-manager for the queue on 2026-12-28, 21:30 UTC, with this session's id on its `Session:` line. The entry has the command that starts the preview, if a clear has stopped it.
+- **On Ben:** the Decision "GM Desk's new banner: look at the pages in the local preview, then merge PR #1123?" (#1065), sent to dff-docs-manager for the queue on 2026-12-28, 21:27 UTC, with this session's id on its `Session:` line. The entry has the command that starts the preview, if a clear has stopped it.
 - **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), in the queue with this session's id on its `Session:` line (read 2026-12-28, 20:30 UTC).
 - **On the planner:** the briefs of #1107 and #1108, once #1065 and then #999 PR 2 are on `main`.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
