@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 11:50Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. At work, not prepared. Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 11:48Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. At work, not prepared. Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
@@ -88,7 +88,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** his yes to an edit of one queue entry, dff-app-manager's "Look through GM Desk in the preview and give Claude the list of changes" (#1065). Its `Session:` line names 071a5970-e8dc-46c6-9132-06806ba91e85 and must name f5068173-e020-4f95-9a02-1eb44035e13e; its Context and Blocks still wait for PR #1068, which is merged. Auto mode refused the edit on 2026-12-28, with no rule named, and it is asked in this chat. Not tried again, and by no other way, before his yes. dff-app-manager's new text stands in its message in this chat; ask it again if that is gone. The preview runs.
+- **On Ben:** nothing of this manager. dff-app-manager's entry "Look through GM Desk in the preview and give Claude the list of changes" (#1065) names f5068173-e020-4f95-9a02-1eb44035e13e now, with new Context and Blocks lines (Ben's yes in this chat, 2026-12-28); his list goes to dff-app-manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
 - **dff-planner's entries in the queue file,** `Session:` 766a98fd-b3cb-4c56-b935-07da71060da6: "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 - **On dff-planner:** the lane and the milestone of #1093; its answer to the two advisories of PR #1094.
