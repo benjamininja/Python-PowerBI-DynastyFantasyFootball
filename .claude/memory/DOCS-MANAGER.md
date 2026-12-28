@@ -72,12 +72,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 18:03Z, session `b70d84ed-b33f-4908-b905-56a85e62ef07`. **At work, not prepared.** dff-planner reset this chat about 17:35Z. Ben typed `session-dispatch` here on 2026-12-28, and the word carries over that reset; `SKILL.md` is read whole. Not compacted since. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-28, 18:25Z, session `b70d84ed-b33f-4908-b905-56a85e62ef07`. **At work, not prepared.** dff-planner reset this chat about 17:35Z. Ben typed `session-dispatch` here on 2026-12-28, and the word carries over that reset; `SKILL.md` is read whole. Not compacted since. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 18:00Z, all open tickets: the card of #999 went from In Progress to Backlog (its PR 2 waits for #1065, and no builder works on it); no other needs a move, and no closed one stands outside Done. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run in which all four gsis Chains pass (dff-etl-manager posts it). #237 has no kind label, as a standing record. Next: at the next closeout.
-2. **The pull of the main checkout after the next merge:** PR #1100 (#558, etl) is next; its `tests` check was red at 17:39Z, and that is its manager's. The pull is due at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `bf30182` (PR #1101, etl), 2026-12-28, 17:56Z.
+2. **The pull of the main checkout after the next merge:** PR #1100 (#558, etl) or PR #1105 (#1065, dff-planner's own) is next; both are open with every required check green. The pull is due at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `b1ccbf8` (PR #1104, etl), 2026-12-28, 18:25Z.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    All four are posted and answered: #558 brief 5, #981, #964 (issuecomment-8127086178) and #980, the try. None is asked for now.
 4. **The bylaws draft (#864)** is corrected (#864 issuecomment-8126832893, edited 2026-12-28, 12:49Z): both of Ben's answers on point 10 stand in part B (issuecomment-8149388219, issuecomment-8150647777). dff-planner takes the rest to Ben: points 1, 15 and 16, then 2 to 5, all by 2027-03-01. Nothing for this manager until an answer comes back.
@@ -95,8 +95,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 ### In flight
 
 - No builder of this lane runs.
-- Open PRs of this manager: none. Of dff-planner: #1105 (#1065) and #865 (#673). The others belong elsewhere: #1100 and #1104 (etl), and #827 (draft, #473, parked).
-- The main checkout is at `bf30182`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). It is `main`'s newest commit, and its `tests` and `pii-scan` are green.
+- Open PRs of this manager: none. Of dff-planner: #1105 (#1065) and #865 (#673). The others belong elsewhere: #1100 (etl), and #827 (draft, #473, parked).
+- The main checkout is at `b1ccbf8`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). It is `main`'s newest commit, and its `tests` and `pii-scan` are green.
 
 ### The ground
 
