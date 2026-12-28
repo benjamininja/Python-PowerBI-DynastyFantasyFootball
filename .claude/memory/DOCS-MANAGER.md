@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 11:51Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. At work, not prepared. Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 11:55Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. At work, not prepared. Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
@@ -88,14 +88,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing of this manager. dff-app-manager's entry "Look through GM Desk in the preview and give Claude the list of changes" (#1065) names f5068173-e020-4f95-9a02-1eb44035e13e now, with new Context and Blocks lines (Ben's yes in this chat, 2026-12-28); his list goes to dff-app-manager.
+- **On Ben:** nothing of this manager. dff-app-manager's entry, `Session:` f5068173-e020-4f95-9a02-1eb44035e13e: the Decision "May Claude install the test browser that the builders on this PC lack" (#964), added 2026-12-28; the same question stands as a button in its chat, and it sends a line when he answers there. Its GM Desk entry (#1065) is out: Ben's list is recorded (#1065 issuecomment-8149390498).
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
 - **dff-planner's entries in the queue file,** `Session:` 766a98fd-b3cb-4c56-b935-07da71060da6: "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 - **On dff-planner:** the lane and the milestone of #1093.
 
 ### In flight
 
-- `d1053-journeys`, #1053, tier medium, not heavy, no profile, session `a630991d-12a6-4533-842d-070beb2be242`, branch `worktree-d1053-journeys` at `f6cd379`, 2026-12-28. The second builder on this branch: the first saved at 300K (#1053 issuecomment-8149257614) and is stopped. Left: three pages, the README row, the PR. No PR yet.
+- `d1053-journeys`, #1053, tier medium, not heavy, no profile, session `a630991d-12a6-4533-842d-070beb2be242`, branch `worktree-d1053-journeys` at `f6cd379`, 2026-12-28. The second builder on this branch: the first saved at 300K (#1053 issuecomment-8149257614) and is stopped. Left: three pages, the README row, the PR. No PR yet. Ben's list for GM Desk will make some of these pages stale; dff-planner was told and stops the build only by a line (#1053 issuecomment-8149401150).
 - Open PRs of this manager: none. Of dff-planner: #1094 (#884) and #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
 - The main checkout is at `6992551`, `main`'s newest commit at the save, and clean. `main`'s CI there: `tests` and `pii-scan` green.
 
