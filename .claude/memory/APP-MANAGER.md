@@ -6,22 +6,22 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 11:42 UTC, by session `f5068173-e020-4f95-9a02-1eb44035e13e`, at work, **not prepared for a clear**. Its planner reset it this morning; Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carries over. It has not compacted since its clear. The builder of #964 is running. Worktrees of this lane: the state worktree and `a964-decisions`.
+**Saved:** 2026-12-28, 11:55 UTC, by session `f5068173-e020-4f95-9a02-1eb44035e13e`, at work, **not prepared for a clear**. Its planner reset it this morning; Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carries over. It has not compacted since its clear. The builder of #964 is running. Worktrees of this lane: the state worktree and `a964-decisions`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **#964**, the locked decisions on the Contracts page (medium, heavy; Ben's go #868 issuecomment-8069683894; live by 2027-02-15): **dispatched on 2026-12-28** (issuecomment-8148974218), card in In Progress. Next: its plan on the ticket, then its PR: re-proof, the code review with `security-review`, and Ben's merge word. It ends when the live page shows the counts of the day's `fact_rollover_label`; the Daily Run of 2026-12-27 failed, so that table may still be empty.
-2. **#999 PR 2**, the overview page (medium, heavy; brief issuecomment-8120591613 with the addition of issuecomment-8127087510; Ben's go issuecomment-8120730645), after #964 has merged: it shows next season's cap room from the same function, and its help text takes the wording of `contracts.js`. Name `a999-overview-page`, `-Tier medium -Ticket 999 -Heavy`, with the facts that PR #1077 is `2f78bc7` and that PR #1068 has merged. PR 1 is live and checked (#999 issuecomment-8125718878).
-3. **#1065**, Ben's batch of page updates (medium): the preview is ready (#1065 issuecomment-8124182346). Ben gives his list in this chat; it goes on the ticket, and dff-planner sorts it and sets its place beside #964 and #999. One item stands there already (issuecomment-8123109551).
+2. **#999 PR 2**, not before dff-planner has settled how it relates to the overview Ben asks for in #1065 (issuecomment-8149390498). The overview page (medium, heavy; brief issuecomment-8120591613 with the addition of issuecomment-8127087510; Ben's go issuecomment-8120730645), after #964 has merged: it shows next season's cap room from the same function, and its help text takes the wording of `contracts.js`. Name `a999-overview-page`, `-Tier medium -Ticket 999 -Heavy`, with the facts that PR #1077 is `2f78bc7` and that PR #1068 has merged. PR 1 is live and checked (#999 issuecomment-8125718878).
+3. **#1065**, Ben's list: it came on 2026-12-28 and is posted (issuecomment-8149390498, label `waits:planner`): a banner with navigation, a front page that describes the pages, the trade tool behind the sign-in, the Contracts page as one table. Next: dff-planner sorts it and sets the order. One older item stands there too (issuecomment-8123109551).
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** his list for #1065 (entry "Look through GM Desk in the preview and give Claude the list of changes" in his queue, `Session:` `071a5970-e8dc-46c6-9132-06806ba91e85`).
-- **On the planner:** nothing that holds this lane. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On Ben:** whether #964 is finished with cards first (asked in this chat 2026-12-28; the builder goes on until he answers); and the install of Playwright's Chromium 1260 outside the app's private folder (#964 issuecomment-8149370134; Decision entry "May Claude install the test browser that the builders on this PC lack", sent to dff-docs-manager, `Session:` `f5068173-e020-4f95-9a02-1eb44035e13e`). On his yes: the terminal panel, `--only-shell chromium`, then a line to the builder.
+- **On the planner:** the order of #1065's items beside #964 and #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
 - **`main`** stands at `6992551`, its `tests` run green (read 2026-12-28).
 
