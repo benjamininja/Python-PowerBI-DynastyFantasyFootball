@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4bFQXBVvY6b1asowvcB54/6he2huAOdHm//Vqiao8Cg='; style-src 'sha256-KkJDyHPHRuoVRbTMJjkof+snQCUZmZhXCuOb4XJ78Qw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4bFQXBVvY6b1asowvcB54/6he2huAOdHm//Vqiao8Cg='; style-src 'sha256-lQJs+QOj107RZ84dtOe35BIXCs7hR0VQwH/goTfI8Dw='; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Shareable by link, kept out of search results. The repo is already public,
      so this is about discoverability, not secrecy -- delete to index it. -->
@@ -10,9 +10,10 @@
 <title>GM Desk: Trade-Bud</title>
 <style>
   :root {
-    --bg: #14161c; --panel: #1c1f28; --panel2: #242835; --border: #333846;
-    --text: #e6e8ee; --muted: #8a90a2; --accent: #5b8cff; --good: #3ecf8e;
-    --bad: #ff5c7a; --neutral: #c9a13b;
+    --bg: #160c11; --panel: #21131a; --panel2: #160c11; --border: #47303b;
+    --line: #33212a; --control: #6b4a59;
+    --text: #f4e9ee; --muted: #b89eaa; --accent: #ff4fa3; --on-main: #1a0510;
+    --link: #ff9fcb; --good: #6cc3a0; --bad: #ff8a70; --neutral: #e3b341;
   }
   * { box-sizing: border-box; }
   body {
@@ -23,7 +24,7 @@
   h1 { font-size: 20px; margin: 0 0 4px; }
   .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
   .gm-desk { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
-  .gm-desk a { color: var(--accent); }
+  .gm-desk a { color: var(--link); }
   .panel {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 18px; margin-bottom: 16px;
@@ -33,7 +34,7 @@
   .col { flex: 1; min-width: 300px; }
   label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
   select, input[type=text] {
-    width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    width: 100%; background: var(--panel2); border: 1px solid var(--control); color: var(--text);
     padding: 7px 8px; border-radius: 6px; font-size: 13px; margin-bottom: 10px;
   }
   .chip-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -41,31 +42,31 @@
     background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
     padding: 5px 12px; border-radius: 16px; font-size: 12px; cursor: pointer;
   }
-  .chip.selected { background: var(--accent); color: white; border-color: var(--accent); }
+  .chip.selected { background: var(--accent); color: var(--on-main); border-color: var(--accent); }
   .signal-line { font-size: 12px; color: var(--muted); margin: 4px 0; }
   .signal-line b { color: var(--text); }
   .helper-panel {
-    margin-top: 10px; padding: 10px; background: rgba(201,161,59,0.08);
-    border: 1px solid rgba(201,161,59,0.35); border-radius: 8px; font-size: 12px;
+    margin-top: 10px; padding: 10px; background: rgba(227,179,65,0.08);
+    border: 1px solid rgba(227,179,65,0.35); border-radius: 8px; font-size: 12px;
   }
   .helper-panel .title { color: var(--neutral); font-weight: 600; margin-bottom: 6px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   th { color: var(--muted); font-weight: 500; cursor: pointer; }
   [hidden] { display: none; }
   .scroll-x { overflow-x: auto; }
   .mt10 { margin-top: 10px; }
   .muted { color: var(--muted); }
   .tag { padding: 2px 8px; border-radius: 10px; font-size: 11px; }
-  .tag.surplus { background: rgba(62,207,142,0.15); color: var(--good); }
-  .tag.need { background: rgba(255,92,122,0.15); color: var(--bad); }
+  .tag.surplus { background: rgba(108,195,160,0.15); color: var(--good); }
+  .tag.need { background: rgba(255,138,112,0.15); color: var(--bad); }
   .tag.neutral { background: rgba(255,255,255,0.08); color: var(--muted); }
   .asset-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
   .asset-list table { font-size: 12px; }
   .asset-list thead th { position: sticky; top: 0; background: var(--panel); cursor: pointer; }
   .asset-list tbody tr { cursor: pointer; }
   .asset-list tbody tr:hover { background: var(--panel2); }
-  .asset-list tbody tr.picked { background: rgba(91,140,255,0.12); }
+  .asset-list tbody tr.picked { background: rgba(255,79,163,0.12); }
   .cap-line { font-size: 12px; margin: 2px 0; }
   .cap-line b { color: var(--text); }
   .cap-line .down { color: var(--bad); }
@@ -83,7 +84,7 @@
   .bar-receive { background: var(--good); height: 100%; width: 50%; }
   .diagnostic { font-size: 14px; margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--panel2); }
   button.primary {
-    background: var(--accent); color: white; border: none; padding: 8px 18px;
+    background: var(--accent); color: var(--on-main); border: none; padding: 8px 18px;
     border-radius: 6px; font-size: 13px; cursor: pointer;
   }
   button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -94,7 +95,7 @@
     background: var(--panel); border: 1px solid var(--border); color: var(--muted);
     padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer;
   }
-  .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .tab-btn.active { background: var(--accent); color: var(--on-main); border-color: var(--accent); }
   .source-credit { font-size: 11px; color: var(--muted); margin-top: 24px; }
   .source-credit a { color: var(--muted); }
 </style>

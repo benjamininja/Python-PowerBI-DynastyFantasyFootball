@@ -30,7 +30,7 @@ pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
 
-BACKEND = re.search(r'const BACKEND_URL = "([^"]+)"', (APP / "frontend" / "app.js").read_text(encoding="utf-8")).group(1)
+BACKEND = re.search(r'const BACKEND_URL = "([^"]+)"', (APP / "frontend" / "desk.js").read_text(encoding="utf-8")).group(1)
 CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
 CONTRACTS_SETTLED = "#content:not([hidden]), #no-team:not([hidden]), #read-error:not([hidden])"
 REVIEW_SETTLED = "#content:not([hidden]), #not-yours:not([hidden]), #read-error:not([hidden])"
