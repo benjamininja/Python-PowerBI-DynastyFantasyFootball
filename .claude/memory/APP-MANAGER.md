@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 20:55 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, **not prepared**, with #1065 between two builders (In flight). dff-planner reset this chat on 2026-12-28; Ben's `session-dispatch` word, typed here the same day, carried over. It has not compacted since its clear. One background command is running, the wait for the heavy slot, and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree and `a1065-banner`.
+**Saved:** 2026-12-28, 20:34 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, **not prepared**, with #1065 between two builders (In flight). dff-planner reset this chat on 2026-12-28; Ben's `session-dispatch` word, typed here the same day, carried over. It has not compacted since its clear. One background command is running, the wait for the heavy slot, and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree and `a1065-banner`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -28,7 +28,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- **`a1065-banner`**, on #1065: medium, heavy, base `2e86d4d`. The first builder (`89500fd8`) saved at 300K tokens with four commits pushed, head `b5083a5`, and no PR (state-back: #1065 issuecomment-8163429398); it is stopped. **A fresh one follows on the same go:** `dispatch.ps1` with the same name, medium, `-Ticket 1065 -NoSetup -Heavy`, and a prompt of the ticket's brief under a head that links the state-back, the plan (issuecomment-8163068435) and Ben's go (issuecomment-8159297793). The dry run of 20:45 UTC held: `a290-coach-answers` of dugout-standard-app has the heavy slot. While this work is open, this lane starts nothing on the files of its brief.
+- **`a1065-banner`**, on #1065: medium, heavy, base `2e86d4d`. The first builder (`89500fd8`) saved at 300K tokens with four commits pushed, head `b5083a5`, and no PR (state-back: #1065 issuecomment-8163429398); it is stopped. **A fresh one follows on the same go:** `dispatch.ps1` with the same name, medium, `-Ticket 1065 -NoSetup -Heavy`, and a prompt of the ticket's brief under a head that links the state-back, the plan (issuecomment-8163068435) and Ben's go (issuecomment-8159297793). The dry run of 20:32 UTC held: `a290-coach-answers` of dugout-standard-app has the heavy slot. While this work is open, this lane starts nothing on the files of its brief.
 
 ### Peers
 
