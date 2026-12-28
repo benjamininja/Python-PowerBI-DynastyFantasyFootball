@@ -151,7 +151,16 @@ def data(tmp_path, monkeypatch):
     monkeypatch.setattr(lf, "TEAM_REVIEW_PATH", review / lf.TEAM_REVIEW_PATH.name)
     monkeypatch.setattr(lf, "SHADOW_DIR", review / "shadow")
     monkeypatch.setattr(lf, "HEAD_ROWS", lambda name: None)
+    pin_league_day(monkeypatch, "2026-12-01")
     return tmp_path
+
+
+def pin_league_day(monkeypatch, day):
+    """The league day the season hold reads: the one given when none is asked
+    for, so no test here depends on the date it runs."""
+    real = etl.league_date
+    pinned = pd.Timestamp(day).date()
+    monkeypatch.setattr(etl, "league_date", lambda d=None: pinned if d is None else real(d))
 
 
 def run(data, *flags):
@@ -541,11 +550,11 @@ def store_roster_read_at(data, at):
     frame.to_parquet(path, index=False)
 
 
-def save_reply(raw, captured_at, period=5, rosters=None):
+def save_reply(raw, captured_at, period=5, rosters=None, year=2026):
     body = {"captured_at": captured_at}
     if rosters is not None:
         body.update(period=period, rosters=rosters)
-    (raw / f"fantrax_public_rosters_2026_p{period:02d}.json").write_text(
+    (raw / f"fantrax_public_rosters_{year}_p{period:02d}.json").write_text(
         json.dumps(body), encoding="utf-8")
 
 
@@ -641,6 +650,46 @@ class TestRosterReplyWithRosters:
         cap = table(data, "fact_team_cap").set_index(["season_id", "team_key"])
         assert cap.loc[(SEASON, "A01"), "dead_money"] == 1_500_000.0
         assert gate_failures(data) == []
+
+
+class TestSeasonHold:
+    """ADR-0024, decision 10: while the season Fantrax reports is not the
+    dim_season season of the league day, the Daily Run puts fantrax_core back
+    each day, so `--write` refuses and a shadow load is unchanged."""
+
+    HELD = [("2027-02-20", 2027), ("2027-03-05", 2026)]
+
+    @pytest.mark.parametrize("day,year", HELD, ids=["Fantrax ahead", "Fantrax behind"])
+    def test_write_refuses_while_the_two_seasons_differ(self, data, monkeypatch, day, year):
+        pin_league_day(monkeypatch, day)
+        save_reply(data / "raw", "2026-11-28T14:00:00+00:00", rosters=full_rosters(), year=year)
+        download(data / "raw", "20261128_0752")
+        before = store_bytes(data)
+        with pytest.raises(SystemExit, match=r"--write: Fantrax reports season .* publishes nothing.*"
+                                             r"ADR-0024.*Nothing written to the store"):
+            run(data, "--write")
+        assert store_bytes(data) == before
+
+    @pytest.mark.parametrize("day,year", HELD, ids=["Fantrax ahead", "Fantrax behind"])
+    def test_a_shadow_load_is_unchanged_in_a_hold(self, data, monkeypatch, day, year):
+        pin_league_day(monkeypatch, day)
+        save_reply(data / "raw", "2026-11-28T14:00:00+00:00", rosters=full_rosters(), year=year)
+        download(data / "raw", "20261128_0752")
+        before = store_bytes(data)
+        result = run(data)
+        assert result["unit_refused"] is None and result["gates_failed"] == []
+        assert store_bytes(data) == before
+
+    def test_write_goes_through_when_the_two_seasons_agree(self, data, monkeypatch):
+        pin_league_day(monkeypatch, "2026-12-01")
+        save_reply(data / "raw", "2026-11-28T14:00:00+00:00", rosters=full_rosters(), year=2026)
+        download(data / "raw", "20261128_0752")
+        assert run(data, "--write")["unit_refused"] is None
+        assert len(table(data, "fact_fantasy_teams")) > 0
+
+    def test_a_raw_folder_with_no_reply_is_no_hold(self, data, monkeypatch):
+        pin_league_day(monkeypatch, "2027-03-05")
+        assert lf.season_hold_now(data / "raw") is None
 
 
 class TestRosterReplyAgainstTheDownload:

@@ -45,7 +45,10 @@ storage seam. It makes no network request.
   publishes any table of a passing Chain. The load changes no publish rule
   and no Gate. If the Chain is held that day for any reason, the publish step
   reloads all seven tables from the snapshot and the load is gone: read that
-  run, and load again.
+  run, and load again. The season hold (ADR-0024, decision 10) is such a
+  day: while the saved getTeamRosters reply's season is not the dim_season
+  season of the league day, in either direction, `--write` refuses with a
+  line that says why and writes nothing. A shadow load is unchanged.
 - 02e builds the roster from the newest saved getTeamRosters reply (04r
   saves it, with no sign-in) in the raw folder, whatever its age, and the
   Daily Run moves the stored roster every day. So the load stops, building
