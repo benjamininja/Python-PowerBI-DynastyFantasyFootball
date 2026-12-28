@@ -181,7 +181,9 @@ def export(out_dir: Path) -> None:
     total += _write_json(data_dir / "contracts.json", contracts_file)
     n_players = sum(len(t["players"]) for t in contracts_file["teams"])
     n_moves = sum(len(p["moves"]) for t in contracts_file["teams"] for p in t["players"])
-    print(f"[ok] contracts.json             {len(contracts_file['teams'])} teams, {n_players} players, {n_moves} moves")
+    n_rollover = sum(p["rollover"] is not None for t in contracts_file["teams"] for p in t["players"])
+    print(f"[ok] contracts.json             {len(contracts_file['teams'])} teams, {n_players} players, {n_moves} moves, "
+          f"{n_rollover} published rollover rows")
 
     # GM Desk's overview page (#999): every number the page shows, worked out here once
     # (cap room, age, activity, and the ranks on both sets of players) so the page works out none.

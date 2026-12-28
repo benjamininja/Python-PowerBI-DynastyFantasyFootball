@@ -52,12 +52,9 @@ def _next_season(season_id: str | None) -> str | None:
 
 
 def _roster_captured_at(season_id: str | None) -> str | None:
-    """The oldest read instant among the season's rows of fact_fantasy_teams: the roster
-    is as old as its oldest row. None when no row holds one."""
-    roster = da.read_parquet("fact_fantasy_teams")
-    captured = pd.to_datetime(roster.loc[roster["season"] == season_id, "roster_captured_at"],
-                              utc=True, errors="coerce").dropna()
-    return None if captured.empty else captured.min().isoformat()
+    """The oldest read instant among the season's rows of fact_fantasy_teams, from
+    data_access (the Contracts page names the day of the same read)."""
+    return da.roster_captured_at(season_id)
 
 
 def _values_week() -> str | None:

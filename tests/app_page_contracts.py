@@ -86,12 +86,18 @@ SALARY_RANGE = {
 }
 
 
-def player(scorer_id, name, position, nfl_team, age, contract_id, salary, due=False, price=None, moves=()):
+def player(scorer_id, name, position, nfl_team, age, contract_id, salary, due=False, price=None, moves=(),
+           rollover=None):
     fa = contract_id == "FA"
     return {"scorer_id": scorer_id, "name": name, "position": position, "nfl_team": nfl_team, "age": age,
             "contract_id": contract_id, "salary": salary, "roster_slot": "Active",
             "price": price if fa else None, "choice_kind": KIND if fa else None,
-            "moves": [dict(m) for m in moves], "due": fa or due or bool(moves)}
+            "moves": [dict(m) for m in moves], "due": fa or due or bool(moves), "rollover": rollover}
+
+
+def published(decision, label, salary, action=None):
+    """One published row of fact_rollover_label as the router writes it into the file."""
+    return {"decision": decision, "contract_next": label, "salary_next": salary, "action": action}
 
 
 def move(list_name, move_to, reason, status):
@@ -147,6 +153,24 @@ def with_players(extra, **top):
     fixture stays as it is, so the tests of the older parts of the page keep their counts."""
     teams = [dict(t, players=list(t["players"]) + list(extra.get(t["team_key"], []))) for t in CONTRACTS["teams"]]
     return {**CONTRACTS, **top, "teams": teams}
+
+
+ROLLOVER_AS_OF = "2026-12-27"
+
+
+def with_rollover(rows, rooms=None, day=ROLLOVER_AS_OF, extra=None):
+    """A copy of the file (with more players, as with_players does) holding published rows on some
+    players, e.g. {("T1", "s-102"): published(...)}, each team's `next_cap_room_after_kept` as given
+    ({team: {"value": ..., "unpriced": [...]}}, else null) and the day of the rows: the day of the
+    roster read they are built from, never the day of the dead money ledger. The base fixture
+    stays as it is: the file has no row until the Daily Run publishes."""
+    rooms = rooms or {}
+    base = with_players(extra or {})
+    teams = [dict(t, next_cap_room_after_kept=rooms.get(t["team_key"]),
+                  players=[dict(p, rollover=rows.get((t["team_key"], p["scorer_id"]), p.get("rollover")),
+                                due=p["due"] or bool((rows.get((t["team_key"], p["scorer_id"])) or {}).get("decision")))
+                           for p in t["players"]]) for t in base["teams"]]
+    return {**base, "rollover_as_of": day, "teams": teams}
 
 
 def windows(fa_keep="open", resign=None):

@@ -229,8 +229,11 @@ def test_the_planners_words_for_a_refused_save_and_for_the_next_season_sentence_
     assert _const("NEXT_SEASON_OWN") == ("Next season counts the contracts already set for it. "
                                          "The line below takes off the free agents you keep.")
     assert _const("NEXT_SEASON_OTHER") == "Next season counts the contracts already set for it, and no free agents yet."
+    assert _const("NEXT_SEASON_PUBLISHED") == ("Next season counts the contracts already set for it. "
+                                               "The line below takes off the free agents kept.")
     one = _function("teamOverview", JS)
-    assert 'state.mine.has(team.team_key) ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in one
+    assert 'published ? NEXT_SEASON_PUBLISHED : own ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in one
+    assert "if (own || published) {" in one, "after the decisions every team's view has the line"
 
 
 def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_the_published_figure():
@@ -343,7 +346,7 @@ def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_files
     picker = _function("fillPicker", JS)
     assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
     columns = _function("leagueColumns", JS)
-    assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "due"]
+    assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "next", "due"]
     for name in ("leagueRow", "leagueTable"):
         assert ".sort(" not in _function(name, JS), name
     assert "for (const team of viewTeams())" in _function("leagueTable", JS)
@@ -465,3 +468,70 @@ def test_the_export_publishes_the_page_and_its_script():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
     assert '"contracts.html", "contracts.js"' in export
     assert 'contracts_router.contracts()' in export and '"contracts.json"' in export
+
+
+def test_the_four_decisions_are_said_in_the_briefs_words_with_their_second_line():
+    block = _block("DECISION_WORDS", JS)
+    for words in ('kept: ["Kept.", "On an X contract next season."]', 'let_go: ["Let go.", POOL]',
+                  'no_choice: ["No choice made.", POOL]', 'not_applicable: ["N/A: claimed after the deadline.", POOL]'):
+        assert words in block, words
+    assert _const("POOL") == "Returns to the free agent pool after this season."
+    assert _const("NOT_ON_ROSTER") == "Not on the roster" and _const("CHECK_BY_HAND") == "Check by hand"
+    assert _const("NO_PRICE") == "No price yet"
+    assert _const("FOLLOWS_TODAY") == "Follows today's contract. It can change when the commissioners make the move."
+    assert _const("PROVISIONAL") == "It is provisional until the commissioners set the contracts."
+
+
+def test_a_published_row_shows_only_once_the_window_has_passed_and_only_the_live_view_says_so():
+    published = _function("publishedRow", JS)
+    assert "isClosedForGood()" in published and "player.rollover" in published
+    assert re.search(r"return isClosedForGood\(\) &&[^;]*\? row : null;", published), "the gate comes first in the one return"
+    assert 'windows.get(FA_KIND)' in JS or "state.windows.get(FA_KIND)" in JS
+    for table in ("dim_choice_window", "fact_rollover_label"):
+        assert table not in JS, f"the page reads {table} from nowhere: the live view and the static file only"
+    assert 'from("choice_windows")' in JS
+    assert "provisionalNote" in _function("cardsSection", JS) and "provisionalNote" in _function("leagueTable", JS)
+    assert 'windowState() === "passed" && hasPublished(teams)' in _function("provisionalNote", JS), "never on the final day"
+    assert "hasPublished(listOf(state.file.teams))" in _function("leagueColumns", JS), "no Next season column with nothing published"
+
+
+def test_the_page_works_out_no_label_and_no_salary_from_the_published_row():
+    for name in ("publishedRow", "knownDecision", "decisionGroup", "publishedChoiceLine", "nextSeasonValue",
+                 "moveChangesLabel", "nextSeasonBlock", "publishedRoom"):
+        text = _function(name, JS)
+        for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.", "parseFloat(", "Number("):
+            assert needle not in text, (name, needle)
+        assert not re.search(r"[\w)\]] [-*/%] [\w(]", text), f"{name}: no arithmetic between two values"
+        assert not re.search(r"[\w)\]] \+ [\w(\d]", text), f"{name}: no addition of two values"
+    assert "next_cap_room_after_kept" in _function("publishedRoom", JS)
+    assert "publishedRoom(team)" in _function("nextRoom", JS)
+
+
+def test_a_filter_and_a_team_line_count_the_published_decision_and_the_live_one_only_for_a_copy_with_no_row():
+    group = _function("decisionGroup", JS)
+    assert group.index("publishedRow(player)") < group.index('saved === "keep"')
+    assert '|| "check"' in group and '"waiting"' in group
+    kept, let_go = (re.search(rf'key: "{key}".*', JS).group(0) for key in ("kept", "let_go"))
+    assert 'decisionGroup(team, player) === "kept"' in kept and 'decisionGroup(team, player) === "let_go"' in let_go
+    groups = re.findall(r'\["([a-z_]+)", "([^"]+)"\],?\n', _block("DECISION_GROUPS", JS) + "\n")
+    assert [text for _, text in groups] == ["kept", "let go", "with no choice made", "claimed after the deadline",
+                                            "to check by hand", "being published"]
+    left = _function("choicesLeftText", JS)
+    assert "hasPublished([team])" in left, "a team with no published row keeps today's line"
+    assert left.index("hasPublished([team])") < left.index("left to make."), "the old words stay for the other case"
+
+
+def test_the_note_on_a_move_stands_on_the_two_cases_of_the_brief_and_no_other():
+    move = _function("moveChangesLabel", JS)
+    assert "move.list_name === MINOR_LIST" in move
+    assert "move.move_to === FIRST_CONTRACT && row.contract_next === MINOR_CONTRACT" in move
+    assert "move.move_to === MINOR_CONTRACT && row.contract_next !== MINOR_CONTRACT" in move
+    assert _const("FIRST_CONTRACT") == "1st"
+    assert "FOLLOWS_TODAY" in _function("nextSeasonBlock", JS)
+
+
+def test_the_day_of_the_rows_is_said_beside_the_window_after_the_deadline_from_date_parts():
+    line = _function("windowLine", JS)
+    assert "rolloverDay()" in line and "isClosedForGood()" in line and "rollover-day" in line
+    day = _function("rolloverDay", JS)
+    assert "DAY_PATTERN.exec(day)" in day and "toLocale" not in day and "new Date(" not in day
