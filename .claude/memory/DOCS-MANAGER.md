@@ -72,11 +72,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 11:57Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. At work, not prepared. Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 11:59Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. **Prepared for a clear, at the size limit** (about 336,000 tokens). Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. No background command of this manager runs. The block: 61 lines, about 12590 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-0. **#1053** (medium): builder `d1053-journeys` is at work (In flight). When its PR is green: the re-proof, one journey of this manager's choice read against the live page, then Ben's word if a changed path is off the closed list (`docs/` is). The review: `docs/product/` is no rule text and no code; read the ruleset for it.
+0. **PR #1096 (#1053, the five journey pages)** is re-proved Green at `fb33cfa` (PR #1096 issuecomment-8149490263) and waits for Ben's merge word, asked in the queue. On (a): read `main`'s newest `tests` run (it must be green), the PR's head and merge state again, merge squash with `--match-head-commit`, pull, look that #1053 is closed, then close out `d1053-journeys` with the dry run first, `claude rm`, the branch sweep and the board. On (b): the PR stays open and dff-planner is told. The three parked items are with dff-planner (#1053 issuecomment-8149490713).
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 11:37Z: no card needs a move. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run. #1093 waits for dff-planner to set its lane and milestone. Next: at the next closeout.
 2. **The pull of the main checkout** at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `602dd43` (PR #1094), 2026-12-28, about 11:55Z. Nothing waits for a pull.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
@@ -87,15 +87,15 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing of this manager. dff-app-manager's entry, `Session:` f5068173-e020-4f95-9a02-1eb44035e13e: the Decision "May Claude install the test browser that the builders on this PC lack" (#964), added 2026-12-28; the same question stands as a button in its chat, and it sends a line when he answers there. Its GM Desk entry (#1065) is out: Ben's list is recorded (#1065 issuecomment-8149390498).
+- **On Ben:** the Decision "Merge the five journey pages of GM Desk and the trade tool: PR 1096" (#1053), `Session:` 013ff755-e1b4-409d-8eb5-6efc57236b79. Not of this manager: dff-app-manager's Decision "May Claude install the test browser that the builders on this PC lack" (#964), `Session:` f5068173-e020-4f95-9a02-1eb44035e13e, also a button in its chat; it sends a line when he answers there, and the entry then leaves.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **dff-planner's entries in the queue file,** `Session:` 766a98fd-b3cb-4c56-b935-07da71060da6: "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
-- **On dff-planner:** the lane and the milestone of #1093.
+- **dff-planner's entries in the queue file,** `Session:` 766a98fd-b3cb-4c56-b935-07da71060da6: "Is a playoff team that holds a lotto ball in the draw for the draft order too" (#864); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+- **On dff-planner:** the lane and the milestone of #1093; the three parked items of PR #1096 (#1053 issuecomment-8149490713).
 
 ### In flight
 
-- `d1053-journeys`, #1053, tier medium, not heavy, no profile, session `a630991d-12a6-4533-842d-070beb2be242`, branch `worktree-d1053-journeys` at `f6cd379`, 2026-12-28. The second builder on this branch: the first saved at 300K (#1053 issuecomment-8149257614) and is stopped. PR #1096 is open; its report that the PR is green has not come yet. Ben's list for GM Desk will make some of these pages stale; dff-planner was told and stops the build only by a line (#1053 issuecomment-8149401150).
-- Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
+- `d1053-journeys`, #1053, tier medium, session `a630991d-12a6-4533-842d-070beb2be242`, branch `worktree-d1053-journeys`, PR #1096 at `fb33cfa`: its work is done and it is idle. It waits for the merge, then the closeout. It is the second builder on this branch; the first, `bdde15bc`, is stopped, and its row needs `claude rm` too, only after the script printed `removed`.
+- Open PRs of this manager: none of its own; its builder's is #1096. Of dff-planner: #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
 - The main checkout is at `602dd43`, `main`'s newest commit at the save, and clean. `main`'s CI there: `pii-scan` green, `tests` still running at the save.
 
 ### The ground
