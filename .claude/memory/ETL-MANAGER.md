@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 19:18 UTC, session `42ff3a4f-63c2-4f35-909b-45a903446ee6`, the lane's thirty-eighth, started by dff-planner's reset. **Not prepared: at work.** No compact since the last clear. (The time in the Saved of the thirty-seventh, 19:15 UTC, was about an hour ahead.) **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `a44c5f5` (PR #1110).
+**Saved:** 2026-12-28, 19:33 UTC, session `42ff3a4f-63c2-4f35-909b-45a903446ee6`, the lane's thirty-eighth, started by dff-planner's reset. **Not prepared: at work.** No compact since the last clear. (The time in the Saved of the thirty-seventh, 19:15 UTC, was about an hour ahead.) **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `a44c5f5` (PR #1110), green.
 
 ### Next (in order)
 
-**First: the builders at work.** `e683-commit-data` (#683, then #978: low, one PR after the other, Ben's word merges each; after the first merge the manager tells it to start #978 on a new branch) and `e1056-scored-seasons` (#1056, medium). At the PR of #1056: draft PR #827 is closed as replaced, the reviewer's packet names the supabase-auditor's file, and Ben's word merges it (a migration and a first publication).
+**First: PR #1117** (#683, low) at `a1d607c` is Green and reviewed, no blocking finding (PR #1117 issuecomment-8161909423). It waits for Ben's merge word, asked by button in this chat on 2026-12-28. After the merge the manager tells `e683-commit-data` to start #978 on a new branch from `origin/main`. What the review left is #1120 (`Tier: unset`).
 
-**At the start, quick:** `main`'s `tests` and `migrate` runs on `a44c5f5` (PR #1110), if this session did not post them.
+**Then: #1056** (medium): a fresh `e1056-scored-seasons` finishes the PR from the state-back (#1056 issuecomment-8161860836); 02i passes Ben's bar. dff-planner is asked whether the park condition on the tackles is met (#1056 issuecomment-8161896306): its answer comes before the merge question. At the PR: draft PR #827 is closed as replaced, two review passes (600 lines or more), the packet names the supabase-auditor's file, and Ben's word merges it (a migration and a first publication).
 
 **Second: PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, and Green is read at the new head. The stub line in `tests/test_contract_post.py` is no breach (issuecomment-8161325061). Its leftover advisories are #1109 (low), the first ticket on `scripts/run_pipeline.py` after this PR.
 
@@ -48,15 +48,15 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** nothing; its answers of 2026-12-28 are on the tickets.
+- **On dff-planner:** the ruling on the tackles of #1056 (above); a tier for #1120.
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683, then #978, low, without Ben's go (trial). Branch `worktree-e683-commit-data`, no PR yet.
-- `e1056-scored-seasons`, session `dd52caee-b449-473e-b791-4777c6ba3536`: #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons`, no PR yet.
-- Open PRs of this lane: #1100 and draft PR #827 (item 1, #1056).
+- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683, then #978, low, without Ben's go (trial). Branch `worktree-e683-commit-data`, PR #1117; idle until its merge.
+- `e1056-scored-seasons`, session `0a9f7dab-c116-4a7e-b0dc-b156406edfcd` (the second; the first, `dd52caee`, is stopped at its save): #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons`, no PR yet.
+- Open PRs of this lane: #1117, #1100 and draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
