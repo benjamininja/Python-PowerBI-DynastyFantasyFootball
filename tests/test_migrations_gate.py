@@ -387,8 +387,8 @@ class TestTheGate:
             stmts = mg.statements(sql)
             is_flagged = _flagged_change(path.name, stmts, moves, gm.RETIRED_FUNCTIONS,
                                          gm.RECREATED_FUNCTIONS, gm.RETARGETED_FKS, gm.WIDENED_KEYS)
-            for stmt in stmts:
-                if is_flagged(stmt):
+            for at, stmt in enumerate(stmts):
+                if is_flagged(stmt) or _is_row_count_guard(stmts, at, flagged["tables"]):
                     continue
                 col, tab = column_drop.fullmatch(stmt), table_drop.fullmatch(stmt)
                 dflt = default_drop.fullmatch(stmt)
@@ -405,7 +405,85 @@ class TestTheGate:
                         f"{path.name}: {stmt!r} has no dropped_tables entry in docs/data_model.yml"
 
 
-_MOVE = re.compile(r"UPDATE ([a-z_]+\.[a-z0-9_]+) SET ([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)' "
+ROW_COUNT_GUARD = """DO $$
+DECLARE
+    n bigint;
+BEGIN
+    SELECT count(*) INTO n FROM {schema}.{table};
+    IF n > 0 THEN
+        RAISE EXCEPTION '{schema}.{table} holds % row(s): not dropped (#{ticket})', n;
+    END IF;
+END
+$$;
+"""
+GUARD_TABLE = re.compile(r"SELECT count\(\*\) INTO n FROM ([a-z_]+)\.([a-z][a-z0-9_]*);")
+
+
+def _is_row_count_guard(stmts, at, flagged_tables):
+    """The one guard a held drop migration may carry (#551 brief 7, the planner's
+    ruling A): the DO block of ROW_COUNT_GUARD, whole and exact, built from the
+    schema and name it reads, only when the next statement of the same file is
+    the DROP TABLE of that same schema.table and `dropped_tables` flags it."""
+    found = GUARD_TABLE.search(stmts[at])
+    if not found or at + 1 >= len(stmts):
+        return False
+    schema, table = found.groups()
+    if table not in flagged_tables:
+        return False
+    expected = mg.statements(ROW_COUNT_GUARD.format(schema=schema, table=table, ticket=flagged_tables[table]))
+    return stmts[at] == expected[0] and stmts[at + 1] == f"DROP TABLE {schema}.{table}"
+
+
+def _guard(schema="ops", table="t", ticket=551):
+    return ROW_COUNT_GUARD.format(schema=schema, table=table, ticket=ticket)
+
+
+class TestRowCountGuard:
+    FLAGGED = {"t": 551, "u": 551}
+
+    def _accepts(self, sql, at=0, flagged=None):
+        return _is_row_count_guard(mg.statements(sql), at, self.FLAGGED if flagged is None else flagged)
+
+    def test_the_guard_before_the_drop_of_its_own_flagged_table_passes(self):
+        assert self._accepts(_guard() + "DROP TABLE ops.t;\n")
+
+    def test_the_committed_poll_state_migration_passes(self):
+        (path,) = [p for p in (REPO / "supabase" / "migrations").glob("*.sql")
+                   if "DROP TABLE ops.change_poll_state;" in p.read_text(encoding="utf-8")]
+        stmts = mg.statements(path.read_text(encoding="utf-8"))
+        assert _is_row_count_guard(stmts, 0, {"change_poll_state": 551})
+
+    def test_a_guard_on_another_table_than_the_one_dropped_is_refused(self):
+        assert not self._accepts(_guard(table="t") + "DROP TABLE ops.u;\n")
+
+    def test_the_same_table_name_in_another_schema_is_refused(self):
+        assert not self._accepts(_guard(schema="ops") + "DROP TABLE football.t;\n")
+        assert not self._accepts(_guard(schema="ops") + "DROP TABLE t;\n")
+
+    def test_a_block_with_one_statement_added_is_refused(self):
+        added = _guard().replace("END IF;", "END IF;\n    DELETE FROM ops.other;")
+        assert added != _guard()
+        assert not self._accepts(added + "DROP TABLE ops.t;\n")
+
+    def test_a_block_with_a_word_changed_is_refused(self):
+        assert not self._accepts(_guard().replace("n > 0", "n > 1") + "DROP TABLE ops.t;\n")
+
+    def test_a_guard_after_its_drop_is_refused(self):
+        stmts = mg.statements("DROP TABLE ops.t;\n" + _guard())
+        assert not _is_row_count_guard(stmts, 1, self.FLAGGED)
+
+    def test_a_guard_with_no_drop_is_refused(self):
+        assert not self._accepts(_guard())
+
+    def test_a_statement_between_the_guard_and_the_drop_is_refused(self):
+        assert not self._accepts(_guard() + "ALTER TABLE ops.t ADD COLUMN c text;\nDROP TABLE ops.t;\n")
+
+    def test_a_guard_whose_table_is_not_flagged_is_refused(self):
+        assert not self._accepts(_guard() + "DROP TABLE ops.t;\n", flagged={"u": 551})
+        assert not self._accepts(_guard() + "DROP TABLE ops.t;\n", flagged={})
+
+
+_MOVE = re.compile(r"UPDATE ([a-z_]+\.[a-z0-9_]+) SET([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)' "
                    r"WHERE ([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)'")
 _FN_DROP = re.compile(r"DROP FUNCTION ([a-z_]+\.[a-z0-9_]+)(\(.*\))")
 _CHECK = re.compile(r"ALTER TABLE ([a-z_]+\.[a-z0-9_]+) (?:DROP CONSTRAINT [a-z0-9_]+|ADD CONSTRAINT [a-z0-9_]+ CHECK \(.*\))")
