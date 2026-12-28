@@ -72,15 +72,15 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 12:20Z, session `568ec8c2-735d-4121-ac24-182dc6be08b1`. **Not prepared: at work.** Ben cleared this chat about 12:00Z and typed `session-dispatch` here on 2026-12-28; not compacted since. A background watch of `main`'s `tests` run may still be going. The block: 60 lines, about 11300 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 12:51Z, session `568ec8c2-735d-4121-ac24-182dc6be08b1`. **Not prepared: at work.** Ben cleared this chat about 12:00Z and typed `session-dispatch` here on 2026-12-28; not compacted since. No background command runs. The block: 60 lines, about 11300 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 12:16Z: no card needs a move. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run. Next: at the next closeout.
-2. **The pull of the main checkout** at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `b02fb34` (PR #1095, etl), 2026-12-28, about 12:19Z. Nothing waits for a pull.
+2. **The pull of the main checkout** at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `09c987c` (PR #1098, etl), 2026-12-28. Nothing waits for a pull.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    All four are posted and answered: #558 brief 5, #981, #964 (issuecomment-8127086178) and #980, the try. None is asked for now.
-4. **The bylaws draft (#864)** stands corrected (#864 issuecomment-8126832893, edited 2026-12-28), with Ben's answer on the lotto draw in part B (issuecomment-8149388219). dff-planner takes the rest to Ben: the open detail of point 10 before 2027-01-07, everything else by 2027-03-01. Nothing for this manager until a correction comes back.
+4. **The bylaws draft (#864)** is corrected (#864 issuecomment-8126832893, edited 2026-12-28, 12:49Z): both of Ben's answers on point 10 stand in part B (issuecomment-8149388219, issuecomment-8150647777). dff-planner takes the rest to Ben: points 1, 15 and 16, then 2 to 5, all by 2027-03-01. Nothing for this manager until an answer comes back.
 5. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim: dff-planner's text for "Lanes" stands ready (#633 issuecomment-8123239582). It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); `CONTEXT.md` in the docs row is `GLOSSARY.md` now (#1029 is merged); in `GOAL-RUN-MERGE.md`, the row of `checks` gains "and the front page and the contributor guide match the repository" (PR #1048 is merged; issuecomment-8120866038). #633 stays open for this alone (#633 issuecomment-8100279390).
 6. **#895** waits for PR #865, which changes `CLAUDE.md`; then it needs Ben's go. Ben was given the text to send his partner for PR #865 on 2026-12-27; no reply stands on that PR yet. #237 has no open box. The order of all work: #884 issuecomment-8046088876, issuecomment-8070080540 and issuecomment-8120512475.
 
@@ -88,14 +88,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **dff-planner's entries in the queue file,** `Session:` dc6405f0-b551-47d4-8bf3-4fad3f306063: "Is a playoff team that holds a lotto ball in the draw for the draft order too" (#864); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
-- **On dff-planner:** the three parked items of PR #1096 (#1053 issuecomment-8149490713), and whether each ticket out of #1065 names the journey page it changes (#1053 issuecomment-8149401150).
+- **dff-planner's entries in the queue file,** `Session:` dc6405f0-b551-47d4-8bf3-4fad3f306063: "Save the league's logo from Fantrax for GM Desk's banner" (#1065); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+- **On dff-planner:** the three parked items of PR #1096 (#1053 issuecomment-8149490713). Each page ticket corrects its own journey page (#1065 issuecomment-8150613719).
 
 ### In flight
 
 - No builder of this lane runs.
 - Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
-- The main checkout is at `b02fb34`, `main`'s newest commit at the save, and clean. `main`'s CI there: `pii-scan` green, `tests` still running, on `344abb0` too.
+- The main checkout is at `09c987c` and clean. `tests` on `main` passed at `344abb0` and `b02fb34`; the run at `09c987c` is dff-etl-manager's to read.
 
 ### The ground
 
@@ -117,7 +117,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974).
 - **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last look: 2026-12-28, after PR #1096, a dry run: the one branch it would take, `worktree-a964-decisions`, is of the app lane's running builder and was left. `closeout.py --apply` right after `claude stop` can refuse, because the lock leaves by itself in between: start again from a dry run.
 - **dff-planner's own restart is on hold** (tools PR #564, `references/reset.md`): no session sends a planner's start line, and Ben types the two lines. Asked for it, this manager puts the two lines in Ben's queue as an Action, and takes the entry out once that chat is at work. When the claim leaves a planner's queue entry on its old id, this manager puts the new id in, after a look at `claude agents --json`.
-- **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525). The last: tools PR #578 (`e8bd51c`), 2026-12-27, session-rules 0.9.44: tickets are read by author, and a PR from outside a repository waits for Ben's word. This session loads it at its next clear. Read `references/day.md` again before Ben ends the day; the manager that writes the queue saves last.
+- **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525). The last: tools PR #582 (`3946381`), 2026-12-28, session-rules 0.9.45: a pull request from outside a repository is never merged itself. This session loads it at its next clear. Read `references/day.md` again before Ben ends the day; the manager that writes the queue saves last.
 
 ### Decided since the last merged state PR (PR #971, 2026-12-25)
 
