@@ -224,7 +224,9 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
     of the same name and position pointed. An alias that points anywhere else is
     not lost, and a prospect that is missing while his alias stands was removed
     by `01a`, so he stays removed. A `new_player` applied again whose own
-    `player_key` is still a prospect writes only his alias.
+    `player_key` is still a prospect writes only his alias. The alias is compared
+    with the key the row writes: for a `new_player` row that joined another one
+    (`_new_player_anchors`) the key of the prospect it joined (#1093).
 
     A page lists a player at more than one position, so one clean name can be on
     the review page once per position (#1079). `new_player` rows of one clean name
@@ -244,13 +246,21 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         (_text(n), _text(p)): _text(k) for n, p, k in
         zip(held_aliases["name_clean"], held_aliases["position_raw"], held_aliases["player_key"])}
 
+    anchors = _new_player_anchors(rows, known)
+
+    def written(row, d) -> str:
+        own = _fuzzy_pkey(row, d)
+        school = _text(row["new_school"])
+        if d["decision"] == "new_player" and school:
+            return anchors.get((_clean_of(row), school.lower()), own)
+        return own
+
     def lost(row, d, older) -> bool:
         have = points.get(_fuzzy_target(row))
         if have is None:
             return True
-        return have != _fuzzy_pkey(row, d) and have in {_fuzzy_pkey(r, o) for r, o in older}
+        return have != written(row, d) and have in {written(r, o) for r, o in older}
 
-    anchors = _new_player_anchors(rows, known)
     cands = []
     for row, d, again in _pairs(FUZZY, FUZZY_KEY, rows, live, report, _fuzzy_target, lost, True):
         if d is None:
