@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 13:10 UTC, session `5a36aa07-d5c6-4a6e-86f1-88ca07353806`, the lane's thirty-sixth, **at work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it carried over the one of 2026-12-28. The chat's folder is the main checkout. `main` is at `09c987c` (PR #1098), its `tests` run is green.
+**Saved:** 2026-12-28, 12:46 UTC, session `5a36aa07-d5c6-4a6e-86f1-88ca07353806`, the lane's thirty-sixth, **at work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it carried over the one of 2026-12-28. The chat's folder is the main checkout. `main` is at `09c987c` (PR #1098), its `tests` run is green.
 
 ### Next (in order)
 
@@ -20,7 +20,7 @@ A builder's idle session holds its worktree's lock: `claude stop <short id>`, th
 
 **#953:** the way through is on `main` (#1090, PR #1091, `b280f11`). Left are Ben's two starts, in one sitting, after a Daily Run has ended: `owner-steps` with `delete-removed-sources`, then at once `etl-daily` with `accept_shrink` set to `fact_rookie_rankings` (#953 issuecomment-8127306095); they are in the queue since 2026-12-28. Then read the published table: none of the three sources, every other source with the rows it had. #953 closes on that, and #954 starts.
 
-**After the next Daily Run** (due 2026-12-28, 05:47 UTC; not started at 12:50 UTC; GitHub starts it hours late):
+**After the next Daily Run** (due 2026-12-28, 05:47 UTC; not started at 12:40 UTC; GitHub starts it hours late):
 
 - **#1079** (PR #1092, `6992551`): post that the 6 rows are gone from the review page. `03b`'s repair of the draft year runs on a Close Day only: its count (3 prospects expected) follows the next one, and then the ticket closes (#1079 issuecomment-8127473474).
 - **#1057:** the count line of `03z` should say "applied again 36", and `dim_rookie_prospect` (478) and `dim_player_alias` (55) should grow in the data PR. Today's 36 were applied and then taken back by the hold (#1057 issuecomment-8126401616). Post it there; dff-planner then closes the ticket.
