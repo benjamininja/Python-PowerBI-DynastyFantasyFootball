@@ -122,11 +122,13 @@ def _shape(rows: pd.DataFrame, list_name: str, move_to, reason, status) -> pd.Da
 
 
 def _came_in_as_minor(copy_moves: pd.DataFrame, opener) -> bool:
-    """One copy's moves (its Conference, player and season, oldest first) and
-    the inbound move that opened its current stint. A trade passes the copy on
-    with its contract, so a traded copy is followed back to the latest
-    non-trade move that brought it onto a roster; a draft pick came in as a
-    Minor; a claim only when the latest drop before it was on a Minor."""
+    """One copy's moves (its Conference and player, every season, oldest first)
+    and the inbound move that opened its current stint. A trade passes the copy
+    on with its contract, so a traded copy is followed back, across seasons, to
+    the latest non-trade move that brought it onto a roster; a draft pick came
+    in as a Minor; a claim only when the latest drop before it, in the claim's
+    own season, was on a Minor (a player on no roster on March 1 is a plain free
+    agent, Ben's ruling of 2026-12-26, #553)."""
     origin = opener
     if opener["event_type"] == TRADE_EVENT:
         earlier = copy_moves[(copy_moves["event_seq"] < opener["event_seq"])
@@ -139,6 +141,7 @@ def _came_in_as_minor(copy_moves: pd.DataFrame, opener) -> bool:
     if origin["event_type"] != CLAIM_METHOD:
         return False
     drops = copy_moves[(copy_moves["event_type"] == DROP_EVENT)
+                       & (copy_moves["season_id"] == origin["season_id"])
                        & (copy_moves["event_seq"] < origin["event_seq"])]
     return not drops.empty and drops.iloc[-1]["contract_id"] == MINOR
 
@@ -175,9 +178,10 @@ def came_in_as_minor(rows: pd.DataFrame, teams: pd.DataFrame, ledger: pd.DataFra
     """True per roster row whose copy came onto a roster the way that earns a
     `Minor` (ADR-0019 amendment 2026-11-14, rules 2 and 5): a startup draft
     pick, or a dropped Minor claimed, even when the copy has since been traded.
-    A copy is one player in one Conference and season; moves are ordered by
-    `event_seq`, as `02d` and `etl_cap.open_stints` order them. A row with no
-    open stint on the ledger is False (nothing is guessed)."""
+    A copy is one player in one Conference, followed across seasons while it
+    stays on rosters; moves are ordered by `event_seq`, as `02d` and
+    `etl_cap.open_stints` order them. A row with no open stint on the ledger is
+    False (nothing is guessed)."""
     out = pd.Series(False, index=rows.index)
     if ledger.empty or rows.empty:
         return out
@@ -188,8 +192,7 @@ def came_in_as_minor(rows: pd.DataFrame, teams: pd.DataFrame, ledger: pd.DataFra
             continue
         opener = stints.loc[key]
         mine = moves[(moves["conference"] == conference.get(r["team_key"]))
-                     & (moves["scorer_id"] == r["scorer_id"])
-                     & (moves["season_id"] == opener["season_id"])]
+                     & (moves["scorer_id"] == r["scorer_id"])]
         out[i] = _came_in_as_minor(mine, opener)
     return out
 

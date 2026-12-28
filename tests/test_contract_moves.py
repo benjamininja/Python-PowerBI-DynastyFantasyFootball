@@ -13,6 +13,7 @@ import etl_contract_moves as cm
 DAY = date(2026, 11, 14)
 RESIGN = date(2026, 11, 19)
 FINAL = date(2027, 1, 4)
+NEXT = "2027-2028"
 
 TEAMS = pd.DataFrame({"team_key": ["t1", "t2", "t3"], "conference": ["A", "B", "A"],
                       "division": ["Da", "Db", "Da"]})
@@ -354,6 +355,42 @@ class TestToMinor:
 
     def test_a_trade_with_no_earlier_move_is_not_filed(self):
         assert only(build([copy("s1", "1st", method="trade")], fx=["s1"]), cm.LIST_MINOR).empty
+
+    def test_a_copy_drafted_in_one_season_and_traded_in_the_next_is_still_listed(self):
+        """#553: the March 1 reset does not touch a copy that stays on rosters. The
+        trade that opens its stint is in 2027-28, the draft that brought it on is
+        in 2026-27, and the copy is followed back across the boundary."""
+        led = [move("startup_draft", "s1", team="t1", seq=10, contract="1st"),
+               move("trade", "s1", team="t3", seq=200, contract="1st", season=NEXT)]
+        out = only(build([copy("s1", "1st", team="t3", method=None, season=NEXT)],
+                         fx=["s1"], ledger=led), cm.LIST_MINOR)
+        assert out[["team_key", "move_to"]].iloc[0].tolist() == ["t3", "Minor"]
+
+    def test_a_minor_dropped_in_one_season_and_claimed_in_the_next_is_not_listed(self):
+        """A drop before March 1 resets the contract: the claim is a plain free agent."""
+        led = [move("drop", "s1", seq=50, contract="Minor"),
+               move("claim", "s1", seq=200, contract="FA", season=NEXT)]
+        assert only(build([copy("s1", "FA", method=None, season=NEXT)],
+                          fx=["s1"], ledger=led), cm.LIST_MINOR).empty
+
+    def test_a_dropped_minor_claimed_in_one_season_and_traded_in_the_next_is_listed(self):
+        led = [move("drop", "s1", seq=5, contract="Minor"),
+               move("claim", "s1", seq=10, contract="FA"),
+               move("trade", "s1", team="t3", seq=200, contract="FA", season=NEXT)]
+        out = only(build([copy("s1", "FA", team="t3", method=None, season=NEXT)],
+                         fx=["s1"], ledger=led), cm.LIST_MINOR)
+        assert out["move_to"].tolist() == ["Minor"]
+
+    def test_a_copy_claimed_as_a_free_agent_after_the_boundary_and_traded_follows_the_new_claim(self):
+        """Drafted in 2026-27, dropped on Minor, claimed in 2027-28 as a plain free
+        agent and then traded: the latest claim brought it on, and no drop of its
+        own season was a Minor."""
+        led = [move("startup_draft", "s1", team="t1", seq=10),
+               move("drop", "s1", team="t1", seq=50, contract="Minor"),
+               move("claim", "s1", team="t1", seq=200, contract="FA", season=NEXT),
+               move("trade", "s1", team="t3", seq=300, contract="FA", season=NEXT)]
+        assert only(build([copy("s1", "FA", team="t3", method=None, season=NEXT)],
+                          fx=["s1"], ledger=led), cm.LIST_MINOR).empty
 
     def test_a_copy_with_no_open_stint_is_not_filed(self):
         assert only(build([copy("s1", "1st", method=None)], fx=["s1"]), cm.LIST_MINOR).empty
