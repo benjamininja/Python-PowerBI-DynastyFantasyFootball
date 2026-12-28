@@ -106,6 +106,10 @@ def main() -> int:
         print(f"[skip] {TABLE}: the roster holds {'no single season' if season is None else 'another season'}, "
               f"not {ro.ROLLOVER_SEASON}; nothing written, the published rows stay")
         return 0
+    if "roster_captured_at" not in roster.columns or roster["roster_captured_at"].isna().all():
+        print(f"[skip] {TABLE}: the roster has no read time, so it is only a replay of the ledger; "
+              f"nothing written, the stored rows stay")
+        return 0
     rows = build(roster, pd.Timestamp.now(tz="UTC"))
     total = etl.write_table(TABLE, rows)
     by_decision = rows["decision"].value_counts(dropna=False).to_dict() if len(rows) else {}
