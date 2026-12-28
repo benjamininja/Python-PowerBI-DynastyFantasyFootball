@@ -9,14 +9,15 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-28, 12:50Z, session dc6405f0-b551-47d4-8bf3-4fad3f306063. Not compacted. **Prepared for a clear, at the 335K stop.** No question is open in the chat and no background run is left. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 111 lines, about 17533 bytes.
+**Saved:** 2026-12-28, 12:50Z, session dc6405f0-b551-47d4-8bf3-4fad3f306063. Not compacted. **Prepared for a clear, at the 335K stop.** No question is open in the chat and no background run is left. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 112 lines, about 17766 bytes.
 
 ### Next (in order)
 
-**dff-etl-manager was reset on 2026-12-28 at about 12:42Z;** dff-app-manager and dff-docs-manager were reset at 11:36Z. All three are at work.
+**dff-etl-manager was reset on 2026-12-28 at about 12:42Z;** dff-app-manager at 11:36Z; Ben cleared dff-docs-manager himself at about 12:00Z. All three are at work.
 
 1. **This planner, first:**
-   - **PR #1100 (#558 brief 5) carries `waits:planner`:** its ask has not been read yet. Answer it there and take the label off. PR #1101 (#551 brief 7, ruling A: #551 issuecomment-8150516564) comes for a read of the change to `tests/test_migrations_gate.py`; then Ben's word merges it.
+   - **PR #1100 (#558 brief 5) carries `waits:planner`:** finding F2, what a run does when it can't tell Fantrax's season; A, B or C (its issuecomment-8150684402). Rule there, take the label off; due by 2027-01-04. PR #1101 (#551 brief 7, ruling A: #551 issuecomment-8150516564) comes for a read of the change to `tests/test_migrations_gate.py`; then Ben's word merges it.
+   - **#1053:** three parked items of PR #1096 to sort (its issuecomment-8149490713); then see whether the ticket can close.
    - **#1065, GM Desk as one app.** Ben's five answers and the sorted list: its issuecomment-8150613719. The drawing is made, Ben's private canvas "GM Desk as one app mock-up" (its last comment holds the assumptions). Look at every board, correct it, put in the logo and its colors once Ben has saved the files (his queue), then put the click-through in his queue. After his answer: a new brief for #999 PR 2 and his go again; tickets for the team page (before #1024 and #1025), for Trade-Bud and for the calendar with the commissioners' form (grill its fields first; a database half in `lane:etl`); this planner's amendment to ADR-0026 decision 8. Each page ticket corrects its journey page of #1053.
    - **#864, the bylaws:** point 10 is answered whole (issuecomment-8149388219 and issuecomment-8150647777); dff-docs-manager edits the draft. Then Ben gets 1, 15 and 16 (text and league differ), 2 to 5 (money), the rest by 2027-03-01. Point 7 stands in #560 now.
    - **#953:** Ben's two starts are in his queue, for after a Daily Run has ended. Never in one sitting with #1006's steps. dff-etl-manager reads the published table after them; #954 waits for the result.
