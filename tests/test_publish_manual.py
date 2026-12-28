@@ -345,6 +345,14 @@ class TestCommitDataStagedPaths:
         assert git(git_repo, "diff", "--cached", "--name-only").stdout == ""
         assert git(git_repo, "log", "-1", "--format=%s").stdout.strip() == "seed"
 
+    def test_a_staged_rename_onto_a_published_path_aborts_and_names_the_old_path(self, git_repo):
+        self._seed(git_repo)
+        git(git_repo, "mv", "data/fa.parquet", "data/new_table.parquet")
+        line = rp.commit_data("INSEASON", "8", push=False, publish=["new_table"], restore=[], cwd=git_repo)
+        assert line == "ABORTED: non-allowlisted staged path(s): ['data/fa.parquet']"
+        assert git(git_repo, "diff", "--cached", "--name-only").stdout == ""
+        assert git(git_repo, "log", "-1", "--format=%s").stdout.strip() == "seed"
+
     def test_the_normal_case_still_commits_only_the_published_parquet(self, git_repo):
         self._seed(git_repo)
         _write(git_repo, "ra", 9)

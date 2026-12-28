@@ -113,12 +113,14 @@ the parquet alone.
   touching position/school joins these. Add a row for a new raw value — never
   add if/else downstream.
 - **Communication**: caveman lite is the standing brevity preference. For any
-  ambiguous architectural/design decision, use `grill-me` (one question at a
-  time, recommended answer first) and get explicit sign-off before writing
-  code — don't present a fait accompli.
-- **Skills**: `fantasy-football-python` is the primary skill for notebook
-  work; keep its `SKILL.md` and `references/data-model.md` in step with the
-  live schemas. `discord-bot-github-fetch` is the bot's source of truth (see
+  ambiguous architectural/design decision, use `grill-me` (rounds of up to
+  four questions in one pop-up, recommended answer first; a question that
+  depends on an open answer waits for the next round) and get explicit
+  sign-off before writing code — don't present a fait accompli.
+- **Skills**: The project's data rules stand in this file, `docs/reference/`
+  and `docs/data_model.yml`, not in a skill. No session loads
+  `fantasy-football-python`: it has left the catalog, and a copy that is
+  still installed is out of date. `discord-bot-github-fetch` is the bot's source of truth (see
   `discord_bot/` below). `grill-me` stress-tests a data-model design before
   any build.
 - **Code review at re-proof**: the shared `pr-code-reviewer` (from tools)
@@ -196,7 +198,9 @@ the parquet alone.
   HTTP 200 ≠ success for JSON APIs — check the response body for logical
   errors (e.g. Fantrax `pageError.code`). A run loop wraps each source in its
   own try/except, so one timeout doesn't abort the batch; collect failures in
-  `_failed` and report them at the end.
+  `_failed` and report them at the end. A page's raw HTML or embedded JSON can
+  hold a complete list that is not the one the page shows, so a new scraper's
+  output is compared once with the page as shown.
 - **f-strings**: single quotes inside a double-quoted f-string
   (`f"{'='*60}"`), never escaped quotes.
 - **Fuzzy matching**: `thefuzz.fuzz.token_sort_ratio`, auto ≥90 / review
@@ -221,7 +225,9 @@ in commits unless asked.
   (`ConceptualEntity`/`ConceptualProperty` + `"Table.col"` keys), and the
   report (`Entity`/`Property`/`nativeQueryRef`/`queryRef`). Build the
   `sourceColumn`→decl map first; never touch `File.Contents(...parquet)`
-  paths or PQ source-column refs.
+  paths or PQ source-column refs. Then check that each DAX, relationship and
+  report reference still resolves: `tests/test_pbi_measure_refs.py` covers
+  measures only.
 - **Prep-for-AI gates**: every visible table/column/measure gets `///`
   description (≤200 chars, no filler) + matching `Synonyms` /
   `SynonymCollection` annotations (3–7 terms, identical in both). Hidden
