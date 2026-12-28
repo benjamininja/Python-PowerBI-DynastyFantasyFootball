@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 11:59 UTC, by session `f5068173-e020-4f95-9a02-1eb44035e13e`, at work, **not prepared for a clear**. Its planner reset it this morning; Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carries over. It has not compacted since its clear. The builder of #964 is running. Worktrees of this lane: the state worktree and `a964-decisions`.
+**Saved:** 2026-12-28, 12:35 UTC, by session `f5068173-e020-4f95-9a02-1eb44035e13e`, at work, **not prepared for a clear**. Its planner reset it this morning; Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carries over. It has not compacted since its clear. The builder of #964 is running. Worktrees of this lane: the state worktree and `a964-decisions`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#964**, the locked decisions on the Contracts page (medium, heavy; Ben's go #868 issuecomment-8069683894; live by 2027-02-15): **dispatched on 2026-12-28** (issuecomment-8148974218), card in In Progress. Next: its plan on the ticket, then its PR: re-proof, the code review with `security-review`, and Ben's merge word. It ends when the live page shows the counts of the day's `fact_rollover_label`; the Daily Run of 2026-12-27 failed, so that table may still be empty.
+1. **#964**, the locked decisions on the Contracts page (medium, heavy; Ben's go #868 issuecomment-8069683894; live by 2027-02-15): PR #1097 is in its one review round (list: PR #1097 issuecomment-8150110848; F1 and F2 upheld). Next: at the builder's answer a **fresh** reviewer re-checks F1 and F2, the round's record and the re-proof go on the PR, and Ben gives his merge word by button for that head. After the merge: a line to dff-etl-manager, whose #980 waits for it. It ends when the live page shows the counts of the day's `fact_rollover_label`; that table was empty on 2026-12-28.
 2. **#999 PR 2**, not before dff-planner has settled how it relates to the overview Ben asks for in #1065 (issuecomment-8149390498, issuecomment-8149456438). The overview page (medium, heavy; brief issuecomment-8120591613 with the addition of issuecomment-8127087510; Ben's go issuecomment-8120730645), after #964 has merged: it shows next season's cap room from the same function, and its help text takes the wording of `contracts.js`. Name `a999-overview-page`, `-Tier medium -Ticket 999 -Heavy`, with the facts that PR #1077 is `2f78bc7` and that PR #1068 has merged. PR 1 is live and checked (#999 issuecomment-8125718878).
 3. **#1065**, Ben's list: it came on 2026-12-28 and is posted (issuecomment-8149390498, label `waits:planner`): a banner with navigation, a front page that describes the pages, the trade tool behind the sign-in, the Contracts page as one table. Next: dff-planner sorts it and sets the order. One older item stands there too (issuecomment-8123109551).
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -20,14 +20,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the install of Playwright's Chromium 1260 outside the app's private folder (#964 issuecomment-8149370134; Decision entry "May Claude install the test browser that the builders on this PC lack", sent to dff-docs-manager, `Session:` `f5068173-e020-4f95-9a02-1eb44035e13e`). On his yes: the terminal panel, `--only-shell chromium`, then a line to the builder.
+- **On Ben:** nothing now. The test browser he allowed is installed (#964 issuecomment-8149557275).
 - **On the planner:** the order of #1065's items beside #964 and #999. Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `6992551`, its `tests` run green (read 2026-12-28).
+- **`main`** stands at `09c987c` (2026-12-28); its `tests` run is read right before the next merge.
 
 ### In flight
 
-- **`a964-decisions`**, session `fc4079ce-a770-4e81-818e-fd4aef2b2dc1`, #964, medium, heavy, from `6992551`. PR #1097 is open; the builder has not yet reported it green. It holds the heavy slot.
+- **`a964-decisions`**, a fresh session `f9de9983-3c61-4b94-b6cc-7967016fd0e5` since the first one ended at 300K, #964, medium, heavy, branch `a964-decisions`, PR #1097 at `ee14084`: it fixes F1, F2, F4 and F5. It holds the heavy slot. At the closeout the empty branch `worktree-a964-decisions` may need its own `--branch`.
 
 ### Peers
 
