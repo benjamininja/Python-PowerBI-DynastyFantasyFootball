@@ -72,11 +72,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 19:35Z, session `fb13ebe3-eb9d-4e6e-a093-d5e62f19c204`. **At work, not prepared.** dff-planner reset this chat on 2026-12-28, about 19:20Z; Ben typed `session-dispatch` here the same day, the sender's id is the one under Peers, and the skill's file was read whole, so the word carries over. Not compacted since the clear. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 19:50Z, session `fb13ebe3-eb9d-4e6e-a093-d5e62f19c204`. **At work, not prepared.** dff-planner reset this chat on 2026-12-28, about 19:20Z; Ben typed `session-dispatch` here the same day, the sender's id is the one under Peers, and the skill's file was read whole, so the word carries over. Not compacted since the clear. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-0. **#1116** (low, the removed skill leaves `CLAUDE.md` and `data-model.md`): builder `d1116-skill-lines` runs. When its PR is green: the review it needs as rule text, the Green note, then a Decision for Ben's merge word, since `CLAUDE.md` is a rule file; then the merge, the pull and the closeout. It goes before #895.
+0. **PR #1118 (#1116)** is Green at `7e0cba9` (PR #1118 issuecomment-8161802272), reviewed with no blocking finding. It waits for Ben's word (Waiting) and for a finished `tests` run on `main`'s newest commit. Then: the merge, pinned to that head; the pull; the closeout of `d1116-skill-lines` and the branch sweep; the line on #746. It goes before #895. The review's two leftovers are #1119, `tier:unset`, with dff-planner.
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 19:25Z, all open tickets: no card needs a move, and no closed one stands outside Done. #1109 and #1115 have their tier, lane and milestone. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run in which all four gsis Chains pass (dff-etl-manager posts it). #237 has no kind label, as a standing record. Next: at the next closeout.
 2. **The pull of the main checkout is due now:** PR #1114 (`a50e4ec`, `tests` green) and PR #1110 (#980, `a44c5f5`) are merged. It waits only for the `tests` run 52366704146 on `a44c5f5` (its job `storage-pg` was still running at 19:30Z). Then PR #1100 (#558, etl, from 2027-01-08). The pull is due at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `7a1bf59`, 2026-12-28, 18:46Z.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
@@ -87,7 +87,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing of this manager.
+- **On Ben:** one Decision of this manager, `Session:` fb13ebe3-eb9d-4e6e-a093-d5e62f19c204: "Merge word for PR #1118: CLAUDE.md stops sending sessions to the removed fantasy-football skill?" (#1116).
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
 - **An entry of another manager,** put in on 2026-12-28 after a check: "Look once at the published decisions on the live Contracts page" (#964, dff-app-manager, `Session:` 321f390a-403e-4251-bfb1-33a15e405134). It leaves once Ben has ticked it and its manager has recorded it.
 - **dff-planner's entries in the queue file,** all with `Session:` 8386465d-678f-42e5-97dd-09f1c137f30d: three Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
@@ -95,8 +95,8 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- Builder `d1116-skill-lines`, session `240195f3-6f12-4cbf-b6b5-18809ef5a861`, #1116, low, branch `worktree-d1116-skill-lines`, base `a44c5f5`: dispatched 2026-12-28 without Ben's go, under the trial (#1116 issuecomment-8161687790).
-- Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: #1100 (etl), and #827 (draft, #473, parked).
+- Builder `d1116-skill-lines` (its PR is up, no work left), session `240195f3-6f12-4cbf-b6b5-18809ef5a861`, #1116, low, branch `worktree-d1116-skill-lines`, base `a44c5f5`: dispatched 2026-12-28 without Ben's go, under the trial (#1116 issuecomment-8161687790).
+- Open PRs of this lane's builders: #1118. Of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: #1100 (etl), and #827 (draft, #473, parked).
 - The main checkout is at `7a1bf59`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `main` is two commits ahead, at `a44c5f5`.
 
 ### The ground
