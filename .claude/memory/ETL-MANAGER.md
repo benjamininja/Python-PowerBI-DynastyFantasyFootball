@@ -6,15 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 12:59 UTC, session `5a36aa07-d5c6-4a6e-86f1-88ca07353806`, the lane's thirty-sixth, **at work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it carried over the one of 2026-12-28. The chat's folder is the main checkout. `main` is at `9f04f01` (PR #1097); its `tests` run 52299871921 was queued at this save, and no merge goes before it is green.
+**Saved:** 2026-12-28, 13:06 UTC, session `5a36aa07-d5c6-4a6e-86f1-88ca07353806`, the lane's thirty-sixth, **at work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it carried over the one of 2026-12-28. The chat's folder is the main checkout. `main` is at `9f04f01` (PR #1097); its `tests` run 52299871921 was queued at this save, and no merge goes before it is green.
 
 ### Next (in order)
 
-**PR #1101 (#551 brief 7):** dff-planner ruled A (#551 issuecomment-8150516564), sent to `e551-poll-state` on 2026-12-28; the brief gains `tests/test_migrations_gate.py`. After Green: the supabase-auditor reads it, dff-planner reads the change to the gate's test, then Ben's word, in a question that names both things (the table goes for good, and the test that guards the migrations knows one form more); read the advisors before and after, and merge while no Daily Run is going.
+**PR #1101 (#551 brief 7)** at `df4f961`: built on ruling A (#551 issuecomment-8150516564); dff-planner has read the change to the gate's test, no breach (PR #1101 issuecomment-8151134023). The supabase-auditor reads it since 2026-12-28, 13:07 UTC (one pass, effort low), as a subagent of this session; `storage-pg` was still running. Then the re-proof, and Ben's word, in a question that names both things (the table goes for good, and the test that guards the migrations knows one form more) and says that the drop itself waits for his approval of the `apply-held` run on GitHub. Read the advisors before and after (`schema-change-checks.md`), and merge while no Daily Run is going.
 
 **PR #1100 (#558 brief 5)** at `2aa8ad9`: the review list is PR #1100 issuecomment-8150684402 (F1 and F2 blocking), dff-planner's ruling on F2 is issuecomment-8150908156 (it takes F3 in). Both went to `e558-season-hold` on 2026-12-28. On its answer: a fresh `pr-code-reviewer` for the re-check (F1, F2, F3 and the changed lines), the rulings in one table on the PR, then the re-proof. It waits for 2027-01-08 and Ben's word; it holds `scripts/run_pipeline.py` until its review is done.
 
-**The next free slot: #980** (Ben's go), once PR #1101 is merged (`docs/data_model.yml`); PR #1097 of the app lane is merged (`9f04f01`). Its brief must keep the builder off the files of PR #1100, `notebooks/etl_checks.py` among them; line 542 there words the reinvestment charge. #1099 (the advisories of PR #1098) waits for its tier; it shares `notebooks/etl_review_apply.py` with #1045.
+**The next free slot: #980** (Ben's go), once PR #1101 is merged (`docs/data_model.yml`); PR #1097 of the app lane is merged (`9f04f01`). Its brief must keep the builder off the files of PR #1100, `notebooks/etl_checks.py` among them; line 542 there words the reinvestment charge. **#1099** (low, no go needed) shares `04p` and its test with PR #1100, which already makes its change 1: dff-planner is asked to take that part out (#1099 issuecomment-8151205007, label `waits:planner`); the four texts can then take a free slot, not beside #980 or #1056.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
 
@@ -50,7 +50,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the tier and lane of #1099, or its two points into #1045; where the advisory of PR #1095 rides (three texts on `02m`; issuecomment-8149508011); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** the scope of #1099 (above).
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
