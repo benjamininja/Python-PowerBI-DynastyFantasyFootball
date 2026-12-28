@@ -703,7 +703,7 @@ def plan_publish(steps: list[dict], results: list[dict],
         c = chain_of[r["name"]]
         why.setdefault(c, [])
         if r["status"] in ("failed", "skipped"):
-            why[c].append(f"step {r['name']} {r['status']}")
+            why[c].append(f"{STEP_REASON}{r['name']} {r['status']}")
     for g in gate_results:
         if g.tier == "gate" and not g.ok and g.chain in why:
             why[g.chain].append(f"{g.check} {g.table}: {g.detail}")
@@ -2303,7 +2303,8 @@ def main() -> int:
             # fantrax_core and moves its ids only. The hold files its own row.
             season = season_check(results, today)
             if season is not None and not season.ok:
-                hold_season(plan, chains, season.findings[0][1])
+                if not hold_season(plan, chains, season.findings[0][1]):
+                    season = None
             for c in plan["passed"]:
                 print(f"[chain] {c}: pass")
             for c, w in plan["failed"].items():

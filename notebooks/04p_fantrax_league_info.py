@@ -55,8 +55,8 @@ for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
         sys.path.insert(0, str(_p)); break
 import etl_checks as ec
 from etl_cap import LEAGUE_TZ
-from etl_helpers import CFG as FX_CFG, DATA, fantrax_public_get, read_table, season_id_of, table_exists, write_table
-from etl_helpers import LEAGUEINFO_RAW as RAW_NAME
+from etl_helpers import (CFG as FX_CFG, DATA, LEAGUEINFO_RAW as RAW_NAME, fantrax_public_get, read_table,
+                         season_id_of, table_exists, write_table)
 
 # fantrax_league_id/raw_dir live on etl_helpers' LeagueConfig.
 

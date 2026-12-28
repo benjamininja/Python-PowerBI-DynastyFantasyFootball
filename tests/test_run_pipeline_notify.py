@@ -1234,6 +1234,7 @@ class TestTheSeasonHold:
         assert error.startswith("Chain fantrax_core held; step fx2 failed")
         assert HELD_NOTE not in error
         assert "held at HEAD" in renewal.world.pipe.summary() and "HELD: season" not in renewal.world.pipe.summary()
+        assert all(r.check != "season_hold" for r in renewal.filed[0])
 
     def test_a_real_failure_in_the_same_run_still_sets_the_exit_code(self, renewal):
         renewal.world.at(date(2027, 2, 20))

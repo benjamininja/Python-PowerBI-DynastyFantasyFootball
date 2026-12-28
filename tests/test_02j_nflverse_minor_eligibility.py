@@ -230,7 +230,7 @@ class TestMain:
         published = pd.read_parquet(root / "dim_scoring_period.parquet")
         etl.write_table("dim_scoring_period", published[published["season_id"] == "2026-2027"])
         etl.write_table("dim_season", pd.read_parquet(root / "dim_season.parquet"))
-        dim =pd.read_parquet(root / "dim_nfl_players.parquet").iloc[:3].copy()
+        dim = pd.read_parquet(root / "dim_nfl_players.parquet").iloc[:3].copy()
         dim["gsis_id"], dim["pfr_id"], dim["last_season"] = ["g1", "g2", "g3"], ["p1", "p2", None], 2026
         etl.write_table("dim_nfl_players", dim)
         frames = {"snaps": self.SNAPS, "stats": self.STATS, "ids": self.IDS}

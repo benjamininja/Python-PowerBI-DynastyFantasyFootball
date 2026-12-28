@@ -92,8 +92,7 @@ for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
         sys.path.insert(0, str(_p)); break
 import etl_helpers as etl
 import etl_minor_eligibility as minor_eligibility
-from etl_helpers import CFG, DATA, REVIEW, TODAY, season_spans, write_table
-from etl_helpers import season_id_for as _season_id_for
+from etl_helpers import CFG, DATA, REVIEW, TODAY, season_id_for as _season_id_for, season_spans, write_table
 
 STARTUP_SEASON_ID = f"{CFG.draft_year}-{CFG.draft_year + 1}"   # "2026-2027": the startup draft's season only
 EVENT_TYPE  = "startup_draft"
