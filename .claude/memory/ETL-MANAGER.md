@@ -6,13 +6,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 12:20 UTC, session `ecec4c25-0d04-4876-901f-6c175882d7e3`, the lane's thirty-fifth, reset by dff-planner in the morning. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it was checked at this one. The chat's folder is the main checkout. `main` is at `09c987c` (PR #1098); its `tests` run was still going at this save.
+**Saved:** 2026-12-28, 12:30 UTC, session `ecec4c25-0d04-4876-901f-6c175882d7e3`, the lane's thirty-fifth. **Prepared for a reset by dff-planner,** at about 325,000 tokens, during the day; no background run is left. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: about 90 lines, 14,500 bytes; read list about 53,000 bytes. `main` is at `09c987c` (PR #1098); its `tests` run was still going at this save. `session-rules` changed today (tools PR #582, `references/merge.md` too): it is read again at the start.
 
 ### Next (in order)
 
-**First:** read `main`'s `tests` run on `09c987c` (red means a revert), then follow the builders under In flight. PR #1095 (#1087) and PR #1098 (#1093) are merged and closed out.
+**First,** `main`'s `tests` run on `09c987c`: red means a revert.
 
-**The next free slot: #980** (Ben's go), once the app lane's PR #1097 is merged: both change `contracts.js`, `tests/test_contracts_page.py` and `tests/test_trade_bud_contracts_cap.py`. It also changes `docs/data_model.yml`, which `e551-poll-state` holds. #1099 (the advisories of PR #1098) waits for its tier; it shares `notebooks/etl_review_apply.py` with #1045.
+**PR #1101 (#551 brief 7)** is parked: `tests` is red, since `tests/test_migrations_gate.py` knows no form for the row-count guard. dff-planner is asked for A, B or C (#551 issuecomment-8150277239; label `waits:planner` on the PR). On the ruling: relay it to `e551-poll-state`, which stands still. If it is Ben's choice, the entry goes to dff-docs-manager. After Green: the supabase-auditor reads it, dff-planner reads it (a test that guards migrations changes), then Ben's word; read the advisors before and after, and merge while no Daily Run is going.
+
+**PR #1100 (#558 brief 5)** at `2aa8ad9`, 814 lines: `storage-pg` was still running at this save, and its builder had not reported it green. When it is green: **two passes at once** (600 lines or more), `pr-code-reviewer`, effort high, with `mrp-dff-code-review` and the files of the supabase-auditor (`etl_helpers.py`) and the cap-ledger-auditor (`02d`) as rulesets; the brief is in the comments that #558 issuecomment-8149017231 names. One judgment to look at: a day that no `dim_season` span holds counts as a hold. Then the re-proof, and it waits for 2027-01-08 and Ben's word; it holds `scripts/run_pipeline.py` until its review is done.
+
+**The next free slot: #980** (Ben's go), once two PRs are merged: the app lane's PR #1097 (both change `contracts.js`, `tests/test_contracts_page.py` and `tests/test_trade_bud_contracts_cap.py`) and PR #1101 (`docs/data_model.yml`). Its brief must keep the builder off the files of PR #1100, `notebooks/etl_checks.py` among them; line 542 there words the reinvestment charge. #1099 (the advisories of PR #1098) waits for its tier; it shares `notebooks/etl_review_apply.py` with #1045.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
 
@@ -48,14 +52,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the tier and lane of #1099, or its two points into #1045; where the advisory of PR #1095 rides (three texts on `02m`; issuecomment-8149508011); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** the ruling on brief 7 (above); the tier and lane of #1099, or its two points into #1045; where the advisory of PR #1095 rides (three texts on `02m`; issuecomment-8149508011); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- `e558-season-hold`, session `b34c1fd6-d142-47a0-9142-00c63cd5f062`: #558 brief 5, medium, the second builder on that branch (#558 issuecomment-8149557405); the first ended at its save at 300K.
-- `e551-poll-state`, session `e6d161d0-80c6-454f-98c4-ab1d5775829c`: #551 brief 7, low, on Ben's go (#551 issuecomment-8150020236). The supabase-auditor reads its PR, and Ben's word merges it: the migration is destructive.
-- No PR of this lane is open but draft PR #827 (item 1, #1056).
+- `e558-season-hold`, session `b34c1fd6-d142-47a0-9142-00c63cd5f062`: #558 brief 5, medium, the second builder on that branch (#558 issuecomment-8149557405); PR #1100 is open.
+- `e551-poll-state`, session `e6d161d0-80c6-454f-98c4-ab1d5775829c`: #551 brief 7, low, on Ben's go (#551 issuecomment-8150020236). Parked with PR #1101, see Next; the migration is destructive.
+- Open PRs of this lane: #1100, #1101 and draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -72,7 +76,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
 - For the planner's count on #746 by 2027-01-18: this lane made 9 no-go dispatches, the newest #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-27, 18:31 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 0; no readable HEAD 0; refused for another reason 5 (four state branches and dff-planner's text worktree); outside the folder 0. Count of loose branches: 0 in every class.
+- 2026-12-28, 12:30 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 3; no readable HEAD 0; refused for another reason 4 (state branches); outside the folder 0. Count of loose branches: merged 1; 0 in every other class.
 
 ### Decided since the last merged state PR
 
