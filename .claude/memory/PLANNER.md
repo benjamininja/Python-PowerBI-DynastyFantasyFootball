@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-28, 22:36Z, session 4db486c4-4597-4801-b0dd-38d2db939df7. Not compacted. **Prepared for the end of the day,** past the size alarm (337K). No question is open in the chat and no background run is left. Ben ended the day for this project at about 22:12Z. The accuracy pass was made at about 22:16Z: each ticket and PR named here was read live for its state, and each comment link was opened; the texts behind the older rulings were not read again. Each topic of Ben's day has its ticket. #963's and #1045's lines were corrected from it. dff-app-manager is prepared (`73695da`), its file read. dff-etl-manager (`fb6cdcb`, one save to come) and dff-docs-manager save after this: read their Saved first. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 114 lines, about 18039 bytes. Read list: about 39500 bytes.
+**Saved:** 2026-12-28, 22:36Z, session 4db486c4-4597-4801-b0dd-38d2db939df7. Not compacted. **Prepared for the end of the day,** past the size alarm (337K). No question is open in the chat and no background run is left. Ben ended the day for this project at about 22:12Z. The accuracy pass was made at about 22:16Z: each ticket and PR named here was read live for its state, and each comment link was opened; the texts behind the older rulings were not read again. Each topic of Ben's day has its ticket. dff-app-manager is prepared (`73695da`), its file read. dff-etl-manager (`fb6cdcb`, one save to come) and dff-docs-manager save after this: read their Saved first. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 114 lines, about 18039 bytes. Read list: about 39500 bytes.
 
 ### Next (in order)
 
@@ -17,7 +17,7 @@ diff shows what moved and what was decided. The rules are in the
    - **dff-etl-manager:** reset. First #1125 (go given). PR #1129 (#553) and PR #1121 (#1056) are merged, both tickets closed. Before the dispatch this planner reads the notice of a foreign key with no index on the larger new table (#1056 issuecomment-8166541639).
    - **dff-app-manager:** reset. First the dispatch of #999 PR 2, which waited for the heavy slot.
    - **dff-docs-manager:** nothing is ready in its lane: it stays closed until a ticket, a queue entry or a pull needs it.
-   - **This planner:** the brief of #1107, then the list below.
+   - **This planner:** #1131 first (Ben, 2026-12-28: a new developer can read and join the work from GitHub alone; its comments hold the cold read; the board is private, his Decision in the queue). Then the brief of #1107.
 1. **This planner, first:**
    - **#864, the bylaws:** the draft (issuecomment-8126832893) is read and holds every answer of Ben's (issuecomment-8164305769). Left: the theme (14, the commissioners pick), Fantrax's price for 2027-28 (the champion's prize is $510 at a fee of $125), the hours of the night clock, part C. **#1113** waits for the other commissioner's answers, which Ben asks for (his queue): put them in its table.
    - **The Dispersal Draft's offer to the league:** the last day to join is 2027-02-28, and the calendar is not live before that. On 2027-01-08, after the playoffs, put a queue entry with the text to post (two teams of one division; join privately; a new owner chooses; #864 issuecomment-8163295786).
@@ -64,9 +64,9 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 4db486c4-4597-4801-b0dd-38d2db939df7`. Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: 4db486c4-4597-4801-b0dd-38d2db939df7`. Decision: "May other developers see the project board?" (#1131). Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 
-**On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list (#429 issuecomment-8046100429).
+**On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j).
 
 **On others.** The Tools planner takes this planner's three answers (tools #212 issuecomment-8094400203, #486 issuecomment-8094400570, PR #480 issuecomment-8094400878) to Ben.
 
