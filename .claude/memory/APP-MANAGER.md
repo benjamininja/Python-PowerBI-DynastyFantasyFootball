@@ -6,32 +6,29 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 12:54 UTC, by session `f5068173-e020-4f95-9a02-1eb44035e13e`, **prepared for a clear, at the 300K limit.** Ben typed `session-dispatch` in this chat on 2026-12-27; the word carried over the planner's reset of 2026-12-28. It has not compacted since its clear. No background command is running. **One question to Ben is open:** the merge word for PR #1097 (Next, 1). The builder of #964 is alive and idle. Current block: 75 lines, about 11800 bytes. Read list: about 53500 bytes, with this block and the owner's queue in it. Worktrees of this lane: the state worktree and `a964-decisions`.
+**Saved:** 2026-12-28, 13:02 UTC, by session `3cf83fef-d79c-4d25-ae35-f02f866a2204`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-28. It has not compacted since its clear. One background command runs: the wait for `main`'s `tests` run 52299871921 on `9f04f01`. No question to Ben is open. Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#964, the merge of PR #1097** (the locked decisions on the Contracts page; live by 2027-02-15). Everything but Ben's word is done: the review round is closed and the re-proof stands at head `7708773` (PR #1097 issuecomment-8150863321).
-   - **Ask Ben by button, unless he has answered:** merge PR #1097 at `770877378b5e2a99704d14b90ae45743c6b27ddb`, which publishes the page, and close out its builder. It was asked in this chat on 2026-12-28, with no answer at this save.
-   - **On his yes:** record it on the PR; read that the head is the same and CLEAN and that `main`'s newest `tests` run is green; one line to the other two managers; the merge; the pull by dff-docs-manager; the closeout of `a964-decisions` (`f9de9983`), with `--branch worktree-a964-decisions` if that branch exists.
-   - **Then:** a line to dff-etl-manager, whose #980 waits for this merge; one look at the live page.
-   - **#964 ends** when the live page shows the counts of the day's `fact_rollover_label`. That table was empty on 2026-12-28, and the Daily Run of 2026-12-27 had failed.
+1. **#964, the last check.** PR #1097 is merged as `9f04f01` on Ben's word and live, its builder closed out (#964 issuecomment-8151078375).
+   - **#964 ends** when the live page shows the counts of the day's `fact_rollover_label`, by decision (live by 2027-02-15). That table had 0 rows on 2026-12-28, and the Daily Run of 2026-12-27 failed. After each Daily Run: read the table on `main`, and once it has rows, compare it with `data/contracts.json` on the site and open the page. Then close #964 and tell dff-etl-manager, since #965 waits for it.
 2. **#999 PR 2** is **not dispatched on its old brief** (dff-planner, #999 issuecomment-8150614230): the overview becomes GM Desk's open front page. It waits for the drawing, Ben's click-through, a new brief and his new go.
-3. **#1065**, Ben's list, is sorted by dff-planner on his answers (issuecomment-8150613719): GM Desk as one app, a page per team with one contracts table, Trade-Bud for members. A first drawing stands (issuecomment-8150751871) and Ben has the league's logo (issuecomment-8150816188). No build ticket of it is ready. Next: read #1065 for new tickets of this lane.
+3. **#1065**, Ben's list, is sorted by dff-planner on his answers (issuecomment-8150613719): GM Desk as one app, a page per team with one contracts table, Trade-Bud for members. Lines for the new briefs: issuecomment-8150939736. Two questions of dff-planner on it stand in Ben's queue. No build ticket of it is ready. Next: read #1065 for new tickets of this lane.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** the merge word for PR #1097, asked in this chat. No entry of this lane stands in his queue.
-- **On the planner:** the tier and place of #1102, the two advisories of PR #1097's review (`tier:unset`). Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On Ben:** nothing of this lane. dff-planner's two entries on #1065 (the drawing; the line "This trade favors my team") decide what this lane builds next.
+- **On the planner:** the new briefs of #1065 and #999 PR 2. #1102 is closed unbuilt (issuecomment-8150936470). Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `09c987c`, its `tests` run green (read 2026-12-28, 12:53 UTC).
+- **`main`** stands at `9f04f01`; its `tests` run 52299871921 was still going at this save. Red there means a revert PR and an Action for Ben.
 
 ### In flight
 
-- **`a964-decisions`**, session `f9de9983-3c61-4b94-b6cc-7967016fd0e5` (short id `f9de9983`), #964, medium, heavy, branch `a964-decisions`, idle and done. PR #1097 at `7708773`, Green; its gate is Ben's merge word.
+- Nothing: no builder and no open PR of this lane. No ticket of the lane is ready to dispatch.
 
 ### Peers
 
@@ -63,6 +60,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-28: his word for the merge and closeout of PR #1097 at `7708773` (PR #1097 issuecomment-8150988455), done, live as `9f04f01` (#964 issuecomment-8151078375).
 - Ben, 2026-12-28: #964 is finished with cards first, and the one table comes after it (#964 issuecomment-8149484861).
 - Ben, 2026-12-27, three answers on #964: next season's cap room takes off the kept players of every team; a team's line names every group that is not zero; the Minor to 1st card shows the published label with a note (#964 issuecomment-8127086178).
 - Ben, 2026-12-27: his word for the merge and closeout of PR #1077 at `75b3a19` (issuecomment-8125675429), done, live as `2f78bc7` (#999 issuecomment-8125718878).
