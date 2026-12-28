@@ -6,15 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 17:55 UTC, session `1da7d522-e14f-4f24-a6ee-b1b39a45246a`, the lane's thirty-seventh, reset by dff-planner. **At work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. `main` is at `bf30182` (PR #1101).
+**Saved:** 2026-12-28, 17:55 UTC, session `1da7d522-e14f-4f24-a6ee-b1b39a45246a`, the lane's thirty-seventh, reset by dff-planner. **At work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. `main` is at `bf30182` (PR #1101), and its `tests` run is green.
 
 ### Next (in order)
 
-**First: finish #551 brief 7.** PR #1101 is merged (`bf30182`, Ben's word: PR #1101 issuecomment-8159090813). Its migration waits for Ben's approval of the `apply-held` job: https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/actions/runs/52351316695 . After it: the advisors, compared with the read in that comment; the short check of `schema-change-checks.md` on #551; `main`'s `tests` on `bf30182`; and, once dff-docs-manager has pulled, the closeout of `e551-poll-state` (its session has ended; the lock is stale).
+**First: finish #551 brief 7.** PR #1101 is merged (`bf30182`, Ben's word: PR #1101 issuecomment-8159090813). Its migration waits for Ben's approval of the `apply-held` job: https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/actions/runs/52351316695 . After it: the advisors, compared with the read in that comment; and the short check of `schema-change-checks.md` on #551. `main`'s `tests` on `bf30182` is green, and `e551-poll-state` is closed out.
 
 **Second: PR #1100** (#558 brief 5). CI at `683a3b1` is red on 3 tests of `tests/test_contract_post.py`: their stubs run `main()` with no `04p`, which ruling A makes red. A fresh `e558-season-hold` changes the stubs (#558 issuecomment-8158974134). At its new Green head: a fresh `pr-code-reviewer` (effort high) for F1, F2, F3 (findings: PR #1100 issuecomment-8150684402; ruling: issuecomment-8150908156; answer: issuecomment-8151262561) and the lines changed since `2aa8ad9`; one line to dff-planner, since that test file is not in the brief; the rulings in one table on the PR; the re-proof. It waits for 2027-01-08 and Ben's word, and holds `scripts/run_pipeline.py` until its review is done.
 
-**Third: PR #1104** (#1099, low, no go), open at `a80669b`: when its builder reports it Green, the review by the ruleset, the re-proof, and Ben's word, since it changes `docs/reference/data-model.md`, which is not on the closed list. **Then #980** (medium; Ben's go), which changes that file too. Its brief keeps the builder off the files of PR #1100, `notebooks/etl_checks.py` among them; line 542 there words the reinvestment charge.
+**Third: PR #1104** (#1099, low, no go), reviewed at `a80669b`, no blocking finding (PR #1104 issuecomment-8159223964); its builder fixed advisory F1 at `19f010e`. When it is Green: a read of that one line, the re-proof, and Ben's word, since it changes `docs/reference/data-model.md`, which is not on the closed list. **Then #980** (medium; Ben's go), which changes that file too. Its brief keeps the builder off the files of PR #1100, `notebooks/etl_checks.py` among them; line 542 there words the reinvestment charge.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
 
@@ -56,7 +56,6 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### In flight
 
 - `e558-season-hold`, session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`: #558 brief 5, medium, the third builder on that branch (#558 issuecomment-8158974134). Branch `worktree-e558-season-hold`, PR #1100.
-- `e551-poll-state`, session `e6d161d0-80c6-454f-98c4-ab1d5775829c`: #551 brief 7, merged (PR #1101, `bf30182`); waits for its closeout.
 - `e1099-four-texts`, session `09972b46-796f-4f67-b289-e12e2aaecf78`: #1099, low, no go (#1099 issuecomment-8159028554). Branch `worktree-e1099-four-texts`, PR #1104.
 - Open PRs of this lane: #1100, #1104 and draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
