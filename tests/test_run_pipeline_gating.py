@@ -15,6 +15,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "notebooks"))
 
 import pandas as pd
+import pytest
 
 import etl_checks as ec
 import etl_helpers
@@ -352,3 +353,61 @@ class TestContractMoveStep:
         assert ec.check_shrink(0, 90) is not None
         assert ec.check_shrink(0, 90, by_design=True) is None
         assert ec.check_shrink(10, 90, by_design=True) is None
+
+
+class TestSelectionNames:
+    """--steps and --group are checked before anything runs (#978)."""
+
+    def test_access_loads_alone_is_accepted(self):
+        only, groups, errors, notes = rp.check_selection(rp.ACCESS_STEP, None, None)
+        assert (only, groups, errors, notes) == ({rp.ACCESS_STEP}, None, [], [])
+
+    def test_spaces_around_a_name_are_dropped(self):
+        first, second = [s["name"] for s in rp.build_steps(None)[:2]]
+        only, groups, errors, _ = rp.check_selection(f" {first} , {second} ", " rookie ", None)
+        assert only == {first, second} and groups == {"rookie"} and errors == []
+
+    def test_an_unknown_step_lists_the_known_names(self):
+        _, _, errors, _ = rp.check_selection("no_such_step", None, None)
+        assert len(errors) == 1 and errors[0].startswith("--steps: unknown no_such_step; known: ")
+        assert rp.ACCESS_STEP in errors[0]
+
+    def test_an_unknown_group_lists_the_known_groups(self):
+        _, _, errors, _ = rp.check_selection(None, "rookie,nope", None)
+        assert errors == ["--group: unknown nope; known: injury, pre_season, regular_season, rookie"]
+
+    @pytest.mark.parametrize("raw", ["", "a,", ",", "01e_dim_nfl_players,,x"])
+    def test_an_empty_name_is_an_error(self, raw):
+        _, _, errors, _ = rp.check_selection(raw, None, None)
+        assert any(e.startswith("--steps: an empty name") for e in errors)
+
+    def test_a_step_the_profile_leaves_out_is_a_note_not_an_error(self):
+        name = next(s["name"] for s in rp.build_steps("dynasty")
+                    if s["name"] not in {t["name"] for t in rp.build_steps(None)})
+        only, _, errors, notes = rp.check_selection(name, None, None)
+        assert only == {name} and errors == []
+        assert notes == [f"{name} not built under --profile none, so not run"]
+
+    def test_a_known_step_outside_the_phase_is_named_and_not_run(self, capsys):
+        step = next(s for s in rp.build_steps(None) if s["phases"] == {"INSEASON"})
+        results = rp.run_steps([step], "OFFSEASON", {step["name"]}, True)
+        assert results == []
+        assert f"[skip] {step['name']} (not in OFFSEASON)" in capsys.readouterr().out
+
+    @pytest.fixture
+    def nothing_runs(self, monkeypatch):
+        def boom(*a, **k):
+            pytest.fail("the run started")
+        monkeypatch.setattr(rp, "resolve_storage_env", lambda *a, **k: "parquet")
+        monkeypatch.setattr(rp, "open_fantrax_session", boom)
+        monkeypatch.setattr(rp, "run_steps", boom)
+        monkeypatch.setattr(rp, "run_access_loads", boom)
+        monkeypatch.setattr(rp.etl_run_log, "RunLog", boom)
+
+    @pytest.mark.parametrize("argv", [["--steps", "no_such_step"], ["--group", "nope"],
+                                      ["--steps", "01e_dim_nfl_players,,"], ["--steps", ""]])
+    def test_a_bad_name_stops_the_run_with_exit_2_and_nothing_ran(self, nothing_runs, monkeypatch,
+                                                                  argv, capsys):
+        monkeypatch.setattr(sys, "argv", ["run_pipeline.py", *argv])
+        assert rp.main() == 2
+        assert "refused: " in capsys.readouterr().out

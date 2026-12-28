@@ -545,6 +545,8 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
     retired = retired_steps(steps)
     for s in steps:
         name = s["name"]
+        if only and name in only and phase not in s["phases"]:
+            print(f"[skip] {name} (not in {phase})")
         if name in retired or not _selected(s, phase, only, groups):
             continue
         bad_dep = next((d for d in s["needs"] if status.get(d) in ("failed", "skipped")), None)
@@ -2104,6 +2106,39 @@ def resolve_storage_env(env_file: Path | None = None) -> str:
     return os.environ.get("ETL_STORAGE") or "parquet"
 
 
+def check_selection(raw_steps: str | None, raw_groups: str | None,
+                    profile: str | None) -> tuple[set[str] | None, set[str] | None, list[str], list[str]]:
+    """--steps and --group (#978): each comma list is split, spaces around a
+    name dropped, and every name checked before anything runs. A step is
+    known when `build_steps` holds it under any profile, or it is
+    `ACCESS_STEP`; a group, when a step holds it. Returns (only, groups,
+    errors, notes): an empty or unknown name is an error that lists the names
+    known; a known step that `profile` leaves out is a note."""
+    built = build_steps(profile)
+    every = {s["name"]: s for s in build_steps("dynasty")} | {s["name"]: s for s in build_steps(None)}
+    known_steps = sorted(set(every) | {ACCESS_STEP})
+    known_groups = sorted({s["group"] for s in every.values() if s.get("group")})
+    errors, notes, parsed = [], [], []
+    for flag, raw, known in (("--steps", raw_steps, known_steps), ("--group", raw_groups, known_groups)):
+        if raw is None:
+            parsed.append(None)
+            continue
+        names = [n.strip() for n in raw.split(",")]
+        bad = [n for n in names if n and n not in known]
+        if "" in names:
+            errors.append(f"{flag}: an empty name in '{raw}'")
+        if bad:
+            errors.append(f"{flag}: unknown {', '.join(bad)}; known: {', '.join(known)}")
+        parsed.append({n for n in names if n})
+    only, groups = parsed
+    if only:
+        built_names = {s["name"] for s in built} | {ACCESS_STEP}
+        out = sorted(n for n in only if n in every and n not in built_names)
+        if out:
+            notes.append(f"{', '.join(out)} not built under --profile {profile or 'none'}, so not run")
+    return only, groups, errors, notes
+
+
 def main() -> int:
     # Console may be cp1252 (bare python.exe outside run_weekly.ps1's
     # PYTHONUTF8): keep the summary's emoji from crashing the print. Guarded
@@ -2159,6 +2194,14 @@ def main() -> int:
     if args.check_only:
         return check_only(args.accept_shrink)
 
+    only, groups, errors, notes = check_selection(args.steps, args.group, args.profile)
+    for line in errors:
+        print(f"refused: {line}")
+    if errors:
+        return 2
+    for line in notes:
+        print(f"[info] {line}")
+
     runlog = etl_run_log.RunLog(args.trigger)
     session = None if args.dry_run else open_fantrax_session()
     logins: list[str] = []
@@ -2174,8 +2217,6 @@ def main() -> int:
               f"{'[DRY RUN]' if args.dry_run else ''}")
 
         steps = build_steps(args.profile)
-        only = set(args.steps.split(",")) if args.steps else None
-        groups = set(args.group.split(",")) if args.group else None
         today = league_today()
         state = close_day_state(today)
         steps, cadence = apply_cadence(steps, phase, only, groups, args.cadence, state,
