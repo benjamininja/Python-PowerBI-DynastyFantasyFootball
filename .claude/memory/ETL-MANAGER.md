@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 12:55 UTC, session `5a36aa07-d5c6-4a6e-86f1-88ca07353806`, the lane's thirty-sixth, **at work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it carried over the one of 2026-12-28. The chat's folder is the main checkout. `main` is at `09c987c` (PR #1098), its `tests` run is green.
+**Saved:** 2026-12-28, 13:10 UTC, session `5a36aa07-d5c6-4a6e-86f1-88ca07353806`, the lane's thirty-sixth, **at work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it carried over the one of 2026-12-28. The chat's folder is the main checkout. `main` is at `09c987c` (PR #1098), its `tests` run is green.
 
 ### Next (in order)
 
 **PR #1101 (#551 brief 7):** dff-planner ruled A (#551 issuecomment-8150516564), sent to `e551-poll-state` on 2026-12-28; the brief gains `tests/test_migrations_gate.py`. After Green: the supabase-auditor reads it, dff-planner reads the change to the gate's test, then Ben's word, in a question that names both things (the table goes for good, and the test that guards the migrations knows one form more); read the advisors before and after, and merge while no Daily Run is going.
 
-**PR #1100 (#558 brief 5)** at `2aa8ad9` is green, and its builder reported it so. Two passes of `pr-code-reviewer` started on 2026-12-28, 12:50 UTC, as subagents of this session: a clear stops them. When both are back: one list on the PR, the round if a finding is blocking, then the re-proof. It waits for 2027-01-08 and Ben's word; it holds `scripts/run_pipeline.py` until its review is done.
+**PR #1100 (#558 brief 5)** at `2aa8ad9` is green; the two passes are back and their list is posted (PR #1100 issuecomment-8150684402): F1 and F2 are blocking and both hold in the code, F3 to F6 are advisories. **dff-planner is asked for A, B or C on F2** (what a run does that cannot tell Fantrax's season; label `waits:planner` on the PR). On the ruling: send `e558-season-hold` the list and the ruling in one message (it has not been told yet), take its one answer, start a fresh reviewer for the re-check, rule, then the re-proof. It waits for 2027-01-08 and Ben's word; it holds `scripts/run_pipeline.py` until its review is done.
 
 **The next free slot: #980** (Ben's go), once two PRs are merged: the app lane's PR #1097 (both change `contracts.js`, `tests/test_contracts_page.py` and `tests/test_trade_bud_contracts_cap.py`) and PR #1101 (`docs/data_model.yml`). Its brief must keep the builder off the files of PR #1100, `notebooks/etl_checks.py` among them; line 542 there words the reinvestment charge. #1099 (the advisories of PR #1098) waits for its tier; it shares `notebooks/etl_review_apply.py` with #1045.
 
@@ -50,7 +50,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the tier and lane of #1099, or its two points into #1045; where the advisory of PR #1095 rides (three texts on `02m`; issuecomment-8149508011); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** the ruling on F2 of PR #1100 (above); the tier and lane of #1099, or its two points into #1045; where the advisory of PR #1095 rides (three texts on `02m`; issuecomment-8149508011); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
