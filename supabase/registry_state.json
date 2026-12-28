@@ -3932,6 +3932,122 @@
       ],
       "schema": "football"
     },
+    "football.fact_scored_player_season": {
+      "checks": [
+        "position_source IN ('fantrax', 'nflverse')"
+      ],
+      "columns": [
+        {
+          "name": "gsis_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "season",
+          "not_null": true,
+          "sql_type": "integer"
+        },
+        {
+          "name": "games",
+          "not_null": true,
+          "sql_type": "integer"
+        },
+        {
+          "name": "position",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "position_source",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "rules_season_id",
+          "not_null": true,
+          "sql_type": "text"
+        }
+      ],
+      "fks": [
+        {
+          "columns": [
+            "gsis_id"
+          ],
+          "name": "fact_scored_player_season_gsis_id_fkey",
+          "ref": [
+            "gsis_id"
+          ],
+          "to": "football.dim_nfl_players"
+        }
+      ],
+      "indexes": [],
+      "name": "fact_scored_player_season",
+      "pk": [
+        "gsis_id",
+        "season"
+      ],
+      "schema": "football"
+    },
+    "football.fact_scored_season_stat": {
+      "checks": [],
+      "columns": [
+        {
+          "name": "gsis_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "season",
+          "not_null": true,
+          "sql_type": "integer"
+        },
+        {
+          "name": "category_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "stat_count",
+          "not_null": true,
+          "sql_type": "double precision"
+        },
+        {
+          "name": "points",
+          "not_null": true,
+          "sql_type": "double precision"
+        }
+      ],
+      "fks": [
+        {
+          "columns": [
+            "gsis_id"
+          ],
+          "name": "fact_scored_season_stat_gsis_id_fkey",
+          "ref": [
+            "gsis_id"
+          ],
+          "to": "football.dim_nfl_players"
+        },
+        {
+          "columns": [
+            "category_id"
+          ],
+          "name": "fact_scored_season_stat_category_id_fkey",
+          "ref": [
+            "category_id"
+          ],
+          "to": "football.dim_scoring_category"
+        }
+      ],
+      "indexes": [],
+      "name": "fact_scored_season_stat",
+      "pk": [
+        "gsis_id",
+        "season",
+        "category_id"
+      ],
+      "schema": "football"
+    },
     "football.fact_team_cap": {
       "checks": [],
       "columns": [

@@ -56,6 +56,8 @@ graph LR
     fact_contract_move[(fact_contract_move)]
     fact_nfl_snap_counts[(fact_nfl_snap_counts)]
     fact_nfl_injuries[(fact_nfl_injuries)]
+    fact_scored_player_season[(fact_scored_player_season)]
+    fact_scored_season_stat[(fact_scored_season_stat)]
     fact_rookie_rankings[(fact_rookie_rankings)]
     fact_fantrax_adp[(fact_fantrax_adp)]
     fact_dynasty_ranking_metrics[(fact_dynasty_ranking_metrics)]
@@ -137,6 +139,9 @@ graph LR
     fact_contract_move --> dim_nfl_players
     fact_nfl_snap_counts --> dim_nfl_players
     fact_nfl_injuries --> dim_nfl_players
+    fact_scored_player_season --> dim_nfl_players
+    fact_scored_season_stat --> dim_nfl_players
+    fact_scored_season_stat --> dim_scoring_category
     fact_rookie_rankings --> dim_rookie_prospect
     fact_rookie_rankings --> dim_nfl_players
     fact_fantrax_adp --> dim_fantrax_crosswalk
@@ -202,6 +207,8 @@ graph LR
     class fact_contract_move fact;
     class fact_nfl_snap_counts fact;
     class fact_nfl_injuries fact;
+    class fact_scored_player_season fact;
+    class fact_scored_season_stat fact;
     class fact_rookie_rankings fact;
     class fact_fantrax_adp fact;
     class fact_dynasty_ranking_metrics fact;
