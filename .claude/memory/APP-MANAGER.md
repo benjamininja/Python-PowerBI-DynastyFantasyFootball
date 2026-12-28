@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 18:23 UTC, by session `321f390a-403e-4251-bfb1-33a15e405134`, not prepared: a push between preps, after dff-planner's reset of today. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carries over that reset. It has not compacted since its clear. One background command waits for #1065 (Waiting). The last accuracy pass was at 13:07 UTC today. Worktrees of this lane: the state worktree alone.
+**Saved:** 2026-12-28, 19:30 UTC, by session `321f390a-403e-4251-bfb1-33a15e405134`, not prepared: a push between preps, after dff-planner's reset of today. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carries over that reset. It has not compacted since its clear. One background command waits for #1065 (Waiting). The last accuracy pass was at 13:07 UTC today. Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -16,17 +16,17 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 1. **#964, one look by Ben.** The Daily Run of 2026-12-28 published `fact_rollover_label`, and the live figures match it row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it.
 2. **#999 PR 2**, the overview as GM Desk's front page: Ben's go is given (#999 issuecomment-8159298491) and the new brief stands in the body, tier high. Dispatched only after #1065's PR is merged, since both change `app.html`. Ben sees it in the local preview before the merge question.
-3. **#1065**, the banner and one look: medium, heavy, builder name `a1065-banner`. Ben's go and his words for the review page's four buttons: #1065 issuecomment-8159297793, read in dff-planner's transcript. The brief is the one in the body plus those words; the dry run of 18:05 UTC was right. At the dispatch: read the ticket again, the card must stand in Ready (it stood in Backlog; dff-planner was asked), post the lane line, move the card. **Before the merge question** dff-app-manager starts `preview.py` from the PR's branch and Ben sees the three pages; a change he asks for goes into the same PR.
+3. **#1065**, the banner and one look: medium, heavy, builder name `a1065-banner`. Ben's go and his words for the review page's four buttons: #1065 issuecomment-8159297793, read in dff-planner's transcript. The brief is the one in the body plus those words; the dry run of 18:05 UTC was right. At the dispatch: read the ticket again and the weekly usage (7% on 2026-12-28), post the lane line, move the card to In Progress. **Before the merge question** dff-app-manager starts `preview.py` from the PR's branch and Ben sees the three pages; a change he asks for goes into the same PR.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
 - **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), `Session:` `321f390a-403e-4251-bfb1-33a15e405134`, sent to dff-docs-manager for the queue on 2026-12-28.
-- **On the planner:** the board card of #1065 to Ready, first on its saved Next list once PR #1105 is merged; the tickets of the team page, Trade-Bud and the calendar.
-- **For #1065** (all four in #1065's last comment of 2026-12-28): the PR of #980 merged (etl lane, builder `e980-reinvestment`; it changes `contracts.js`, `tests/test_contracts_page.py`, `tests/test_contracts_page_browser.py` and maybe `discord_bot/capmath.py`, so this lane starts nothing on them); `logo.webp` on `main` (PR #1105, a document review and Ben's merge word), then the memory floor and the heavy slot. One background command looks for the logo, for #980 closed, then for two free dry runs in a row, and ends.
+- **On the planner:** the tickets of the team page and Trade-Bud; the calendar's are filed, #1111 (database) and #1112 (page and form).
+- **For #1065:** the heavy slot alone. The logo and #980 are on `main`, and the card stands in Ready. The start of 19:23 UTC was refused, with nothing made: a dugout-standard builder had taken the slot after a free dry run. One background command looks for two free dry runs in a row, and ends; the start is then the first call.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `bf30182` (PR #1101), its `tests` run 52351316705 green (read 2026-12-28, 18:01 UTC).
+- **`main`** stands at `a44c5f5` (PR #1110), its `tests` run 52366704146 still at work at 19:25 UTC; `a50e4ec` before it is green.
 
 ### In flight
 
