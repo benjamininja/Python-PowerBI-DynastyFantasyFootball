@@ -6,16 +6,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 13:07 UTC, by session `3cf83fef-d79c-4d25-ae35-f02f866a2204`, **prepared, for Ben's soft end of day** (dff-planner's message; work goes on after 9:00 AM Central the same day). Ben typed `session-dispatch` in this chat on 2026-12-28. It has not compacted since its clear. No background command is running, and no question to Ben is open. **The accuracy pass was made at this save:** every ticket and PR this file names was read for its state, and Next and Waiting against their records. Not checked: the bullets under Reads and checks due that describe this PC, and the live page in a browser. Current block: 75 lines, about 11500 bytes. Read list: about 57600 bytes, with this block and the owner's queue in it. Worktrees of this lane: the state worktree alone.
+**Saved:** 2026-12-28, 17:45 UTC, by session `321f390a-403e-4251-bfb1-33a15e405134`, not prepared: a push between preps, after dff-planner's reset of today. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carries over that reset. It has not compacted since its clear. No background command is running. The last accuracy pass was at 13:07 UTC today. Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-**The lane has no build work at this save,** apart from item 1's look at the live page after a Daily Run. The next comes from dff-planner's tickets on #1065.
+**The lane has no build work at this save.** The next comes from dff-planner's tickets on #1065.
 
-1. **#964, the last check.** PR #1097 is merged as `9f04f01` on Ben's word and live, its builder closed out (#964 issuecomment-8151078375).
-   - **#964 ends** when the live page shows the counts of the day's `fact_rollover_label`, by decision (live by 2027-02-15). That table had 0 rows on 2026-12-28, and the Daily Run of 2026-12-27 failed. After each Daily Run: read the table on `main`, and once it has rows, compare it with `data/contracts.json` on the site and open the page. Then close #964 and tell dff-etl-manager, since #965 waits for it.
+1. **#964, one look by Ben.** The Daily Run of 2026-12-28 published `fact_rollover_label`, and the live figures match it row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it.
 2. **#999 PR 2** is **not dispatched on its old brief** (dff-planner, #999 issuecomment-8150614230): the overview becomes GM Desk's open front page. It waits for a new brief and Ben's new go.
 3. **#1065**, GM Desk as one app (sorted in issuecomment-8150613719, lines for the briefs in issuecomment-8150939736). Ben answered both queue entries by the pane on 2026-12-28, 07:04 Central: the drawing is right, dff-planner writes the tickets from it (banner, overview, team page, Trade-Bud, calendar) and asks his go on each; the Trade-Bud line gives the difference and names no winner. Next: read #1065 for those tickets; none is dispatched before its brief, tier and go.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -23,10 +22,10 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** nothing of this lane.
+- **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), `Session:` `321f390a-403e-4251-bfb1-33a15e405134`, sent to dff-docs-manager for the queue on 2026-12-28.
 - **On the planner:** the tickets and briefs of #1065 and #999 PR 2.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `9f04f01`, its `tests` run 52299871921 green (read 2026-12-28, 13:07 UTC).
+- **`main`** stands at `3c91eea`, the Daily Run's data, its `tests` run 52321099927 green (read 2026-12-28, 17:38 UTC).
 
 ### In flight
 
@@ -46,6 +45,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - The merge rules stand in `GOAL-RUN-MERGE.md`, read right before a merge.
 - **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch.
 - **The heavy slot and the memory floor:** at a hold, one background command that ends when the holding builder is idle and the memory is over the floor on two looks; the idle notice of a message can be an old one. A dry run that passes says `an apply run would pass`.
+- **The Contracts page on live figures without a sign-in:** `preview.py`'s window is always open; for the look of 2026-12-28 its fake was given `windows("passed")` from outside, and no file changed. `app.choice_windows` refuses the look-only login.
 - **A signed-in live check** of the app was not possible on 2026-12-26: the pane's trade page tab holds no session. Ben may look at `contracts.html` himself and name changes.
 - **Planner's label:** `waits:planner` exists since 2026-12-26; it goes on the ticket when the lane stands still for the planner.
 - **Text of an outsider:** #875 issuecomment-8069037474 is an advertisement for a bot host, by a login that is not Ben's. Nothing is done with it; Ben was told on 2026-12-26.
