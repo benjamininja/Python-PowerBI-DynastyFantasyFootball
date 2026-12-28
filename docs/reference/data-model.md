@@ -394,7 +394,7 @@ that are true independent of the roster:
 | Column | Formula |
 |---|---|
 | `original_cap` | `CFG.total_cap` — static |
-| `reinvestment_cap` | In-season bonus cap charges |
+| `reinvestment_cap` | Cap the team bought for the season through a Reinvestment Tier (bylaws 11.2); added to cap room |
 
 **Current rule (#97, closed 2026-10-31; ADR-0016's amendment):** the ETL
 computes every cap figure once, in `notebooks/etl_cap.py`, and publishes it:
@@ -414,7 +414,10 @@ ETL-frozen implementation of the same math already sitting live on
 Money - Active - Current Year'`, `'Remaining Salary Cap'`) for Power BI,
 `discord_bot/capmath.py` for the bot. One formula (`original_cap -
 (active_roster_salary + dead_money + reinvestment_cap)`), implemented
-twice (DAX + pandas), not cached a third time in the parquet.
+twice (DAX + pandas), not cached a third time in the parquet. *(Changed
+2026-12-28, #980: the formula is now `original_cap + reinvestment_cap -
+(active_roster_salary + dead_money)`, in `etl_cap.team_cap`; the DAX measure
+still subtracts, until #624.)*
 
 **Changed again 2026-07-13** (same reasoning, one column later): stored
 `dead_money` dropped from `fact_fantasy_teams` too. A kept player's cap

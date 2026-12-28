@@ -398,9 +398,15 @@ def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
     assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money", "label", "price", "bar"}
 
 
-def test_the_cap_room_help_names_the_reinvestment_charge_as_the_ledger_subtracts_it():
+def test_the_cap_room_help_names_the_reinvestment_as_the_ledger_adds_it():
     (text,) = re.findall(r'cap_room: \{\s+name: "cap room",\s+text: "([^"]+)"', JS)
-    assert "salaries counted, the dead money and any reinvestment charge" in text
+    assert "after the salaries counted and the dead money, with any reinvestment the team bought added" in text
+    assert "charge" not in text
+
+
+def test_the_reinvestment_row_is_named_for_what_it_gives_not_as_a_charge():
+    assert '{ key: "reinvestment_cap", label: "Reinvestment", hideWhenZero: true }' in JS
+    assert "Reinvestment charge" not in JS
 
 
 def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():

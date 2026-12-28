@@ -49,7 +49,7 @@ const NOT_APPLICABLE = "—";
 const DOLLARS = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const CAP_ROWS = [
   { key: "original_cap", label: "Cap" },
-  { key: "reinvestment_cap", label: "Reinvestment charge", hideWhenZero: true },
+  { key: "reinvestment_cap", label: "Reinvestment", hideWhenZero: true },
   { key: "charged_salary", label: "Salaries counted" },
   { key: "dead_money", label: "Dead money" },
   { key: "cap_room", label: "Cap room" },
@@ -61,7 +61,7 @@ const CHOICE_WORDS = { keep: ["Keep", "Kept"], let_go: ["Let go", "Let go"] };
 const HELP = {
   cap_room: {
     name: "cap room",
-    text: "The cap left after the salaries counted, the dead money and any reinvestment charge, as the league's ledger figures it. This page does not work it out.",
+    text: "The cap left after the salaries counted and the dead money, with any reinvestment the team bought added, as the league's ledger figures it. This page does not work it out.",
   },
   dead_money: {
     name: "dead money",

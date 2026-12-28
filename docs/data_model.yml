@@ -1047,8 +1047,9 @@ tables:
       following year (contract_year < total_years, plus `Minor`) at the same
       salary, no slot exempt, so ir_salary and minors_salary are 0. dead_money
       is that season's rows of fact_dead_money only. cap_room is original_cap
-      - charged_salary - dead_money - reinvestment_cap; reinvestment_cap is an
-      in-season charge, 0 on the next-season row. The last four columns are
+      + reinvestment_cap - charged_salary - dead_money; reinvestment_cap is cap
+      a team bought for the season (bylaws 11.2), added on the current row and
+      0 on the next-season row. The last four columns are
       null on the next-season row. roster_captured_at is the roster's read
       instant; null on the current row marks a roster built from the ledger
       replay out of season, where slots are blank and every salary is charged.
@@ -1219,8 +1220,9 @@ tables:
       at that rate; every row is a drop on the ledger that ends a stint; every
       such drop of a guaranteed contract has a row. Read by 02h, which sums
       each season's rows into fact_team_cap (ADR-0016's #97 amendment); the
-      bot and trade-bud's cap readers read fact_team_cap, and trade-bud's team
-      page (#867) also reads this table to list each charge. Power BI loads
+      bot and trade-bud's cap readers read fact_team_cap, and trade-bud's
+      Contracts page (#868) also reads this table, through routers/contracts.py,
+      to list each charge. Power BI loads
       it as Fact_DeadMoney (#140): the three Dead Money - Active measures
       sum it by Dim_Season.relative_nfl_season_number.
 
@@ -2227,7 +2229,10 @@ other_tables:
       # that exists when this column is added takes (the season's last day, the
       # end of 2027-02-28 in America/New_York); it is a default for that ADD COLUMN
       # only and is dropped by the migration of its own that follows. That one is
-      # held by the destructive gate and applies on the owner's approval.
+      # held by the destructive gate and applies on the owner's approval. The
+      # `fill` stays for good (#687, #980): tests/test_migrations_gate.py admits
+      # the committed migration that drops the column's default only while the
+      # registry declares it, so removing it turns that test red.
       - { name: final_at, sql_type: timestamptz, fill: "timestamptz '2027-03-01 04:59:59+00'" }
 
 # The page's read path (ADR-0026 decision 10 point 1, #670). Each view runs as the
