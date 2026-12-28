@@ -379,6 +379,7 @@ class TestMainWiring:
             "cadence_line": lambda c: "",
             "run_steps": lambda *a, **k: events.append("steps") or
                                         [{"name": "x", "status": step_status, "detail": ""}],
+            "season_check": lambda results, day, raw_dir=None: (rp.etl_checks.season_hold_result(None), None),
             "plan_publish": lambda *a, **k: plan, "review_counts": lambda: {},
             "commit_data": lambda *a, **k: events.append("commit") or commit_line,
             "summarize": lambda *a, **k: "summary", "notify": lambda text: None,
