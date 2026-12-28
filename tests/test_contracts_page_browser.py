@@ -20,8 +20,9 @@ from urllib.parse import urlparse
 
 import pytest
 
-from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, DEAD_MONEY_UNKNOWN, UIDS, FakeBackend,
-                                choice_row, player, session, windows, with_players)
+from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, DEAD_MONEY_UNKNOWN, MINOR_TO_FIRST, UIDS,
+                                FakeBackend, choice_row, player, published, session, windows, with_players,
+                                with_rollover)
 
 pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -1550,3 +1551,223 @@ def test_the_status_of_a_card_is_in_the_page_before_its_text_is_set(tab):
     choice_button(page, "s-102", "keep").click()
     expect(status(page, "s-102")).to_have_text("Saved.")
     assert "Saved." in page.evaluate("window.__said")
+
+
+POOL = "Returns to the free agent pool after this season."
+FOLLOWS = "Follows today's contract. It can change when the commissioners make the move."
+PROVISIONAL = "It is provisional until the commissioners set the contracts."
+PUBLISHED_ROOM = "Next season counts the contracts already set for it. The line below takes off the free agents kept."
+NEXT_TITLE = "Next season 2027-28: "
+
+EXTRA = {"T1": [
+    player("s-110", "Nia Nochoice", "LB", "JJJ", 24, "FA", 600000.0, price=700000.0),
+    player("s-111", "Ned Late", "DB", "KKK", 25, "FA", 650000.0, price=650000.0),
+    player("s-112", "Cy Check", "DB", "LLL", 26, "FA", 500000.0, price=600000.0),
+    player("s-113", "Lee Letgo", "LB", "MMM", 23, "FA", 550000.0, price=800000.0),
+    player("s-120", "Mo Back", "WR", "NNN", 21, "1st", 1000000.0, moves=[BACK_TO_MINOR]),
+    player("s-121", "Min Stays", "WR", "OOO", 21, "1st", 900000.0, moves=[BACK_TO_MINOR]),
+    player("s-122", "Pia Promote", "WR", "PPP", 21, "Minor", 500000.0, moves=[MINOR_TO_FIRST]),
+    player("s-130", "Xan Early", "DL", "QQQ", 27, "X", 800000.0),
+]}
+ROWS = {
+    ("T1", "s-102"): published("kept", "X", 1500000.0),
+    ("T1", "s-101"): published("kept", "X", None),
+    ("T1", "s-110"): published("no_choice", None, None, "Release to the pool before the day"),
+    ("T1", "s-111"): published("not_applicable", None, None),
+    ("T1", "s-112"): published(None, None, None, "Check by hand: another team of the Conference kept the player"),
+    ("T1", "s-113"): published("let_go", None, None),
+    ("T1", "s-103"): published(None, "Minor", 500000.0),
+    ("T1", "s-104"): published(None, None, None, "Check by hand: no label has a rule"),
+    ("T1", "s-100"): published(None, "2nd", 5250000.0),
+    ("T1", "s-120"): published(None, "2nd", 1000000.0),
+    ("T1", "s-121"): published(None, "Minor", 900000.0),
+    ("T1", "s-122"): published(None, "2nd", 500000.0),
+    ("T1", "s-130"): published("kept", "X", 800000.0),
+    ("T2", "s-200"): published("kept", None, 3000000.0),
+    ("T2", "s-201"): published("let_go", None, None),
+}
+ROOMS = {"T1": {"value": None, "unpriced": ["Quinn Sample"]}, "T2": {"value": -2150000.0, "unpriced": []},
+         "T3": {"value": 12000000.0, "unpriced": []}}
+PUBLISHED_FILE = with_rollover(ROWS, ROOMS, extra=EXTRA)
+
+
+def choice_words(page, scorer_id, team="T1"):
+    one = card(page, scorer_id, team)
+    after = one.locator(".choice-after")
+    return one.locator(".choice-shown").text_content(), (after.text_content() if after.count() else None)
+
+
+def next_line(page, scorer_id, team="T1"):
+    return card(page, scorer_id, team).locator(".next-season-line").text_content()
+
+
+def test_after_the_deadline_each_free_agent_says_the_published_decision_in_its_words(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", windows("passed"), file=PUBLISHED_FILE)
+    assert choice_words(page, "s-102") == ("Kept.", "On an X contract next season.")
+    assert choice_words(page, "s-113") == ("Let go.", POOL)
+    assert choice_words(page, "s-110") == ("No choice made.", POOL), "the commissioners' action is not shown on a decided row"
+    assert choice_words(page, "s-111") == ("N/A: claimed after the deadline.", POOL)
+    assert choice_words(page, "s-112") == ("Check by hand: another team of the Conference kept the player", None)
+    assert choice_words(page, "s-130") == ("Kept.", "On an X contract next season."), "a kept player the commissioners relabelled early"
+    assert card(page, "s-104").locator(".choice").count() == 0, "a row that is not a free agent shows no action"
+    assert "Release to the pool" not in page.locator("#cards").text_content()
+    assert page.locator("button[data-choice]").count() == 0
+    assert backend.writes == []
+
+
+def test_after_the_deadline_every_card_says_next_season_in_its_label_and_salary(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", windows("passed"), file=PUBLISHED_FILE)
+    assert next_line(page, "s-102") == f"{NEXT_TITLE}X, $1,500,000"
+    assert next_line(page, "s-101") == f"{NEXT_TITLE}X, No price yet"
+    assert next_line(page, "s-113") == f"{NEXT_TITLE}Not on the roster"
+    assert next_line(page, "s-110") == f"{NEXT_TITLE}Not on the roster"
+    assert next_line(page, "s-111") == f"{NEXT_TITLE}Not on the roster"
+    assert next_line(page, "s-112") == f"{NEXT_TITLE}Check by hand"
+    assert next_line(page, "s-104") == f"{NEXT_TITLE}Check by hand", "an empty label with no decision"
+    assert next_line(page, "s-103") == f"{NEXT_TITLE}Minor, $500,000"
+    assert next_line(page, "s-130") == f"{NEXT_TITLE}X, $800,000"
+    pick(page, "T2")
+    assert card(page, "s-200", "T2").locator(".next-season-line").text_content() == f"{NEXT_TITLE}Check by hand", (
+        "kept with an unexpected label")
+
+
+def test_the_note_on_a_move_shows_only_where_the_open_move_would_change_the_published_label(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", windows("passed"), file=PUBLISHED_FILE)
+    for scorer, noted in (("s-103", True), ("s-120", True), ("s-121", False), ("s-122", False), ("s-102", False)):
+        note = card(page, scorer).locator(".follows-today")
+        assert note.count() == (1 if noted else 0), scorer
+        if noted:
+            assert note.text_content() == FOLLOWS
+    assert next_line(page, "s-120").startswith(f"{NEXT_TITLE}2nd, $1,000,000"), "the published label, never one worked out"
+    assert next_line(page, "s-103").startswith(f"{NEXT_TITLE}Minor, $500,000")
+
+
+@pytest.mark.parametrize("state, shown", [("open", False), ("passed", True), ("final", True)])
+def test_the_published_rows_show_only_once_the_window_is_not_open_whatever_the_table_holds(tab, state, shown):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", windows(state), file=PUBLISHED_FILE)
+    assert (card(page, "s-102").locator(".next-season-line").count() == 1) is shown
+    assert (page.locator(".choice-after").count() > 0) is shown
+    assert ("No choice made" in page.locator("#cards").text_content()) is shown
+    if not shown:
+        assert card(page, "s-110").locator(".choice-shown").text_content() == "No choice saved yet"
+    assert page.locator(".rollover-day").count() == (1 if shown else 0)
+    assert page.locator(".provisional").count() == (1 if state == "passed" else 0), "provisional until the final day"
+    if state == "final":
+        assert window_text(page) == "Final since Feb 28, 2027."
+    if shown:
+        assert page.locator(".rollover-day").text_content() == (
+            "Decisions and next season's labels are from the read of 3 Dec 2026. "
+            "A correction by the commissioners shows after the next daily run.")
+    assert backend.writes == []
+
+
+def test_an_empty_table_leaves_the_page_as_it_was_with_no_line_no_day_and_no_column(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", windows("passed"))
+    assert card(page, "s-102").locator(".choice-shown").text_content() == "Choices are being published"
+    for gone in (".next-season-line", ".choice-after", ".rollover-day", ".provisional", ".follows-today"):
+        assert page.locator(gone).count() == 0, gone
+    assert page.locator('.block[data-team="T1"] .choices-left').text_content() == "0 of 2 choices saved."
+    pick_league(page)
+    assert [th.text_content() for th in page.locator("table.league th").all()][-2:] == ["2027-28 price", "Due or decided"]
+    assert backend.writes == []
+
+
+def test_a_copy_with_no_row_keeps_its_live_choice_and_shows_no_line_for_next_season(tab):
+    _, open_page, _ = tab
+    file = with_rollover({("T1", "s-102"): published("kept", "X", 1500000.0)})
+    page, _ = open_page("owner", windows("passed"), choices=[choice_row("T1", "s-101", "keep")], file=file)
+    assert choice_words(page, "s-102") == ("Kept.", "On an X contract next season.")
+    assert choice_words(page, "s-101") == ("Kept", None)
+    assert card(page, "s-101").locator(".next-season-line").count() == 0
+    assert page.locator('.block[data-team="T1"] .choices-left').text_content() == "2 kept."
+    other, _ = open_page("owner", windows("passed"), file=file)
+    assert choice_words(other, "s-101") == ("Choices are being published", None)
+    assert other.locator('.block[data-team="T1"] .choices-left').text_content() == "1 kept, 1 being published."
+
+
+def test_a_teams_line_names_every_group_that_is_not_zero_and_one_group_alone(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("two", windows("passed"), file=PUBLISHED_FILE)
+    assert page.locator('.block[data-team="T1"] .choices-left').text_content() == (
+        "3 kept, 1 let go, 1 with no choice made, 1 claimed after the deadline, 1 to check by hand.")
+    assert page.locator('.block[data-team="T2"] .choices-left').text_content() == "1 kept, 1 let go."
+    one_group, _ = open_page("owner", windows("final"), file=with_rollover(
+        {("T1", "s-102"): published("let_go", None, None), ("T1", "s-101"): published("let_go", None, None)}))
+    assert one_group.locator('.block[data-team="T1"] .choices-left').text_content() == "2 let go."
+
+
+def test_the_filters_kept_and_let_go_count_the_published_decision_even_on_a_relabelled_copy(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", windows("passed"), file=PUBLISHED_FILE)
+    assert counts(page)["kept"] == 3 and counts(page)["let_go"] == 1
+    apply_filter(page, "kept")
+    assert sorted(order(page, "T1")) == ["s-101", "s-102", "s-130"]
+    pick_league(page)
+    assert counts(page)["kept"] == 4 and counts(page)["let_go"] == 2
+    apply_filter(page, "let_go")
+    assert sorted(league(page)) == [("T1", "s-113"), ("T2", "s-201")]
+    assert backend.writes == []
+
+
+def test_next_seasons_cap_room_takes_off_the_kept_players_of_every_team_once_published(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", windows("passed"), file=PUBLISHED_FILE)
+    assert room_of_block(page).text_content() == f"{ROOM} not known. No price yet for Quinn Sample."
+    pick(page, "T2")
+    assert page.locator(".team-overview .next-season").text_content() == PUBLISHED_ROOM
+    assert page.locator(".team-overview .next-room").text_content() == f"{ROOM} -$2,150,000."
+    assert page.locator("label.share").count() == 0
+    pick(page, "T3")
+    assert page.locator(".team-overview .next-room").text_content() == f"{ROOM} $12,000,000."
+    assert cell(page, "T3", "cap_room", NEXT) == "$40,000,000", "the cap table is the ledger's, not worked out"
+    pick(page, "T4")
+    assert page.locator(".team-overview .next-room").count() == 0, "a team with no published row has no figure"
+    assert page.locator(".team-overview .next-season").text_content() == (
+        "Next season counts the contracts already set for it, and no free agents yet.")
+    assert backend.writes == []
+
+
+def test_while_the_window_is_open_next_seasons_cap_room_stands_as_before_whatever_the_file_holds(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", windows("open"), file=PUBLISHED_FILE)
+    assert room_of_block(page).text_content() == f"{ROOM} $34,000,000."
+    pick(page, "T2")
+    assert page.locator(".team-overview .next-room").count() == 0
+
+
+def test_an_owner_and_a_commissioner_who_owns_a_team_see_the_same_rows_in_the_whole_league(tab):
+    _, open_page, _ = tab
+    seen = []
+    for person in ("owner", "two"):
+        page, _ = open_page(person, windows("passed"), file=PUBLISHED_FILE)
+        pick_league(page)
+        assert [th.text_content() for th in page.locator("table.league th").all()][-3:] == [
+            "2027-28 price", "Next season", "Due or decided"]
+        assert page.locator(".league-wrap .provisional").text_content() == PROVISIONAL
+        seen.append({(t, s): (league_cell(page, s, "next"), league_cell(page, s, "due")) for t, s in league(page)})
+    assert seen[0] == seen[1]
+    rows = seen[0]
+    assert rows[("T1", "s-102")][0] == "X, $1,500,000"
+    assert rows[("T1", "s-110")][0] == "Not on the roster"
+    assert rows[("T1", "s-103")][0] == f"Minor, $500,000{FOLLOWS}"
+    assert rows[("T1", "s-105")][0] == "—", "a copy with no row has no line"
+    assert "Let go." in rows[("T2", "s-201")][1]
+
+
+def test_on_a_phone_the_decisions_and_next_season_stay_inside_the_screen(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("two", windows("passed"), file=PUBLISHED_FILE)
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    pick_league(page)
+    assert "Next season" in page.locator('tr.league-row[data-scorer="s-102"] td[data-cell="next"]').evaluate(
+        "e => getComputedStyle(e, '::before').content")
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    pick(page, "T1")
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    assert card(page, "s-103").locator(".follows-today").is_visible()

@@ -101,6 +101,43 @@ def carries_next_season(contract_ids: pd.Series) -> pd.Series:
     return (contract_ids.eq(MINOR_CONTRACT).fillna(False) | termed).astype(bool)
 
 
+KEPT_DECISION = "kept"
+
+
+def next_cap_room_after_kept_free_agents(season_id: str | None) -> dict[str, dict]:
+    """Each team's next-season cap room with its kept free agents taken off (#964): the
+    published `cap_room` of the team's next season less `salary_next` of its `kept` rows in
+    fact_rollover_label, for every team that table holds a row for in `season_id`. A copy
+    whose contract already carries next season (`carries_next_season`, e.g. one the
+    commissioners relabelled early) is left out: next season's cap row counts it already.
+    A kept copy with no `salary_next` makes `value` None (unknown, never zero) and is
+    listed in `unpriced` by scorer_id. A team with no row has no entry, and neither does
+    any team while the table is empty or holds no row of the season. Computed here once;
+    the Contracts page prints it and the overview page reads it too."""
+    if season_id is None:
+        return {}
+    labels = read_parquet("fact_rollover_label")
+    labels = labels[labels["season_id"] == season_id]
+    if labels.empty:
+        return {}
+    cap = read_parquet("fact_team_cap")
+    cap = cap[cap["is_current_season"] == False].sort_values("season_id")  # noqa: E712 -- a nullable boolean column
+    room = {str(t): v for t, v in zip(cap["team_key"], cap["cap_room"])}
+    kept = labels[labels["decision"] == KEPT_DECISION]
+    kept = kept[~carries_next_season(kept["contract_now"]).to_numpy()]
+    out: dict[str, dict] = {}
+    for team_key in sorted(set(labels["team_key"].dropna().astype(str))):
+        mine = kept[kept["team_key"] == team_key]
+        missing = mine[mine["salary_next"].isna()]
+        base = room.get(team_key)
+        known = not len(missing) and base is not None and not pd.isna(base)
+        out[team_key] = {
+            "value": float(base) - float(mine["salary_next"].sum()) if known else None,
+            "unpriced": sorted(str(s) for s in missing["scorer_id"]),
+        }
+    return out
+
+
 STANCES = ("contending", "balanced", "future")
 
 # Stance primarily selects a ranking *source*: a contending team is buying this

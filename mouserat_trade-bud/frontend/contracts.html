@@ -94,6 +94,12 @@
   .status.good { color: var(--good); }
   .status.bad { color: var(--bad); }
   .next-room { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .choice { overflow-wrap: anywhere; }
+  .choice-after { display: block; color: var(--muted); font-size: 13px; }
+  .next-season-line { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .next-season-line .next-title { margin-right: 6px; color: var(--muted); }
+  .next-season-line .next-value { font-weight: 600; }
+  .follows-today, .provisional, .rollover-day { margin: 2px 0; overflow-wrap: anywhere; }
   label.share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 14px; }
   .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   button.filter[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -112,7 +118,7 @@
     table.league tr { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; background: var(--panel); }
     table.league td { border-top: none; padding: 2px 0; }
     table.league td::before { content: attr(data-label) ": "; color: var(--muted); font-size: 13px; }
-    table.league td[data-cell="due"]::before { display: block; }
+    table.league td[data-cell="due"]::before, table.league td[data-cell="next"]::before { display: block; }
   }
   details { margin-bottom: 14px; }
   summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }

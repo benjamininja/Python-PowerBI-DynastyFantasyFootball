@@ -11,6 +11,29 @@ const NEXT_ROOM = "Next season's cap room with the kept players";
 const NOT_SAVED = "The choice was not saved. The window may be closed or the save was refused. Reload to see what is saved.";
 const NEXT_SEASON_OWN = "Next season counts the contracts already set for it. The line below takes off the free agents you keep.";
 const NEXT_SEASON_OTHER = "Next season counts the contracts already set for it, and no free agents yet.";
+const NEXT_SEASON_PUBLISHED = "Next season counts the contracts already set for it. The line below takes off the free agents kept.";
+const POOL = "Returns to the free agent pool after this season.";
+const DECISION_WORDS = {
+  kept: ["Kept.", "On an X contract next season."],
+  let_go: ["Let go.", POOL],
+  no_choice: ["No choice made.", POOL],
+  not_applicable: ["N/A: claimed after the deadline.", POOL],
+};
+const OFF_THE_ROSTER = ["let_go", "no_choice", "not_applicable"];
+const DECISION_GROUPS = [
+  ["kept", "kept"],
+  ["let_go", "let go"],
+  ["no_choice", "with no choice made"],
+  ["not_applicable", "claimed after the deadline"],
+  ["check", "to check by hand"],
+  ["waiting", "being published"],
+];
+const NOT_ON_ROSTER = "Not on the roster";
+const CHECK_BY_HAND = "Check by hand";
+const NO_PRICE = "No price yet";
+const FOLLOWS_TODAY = "Follows today's contract. It can change when the commissioners make the move.";
+const PROVISIONAL = "It is provisional until the commissioners set the contracts.";
+const FIRST_CONTRACT = "1st";
 const SAVING = "Saving…";
 const MINE = "mine";
 const LEAGUE = "league";
@@ -420,6 +443,16 @@ function windowLine() {
   } else {
     wrap.appendChild(node("p", "No deadline set yet.", "window-main"));
   }
+  const from = rolloverDay();
+  if (isClosedForGood() && from) {
+    wrap.appendChild(node("p", `Decisions and next season's labels are from the read of ${from}. A correction by the commissioners shows after the next daily run.`, "muted rollover-day"));
+  }
+}
+
+function rolloverDay() {
+  const day = state.file ? state.file.rollover_as_of : null;
+  const parts = typeof day === "string" ? DAY_PATTERN.exec(day) : null;
+  return parts ? `${parts[3].replace(/^0/, "")} ${MONTHS[parts[2]]} ${parts[1]}` : null;
 }
 
 function priceSeason() {
@@ -430,6 +463,47 @@ function priceSeason() {
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
+function publishedRow(player) {
+  const row = player.rollover;
+  return isClosedForGood() && row && typeof row === "object" ? row : null;
+}
+
+function knownDecision(row) {
+  return row && Object.prototype.hasOwnProperty.call(DECISION_WORDS, row.decision) ? row.decision : null;
+}
+
+function hasDecision(player) {
+  return isFreeAgent(player) || knownDecision(publishedRow(player)) !== null;
+}
+
+function decisionGroup(team, player) {
+  if (!hasDecision(player) || !isClosedForGood()) {
+    return null;
+  }
+  const row = publishedRow(player);
+  if (row) {
+    return knownDecision(row) || "check";
+  }
+  const saved = state.choices.get(choiceKey(team.team_key, player.scorer_id, FA_KIND));
+  if (saved === "keep") {
+    return "kept";
+  }
+  return saved === "let_go" ? "let_go" : "waiting";
+}
+
+function publishedChoiceLine(line, row) {
+  const decision = knownDecision(row);
+  const said = decision ? DECISION_WORDS[decision] : null;
+  const action = typeof row.action === "string" ? row.action.trim() : "";
+  const shown = node("span", said ? said[0] : action || CHECK_BY_HAND, "choice-shown");
+  shown.dataset.decision = decision || "check";
+  line.appendChild(shown);
+  if (said) {
+    line.appendChild(node("span", said[1], "choice-after"));
+  }
+  return line;
+}
+
 function choiceLine(team, player) {
   const own = state.mine.has(team.team_key);
   const saved = state.choices.get(choiceKey(team.team_key, player.scorer_id, FA_KIND));
@@ -437,6 +511,10 @@ function choiceLine(team, player) {
   const line = node("div", null, "choice");
   line.appendChild(node("span", "Keep or let go:", "choice-title"));
   line.appendChild(document.createTextNode(" "));
+  const row = publishedRow(player);
+  if (row) {
+    return publishedChoiceLine(line, row);
+  }
   let text;
   let shown = "choice-shown";
   if (isClosedForGood()) {
@@ -546,7 +624,20 @@ function keptCopies(team) {
   return listOf(team.players).filter((player) => isFreeAgent(player) && savedChoice(team, player) === "keep");
 }
 
+function publishedRoom(team) {
+  const figure = team.next_cap_room_after_kept;
+  if (!isClosedForGood() || !figure || typeof figure !== "object") {
+    return null;
+  }
+  const unpriced = listOf(figure.unpriced).map((name) => name || "Unnamed player");
+  return { unpriced, value: unpriced.length === 0 && Number.isFinite(figure.value) ? figure.value : null };
+}
+
 function nextRoom(team) {
+  const published = publishedRoom(team);
+  if (published) {
+    return published;
+  }
   const next = nextSeason(team);
   const kept = keptCopies(team);
   const unpriced = kept.filter((player) => !Number.isFinite(player.price)).map((player) => player.name || "Unnamed player");
@@ -661,9 +752,8 @@ function choiceActions(team, player) {
 }
 
 function dueBlock(team, player) {
-  const fa = isFreeAgent(player);
   const due = node("div", null, "due");
-  if (fa) {
+  if (hasDecision(player)) {
     due.appendChild(choiceLine(team, player));
     const actions = choiceActions(team, player);
     if (actions) {
@@ -680,10 +770,58 @@ function dueBlock(team, player) {
       list.appendChild(moveRow(move));
     }
     due.appendChild(list);
-  } else if (!fa) {
+  } else if (!hasDecision(player)) {
     due.appendChild(node("p", "Nothing is due.", "muted nothing"));
   }
   return due;
+}
+
+function nextSeasonValue(row) {
+  const decision = knownDecision(row);
+  if (row.contract_next) {
+    let price = NOT_AVAILABLE;
+    if (Number.isFinite(row.salary_next)) {
+      price = money(row.salary_next);
+    } else if (decision === "kept") {
+      price = NO_PRICE;
+    }
+    return `${row.contract_next}, ${price}`;
+  }
+  return OFF_THE_ROSTER.includes(decision) ? NOT_ON_ROSTER : CHECK_BY_HAND;
+}
+
+function moveChangesLabel(player, row) {
+  if (!row.contract_next) {
+    return false;
+  }
+  return listOf(player.moves).some((move) => move.list_name === MINOR_LIST && (
+    (move.move_to === FIRST_CONTRACT && row.contract_next === MINOR_CONTRACT) ||
+    (move.move_to === MINOR_CONTRACT && row.contract_next !== MINOR_CONTRACT)));
+}
+
+function nextSeasonBlock(player, titled) {
+  const row = publishedRow(player);
+  if (!row) {
+    return null;
+  }
+  const wrap = node("div", null, "next-season-line");
+  if (titled) {
+    wrap.appendChild(node("span", Number.isInteger(state.file.price_season) ? `Next season ${priceSeason()}:` : "Next season:", "next-title"));
+    wrap.appendChild(document.createTextNode(" "));
+  }
+  wrap.appendChild(node("span", nextSeasonValue(row), "next-value"));
+  if (moveChangesLabel(player, row)) {
+    wrap.appendChild(node("div", FOLLOWS_TODAY, "follows-today muted"));
+  }
+  return wrap;
+}
+
+function hasPublished(teams) {
+  return isClosedForGood() && teams.some((team) => listOf(team.players).some((player) => publishedRow(player) !== null));
+}
+
+function provisionalNote(teams) {
+  return windowState() === "passed" && hasPublished(teams) ? node("p", PROVISIONAL, "muted provisional") : null;
 }
 
 function card(team, player) {
@@ -714,6 +852,10 @@ function card(team, player) {
     li.appendChild(price);
   }
   li.appendChild(salaryBar(player, fa ? player.price : player.salary));
+  const next = nextSeasonBlock(player, true);
+  if (next) {
+    li.appendChild(next);
+  }
   li.appendChild(dueBlock(team, player));
   return li;
 }
@@ -733,8 +875,8 @@ function hasMove(player, list) {
 const FILTERS = {
   all: { key: "all", name: "All", test: () => true },
   to_decide: { key: "to_decide", name: "To decide", test: (team, player) => undecided(team, player) || state.pinned.has(faKey(team, player)) },
-  kept: { key: "kept", name: "Kept", test: (team, player) => isFreeAgent(player) && savedChoice(team, player) === "keep" },
-  let_go: { key: "let_go", name: "Let go", test: (team, player) => isFreeAgent(player) && savedChoice(team, player) === "let_go" },
+  kept: { key: "kept", name: "Kept", test: (team, player) => decisionGroup(team, player) === "kept" },
+  let_go: { key: "let_go", name: "Let go", test: (team, player) => decisionGroup(team, player) === "let_go" },
   minor_to_1st: { key: "minor_to_1st", name: "Minor to 1st", test: (team, player) => hasMove(player, MINOR_LIST) },
   free_agents: { key: "free_agents", name: "Free agents", test: (team, player) => isFreeAgent(player) },
   all_minor: { key: "all_minor", name: "All Minor", test: (team, player) => player.contract_id === MINOR_CONTRACT },
@@ -848,6 +990,10 @@ function cardsSection(team, title) {
   const section = node("section", null, "team-cards");
   section.dataset.team = team.team_key;
   section.appendChild(node("h2", title));
+  const provisional = provisionalNote([team]);
+  if (provisional) {
+    section.appendChild(provisional);
+  }
   const players = listOf(team.players);
   const due = players.filter((player) => player.due);
   const expanded = state.expanded.has(team.team_key);
@@ -893,10 +1039,23 @@ function currentSeason(team) {
   return listOf(team.seasons).find((season) => season.is_current_season) || null;
 }
 
+function decisionsText(team, copies) {
+  const counts = new Map(DECISION_GROUPS.map(([key]) => [key, 0]));
+  for (const player of copies) {
+    const group = decisionGroup(team, player);
+    counts.set(group, counts.get(group) + 1);
+  }
+  const parts = DECISION_GROUPS.filter(([key]) => counts.get(key) > 0).map(([key, words]) => `${counts.get(key)} ${words}`);
+  return `${parts.join(", ")}.`;
+}
+
 function choicesLeftText(team) {
-  const copies = listOf(team.players).filter((player) => player.choice_kind === FA_KIND);
+  const copies = listOf(team.players).filter((player) => hasDecision(player));
   if (copies.length === 0) {
     return "No free agents to decide on.";
+  }
+  if (hasPublished([team])) {
+    return decisionsText(team, copies);
   }
   const saved = copies.filter((player) => state.choices.has(choiceKey(team.team_key, player.scorer_id, FA_KIND))).length;
   if (windowState() === "open") {
@@ -970,9 +1129,13 @@ function teamOverview(team) {
   }
   wrap.appendChild(dayNote(team));
   wrap.appendChild(deadMoneyLine(state.file.dead_money_as_of, "cap"));
-  wrap.appendChild(node("p", state.mine.has(team.team_key) ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"));
-  if (state.mine.has(team.team_key)) {
+  const published = publishedRoom(team) !== null;
+  const own = state.mine.has(team.team_key);
+  wrap.appendChild(node("p", published ? NEXT_SEASON_PUBLISHED : own ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"));
+  if (own || published) {
     wrap.appendChild(nextRoomLine(team, "p"));
+  }
+  if (own) {
     wrap.appendChild(shareSwitch(team));
   }
   return wrap;
@@ -985,8 +1148,9 @@ function leagueColumns() {
     { cell: "position", label: "Position" },
     { cell: "salary", label: "Salary now" },
     { cell: "price", label: `${priceSeason()} price` },
+    { cell: "next", label: "Next season" },
     { cell: "due", label: "Due or decided" },
-  ];
+  ].filter((column) => column.cell !== "next" || hasPublished(listOf(state.file.teams)));
 }
 
 function leagueRow(team, player) {
@@ -1002,11 +1166,19 @@ function leagueRow(team, player) {
     price: fa ? (player.price === null || player.price === undefined ? "No price yet" : money(player.price)) : NOT_APPLICABLE,
   };
   for (const column of leagueColumns()) {
-    const cell = node("td", column.cell === "due" ? null : values[column.cell]);
+    const cell = node("td", column.cell === "due" || column.cell === "next" ? null : values[column.cell]);
     cell.dataset.cell = column.cell;
     cell.dataset.label = column.label;
     if (column.cell === "due") {
       cell.appendChild(dueBlock(team, player));
+    }
+    if (column.cell === "next") {
+      const next = nextSeasonBlock(player, false);
+      if (next) {
+        cell.appendChild(next);
+      } else {
+        cell.textContent = NOT_APPLICABLE;
+      }
     }
     row.appendChild(cell);
   }
@@ -1024,6 +1196,10 @@ function leagueTable() {
   if (rows.length === 0) {
     wrap.appendChild(isPlain() ? node("p", "Nothing is due in the league.", "muted none-due") : node("p", noHitText(), "muted no-hit"));
     return wrap;
+  }
+  const provisional = provisionalNote(viewTeams());
+  if (provisional) {
+    wrap.appendChild(provisional);
   }
   const table = node("table", null, "league");
   const head = node("tr");

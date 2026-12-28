@@ -8,6 +8,10 @@ for this season and the next from fact_team_cap, every dead money charge from
 fact_dead_money, the day the dead money is from (#927) and the locked price of the FA choice
 from fact_salary_price_list. The helpers that read them were those of the retired choices
 and team pages. The Year-2 choice kind (`resign`) is not here: its rule waits for #560.
+After the deadline (#964) each copy also carries its published row of fact_rollover_label
+(the decision and the expected label and salary of next season), joined on season, team and
+scorer_id, and each team the cap room that takes its kept free agents off
+(da.next_cap_room_after_kept_free_agents). The page works out neither a label nor a salary.
 Computed here and only exported (ADR-0012). No choice and no share state is read: they stay
 live under row-level security."""
 
@@ -31,6 +35,8 @@ MOVE_LISTS = ("minor-to-1st", "expiring")
 SOON_DAYS = 7
 FA_CONTRACT = "FA"
 FA_KIND = "fa_keep"
+# The four words of fact_rollover_label.decision, held equal to the table's check by a test.
+DECISIONS = ("kept", "let_go", "no_choice", "not_applicable")
 _LAST = float("inf")
 
 SEASON_FIELDS = ("original_cap", "reinvestment_cap", "charged_salary", "ir_salary",
@@ -173,6 +179,49 @@ def _moves() -> dict[tuple[str, str], list[dict]]:
     return out
 
 
+def _word(value) -> str | None:
+    """A text cell as a word: stripped, and None for a missing or blank one."""
+    text = _text(value)
+    return None if text is None or not text.strip() else text.strip()
+
+
+def _rollover(season_id: str | None) -> dict[tuple[str, str], dict]:
+    """The published row of each copy of `season_id` in fact_rollover_label (#559), by team
+    and scorer_id. Joined on the season too: after the rollover the step writes nothing and its
+    rows stay on the season that ended, so a roster of the new season matches none of them.
+    A decision outside the table's four words, and a contract_next that dim_contract does not
+    hold, are written as empty: the page then says to check by hand, and prints no label it
+    cannot vouch for. `action` is the commissioners' instruction; it is kept only where there
+    is no decision, which is where the page says to check by hand."""
+    if season_id is None:
+        return {}
+    labels = da.read_parquet("fact_rollover_label")
+    labels = labels[labels["season_id"] == season_id].dropna(subset=["team_key", "scorer_id"])
+    if labels.empty:
+        return {}
+    contracts = set(da.read_parquet("dim_contract")["contract_id"].dropna().astype(str))
+    out = {}
+    for row in labels.itertuples(index=False):
+        decision, label = _word(row.decision), _word(row.contract_next)
+        decision = decision if decision in DECISIONS else None
+        out[(str(row.team_key), str(row.scorer_id))] = {
+            "decision": decision,
+            "contract_next": label if label in contracts else None,
+            "salary_next": _number(row.salary_next),
+            "action": _word(row.action) if decision is None else None,
+        }
+    return out
+
+
+def _after_kept(figure: dict | None, players: list[dict]) -> dict | None:
+    """The team's entry of da.next_cap_room_after_kept_free_agents, with the name of each
+    kept player who has no price (the page names him). None when the table has no row of the team."""
+    if figure is None:
+        return None
+    names = {p["scorer_id"]: p["name"] for p in players}
+    return {"value": figure["value"], "unpriced": [names.get(s) for s in figure["unpriced"]]}
+
+
 def _sort_key(player: dict, order: dict[str, tuple[float, float]]) -> tuple:
     """Offense then defense, by dim_position's two orders; within a position the highest
     price, then the highest salary, then the name, then scorer_id. What is unknown comes last."""
@@ -219,6 +268,8 @@ def contracts() -> dict:
         if pd.notna(s) and pd.notna(p)}
     groups = sorted(order, key=order.get)
     moves = _moves()
+    rollover = _rollover(season_id)
+    after_kept = da.next_cap_room_after_kept_free_agents(season_id)
     today = _today()
 
     listed = set(teams["team_key"])
@@ -238,6 +289,8 @@ def contracts() -> dict:
             nfl_team = _text(listed_as["nfl_team"])
         fa = row.contract_id == FA_CONTRACT
         copy_moves = moves.get((str(row.team_key), scorer_id), [])
+        published = rollover.get((str(row.team_key), scorer_id))
+        decided = published is not None and published["decision"] is not None
         by_team.setdefault(row.team_key, []).append({
             "scorer_id": scorer_id,
             "name": (_text(players.at[row.gsis_id, "display_name"]) if known else None)
@@ -251,7 +304,8 @@ def contracts() -> dict:
             "price": price.get(scorer_id) if fa else None,
             "choice_kind": FA_KIND if fa else None,
             "moves": copy_moves,
-            "due": fa or bool(copy_moves),
+            "due": fa or bool(copy_moves) or decided,
+            "rollover": published,
         })
 
     league = [p for rows in by_team.values() for p in rows]
@@ -269,11 +323,13 @@ def contracts() -> dict:
             "seasons": _seasons(mine),
             "drops": _drops(_charged(dead, team_key, mine), players, by_scorer),
             "players": sorted(by_team.get(team_key, []), key=lambda p: _sort_key(p, order)),
+            "next_cap_room_after_kept": _after_kept(after_kept.get(team_key), by_team.get(team_key, [])),
         })
     return {
         "season_id": season_id,
         "price_season": price_season,
         "dead_money_as_of": da.dead_money_as_of(),
+        "rollover_as_of": da.dead_money_as_of() if rollover else None,
         "expiring_opens_on": _expiring_opens_on(season_id),
         "salary_range": _salary_range(league, groups),
         "teams": out,

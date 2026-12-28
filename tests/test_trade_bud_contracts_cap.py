@@ -92,6 +92,10 @@ def _tables():
                                             "reason": [], "status": []}),
         "dim_scoring_period": pd.DataFrame({"season_id": ["2026-2027"], "period": [17],
                                             "end_date": pd.to_datetime(["2027-01-10"])}),
+        "dim_contract": pd.DataFrame({"contract_id": ["FA", "1st"], "contract_year": [None, 1], "total_years": [None, 2]}),
+        "fact_rollover_label": pd.DataFrame(columns=[
+            "season_id", "team_key", "scorer_id", "gsis_id", "contract_now", "salary_now", "contract_was",
+            "salary_was", "decision", "contract_next", "salary_next", "action"]),
     }
 
 

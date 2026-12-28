@@ -44,7 +44,10 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
   pareto.py           asset valuation + trade asymmetry math
   routers/            teams, assets, positional, trade, contracts, overview
   routers/contracts.py  GM Desk's Contracts page (#868): each team's roster with contract, position
-                      group, FA price and due moves, beside its cap and dead money (data/contracts.json,
+                      group, FA price and due moves, beside its cap and dead money, and each
+                      copy's published row of fact_rollover_label (#964: the decision and next
+                      season's label and salary) with each team's next cap room less its kept free
+                      agents (data_access.next_cap_room_after_kept_free_agents) (data/contracts.json,
                       written by the exporter)
   routers/overview.py   GM Desk's overview page (#999): per team the cap room of this season and the
                       next, the age, the activity and the rank at each position on contract players
@@ -59,7 +62,9 @@ frontend/app.html   The app's signed-in shell (#786): Discord sign-in through Su
                       build; its CSP pins network calls to the one backend.
 frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the whole league), the
   contracts.js        window line, the overview, filters with counts and a search by name, a
-                      card per player with what is due, and dead money by drop
+                      card per player with what is due, and dead money by drop; once the deadline
+                      has passed, each free agent's published decision and every copy's next
+                      season (#964)
                       (data/contracts.json, from routers/contracts.py); the owner's teams, the
                       window and the saved choices through the Data API. It writes the owner's
                       choices and the share switch through the Data API, only while a window is

@@ -116,7 +116,25 @@ def _tables():
             "season_id": ["2026-2027", "2026-2027", "2026-2027", "2027-2028", "2025-2026"],
             "period": [17, 1, 2, 1, 18],
             "end_date": pd.to_datetime(["2027-01-10", "2026-09-10", "2026-09-17", "2027-09-16", "2026-01-12"])}),
+        "dim_contract": pd.DataFrame({
+            "contract_id": ["FA", "Minor", "1st", "2nd", "X", "Tag"],
+            "contract_year": [None, None, 1, 2, 1, 1], "total_years": [None, None, 2, 2, 2, 1]}),
+        "fact_rollover_label": _labels([]),
     }
+
+
+LABEL_COLUMNS = ["season_id", "team_key", "scorer_id", "gsis_id", "contract_now", "salary_now", "contract_was",
+                 "salary_was", "decision", "contract_next", "salary_next", "action"]
+
+
+def _label(team, scorer, now, decision, label, salary, action=None, season="2026-2027"):
+    return {"season_id": season, "team_key": team, "scorer_id": scorer, "gsis_id": None, "contract_now": now,
+            "salary_now": 1.0, "contract_was": None, "salary_was": None, "decision": decision,
+            "contract_next": label, "salary_next": salary, "action": action}
+
+
+def _labels(rows):
+    return pd.DataFrame(rows, columns=LABEL_COLUMNS)
 
 
 def _run(monkeypatch, tables=None):
@@ -168,7 +186,7 @@ def test_a_player_row_carries_the_fields_the_page_prints(monkeypatch):
     p = _players(_run(monkeypatch), "T1")["s1"]
     assert p == {"scorer_id": "s1", "name": "Pat Placeholder", "position": "WR", "nfl_team": "AAA", "age": 26,
                  "contract_id": "FA", "salary": 5.0, "roster_slot": "Starter", "price": 7.0,
-                 "choice_kind": "fa_keep", "moves": [], "due": True}
+                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None}
 
 
 def test_an_age_is_whole_years_to_the_day_and_null_when_the_date_is_missing_or_bad(monkeypatch):
@@ -372,3 +390,121 @@ def test_the_dev_server_serves_the_route():
     server = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(server)
     assert "/contracts/roster" in {route.path for route in server.app.routes}
+
+
+PUBLISHED = [
+    _label("T1", "s1", "FA", "kept", "X", 7.0),
+    _label("T1", "s12", "FA", "kept", "X", None),
+    _label("T1", "s7", "FA", "let_go", None, None),
+    _label("T1", "s2", "1st", None, "2nd", 9.0),
+    _label("T3", "s300", "FA", "kept", "X", 5.0),
+    _label("T2", "s8", "1st", None, "2nd", 2.0),
+]
+
+
+def _published(monkeypatch, rows=PUBLISHED):
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(rows)
+    return _run(monkeypatch, tables)
+
+
+def _room(out, key):
+    return _team(out, key)["next_cap_room_after_kept"]
+
+
+def test_a_copy_carries_its_published_row_and_a_copy_with_none_carries_null(monkeypatch):
+    out = _published(monkeypatch)
+    t1 = _players(out, "T1")
+    assert t1["s1"]["rollover"] == {"decision": "kept", "contract_next": "X", "salary_next": 7.0, "action": None}
+    assert t1["s7"]["rollover"] == {"decision": "let_go", "contract_next": None, "salary_next": None, "action": None}
+    assert t1["s2"]["rollover"] == {"decision": None, "contract_next": "2nd", "salary_next": 9.0, "action": None}
+    assert t1["s3"]["rollover"] is None, "a copy claimed since the last run has no row"
+    assert out["rollover_as_of"] == "2026-12-03"
+
+
+def test_an_empty_table_gives_no_row_no_day_and_no_cap_room_figure(monkeypatch):
+    out = _run(monkeypatch)
+    assert all(p["rollover"] is None for t in out["teams"] for p in t["players"])
+    assert out["rollover_as_of"] is None
+    assert [t["next_cap_room_after_kept"] for t in out["teams"]] == [None, None, None]
+
+
+def test_the_row_is_joined_on_the_season_and_the_team_as_well_as_the_player(monkeypatch):
+    over = _published(monkeypatch, [_label("T1", "s1", "FA", "kept", "X", 7.0, season="2025-2026")])
+    assert _players(over, "T1")["s1"]["rollover"] is None, "rows of a season that is over match no copy of this one"
+    assert over["rollover_as_of"] is None and _room(over, "T1") is None
+    other = _published(monkeypatch, [_label("T2", "s1", "FA", "kept", "X", 7.0)])
+    assert _players(other, "T1")["s1"]["rollover"] is None, "the same scorer on another team is not this copy"
+
+
+def test_an_unexpected_decision_or_label_is_written_as_empty_and_action_stays_only_where_there_is_no_decision(monkeypatch):
+    out = _published(monkeypatch, [
+        _label("T1", "s1", "FA", "maybe", "ZZ", 7.0, action="Set by hand"),
+        _label("T1", "s12", "FA", "kept", "X", 7.0, action="Release to the pool before the day"),
+        _label("T1", "s7", "FA", "", "  ", None, action=" Check by hand: another team kept him "),
+        _label("T1", "s2", "1st", None, "2nd", 9.0, action=float("nan"))])
+    t1 = _players(out, "T1")
+    assert t1["s1"]["rollover"] == {"decision": None, "contract_next": None, "salary_next": 7.0, "action": "Set by hand"}
+    assert t1["s12"]["rollover"]["action"] is None, "no other row shows the commissioners' instruction"
+    assert t1["s7"]["rollover"] == {"decision": None, "contract_next": None, "salary_next": None,
+                                    "action": "Check by hand: another team kept him"}
+    assert t1["s2"]["rollover"]["action"] is None
+
+
+def test_a_copy_with_a_published_decision_is_due_whatever_its_label_is_today(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s6", "X", "kept", "X", 1.0), _label("T1", "s2", "1st", None, "2nd", 9.0)])
+    t1 = _players(out, "T1")
+    assert t1["s6"]["contract_id"] == "1st" and t1["s6"]["choice_kind"] is None and t1["s6"]["due"] is True
+    assert t1["s2"]["due"] is False, "a label with no decision is not a decision"
+
+
+def test_the_four_decisions_are_the_check_of_the_published_table():
+    text = (REPO / "docs" / "data_model.yml").read_text(encoding="utf-8")
+    (words,) = re.findall(r'name: fact_rollover_label\n(?:.*\n)*?\s+- "decision IN \(([^)]*)\)"', text)
+    assert tuple(w.strip().strip("'") for w in words.split(",")) == contracts.DECISIONS
+
+
+def test_the_cap_room_after_the_kept_free_agents_takes_their_prices_off_each_teams_next_season(monkeypatch):
+    out = _published(monkeypatch, [r for r in PUBLISHED if r["scorer_id"] != "s12"])
+    assert _room(out, "T1") == {"value": 33.0, "unpriced": []}
+    assert _room(out, "T3") == {"value": 35.0, "unpriced": []}, "another team's kept player counts too"
+    assert _room(out, "T2") == {"value": None, "unpriced": []}, "a team with no next season row has no figure"
+
+
+def test_a_kept_player_with_no_price_makes_the_figure_unknown_and_is_named(monkeypatch):
+    room = _room(_published(monkeypatch), "T1")
+    assert room == {"value": None, "unpriced": ["Vic Vee"]}
+
+
+def test_a_kept_copy_that_next_season_already_counts_is_not_taken_off_again(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s1", "X", "kept", "X", 7.0), _label("T1", "s12", "X", "kept", "X", None)])
+    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}, "relabelled early, so in the next season row"
+
+
+def test_a_team_with_rows_and_no_kept_player_has_its_published_figure(monkeypatch):
+    assert _room(_published(monkeypatch), "T3")["value"] == 35.0
+    out = _published(monkeypatch, [_label("T1", "s2", "1st", None, "2nd", 9.0)])
+    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}
+    assert _room(out, "T3") is None, "no row, no figure"
+
+
+def test_the_figure_function_reads_the_season_it_is_given_and_none_gives_nothing(monkeypatch):
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(PUBLISHED)
+    monkeypatch.setattr(contracts.da, "read_parquet", lambda name: tables[name])
+    assert contracts.da.next_cap_room_after_kept_free_agents(None) == {}
+    assert contracts.da.next_cap_room_after_kept_free_agents("2025-2026") == {}
+    assert contracts.da.next_cap_room_after_kept_free_agents("2026-2027")["T3"] == {"value": 35.0, "unpriced": []}
+    assert contracts.da.next_cap_room_after_kept_free_agents("2026-2027")["T1"] == {"value": None, "unpriced": ["s12"]}
+
+
+def test_the_published_rows_reach_the_file_as_strict_json(monkeypatch, tmp_path):
+    src = (REPO / "mouserat_trade-bud" / "export_static.py").read_text(encoding="utf-8")
+    ns = {"json": json, "Path": Path, "pd": pd}
+    exec(src[src.index("def _nulls_for_nan"): src.index("def export(")], ns)
+    rows = [dict(r, salary_next=float("nan")) if r["scorer_id"] == "s12" else r for r in PUBLISHED]
+    path = tmp_path / "contracts.json"
+    ns["_write_json"](path, _published(monkeypatch, rows))
+    parsed = json.loads(path.read_text(encoding="utf-8"), parse_constant=lambda token: pytest.fail(token))
+    assert _players(parsed, "T1")["s12"]["rollover"]["salary_next"] is None
+    assert _room(parsed, "T1") == {"value": None, "unpriced": ["Vic Vee"]}
