@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 21:55Z, session `f504d621-169c-4bc7-95f5-bffb40f964ab`. At work, not prepared for a clear. dff-planner's reset of 2026-12-28, about 21:05Z, started it, and Ben's `session-dispatch` word of 2026-12-28 carried over. Not compacted since the last clear. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 21:20Z, session `f504d621-169c-4bc7-95f5-bffb40f964ab`. At work, not prepared for a clear. dff-planner's reset of 2026-12-28, about 21:05Z, started it, and Ben's `session-dispatch` word of 2026-12-28 carried over. Not compacted since the last clear. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
