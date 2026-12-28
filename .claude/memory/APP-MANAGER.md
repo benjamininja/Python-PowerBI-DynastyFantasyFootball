@@ -6,17 +6,15 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 19:30 UTC, by session `321f390a-403e-4251-bfb1-33a15e405134`, not prepared: a push between preps, after dff-planner's reset of today. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carries over that reset. It has not compacted since its clear. One background command waits for #1065 (Waiting). The last accuracy pass was at 13:07 UTC today. Worktrees of this lane: the state worktree alone.
+**Saved:** 2026-12-28, 20:20 UTC, by session `321f390a-403e-4251-bfb1-33a15e405134`, **prepared, just under the 300K limit**, with the builder of #1065 at work. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's reset of the same day. It has not compacted since its clear. No background command is running, and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Current block: 75 lines, about 12300 bytes. Worktrees of this lane: the state worktree and `a1065-banner`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-**First: dispatch #1065** (item 3), as soon as what it waits for is there.
-
-1. **#964, one look by Ben.** The Daily Run of 2026-12-28 published `fact_rollover_label`, and the live figures match it row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it.
+1. **#1065, the banner and one look,** is at work (In flight). When its builder reports the PR green: the re-proof with `export_static.py --out _site`, the code review, and one look for Ben **before the merge question**: `preview.py` from the PR's branch, with the front page, Contracts and the review queue. A change he asks for there goes into the same PR. Then his merge word, the merge, the closeout, and one look at the live pages. Ben's go and the words of the four buttons: #1065 issuecomment-8159297793.
 2. **#999 PR 2**, the overview as GM Desk's front page: Ben's go is given (#999 issuecomment-8159298491) and the new brief stands in the body, tier high. Dispatched only after #1065's PR is merged, since both change `app.html`. Ben sees it in the local preview before the merge question.
-3. **#1065**, the banner and one look: medium, heavy, builder name `a1065-banner`. Ben's go and his words for the review page's four buttons: #1065 issuecomment-8159297793, read in dff-planner's transcript. The brief is the one in the body plus those words; the dry run of 18:05 UTC was right. At the dispatch: read the ticket again and the weekly usage (7% on 2026-12-28), post the lane line, move the card to In Progress. **Before the merge question** dff-app-manager starts `preview.py` from the PR's branch and Ben sees the three pages; a change he asks for goes into the same PR.
+3. **#964, one look by Ben.** The live figures match `fact_rollover_label` row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
@@ -24,13 +22,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 - **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), `Session:` `321f390a-403e-4251-bfb1-33a15e405134`, sent to dff-docs-manager for the queue on 2026-12-28.
 - **On the planner:** the tickets of the team page and Trade-Bud; the calendar's are filed, #1111 (database) and #1112 (page and form).
-- **For #1065:** the heavy slot alone. The logo and #980 are on `main`, and the card stands in Ready. The start of 19:23 UTC was refused, with nothing made: a dugout-standard builder had taken the slot after a free dry run. One background command looks for two free dry runs in a row, and ends; the start is then the first call.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `a44c5f5` (PR #1110), its `tests` run 52366704146 still at work at 19:25 UTC; `a50e4ec` before it is green.
+- **`main`** stands at `2e86d4d` (PR #1117), its `tests` run 52371336540 green (read 2026-12-28, 20:16 UTC).
 
 ### In flight
 
-- Nothing: no builder and no open PR of this lane.
+- **`a1065-banner`**, session `89500fd8-8c45-4665-8987-86f5edd93e8e` (short id `89500fd8`), on #1065: medium, heavy, base `2e86d4d`, started 2026-12-28, 20:14 UTC (#1065 issuecomment-8163014840). No PR yet. It messages dff-app-manager when CI is green, at a park and at a denied call. While it works, this lane starts nothing on the files of its brief.
 
 ### Peers
 
@@ -53,7 +50,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **With the next `pbi/` change:** the leftover Q&A entry of the dropped column `adp` in `cultures/en-US.tmdl` goes too, since PR #1037 (etl lane) has merged. It breaks nothing.
 - **A builder's settings deny `gh api`:** a brief names a comment by its opening words, read with `gh pr view` or `gh issue view` and `--comments`.
 - **Closeout:** `git fetch origin`, stop the idle session by its short id, wait until its process is gone, the dry run, the apply, then `claude rm`. A builder of an earlier session is closed out on Ben's direct word, so the merge question asks for both.
-- **Dispatch:** since tools PR #539 `dispatch.ps1` takes `-Ticket <n>`, which checks who wrote the ticket's body; this lane passes it each time. Read the ticket's text and comments again right before the dry run. A builder is told to open its PR without `--draft`. A bot ticket's proof is CI's `bot-tests`: this PC has no `discord`. A builder can't run `python -c` or a script of its own in `builder-state/`; a read of the tables goes in a test.
+- **The heavy slot** can be taken between a free dry run and the start (2026-12-28): the wait asks for two free looks 20 seconds apart, and the start is the first call after it.
+- **Dispatch:** the weekly usage is read first since tools PR #591. Since tools PR #539 `dispatch.ps1` takes `-Ticket <n>`, which checks who wrote the ticket's body; this lane passes it each time. Read the ticket's text and comments again right before the dry run. A builder is told to open its PR without `--draft`. A bot ticket's proof is CI's `bot-tests`: this PC has no `discord`. A builder can't run `python -c` or a script of its own in `builder-state/`; a read of the tables goes in a test.
 - **This file:** enter its worktree first, copy the text in from the scratchpad, and push in a call of its own that does not name `main`.
 - **The builders' list:** `claude agents --json` with `jq` in Git Bash.
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
