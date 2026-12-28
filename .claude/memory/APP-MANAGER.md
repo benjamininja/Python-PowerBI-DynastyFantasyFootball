@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 20:34 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, **not prepared**, with #1065 between two builders (In flight). dff-planner reset this chat on 2026-12-28; Ben's `session-dispatch` word, typed here the same day, carried over. It has not compacted since its clear. One background command is running, the wait for the heavy slot, and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree and `a1065-banner`.
+**Saved:** 2026-12-28, 20:38 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, **not prepared**, with the second builder of #1065 at work. dff-planner reset this chat on 2026-12-28; Ben's `session-dispatch` word, typed here the same day, carried over. It has not compacted since its clear. No background command is running, and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree and `a1065-banner`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#1065, the banner and one look,** waits for the heavy slot, then a fresh builder goes on (In flight). When that builder reports the PR green: the re-proof with `export_static.py --out _site`, the code review, and one look for Ben **before the merge question**: `preview.py` from the PR's branch, with the front page, Contracts and the review queue. A change he asks for there goes into the same PR. Then his merge word, the merge, the closeout, and one look at the live pages. Ben's go and the words of the four buttons: #1065 issuecomment-8159297793.
+1. **#1065, the banner and one look,** is at work (In flight). When its builder reports the PR green: the re-proof with `export_static.py --out _site`, the code review, and one look for Ben **before the merge question**: `preview.py` from the PR's branch, with the front page, Contracts and the review queue. A change he asks for there goes into the same PR. Then his merge word, the merge, the closeout, and one look at the live pages. Ben's go and the words of the four buttons: #1065 issuecomment-8159297793.
 2. **#999 PR 2**, the overview as GM Desk's front page: Ben's go is given (#999 issuecomment-8159298491) and the new brief stands in the body, tier high. Dispatched only after #1065's PR is merged, since both change `app.html`. Ben sees it in the local preview before the merge question.
 3. **#964, one look by Ben.** The live figures match `fact_rollover_label` row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -24,11 +24,11 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), in the queue with this session's id on its `Session:` line (read 2026-12-28, 20:30 UTC).
 - **On the planner:** the briefs of #1107 and #1108, once #1065 and then #999 PR 2 are on `main`.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `2e86d4d` (PR #1117), its `tests` run 52371336540 green (read 2026-12-28, 20:16 UTC).
+- **`main`** stands at `f9d7de3` (PR #1122, etl lane); its `tests` run 52380412211 was in progress at 20:36 UTC. No merge before it is green.
 
 ### In flight
 
-- **`a1065-banner`**, on #1065: medium, heavy, base `2e86d4d`. The first builder (`89500fd8`) saved at 300K tokens with four commits pushed, head `b5083a5`, and no PR (state-back: #1065 issuecomment-8163429398); it is stopped. **A fresh one follows on the same go:** `dispatch.ps1` with the same name, medium, `-Ticket 1065 -NoSetup -Heavy`, and a prompt of the ticket's brief under a head that links the state-back, the plan (issuecomment-8163068435) and Ben's go (issuecomment-8159297793). The dry run of 20:32 UTC held: `a290-coach-answers` of dugout-standard-app has the heavy slot. While this work is open, this lane starts nothing on the files of its brief.
+- **`a1065-banner`**, session `6f1852dc-1656-41ab-bd87-e088bf2953eb` (short id `6f1852dc`), on #1065: medium, heavy, started 2026-12-28, 20:36 UTC, on the branch of the first builder at `b5083a5` (#1065 issuecomment-8163551535). The first one (`89500fd8`) saved at 300K tokens and is stopped; its state-back is #1065 issuecomment-8163429398. No PR yet. It messages dff-app-manager when CI is green, at a park and at a denied call. While it works, this lane starts nothing on the files of its brief. For Ben at the preview: two status colors in the script of `trade.html` stay old pink and grey, since the brief allows no change to that script.
 
 ### Peers
 
