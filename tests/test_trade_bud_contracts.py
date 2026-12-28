@@ -31,6 +31,7 @@ from routers import contracts  # noqa: E402
 
 TODAY = pd.Timestamp("2026-12-26")
 CAPTURED = pd.Timestamp("2026-11-22T15:30:00", tz="UTC")
+ROSTER_READ = pd.Timestamp("2026-12-27T15:00:00", tz="UTC")
 
 
 def _cap_rows(team_key, with_next=True):
@@ -48,7 +49,8 @@ def _roster_rows():
     def row(team, scorer, gsis, contract, value, slot):
         return {"team_key": team, "scorer_id": scorer, "gsis_id": gsis, "contract_id": contract,
                 "contract_value": value, "roster_slot": slot, "season": "2026-2027",
-                "ledger_captured_at": pd.Timestamp("2026-12-03T15:00:00", tz="UTC")}
+                "ledger_captured_at": pd.Timestamp("2026-12-03T15:00:00", tz="UTC"),
+                "roster_captured_at": ROSTER_READ}
     return [
         row("T1", "s1", "g1", "FA", 5.0, "Starter"),
         row("T1", "s12", "g7", "FA", 1.0, "Bench"),
@@ -118,7 +120,7 @@ def _tables():
             "end_date": pd.to_datetime(["2027-01-10", "2026-09-10", "2026-09-17", "2027-09-16", "2026-01-12"])}),
         "dim_contract": pd.DataFrame({
             "contract_id": ["FA", "Minor", "1st", "2nd", "X", "Tag"],
-            "contract_year": [None, None, 1, 2, 1, 1], "total_years": [None, None, 2, 2, 2, 1]}),
+            "contract_year": [None, None, 1, 2, 1, 1], "total_years": [None, None, 2, 2, 1, 1]}),
         "fact_rollover_label": _labels([]),
     }
 
@@ -419,7 +421,24 @@ def test_a_copy_carries_its_published_row_and_a_copy_with_none_carries_null(monk
     assert t1["s7"]["rollover"] == {"decision": "let_go", "contract_next": None, "salary_next": None, "action": None}
     assert t1["s2"]["rollover"] == {"decision": None, "contract_next": "2nd", "salary_next": 9.0, "action": None}
     assert t1["s3"]["rollover"] is None, "a copy claimed since the last run has no row"
-    assert out["rollover_as_of"] == "2026-12-03"
+    assert out["rollover_as_of"] == "2026-12-27"
+
+
+def test_the_day_of_the_rows_is_the_day_of_the_roster_read_not_of_the_ledger(monkeypatch):
+    out = _published(monkeypatch)
+    assert out["dead_money_as_of"] == "2026-12-03", "the ledger's day is another day, and stays its own field"
+    assert out["rollover_as_of"] == "2026-12-27" != out["dead_money_as_of"]
+
+
+def test_the_day_is_the_oldest_roster_read_on_the_leagues_eastern_clock_and_none_with_no_read(monkeypatch):
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(PUBLISHED)
+    roster = tables["fact_fantasy_teams"].copy()
+    roster.loc[roster.index[0], "roster_captured_at"] = pd.Timestamp("2026-12-26T02:00:00", tz="UTC")
+    tables["fact_fantasy_teams"] = roster
+    assert _run(monkeypatch, tables)["rollover_as_of"] == "2026-12-25", "21:00 Eastern on the 25th"
+    tables["fact_fantasy_teams"] = roster.assign(roster_captured_at=pd.NaT)
+    assert _run(monkeypatch, tables)["rollover_as_of"] is None, "no read time, no day: never the ledger's"
 
 
 def test_an_empty_table_gives_no_row_no_day_and_no_cap_room_figure(monkeypatch):
@@ -476,16 +495,77 @@ def test_a_kept_player_with_no_price_makes_the_figure_unknown_and_is_named(monke
     assert room == {"value": None, "unpriced": ["Vic Vee"]}
 
 
-def test_a_kept_copy_that_next_season_already_counts_is_not_taken_off_again(monkeypatch):
-    out = _published(monkeypatch, [_label("T1", "s1", "X", "kept", "X", 7.0), _label("T1", "s12", "X", "kept", "X", None)])
-    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}, "relabelled early, so in the next season row"
+def test_a_kept_player_relabelled_early_to_x_still_has_his_price_taken_off(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s1", "X", "kept", "X", 7.0)])
+    assert _room(out, "T1") == {"value": 33.0, "unpriced": []}, "X is year 1 of 1: next season's row does not count it"
+    unpriced = _published(monkeypatch, [_label("T1", "s12", "X", "kept", "X", None)])
+    assert _room(unpriced, "T1") == {"value": None, "unpriced": ["Vic Vee"]}
+
+
+def test_a_kept_copy_on_a_label_that_carries_into_next_season_is_not_taken_off_again(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s5", "Minor", "kept", "X", 7.0), _label("T1", "s12", "Minor", "kept", "X", None)])
+    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}, "already in the next season row, priced or not"
+    termed = _published(monkeypatch, [_label("T1", "s3", "1st", "kept", "X", 7.0)])
+    assert _room(termed, "T1") == {"value": 40.0, "unpriced": []}, "a termed contract with a year to come carries too"
+
+
+def test_the_test_contract_table_gives_x_one_year_of_one_like_the_real_one():
+    terms = _tables()["dim_contract"].set_index("contract_id")
+    assert (terms.at["X", "contract_year"], terms.at["X", "total_years"]) == (1, 1)
 
 
 def test_a_team_with_rows_and_no_kept_player_has_its_published_figure(monkeypatch):
     assert _room(_published(monkeypatch), "T3")["value"] == 35.0
-    out = _published(monkeypatch, [_label("T1", "s2", "1st", None, "2nd", 9.0)])
+    out = _published(monkeypatch, [_label("T1", "s2", "1st", None, "2nd", 9.0), _label("T1", "s7", "FA", "let_go", None, None)])
     assert _room(out, "T1") == {"value": 40.0, "unpriced": []}
     assert _room(out, "T3") is None, "no row, no figure"
+
+
+WRITTEN_WHILE_OPEN = [
+    _label("T1", "s1", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+    _label("T1", "s12", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+    _label("T1", "s7", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+    _label("T1", "s2", "1st", None, "2nd", 9.0),
+    _label("T1", "s5", "Minor", None, "Minor", 0.5),
+    _label("T3", "s300", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+]
+
+
+def test_rows_written_while_the_window_was_open_are_no_decision_and_a_free_agent_copy_counts_as_one_with_no_row(monkeypatch):
+    out = _published(monkeypatch, WRITTEN_WHILE_OPEN)
+    t1 = _players(out, "T1")
+    assert [t1[s]["rollover"] for s in ("s1", "s12", "s7")] == [None, None, None], "no action line, no 'wait'"
+    assert t1["s2"]["rollover"] == {"decision": None, "contract_next": "2nd", "salary_next": 9.0, "action": None}
+    assert t1["s5"]["rollover"]["contract_next"] == "Minor", "a copy that is not a free agent depends on no decision"
+    assert t1["s1"]["due"] is True and t1["s12"]["choice_kind"] == "fa_keep"
+
+
+def test_while_no_row_holds_a_decision_the_cap_room_stands_as_before_the_choices(monkeypatch):
+    out = _published(monkeypatch, WRITTEN_WHILE_OPEN)
+    assert [t["next_cap_room_after_kept"] for t in out["teams"]] == [None, None, None]
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(WRITTEN_WHILE_OPEN)
+    monkeypatch.setattr(contracts.da, "read_parquet", lambda name: tables[name])
+    assert contracts.da.next_cap_room_after_kept_free_agents("2026-2027") == {}
+
+
+def test_a_decision_outside_the_four_words_is_not_a_published_decision(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s1", "FA", "maybe", None, None), _label("T1", "s7", "FA", " ", None, None)])
+    assert _players(out, "T1")["s1"]["rollover"] is None and _room(out, "T1") is None
+
+
+def test_with_only_free_agent_rows_and_no_decision_no_day_is_named(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s1", "FA", None, None, None, action="Wait: the FA keep window is still open")])
+    assert out["rollover_as_of"] is None, "no copy carries a row, so no day is named"
+
+
+def test_once_any_row_holds_a_decision_an_empty_decision_is_as_the_ticket_says(monkeypatch):
+    out = _published(monkeypatch, WRITTEN_WHILE_OPEN + [_label("T3", "s301", "FA", "let_go", None, None)])
+    t1 = _players(out, "T1")
+    assert t1["s1"]["rollover"] == {"decision": None, "contract_next": None, "salary_next": None,
+                                    "action": "Wait: the FA keep window is still open"}
+    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}
+    assert out["rollover_as_of"] == "2026-12-27"
 
 
 def test_the_figure_function_reads_the_season_it_is_given_and_none_gives_nothing(monkeypatch):

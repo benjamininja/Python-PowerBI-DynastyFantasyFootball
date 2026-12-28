@@ -86,6 +86,23 @@ def dead_money_as_of() -> str | None:
     return None if pd.isna(newest) else newest.tz_convert(LEAGUE_TZ).date().isoformat()
 
 
+def roster_captured_at(season_id: str | None) -> str | None:
+    """The oldest read instant among the season's rows of fact_fantasy_teams: the roster
+    is as old as its oldest row. None when no row holds one."""
+    roster = read_parquet("fact_fantasy_teams")
+    captured = pd.to_datetime(roster.loc[roster["season"] == season_id, "roster_captured_at"],
+                              utc=True, errors="coerce").dropna()
+    return None if captured.empty else captured.min().isoformat()
+
+
+def roster_captured_day(season_id: str | None) -> str | None:
+    """The day of `roster_captured_at`, as an ISO day on the league's Eastern clock, so an
+    evening read is not shown as the next day. The day the rows built from that roster, such
+    as fact_rollover_label (#964), are from. None when there is no read time: never a guess."""
+    at = roster_captured_at(season_id)
+    return None if at is None else pd.Timestamp(at).tz_convert(LEAGUE_TZ).date().isoformat()
+
+
 MINOR_CONTRACT = "Minor"
 
 
@@ -102,23 +119,43 @@ def carries_next_season(contract_ids: pd.Series) -> pd.Series:
 
 
 KEPT_DECISION = "kept"
+# The four words of fact_rollover_label.decision (a test holds them equal to the table's check).
+ROLLOVER_DECISIONS = (KEPT_DECISION, "let_go", "no_choice", "not_applicable")
+
+
+def rollover_labels(season_id: str | None) -> pd.DataFrame:
+    """The rows of fact_rollover_label of `season_id` (#559), empty for no season. Joined on
+    the season: after the rollover the step writes nothing and its rows stay on the season
+    that ended."""
+    labels = read_parquet("fact_rollover_label")
+    if season_id is None:
+        return labels.iloc[0:0]
+    return labels[labels["season_id"] == season_id]
+
+
+def has_published_decision(labels: pd.DataFrame) -> bool:
+    """Does any row of `labels` hold a decision (one of the four words)? Step 02m writes
+    the free agents' rows with an empty decision while the window is open, and when no
+    choice was read, so a row that exists is not a decision that is published (#964, F2).
+    The one place that says so: the router and the cap room figure both ask it."""
+    return bool(labels["decision"].astype("string").str.strip().isin(ROLLOVER_DECISIONS).any())
 
 
 def next_cap_room_after_kept_free_agents(season_id: str | None) -> dict[str, dict]:
     """Each team's next-season cap room with its kept free agents taken off (#964): the
     published `cap_room` of the team's next season less `salary_next` of its `kept` rows in
     fact_rollover_label, for every team that table holds a row for in `season_id`. A copy
-    whose contract already carries next season (`carries_next_season`, e.g. one the
-    commissioners relabelled early) is left out: next season's cap row counts it already.
+    whose contract already carries next season (`carries_next_season`: `Minor`, or a termed
+    contract with a year to come, e.g. a kept player the commissioners relabelled early to
+    a label that carries) is left out: next season's cap row counts it already. A contract
+    of one year in all, such as `X`, does not carry, so its price comes off.
     A kept copy with no `salary_next` makes `value` None (unknown, never zero) and is
     listed in `unpriced` by scorer_id. A team with no row has no entry, and neither does
-    any team while the table is empty or holds no row of the season. Computed here once;
-    the Contracts page prints it and the overview page reads it too."""
-    if season_id is None:
-        return {}
-    labels = read_parquet("fact_rollover_label")
-    labels = labels[labels["season_id"] == season_id]
-    if labels.empty:
+    any team while the table is empty, holds no row of the season or holds no decision at
+    all (`has_published_decision`): the cap room then stands as it was before the choices.
+    Computed here once; the Contracts page prints it and the overview page reads it too."""
+    labels = rollover_labels(season_id)
+    if labels.empty or not has_published_decision(labels):
         return {}
     cap = read_parquet("fact_team_cap")
     cap = cap[cap["is_current_season"] == False].sort_values("season_id")  # noqa: E712 -- a nullable boolean column

@@ -1660,7 +1660,7 @@ def test_the_published_rows_show_only_once_the_window_is_not_open_whatever_the_t
         assert window_text(page) == "Final since Feb 28, 2027."
     if shown:
         assert page.locator(".rollover-day").text_content() == (
-            "Decisions and next season's labels are from the read of 3 Dec 2026. "
+            "Decisions and next season's labels are from the read of 27 Dec 2026. "
             "A correction by the commissioners shows after the next daily run.")
     assert backend.writes == []
 
@@ -1674,6 +1674,28 @@ def test_an_empty_table_leaves_the_page_as_it_was_with_no_line_no_day_and_no_col
     assert page.locator('.block[data-team="T1"] .choices-left').text_content() == "0 of 2 choices saved."
     pick_league(page)
     assert [th.text_content() for th in page.locator("table.league th").all()][-2:] == ["2027-28 price", "Due or decided"]
+    assert backend.writes == []
+
+
+WRITTEN_WHILE_OPEN_FILE = with_rollover(
+    {("T1", "s-100"): published(None, "2nd", 5250000.0), ("T1", "s-103"): published(None, "Minor", 500000.0)},
+    extra=EXTRA)
+
+
+def test_a_window_that_passed_over_rows_written_while_it_was_open_keeps_the_live_choices_and_the_cap_room(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner", windows("passed"), choices=[choice_row("T1", "s-101", "keep")],
+                              file=WRITTEN_WHILE_OPEN_FILE)
+    assert choice_words(page, "s-101") == ("Kept", None), "the live choice, not a decision of the table"
+    assert choice_words(page, "s-102") == ("Choices are being published", None)
+    assert "Wait" not in page.locator("#cards").text_content()
+    assert page.locator(".choice-after").count() == 0
+    assert card(page, "s-102").locator(".next-season-line").count() == 0
+    assert next_line(page, "s-103") == f"{NEXT_TITLE}Minor, $500,000{FOLLOWS}", "a copy that is not a free agent depends on no decision"
+    assert room_of_block(page).text_content() == f"{ROOM} not known. No price yet for Quinn Sample."
+    pick(page, "T2")
+    assert page.locator(".team-overview .next-room").count() == 0, "another team shows no figure, as #868 built it"
+    assert "the free agents kept" not in page.locator(".team-overview .next-season").text_content()
     assert backend.writes == []
 
 

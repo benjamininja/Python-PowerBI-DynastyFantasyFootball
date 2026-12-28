@@ -155,10 +155,14 @@ def with_players(extra, **top):
     return {**CONTRACTS, **top, "teams": teams}
 
 
-def with_rollover(rows, rooms=None, day="2026-12-03", extra=None):
+ROLLOVER_AS_OF = "2026-12-27"
+
+
+def with_rollover(rows, rooms=None, day=ROLLOVER_AS_OF, extra=None):
     """A copy of the file (with more players, as with_players does) holding published rows on some
     players, e.g. {("T1", "s-102"): published(...)}, each team's `next_cap_room_after_kept` as given
-    ({team: {"value": ..., "unpriced": [...]}}, else null) and the day of the rows. The base fixture
+    ({team: {"value": ..., "unpriced": [...]}}, else null) and the day of the rows: the day of the
+    roster read they are built from, never the day of the dead money ledger. The base fixture
     stays as it is: the file has no row until the Daily Run publishes."""
     rooms = rooms or {}
     base = with_players(extra or {})

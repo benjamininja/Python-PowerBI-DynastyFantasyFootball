@@ -485,7 +485,7 @@ def test_the_four_decisions_are_said_in_the_briefs_words_with_their_second_line(
 def test_a_published_row_shows_only_once_the_window_has_passed_and_only_the_live_view_says_so():
     published = _function("publishedRow", JS)
     assert "isClosedForGood()" in published and "player.rollover" in published
-    assert published.index("isClosedForGood()") < published.index("player.rollover") or "&&" in published
+    assert re.search(r"return isClosedForGood\(\) &&[^;]*\? row : null;", published), "the gate comes first in the one return"
     assert 'windows.get(FA_KIND)' in JS or "state.windows.get(FA_KIND)" in JS
     for table in ("dim_choice_window", "fact_rollover_label"):
         assert table not in JS, f"the page reads {table} from nowhere: the live view and the static file only"

@@ -36,7 +36,7 @@ SOON_DAYS = 7
 FA_CONTRACT = "FA"
 FA_KIND = "fa_keep"
 # The four words of fact_rollover_label.decision, held equal to the table's check by a test.
-DECISIONS = ("kept", "let_go", "no_choice", "not_applicable")
+DECISIONS = da.ROLLOVER_DECISIONS
 _LAST = float("inf")
 
 SEASON_FIELDS = ("original_cap", "reinvestment_cap", "charged_salary", "ir_salary",
@@ -192,11 +192,13 @@ def _rollover(season_id: str | None) -> dict[tuple[str, str], dict]:
     A decision outside the table's four words, and a contract_next that dim_contract does not
     hold, are written as empty: the page then says to check by hand, and prints no label it
     cannot vouch for. `action` is the commissioners' instruction; it is kept only where there
-    is no decision, which is where the page says to check by hand."""
-    if season_id is None:
-        return {}
-    labels = da.read_parquet("fact_rollover_label")
-    labels = labels[labels["season_id"] == season_id].dropna(subset=["team_key", "scorer_id"])
+    is no decision, which is where the page says to check by hand.
+    Is a decision published at all? Step 02m writes the free agents' rows with an empty
+    decision while the window is open, and when no choice was read; until one row holds a
+    decision (`da.has_published_decision`) a free agent's copy counts as one with no row, and
+    that is told here and nowhere else (#964, F2). A copy that is not a free agent depends
+    on no decision, so its row stays."""
+    labels = da.rollover_labels(season_id).dropna(subset=["team_key", "scorer_id"])
     if labels.empty:
         return {}
     contracts = set(da.read_parquet("dim_contract")["contract_id"].dropna().astype(str))
@@ -269,6 +271,7 @@ def contracts() -> dict:
     groups = sorted(order, key=order.get)
     moves = _moves()
     rollover = _rollover(season_id)
+    decided_somewhere = da.has_published_decision(da.rollover_labels(season_id))
     after_kept = da.next_cap_room_after_kept_free_agents(season_id)
     today = _today()
 
@@ -289,7 +292,7 @@ def contracts() -> dict:
             nfl_team = _text(listed_as["nfl_team"])
         fa = row.contract_id == FA_CONTRACT
         copy_moves = moves.get((str(row.team_key), scorer_id), [])
-        published = rollover.get((str(row.team_key), scorer_id))
+        published = rollover.get((str(row.team_key), scorer_id)) if decided_somewhere or not fa else None
         decided = published is not None and published["decision"] is not None
         by_team.setdefault(row.team_key, []).append({
             "scorer_id": scorer_id,
@@ -329,7 +332,7 @@ def contracts() -> dict:
         "season_id": season_id,
         "price_season": price_season,
         "dead_money_as_of": da.dead_money_as_of(),
-        "rollover_as_of": da.dead_money_as_of() if rollover else None,
+        "rollover_as_of": da.roster_captured_day(season_id) if any(p["rollover"] for p in league) else None,
         "expiring_opens_on": _expiring_opens_on(season_id),
         "salary_range": _salary_range(league, groups),
         "teams": out,
