@@ -6,31 +6,28 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 21:28 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, **not prepared**, with PR #1123 (#1065) Green and waiting for Ben. dff-planner reset this chat on 2026-12-28; Ben's `session-dispatch` word, typed here the same day, carried over. It has not compacted since its clear. One background command is running, the local preview of PR #1123 on port 8510 (stopped after Ben's look), and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree and `a1065-banner`.
+**Saved:** 2026-12-28, 21:46 UTC, by session `92df131d-c6f9-4d74-a342-251a5d186f0e`, just past the 300K limit, **not prepared yet**: the read of `main`'s tests after the merge of PR #1123 runs in the background. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's reset of the same day. It has not compacted since its clear, and no question to Ben is open in the chat. The last accuracy pass was at 13:07 UTC. Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#1065, the banner and one look,** is PR #1123, Green at `f7f846d` (re-proof: PR #1123 issuecomment-8164839491). It waits for Ben's answer to the queue entry (Waiting), which holds his look and the merge word. As planned: one look for Ben **before the merge question**: `preview.py` from the PR's branch, with the front page, Contracts and the review queue. A change he asks for there goes into the same PR. Then his merge word, the merge, the closeout, and one look at the live pages. Ben's go and the words of the four buttons: #1065 issuecomment-8159297793.
-2. **#999 PR 2**, the overview as GM Desk's front page: Ben's go is given (#999 issuecomment-8159298491) and the new brief stands in the body, tier high. Dispatched only after #1065's PR is merged, since both change `app.html`. Ben sees it in the local preview before the merge question.
-3. **#964, one look by Ben.** The live figures match `fact_rollover_label` row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it.
-4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
-5. **The next pages, no go yet:** #1107, the page per team (high), and #1108, Trade-Bud as a page of GM Desk (medium), both after #1065 and #999 PR 2; #1112, the Calendar page (medium), after #1108 and #1111 (etl lane). dff-planner writes the briefs of #1107 and #1108 and then asks Ben.
-6. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
+1. **#999 PR 2**, the overview as GM Desk's front page: tier high, heavy. Its last blocker, #1065, is closed, and Ben's go is given (#999 issuecomment-8159298491). Before the dispatch: its card stands in Backlog (read 2026-12-28, 21:45 UTC), so dff-planner reads the ticket again on `d79ec55` and moves it to Ready; then the usual checks, the ticket's text and comments read again, the dry run. Ben sees it in the local preview before the merge question.
+2. **#964, one look by Ben.** The live figures match `fact_rollover_label` row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it. His look also shows the new banner behind the real sign-in, which nobody has seen yet.
+3. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
+4. **The next pages, no go yet:** #1107, the page per team (high), and #1108, Trade-Bud as a page of GM Desk (medium), both after #999 PR 2; #1112, the Calendar page (medium), after #1108 and #1111 (etl lane). dff-planner writes the briefs of #1107 and #1108 and then asks Ben.
+5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** the Decision "GM Desk's new banner: look at the pages in the local preview, then merge PR #1123?" (#1065), sent to dff-docs-manager for the queue on 2026-12-28, 21:27 UTC, with this session's id on its `Session:` line. The entry has the command that starts the preview, if a clear has stopped it.
 - **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), in the queue with this session's id on its `Session:` line (read 2026-12-28, 20:30 UTC).
-- **On the planner:** the briefs of #1107 and #1108, once #1065 and then #999 PR 2 are on `main`.
+- **On the planner:** the card of #999 to Ready; the briefs of #1107 (now, since #1065 is on `main`) and #1108 (after #999 PR 2); a tier and a place for #1126, the two advisory findings of PR #1123's review.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **To tell the planner with the merge of PR #1123:** #1126 (`tier:unset`), the two advisory findings outside #1065's brief: the banner when the session could not be read, and texts in `CLAUDE.md`, `personas.md` and `context.md`.
-- **`main`** stands at `09de737` (PR #1118, docs lane), its `tests` run 52381683149 green (read 2026-12-28, 21:00 UTC).
+- **`main`** stands at `d79ec55` (PR #1123, this lane); its `tests` run 52391778282 was in progress at 21:45 UTC. No merge before it is green.
 
 ### In flight
 
-- **`a1065-banner`**, session `6f1852dc-1656-41ab-bd87-e088bf2953eb` (short id `6f1852dc`), on #1065: medium, heavy, started 2026-12-28, 20:36 UTC, on the branch of the first builder at `b5083a5` (#1065 issuecomment-8163551535). The first one (`89500fd8`) saved at 300K tokens and is stopped; its state-back is #1065 issuecomment-8163429398. PR #1123 was green at `79ca08f`; both review passes found nothing that blocks (PR #1123 issuecomment-8164261639), and F1, F2, F4 and F5 are fixed at `f7f846d` (issuecomment-8164488015). The builder is idle, kept for a change Ben may ask. CI's `docs-build` ran the export and wrote `desk.js`, `desk.css` and `logo.webp`. The manager has seen the four pages in the preview at that head. While this work is open, this lane starts nothing on the files of its brief. For Ben at the preview: two status colors in the script of `trade.html` stay old pink and grey, since the brief allows no change to that script; and the `?` buttons on Contracts are large circles, by the 44 pixels rule.
+- Nothing. PR #1123 (#1065) is merged as `d79ec55` and live, its builder is closed out, and #1065 is closed (issuecomment-8165292334).
 
 ### Peers
 
@@ -64,6 +61,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-28, by the pane: he has seen the pages, and his word for the merge and closeout of PR #1123 at `f7f846d` (PR #1123 issuecomment-8165049921), done, live as `d79ec55`.
 - Ben, 2026-12-28, by the pane: his go for #1065 with the words of the four buttons (#1065 issuecomment-8159297793), and for #999 PR 2 after it (#999 issuecomment-8159298491).
 - Ben, 2026-12-28: his word for the merge and closeout of PR #1097 at `7708773` (PR #1097 issuecomment-8150988455), done, live as `9f04f01` (#964 issuecomment-8151078375).
 - Ben, 2026-12-28: #964 is finished with cards first, and the one table comes after it (#964 issuecomment-8149484861).
