@@ -26,7 +26,9 @@ import run_pipeline as rp  # noqa: E402
 from test_run_log import pipe  # noqa: E402,F401  (the fixture)
 
 REAL_NOTIFY = rp.notify
-URL = "https://discord.example.invalid/api/webhooks/123/tokenvalue"
+REAL_FANTRAX_SEASON = rp.fantrax_season
+REAL_BUILD_STEPS = rp.build_steps
+URL ="https://discord.example.invalid/api/webhooks/123/tokenvalue"
 TUESDAY = date(2026, 12, 1)
 WEDNESDAY = date(2026, 12, 2)
 NOW = datetime(2026, 12, 1, 11, 30, tzinfo=timezone.utc)
@@ -1203,12 +1205,6 @@ class TestTheSeasonHold:
         (row,) = [r for r in filed if r.check == "season_hold"]
         assert row.ok and row.findings == [] and row.ran
 
-    def test_a_run_whose_04p_did_not_pass_files_no_season_check(self, renewal, monkeypatch):
-        monkeypatch.setattr(rp, "fantrax_season", lambda results, raw_dir=None: None)
-        renewal.at(date(2027, 2, 20))
-        renewal.world.pipe.run("--trigger", "daily")
-        assert all(r.check != "season_hold" for r in renewal.filed[0])
-
     def test_the_run_log_carries_the_note_and_is_not_failed(self, renewal):
         renewal.at(date(2027, 2, 20))
         renewal.world.pipe.run("--trigger", "daily")
@@ -1233,8 +1229,12 @@ class TestTheSeasonHold:
         error = renewal.world.log.rows[-1]["error"]
         assert error.startswith("Chain fantrax_core held; step fx2 failed")
         assert HELD_NOTE not in error
-        assert "held at HEAD" in renewal.world.pipe.summary() and "HELD: season" not in renewal.world.pipe.summary()
-        assert all(r.check != "season_hold" for r in renewal.filed[0])
+        summary = renewal.world.pipe.summary()
+        assert "held at HEAD" in summary and "HELD: season" not in summary
+        assert "season mismatch: Fantrax reports season 2027-2028" in summary
+        assert error.endswith("season mismatch")
+        (row,) = [r for r in renewal.filed[0] if r.check == "season_hold"]
+        assert not row.ok and [k for k, _ in row.findings] == ["fantrax_core"]
 
     def test_a_real_failure_in_the_same_run_still_sets_the_exit_code(self, renewal):
         renewal.world.at(date(2027, 2, 20))
@@ -1263,6 +1263,114 @@ class TestTheSeasonHold:
 
     def test_a_week_with_no_hold_has_no_hold_line(self):
         assert "Season hold" not in rp.digest_text(TUESDAY, [run_row(25, "committed")], None, {})
+
+
+class TestTheSeasonNotChecked:
+    """Ruling A on PR #1100 (F2): when a run would publish fantrax_core and
+    cannot tell Fantrax's season, the Chain is withheld and the run is red.
+    The other Chains publish, and no Review row is filed: nothing was compared."""
+
+    @pytest.fixture
+    def real(self, renewal, monkeypatch, tmp_path):
+        monkeypatch.setattr(rp, "fantrax_season", REAL_FANTRAX_SEASON)
+        monkeypatch.setattr(rp.etl_helpers.CFG, "raw_dir", str(tmp_path))
+        self.reply = tmp_path / rp.etl_helpers.LEAGUEINFO_RAW
+        self.reply.write_text(json.dumps({"seasonYear": 2027}), encoding="utf-8")
+        renewal.at(date(2027, 2, 20))
+        return renewal
+
+    def test_the_reply_is_read_for_real_and_a_mismatch_holds_the_season(self, real):
+        assert real.world.pipe.run("--trigger", "daily") == 0
+        assert "HELD: season — Fantrax reports season 2027-2028" in real.world.pipe.summary()
+
+    def without_04p(self, real):
+        real.world.pipe.results = [r for r in real.results() if r["name"] != "04p_league_info"]
+
+    def unreadable_reply(self, real):
+        self.reply.write_text("not json", encoding="utf-8")
+
+    def unreadable_calendar(self, real):
+        def broken():
+            raise OSError("no store")
+        real.world.pipe.mp.setattr(rp, "read_seasons", broken)
+
+    CASES = [("without_04p", "04p_league_info was not among this run's steps"),
+             ("unreadable_reply", "the saved league reply cannot be read (JSONDecodeError)"),
+             ("unreadable_calendar", "dim_season cannot be read (OSError)")]
+
+    @pytest.mark.parametrize("make, why", CASES, ids=[c[0] for c in CASES])
+    def test_a_season_that_cannot_be_told_withholds_the_chain_and_turns_the_run_red(
+            self, real, make, why, capsys):
+        getattr(self, make)(real)
+        assert real.world.pipe.run("--trigger", "daily") == 1
+        (commit,) = real.world.pipe.committed
+        assert commit["publish"] == ["nv"] and commit["restore"] == ["fa"]
+        assert f"[warn] season not checked: {why}" in capsys.readouterr().out
+        summary = real.world.pipe.summary()
+        assert f"🛑 fantrax_core: held at HEAD — season not checked: {why}" in summary
+        assert "make the run again with 04p_league_info among its steps" in summary
+        assert real.world.log.rows[-1]["error"] == "Chain fantrax_core held; season not checked"
+        assert all(r.check != "season_hold" for r in real.filed[0])
+
+    def test_a_chain_that_already_failed_a_step_keeps_its_own_reasons(self, real):
+        real.world.pipe.results = [r for r in real.results(fx2="failed") if r["name"] != "04p_league_info"]
+        assert real.world.pipe.run("--trigger", "daily") == 1
+        assert real.world.log.rows[-1]["error"] == "Chain fantrax_core held; step fx2 failed"
+
+    def test_a_run_that_did_not_run_the_chain_checks_nothing(self, real, capsys):
+        real.world.pipe.results = [r for r in real.results() if r["name"] == "nv1"]
+        assert real.world.pipe.run("--trigger", "daily") == 0
+        assert "season not checked" not in capsys.readouterr().out
+
+    def test_a_parquet_run_that_commits_nothing_only_warns(self, real, capsys):
+        self.without_04p(real)
+        assert real.world.pipe.run("--trigger", "daily", "--no-commit") == 0
+        assert real.world.pipe.committed == []
+        assert "[warn] season not checked: 04p_league_info was not among" in capsys.readouterr().out
+
+    def test_a_postgres_run_that_commits_nothing_still_puts_the_chain_back(self, real, monkeypatch):
+        self.without_04p(real)
+        seen = []
+        monkeypatch.setattr(rp, "storage_is_postgres", lambda: True)
+        monkeypatch.setattr(rp.etl_checks, "run_suite", lambda tables=None, accept=None, **k: [])
+        monkeypatch.setattr(rp, "publish_postgres",
+                            lambda plan, export=True: seen.append((list(plan["restore"]), export)))
+        assert real.world.pipe.run("--trigger", "daily", "--no-commit") == 1
+        assert seen == [(["fa"], False)]
+
+    def test_the_hold_names_a_step_that_build_steps_lists(self):
+        steps = {s["name"]: s["chain"] for s in REAL_BUILD_STEPS(None)}
+        assert steps[rp.LEAGUE_INFO_STEP] == rp.SEASON_CHAIN
+
+
+class TestAReloadThatWasRefused:
+    """F1 of PR #1100: a held Chain whose tables could not be put back alone
+    gets a full reload and nothing publishes; the run must be red."""
+
+    @pytest.mark.parametrize("first_refused, code", [(True, 1), (False, 0)])
+    def test_a_season_hold_whose_reload_was_refused_turns_the_run_red(
+            self, renewal, monkeypatch, first_refused, code):
+        fake = SimpleNamespace(
+            URL_ENV="TEST_PG_URL", describe=str,
+            export_published=lambda tables, data, changes: None,
+            reload_snapshot=lambda url, tables, data: SimpleNamespace(
+                problems=["orphan key"] if first_refused and tables == ["fa"] else []))
+        monkeypatch.setitem(sys.modules, "etl_storage_pg", fake)
+        monkeypatch.setenv("TEST_PG_URL", "postgresql://example.invalid/none")
+        monkeypatch.setattr(rp, "storage_is_postgres", lambda: True)
+        monkeypatch.setattr(rp, "_dirty_data", lambda tables, cwd: 0)
+        monkeypatch.setattr(rp.etl_checks, "run_suite", lambda tables=None, accept=None, **k: [])
+        renewal.at(date(2027, 2, 20))
+        assert renewal.world.pipe.run("--trigger", "daily") == code
+        row = renewal.world.log.rows[-1]
+        if first_refused:
+            (commit,) = renewal.world.pipe.committed
+            assert commit["publish"] == [] and commit["restore"] == ["fa"]
+            assert row["status"] == "failed"
+            assert row["error"].startswith("reload of the held tables refused, nothing published")
+            assert rl.held_chains(row["error"]) == []
+        else:
+            assert row["status"] in ("published", "committed")
 
 
 class TestSeasonNoteReading:

@@ -197,6 +197,8 @@ def failure_summary(results: list[dict], plan: dict | None, commit_line: str,
         parts.append(f"Fantrax login cap reached ({len(blocked)} step(s) blocked)")
     for reasons in held.values():
         parts += [r.split(":", 1)[0] for r in reasons if not r.startswith("step ")]
+    if (plan or {}).get("reload_refused"):
+        parts.append("reload of the held tables refused, nothing published")
     if commit_line.startswith("ABORTED"):
         parts.append(":".join(commit_line.split(":")[:2]))
     return ("; ".join(parts) or "run exited non-zero")[:LINE_LIMIT * 2]

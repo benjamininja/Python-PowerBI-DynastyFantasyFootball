@@ -981,7 +981,9 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
     table the run wrote is reloaded and nothing publishes; if it refuses that
     too the run is ABORTED. Then each passing Chain's tables are exported from
     the database to data/, rows sorted by primary key, for commit_data to stage.
-    Changes plan["publish"] and adds plan["notes"]. Returns an ABORTED line, or
+    Changes plan["publish"] and adds plan["notes"]; the full reload sets
+    plan["reload_refused"], which turns the run red even where only a season
+    hold (plan["held"]) put tables back. Returns an ABORTED line, or
     None when commit_data should go on. Prints and returns names and counts,
     never a cell."""
     import etl_storage_pg as pg
@@ -1008,6 +1010,7 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
                     _withhold(plan)
                     return f"ABORTED: reload from the snapshot refused: {loaded.problems[0]}"
                 _withhold(plan)
+                plan["reload_refused"] = True
     except Exception as exc:
         _withhold(plan)
         return f"ABORTED: reload from the snapshot failed: {pg.describe(exc)}"
@@ -1073,7 +1076,13 @@ SEASON_CHAIN = etl_checks.SEASON_HOLD_CHAIN
 SEASON_TAG = "HELD: season"
 SEASON_NOTE = etl_run_log.SEASON_NOTE
 STEP_REASON = "step "
+MISMATCH_REASON = "season mismatch: "
+UNCHECKED_REASON = "season not checked: "
 LEAGUE_INFO_STEP = "04p_league_info"
+
+
+class SeasonUnknown(Exception):
+    """Fantrax's season cannot be told in this run."""
 
 
 def hold_season(plan: dict, chains: dict[str, list[str]], line: str) -> bool:
@@ -1084,11 +1093,13 @@ def hold_season(plan: dict, chains: dict[str, list[str]], line: str) -> bool:
     A passing Chain is put back by `hold_chain`, once. A Chain that already
     failed on Gate checks alone is already put back: it only moves, its Gates
     named after `line`. A Chain with a failed or skipped step stays failed
-    (the run is red, as any step failure), and so does a Chain that did not
-    run. Returns whether the Chain is held for the season."""
+    (the run is red, as any step failure) and the mismatch is added to its
+    reasons, so the summary and the cause name it; a Chain that did not run
+    stays as it is. Returns whether the Chain is held for the season."""
     reasons = plan["failed"].get(SEASON_CHAIN)
     if reasons is not None:
         if any(r.startswith(STEP_REASON) for r in reasons):
+            plan["failed"][SEASON_CHAIN] = [*reasons, f"{MISMATCH_REASON}{line}"]
             return False
         plan["failed"] = {c: w for c, w in plan["failed"].items() if c != SEASON_CHAIN}
         plan["held"] = {**plan.get("held", {}), SEASON_CHAIN: [line, *reasons]}
@@ -1111,34 +1122,40 @@ def read_seasons() -> pd.DataFrame:
     return etl_helpers.read_table("dim_season")
 
 
-def fantrax_season(results: list[dict], raw_dir: Path | None = None) -> str | None:
+def fantrax_season(results: list[dict], raw_dir: Path | None = None) -> str:
     """The season of the getLeagueInfo reply 04p saved first of all, only when
     04p ran and passed in this run (an older reply on the PC is not read).
-    None when it did not, or the reply cannot be read."""
+    Raises SeasonUnknown, saying why, when it did not, or the reply cannot be
+    read."""
     ran = next((r for r in results if r["name"] == LEAGUE_INFO_STEP), None)
-    if ran is None or ran["status"] != "ok":
-        return None
+    if ran is None:
+        raise SeasonUnknown(f"{LEAGUE_INFO_STEP} was not among this run's steps")
+    if ran["status"] != "ok":
+        raise SeasonUnknown(f"{LEAGUE_INFO_STEP} did not pass in this run")
     path = Path(raw_dir if raw_dir is not None else etl_helpers.CFG.raw_dir) / etl_helpers.LEAGUEINFO_RAW
     try:
         return etl_helpers.season_id_of(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        print(f"[warn] season hold not checked: the saved league reply cannot be read ({type(exc).__name__})")
-        return None
+        raise SeasonUnknown(f"the saved league reply cannot be read ({type(exc).__name__})") from exc
 
 
-def season_check(results: list[dict], day: date, raw_dir: Path | None = None) -> etl_checks.Result | None:
-    """This run's season check as the Review Result to file, or None when it
-    cannot be made (04p did not pass, or dim_season cannot be read): then the
-    row stays as it is, neither filed nor cleared."""
-    fantrax = fantrax_season(results, raw_dir)
-    if fantrax is None:
-        return None
+def season_check(results: list[dict], day: date,
+                 raw_dir: Path | None = None) -> tuple[etl_checks.Result | None, str | None]:
+    """This run's season check: (the Review Result to file, None), or (None,
+    the line that says what was not checked and the way out) when Fantrax's
+    season cannot be told (04p was not in the run or did not pass, its saved
+    reply cannot be read, or dim_season cannot be read). Nothing was compared,
+    so no row is filed or cleared."""
     try:
-        spans = etl_helpers.season_spans(read_seasons())
-    except Exception as exc:
-        print(f"[warn] season hold not checked: dim_season not read ({type(exc).__name__})")
-        return None
-    return etl_checks.season_hold_result(etl_checks.season_hold(fantrax, day, spans))
+        fantrax = fantrax_season(results, raw_dir)
+        try:
+            spans = etl_helpers.season_spans(read_seasons())
+        except Exception as exc:
+            raise SeasonUnknown(f"dim_season cannot be read ({type(exc).__name__})") from exc
+    except SeasonUnknown as exc:
+        return None, (f"{UNCHECKED_REASON}{exc}, so {SEASON_CHAIN} publishes nothing; "
+                      f"make the run again with {LEAGUE_INFO_STEP} among its steps")
+    return etl_checks.season_hold_result(etl_checks.season_hold(fantrax, day, spans)), None
 
 
 def rekey_all_or_nothing(plan: dict, chains: dict[str, list[str]], candidates: list[str],
@@ -2301,10 +2318,16 @@ def main() -> int:
             plan = plan_publish(steps, results, suite, chains)
             # ADR-0024, decision 10: before the re-key, which then sees a held
             # fantrax_core and moves its ids only. The hold files its own row.
-            season = season_check(results, today)
+            season, unchecked = season_check(results, today)
             if season is not None and not season.ok:
-                if not hold_season(plan, chains, season.findings[0][1]):
-                    season = None
+                hold_season(plan, chains, season.findings[0][1])
+            elif unchecked and SEASON_CHAIN in plan["passed"]:
+                # The season cannot be told: the Chain is withheld and the run
+                # is red. A parquet run that commits nothing is the exception,
+                # where nothing lasting is written and the line is enough.
+                print(f"[warn] {unchecked}")
+                if storage_is_postgres() or not args.no_commit:
+                    hold_chain(plan, SEASON_CHAIN, unchecked, chains)
             for c in plan["passed"]:
                 print(f"[chain] {c}: pass")
             for c, w in plan["failed"].items():
@@ -2348,7 +2371,7 @@ def main() -> int:
                                                  run_id=runlog.run_id, rows=rows, landed=landed)
         print(f"[info] {commit_line}")
 
-        failed = bool(plan and plan["failed"]) or any(
+        failed = bool(plan and (plan["failed"] or plan.get("reload_refused"))) or any(
             r["status"] not in ("ok", "dry-run") for r in results) or bool(
             access and access["status"] == "failed")
         code = 1 if failed or commit_line.startswith("ABORTED") else 0

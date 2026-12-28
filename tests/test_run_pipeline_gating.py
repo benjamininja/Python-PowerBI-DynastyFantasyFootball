@@ -107,7 +107,8 @@ class TestHoldSeason:
     def test_a_step_that_fails_stays_a_failure(self):
         plan = self.plan([_r("s_core", "failed"), _r("s_core2", "skipped"), _r("s_rookie")])
         assert rp.hold_season(plan, CHAINS, LINE) is False
-        assert plan["failed"] == {"fantrax_core": ["step s_core failed", "step s_core2 skipped"]}
+        assert plan["failed"] == {"fantrax_core": ["step s_core failed", "step s_core2 skipped",
+                                                   f"season mismatch: {LINE}"]}
         assert "held" not in plan
 
     def test_a_failed_step_and_a_failed_gate_together_stay_a_failure(self):
