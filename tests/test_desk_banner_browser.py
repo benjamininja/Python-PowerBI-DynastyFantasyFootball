@@ -1,0 +1,314 @@
+"""The browser run of GM Desk's one banner, on the three signed-in pages (#1065).
+
+desk.js draws the banner into each page's empty header. These cases run it on
+app.html, contracts.html and review.html in Chromium with the real, pinned
+supabase-js build, against one small fake of the one backend. The made-up people
+are those of app_page_personas plus the ones the banner needs: a visitor, a guest,
+an owner and commissioner, a commissioner with no team and a commissioner of
+another league. All ids and teams are made up. Marked `browser`: it skips where
+Chromium is not installed; CI runs it in the app-browser job, where
+REQUIRE_BROWSER=1 makes that skip a failure.
+"""
+import base64
+import json
+import os
+import re
+import threading
+import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+import pytest
+
+from app_page_personas import READS
+
+pytestmark = pytest.mark.browser
+sync_api = pytest.importorskip("playwright.sync_api")
+
+FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
+BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
+STORAGE_KEY = "mouserat-app-auth"
+PAGES = ("app.html", "contracts.html", "review.html")
+OPEN = ["Overview", "Trade-Bud"]
+CONTRACTS = "Contracts"
+REVIEW = "Review queue"
+ORDER = ["Overview", "Contracts", "Trade-Bud", "Review queue"]
+NAMES = {"app.html": "Overview", "contracts.html": "Contracts", "trade.html": "Trade-Bud", "review.html": "Review queue"}
+
+PEOPLE = {
+    "visitor": {"session": False, "teams": [], "roles": [], "who": None},
+    "guest": {"session": True, "teams": [], "roles": [], "who": "Signed in as a guest"},
+    "owner": {"session": True, "teams": [{"team_key": "T"}], "roles": [], "who": "Signed in as an owner"},
+    "owner_and_commissioner": {
+        "session": True, "teams": [{"team_key": "T"}],
+        "roles": [{"role": "commissioner", "league_key": "football"}],
+        "who": "Signed in as an owner and commissioner"},
+    "owner_commissioner_and_admin": {
+        "session": True, "teams": [{"team_key": "T"}],
+        "roles": [{"role": "commissioner", "league_key": "football"}, {"role": "app_admin", "league_key": "*"}],
+        "who": "Signed in as an owner, commissioner and app admin"},
+    "commissioner_no_team": {
+        "session": True, "teams": [], "roles": [{"role": "commissioner", "league_key": "football"}],
+        "who": "Signed in as a commissioner"},
+    "app_admin": {
+        "session": True, "teams": [], "roles": [{"role": "app_admin", "league_key": "*"}],
+        "who": "Signed in as an app admin"},
+    "commissioner_of_another_league": {
+        "session": True, "teams": [], "roles": [{"role": "commissioner", "league_key": "other"}],
+        "who": "Signed in as a commissioner"},
+}
+
+
+def _tabs(person):
+    spec = PEOPLE[person]
+    shown = {"Overview", "Trade-Bud"}
+    if spec["teams"]:
+        shown.add(CONTRACTS)
+    if any(r["role"] == "app_admin" or (r["role"] == "commissioner" and r["league_key"] == "football")
+           for r in spec["roles"]):
+        shown.add(REVIEW)
+    return [name for name in ORDER if name in shown]
+
+
+def _openable(person):
+    if not PEOPLE[person]["session"]:
+        return ["app.html"]
+    shown = _tabs(person)
+    return [page for page in PAGES if NAMES[page] in shown]
+
+
+class _Quiet(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".html": "text/html"}
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture(scope="module")
+def site():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Quiet, directory=str(FRONTEND)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_api.sync_playwright() as p:
+        try:
+            chromium = p.chromium.launch()
+        except sync_api.Error as exc:
+            reason = f"Chromium is not installed: {str(exc).splitlines()[0]}"
+            if os.environ.get("REQUIRE_BROWSER"):
+                pytest.fail(f"REQUIRE_BROWSER is set but {reason}", pytrace=False)
+            pytest.skip(reason)
+        yield chromium
+        chromium.close()
+
+
+def _b64(data):
+    return base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode()
+
+
+def _session(person):
+    uid = "00000000-0000-0000-0000-0000000009" + f"{abs(hash(person)) % 100:02d}"
+    exp = int(time.time()) + 3600
+    claims = {"sub": uid, "role": "authenticated", "aud": "authenticated", "exp": exp}
+    token = f"{_b64({'alg': 'HS256', 'typ': 'JWT'})}.{_b64(claims)}.fake-{person}"
+    user = {"id": uid, "aud": "authenticated", "role": "authenticated",
+            "app_metadata": {"provider": "discord", "providers": ["discord"]}, "user_metadata": {},
+            "created_at": "2026-11-29T00:00:00Z"}
+    return {"access_token": token, "token_type": "bearer", "expires_in": 3600, "expires_at": exp,
+            "refresh_token": f"refresh-{person}", "user": user}
+
+
+class Backend:
+    """The fake of the one backend: my_teams and my_roles from PEOPLE, every other view empty."""
+
+    def __init__(self, person, fail=(), hold=()):
+        self.spec = PEOPLE[person]
+        self.fail = set(fail)
+        self.hold = set(hold)
+        self.held = []
+        self.calls = []
+
+    def answer(self, route, view):
+        cors = {"access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS",
+                "access-control-allow-headers": "*", "access-control-expose-headers": "*"}
+        if view in self.fail:
+            return route.fulfill(status=500, headers=cors, json={"message": "the read failed"})
+        rows = {"my_teams": self.spec["teams"], "my_roles": self.spec["roles"]}.get(view, [])
+        return route.fulfill(status=200, headers=cors, json=rows)
+
+    def handle(self, route, request):
+        url = urlparse(request.url)
+        cors = {"access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS",
+                "access-control-allow-headers": request.headers.get("access-control-request-headers", "*"),
+                "access-control-expose-headers": "*"}
+        if request.method == "OPTIONS":
+            return route.fulfill(status=204, headers=cors)
+        self.calls.append(url.path)
+        if url.path.startswith("/rest/v1/"):
+            view = url.path.rsplit("/", 1)[-1]
+            if view in self.hold:
+                self.held.append((route, view))
+                return None
+            return self.answer(route, view)
+        if url.path == "/auth/v1/logout":
+            return route.fulfill(status=204, headers=cors)
+        return route.fulfill(status=404, headers=cors, json={"message": "not in the fake"})
+
+    def release(self):
+        for route, view in self.held:
+            self.answer(route, view)
+        self.held = []
+
+
+@pytest.fixture()
+def tab(browser, request):
+    context = browser.new_context()
+    trace_dir = os.environ.get("BROWSER_TRACE_DIR")
+    if trace_dir:
+        context.tracing.start(screenshots=True, snapshots=True)
+    yield context
+    if trace_dir:
+        Path(trace_dir).mkdir(parents=True, exist_ok=True)
+        context.tracing.stop(path=Path(trace_dir) / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', request.node.name)}.zip")
+    context.close()
+
+
+def _open(context, site, person, page_name, **fake):
+    backend = Backend(person, **fake)
+    context.route(f"{BACKEND}/**", backend.handle)
+    page = context.new_page()
+    if PEOPLE[person]["session"]:
+        stored = json.dumps(json.dumps(_session(person)))
+        page.add_init_script(script=(
+            "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
+            " sessionStorage.setItem('seeded', '1');"
+            f" sessionStorage.setItem({json.dumps(STORAGE_KEY)}, {stored}); }}"))
+    page.goto(f"{site}/{page_name}")
+    return page, backend
+
+
+def _settle(page, person, fail=False):
+    if PEOPLE[person]["session"]:
+        page.wait_for_selector("#who")
+    else:
+        page.wait_for_selector("#sign-in")
+
+
+def _tab_names(page):
+    return page.locator(".desk-tab .desk-tab-name").all_text_contents()
+
+
+def _marked(page):
+    return page.locator('.desk-tab[aria-current="page"] .desk-tab-name').all_text_contents()
+
+
+@pytest.mark.parametrize("person", list(PEOPLE))
+def test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open(tab, site, person):
+    for page_name in _openable(person):
+        page, _ = _open(tab, site, person, page_name)
+        _settle(page, person)
+        assert page.locator("#desk-head nav").get_attribute("aria-label") == "Pages"
+        assert _tab_names(page) == _tabs(person)
+        want = [NAMES[page_name]] if NAMES[page_name] in _tabs(person) else []
+        assert _marked(page) == want, (person, page_name)
+        who = PEOPLE[person]["who"]
+        if who is None:
+            assert page.locator("#sign-in").text_content() == "Sign in with Discord"
+            assert page.locator("#who, #sign-out").count() == 0
+        else:
+            assert page.locator("#who").text_content() == who
+            assert page.locator("#sign-out").text_content() == "Sign out"
+            assert page.locator("#sign-in").count() == 0
+        assert page.locator("img[alt=\"Mr. PigSkin's DEAD MONEY\"]").count() == 1
+        assert page.locator(".desk-title").text_content() == "GM Desk"
+        page.close()
+
+
+def test_the_review_page_is_the_one_a_commissioner_of_another_league_has_no_tab_for(tab, site):
+    page, _ = _open(tab, site, "commissioner_of_another_league", "app.html")
+    _settle(page, "commissioner_of_another_league")
+    assert page.locator('.desk-tab[href="review.html"]').count() == 0
+    assert page.locator('.desk-tab[href="contracts.html"]').count() == 0
+
+
+@pytest.mark.parametrize("page_name", PAGES)
+def test_sign_out_ends_the_session_on_each_page_and_going_back_shows_no_signed_in_page(tab, site, page_name):
+    person = "owner_commissioner_and_admin"
+    page, backend = _open(tab, site, person, "app.html")
+    _settle(page, person)
+    if page_name != "app.html":
+        page.locator(f'.desk-tab[href="{page_name}"]').click()
+        page.wait_for_url(f"{site}/{page_name}")
+        page.wait_for_selector("#who")
+    page.locator("#sign-out").click()
+    page.wait_for_url(f"{site}/app.html")
+    page.wait_for_selector("#sign-in")
+    assert page.evaluate(f"sessionStorage.getItem({json.dumps(STORAGE_KEY)})") is None
+    assert page.locator("#who, #sign-out").count() == 0
+    assert "/auth/v1/logout" in backend.calls
+    page.go_back()
+    page.wait_for_load_state()
+    if page.url.startswith(site):
+        page.wait_for_selector(".desk-tab")
+        assert page.locator("#who, #sign-out").count() == 0
+        assert page.evaluate(f"sessionStorage.getItem({json.dumps(STORAGE_KEY)})") is None
+    page.goto(f"{site}/{page_name}")
+    page.wait_for_selector("#sign-in")
+    assert page.locator("#who, #sign-out").count() == 0
+    assert _tab_names(page) == OPEN
+
+
+@pytest.mark.parametrize("page_name", PAGES)
+def test_while_the_session_is_read_no_sign_in_button_shows_and_the_open_tabs_are_already_there(tab, site, page_name):
+    person = "owner_and_commissioner"
+    page, backend = _open(tab, site, person, page_name, hold=("my_teams",))
+    page.wait_for_selector(".desk-tab")
+    page.wait_for_selector(".desk-logo img")
+    assert _tab_names(page)[:1] == ["Overview"] and "Trade-Bud" in _tab_names(page)
+    deadline = time.time() + 3
+    while not backend.held and time.time() < deadline:
+        page.wait_for_timeout(50)
+    assert backend.held
+    assert page.locator("#sign-in").count() == 0
+    assert page.locator(".desk-side").text_content().strip() == ""
+    backend.release()
+    page.wait_for_selector("#who")
+    assert page.locator("#who").text_content() == PEOPLE[person]["who"]
+    assert page.locator("#sign-in").count() == 0
+
+
+@pytest.mark.parametrize("failing", [("my_roles",), ("my_teams",), ("my_roles", "my_teams")])
+@pytest.mark.parametrize("page_name", PAGES)
+def test_a_failed_read_shows_only_the_tabs_open_to_everyone_and_the_words_signed_in(tab, site, page_name, failing):
+    page, _ = _open(tab, site, "owner_commissioner_and_admin", page_name, fail=failing)
+    page.wait_for_selector("#who")
+    assert page.locator("#who").text_content() == "Signed in"
+    assert _tab_names(page) == OPEN
+    assert page.locator("#sign-out").is_visible()
+
+
+@pytest.mark.parametrize("person, page_name", [("visitor", "app.html")]
+                         + [("owner_commissioner_and_admin", page) for page in PAGES])
+def test_at_390_pixels_no_page_scrolls_sideways_and_every_tab_and_button_is_44_pixels_high(browser, site, person, page_name):
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    try:
+        page, _ = _open(context, site, person, page_name)
+        _settle(page, person)
+        page.wait_for_timeout(300)
+        wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        assert wide <= 0, wide
+        small = page.evaluate(
+            "[...document.querySelectorAll('.desk-tab, button')]"
+            ".filter(e => e.getClientRects().length > 0)"
+            ".map(e => [e.className || e.id || e.textContent.trim(), e.getBoundingClientRect().height])"
+            ".filter(([, h]) => h < 44)")
+        assert small == [], small
+    finally:
+        context.close()

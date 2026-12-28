@@ -139,7 +139,7 @@ def test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings(ta
     context, open_page, requested = tab
     page, backend = open_page("commissioner", by_another())
     assert page.locator("h1").text_content() == "The review queue"
-    assert page.locator("#counts-panel").text_content().endswith("Once a row is decided, the same question does not come back.")
+    assert page.locator("#counts-panel").text_content().strip().endswith("Once a row is decided, the same question does not come back.")
     assert [b.text_content() for b in f1_buttons(page)] == [
         "Same player", "Different player: pick him", "Different player: he is new", "Not sure"]
     counts = page.locator("#counts").text_content()
