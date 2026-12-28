@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 20:40 UTC, session `42f3b250-3362-486b-a52e-662b5f14dd1b`, the lane's thirty-ninth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. Two builders are listed (In flight); one background run of the manager, the review of PR #1122. No compact since the last clear. #1056, #978, #1120 and PRs #1121 and #1122 were read live at this start; the other tickets were not read again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `2e86d4d` (PR #1117), its `tests` run is green.
+**Saved:** 2026-12-28, 21:20 UTC, session `42f3b250-3362-486b-a52e-662b5f14dd1b`, the lane's thirty-ninth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. Background runs of the manager: the two review passes of PR #1121. No compact since the last clear. #1056, #978, #1120 and PRs #1121 and #1122 were read live in this session; the other tickets were not read again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `f9d7de3` (PR #1122); its `tests` run was still going at this save.
 
 ### Next (in order)
 
-**First: PR #1122** (#978, low) at `0be9db1`, every check green: `pr-code-reviewer` at effort low was started at this start. Then the re-proof, Ben's word (a workflow names the script; the scheduled run passes no names, read in `scripts/run_daily.sh`), the merge. **Then #1120** (low, no-go trial; tier and order are dff-planner's) goes to the same builder, `e683-commit-data`, as a PR of its own from the new `main`; its card and its holds are read first. Then the closeout with `--branch` for each of its branches; `worktree-e683-commit-data` is merged.
+**First: #1120** (low, no-go trial; tier and order are dff-planner's): PR #1122 (#978) is merged (`f9d7de3`). #1120 goes to the same builder, `e683-commit-data`, as a PR of its own from the new `main`, once dff-planner has moved its card to Ready and taken off `waits:planner` (asked: #1120 issuecomment-8163387289). Then the closeout with `--branch` for each of its branches; `worktree-e683-commit-data` and `e683-steps-names` are merged.
 
-**Then: PR #1121** (#1056, medium). dff-planner ruled on the tackles: the map line of `3120` takes the with-assist column too, and the two tables are built again, in this PR (#1056 issuecomment-8162273315). Sent to `e1056-scored-seasons` at 20:35 UTC; its Green at `9e159a4` is not the one to re-prove. At its new Green: two review passes (600 lines or more), started together, effort high, the packet with the supabase-auditor's file and the ruling; the re-proof; Ben's word (a migration and a first publication); the advisors are read before and after. Draft PR #827 is closed as replaced.
+**Then: PR #1121** (#1056, medium) at `7a00721`, with dff-planner's ruling on the tackles carried out (#1056 issuecomment-8163496112: the gate passes, 98.3% inside the bar). Two review passes were started together at that head, effort high, with the supabase-auditor's file. Left: their one list on the PR, a read of CI at the head, the re-proof, Ben's word (a migration, a first publication and one changed row of `dim_scoring_category`); no merge while a Daily Run is going; the advisors are read before and after, then the short check of `schema-change-checks.md`. The builder is stopped at its save; a fresh one, on the same go, is dispatched only for a red check or an upheld blocking finding.
 
 **Second: PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, and Green is read at the new head. The stub line in `tests/test_contract_post.py` is no breach (issuecomment-8161325061). Its leftover advisories are #1109 (low), the first ticket on `scripts/run_pipeline.py` after this PR.
 
@@ -48,15 +48,15 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** nothing at this save.
+- **On dff-planner:** the card of #1120 to Ready (label `waits:planner`).
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683 (PR #1117, merged), #978 (PR #1122, `e683-steps-names`), then #1120; low, without Ben's go (trial). Idle, at about 150,000 tokens.
-- `e1056-scored-seasons`, session `0a9f7dab-c116-4a7e-b0dc-b156406edfcd` (the second): #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons`, PR #1121, at work on the ruling. It stood at about 218,000 tokens before that; at its save at 300K a fresh builder goes on.
-- Open PRs of this lane: #1122, #1121, #1100.
+- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683 (PR #1117) and #978 (PR #1122) are merged; #1120 is next; low, without Ben's go (trial). Idle, at about 150,000 tokens.
+- `e1056-scored-seasons`, session `0a9f7dab-c116-4a7e-b0dc-b156406edfcd` (the second): stopped at its save at 300K, everything pushed. #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons` and its worktree stay for PR #1121.
+- Open PRs of this lane: #1121, #1100.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -72,11 +72,12 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
-- For the planner's count on #746 by 2027-01-18: this lane made 11 no-go dispatches, the newest #683 (PR #1117, nothing wrong) with #978 (at work); #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
+- For the planner's count on #746 by 2027-01-18: this lane made 11 no-go dispatches, the newest #683 (PR #1117) with #978 (PR #1122), nothing wrong; #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
 - 2026-12-28, at this save: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 3 (the two builders at work, and one that is not this lane's); no readable HEAD 0; refused for another reason 4 (state branches); outside the folder 0. Count of loose branches: merged 1 (`e683-commit-data`'s first), else 0.
 
 ### Decided since the last merged state PR
 
+- 2026-12-28: Ben, "Merge #1122 (Recommended)" at `0be9db1` (PR #1122 issuecomment-8163535344): merged (`f9d7de3`).
 - 2026-12-28: Ben, "Merge #1117 (Recommended)" at `a1d607c` (PR #1117 issuecomment-8162156026): merged (`2e86d4d`).
 - 2026-12-28: Ben, "Merge #1110 (Recommended)" at `6249a01` (PR #1110 issuecomment-8161439771): merged (`a44c5f5`). What it left is #1115 (medium, held for Ben's answers on #864).
 - 2026-12-28: Ben, "Merge #1104 (Recommended)" at `19f010e` (PR #1104 issuecomment-8159873026): merged (`b1ccbf8`).
