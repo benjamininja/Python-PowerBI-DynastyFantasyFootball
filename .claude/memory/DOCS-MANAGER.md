@@ -72,12 +72,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 12:51Z, session `568ec8c2-735d-4121-ac24-182dc6be08b1`. **Not prepared: at work.** Ben cleared this chat about 12:00Z and typed `session-dispatch` here on 2026-12-28; not compacted since. No background command runs. The block: 60 lines, about 11300 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 13:00Z, session `568ec8c2-735d-4121-ac24-182dc6be08b1`. **Not prepared: at work.** Ben cleared this chat about 12:00Z and typed `session-dispatch` here on 2026-12-28; not compacted since. No background command runs. The block: 60 lines, about 11300 bytes. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 12:16Z: no card needs a move. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run. Next: at the next closeout.
-2. **The pull of the main checkout** at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `09c987c` (PR #1098, etl), 2026-12-28. Nothing waits for a pull.
+2. **The pull of the main checkout** at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `9f04f01` (PR #1097, app), 2026-12-28. Nothing waits for a pull.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    All four are posted and answered: #558 brief 5, #981, #964 (issuecomment-8127086178) and #980, the try. None is asked for now.
 4. **The bylaws draft (#864)** is corrected (#864 issuecomment-8126832893, edited 2026-12-28, 12:49Z): both of Ben's answers on point 10 stand in part B (issuecomment-8149388219, issuecomment-8150647777). dff-planner takes the rest to Ben: points 1, 15 and 16, then 2 to 5, all by 2027-03-01. Nothing for this manager until an answer comes back.
@@ -88,14 +88,14 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **dff-planner's entries in the queue file,** `Session:` dc6405f0-b551-47d4-8bf3-4fad3f306063: "Save the league's logo from Fantrax for GM Desk's banner" (#1065); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
-- **On dff-planner:** the three parked items of PR #1096 (#1053 issuecomment-8149490713). Each page ticket corrects its own journey page (#1065 issuecomment-8150613719).
+- **dff-planner's entries in the queue file,** `Session:` aaa63c93-7100-4fc0-84d1-cdf6c5e7a0d4: "Trade-Bud: does the line "This trade favors my team by 12.4%" stay?" and "GM Desk as one app: is the drawing right to build from?" (#1065); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+- **On dff-planner:** nothing. The three parked items of PR #1096 are sorted (#1053 issuecomment-8150935521), and each page ticket corrects its own journey page (#1065 issuecomment-8150613719).
 
 ### In flight
 
 - No builder of this lane runs.
 - Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
-- The main checkout is at `09c987c` and clean. `tests` on `main` passed at `344abb0` and `b02fb34`; the run at `09c987c` is dff-etl-manager's to read.
+- The main checkout is at `9f04f01`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `main` passed at `344abb0` and `b02fb34`; the run at `9f04f01` is dff-app-manager's to read.
 
 ### The ground
 
