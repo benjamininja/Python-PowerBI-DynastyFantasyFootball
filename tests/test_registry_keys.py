@@ -191,7 +191,6 @@ class TestTheRegistry:
         assert sorted((t["schema"], t["name"]) for t in OTHERS) == [
             ("app", "contract_choice_history"), ("app", "contract_choices"), ("app", "review_decision"),
             ("app", "team_choice_sharing"),
-            ("ops", "change_poll_state"),
             ("ops", "choice_deadline"), ("ops", "etl_run_log"),
             ("shared", "app_role"), ("shared", "fantasy_team"),
             ("shared", "league"), ("shared", "owner"), ("shared", "owner_crosswalk")]
