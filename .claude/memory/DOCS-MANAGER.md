@@ -72,17 +72,16 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 11:55Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. At work, not prepared. Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 11:57Z, session `013ff755-e1b4-409d-8eb5-6efc57236b79`. At work, not prepared. Reset by dff-planner this morning; not compacted since. Ben typed `session-dispatch` in this chat on 2026-12-27, and that word carried over the reset. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
 0. **#1053** (medium): builder `d1053-journeys` is at work (In flight). When its PR is green: the re-proof, one journey of this manager's choice read against the live page, then Ben's word if a changed path is off the closed list (`docs/` is). The review: `docs/product/` is no rule text and no code; read the ruleset for it.
-   **dff-planner's text PR #1094:** reviewed, no blocking finding (PR #1094 issuecomment-8149163471); both advisories are fixed at the head `894398a`, read by this manager, checks green. dff-planner asks Ben for the merge word.
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 11:37Z: no card needs a move. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run. #1093 waits for dff-planner to set its lane and milestone. Next: at the next closeout.
-2. **The pull of the main checkout** at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `6992551` (PR #1092), 2026-12-27, about 18:35Z. Nothing waits for a pull.
+2. **The pull of the main checkout** at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `602dd43` (PR #1094), 2026-12-28, about 11:55Z. Nothing waits for a pull.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    All four are posted and answered: #558 brief 5, #981, #964 (issuecomment-8127086178) and #980, the try. None is asked for now.
-4. **The bylaws draft (#864)** is corrected after dff-planner's check (#864 issuecomment-8126832893, edited 2026-12-28; the check: issuecomment-8149116143). Point 10, the lotto draw, is due before 2027-01-07; the rest by 2027-03-01. dff-planner takes it to Ben. Nothing for this manager until a correction comes back.
+4. **The bylaws draft (#864)** stands corrected (#864 issuecomment-8126832893, edited 2026-12-28), with Ben's answer on the lotto draw in part B (issuecomment-8149388219). dff-planner takes the rest to Ben: the open detail of point 10 before 2027-01-07, everything else by 2027-03-01. Nothing for this manager until a correction comes back.
 5. **A change of `GOAL-RUN.md`,** one PR of this manager, on Ben's word, **after #996 merges** (open, etl lane), so that Ben gets one question. The file is at 19,977 of 20,000 bytes, so it needs a trim: dff-planner's text for "Lanes" stands ready (#633 issuecomment-8123239582). It takes in: the docs row lets another lane's PR correct a note in `docs/reference/` that describes what it changes (F4 of PR #1020's review, issuecomment-8098489991); the path of `project-fantasy-football.md` and who reads first while the docs lane has no manager (#633 issuecomment-8098202454); the lines on the Fantrax sign-in, there and in `CLAUDE.md` (#996 issuecomment-8094156214; the planner proposes that text); `CONTEXT.md` in the docs row is `GLOSSARY.md` now (#1029 is merged); in `GOAL-RUN-MERGE.md`, the row of `checks` gains "and the front page and the contributor guide match the repository" (PR #1048 is merged; issuecomment-8120866038). #633 stays open for this alone (#633 issuecomment-8100279390).
 6. **#895** waits for PR #865, which changes `CLAUDE.md`; then it needs Ben's go. Ben was given the text to send his partner for PR #865 on 2026-12-27; no reply stands on that PR yet. #237 has no open box. The order of all work: #884 issuecomment-8046088876, issuecomment-8070080540 and issuecomment-8120512475.
 
@@ -95,9 +94,9 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- `d1053-journeys`, #1053, tier medium, not heavy, no profile, session `a630991d-12a6-4533-842d-070beb2be242`, branch `worktree-d1053-journeys` at `f6cd379`, 2026-12-28. The second builder on this branch: the first saved at 300K (#1053 issuecomment-8149257614) and is stopped. Left: three pages, the README row, the PR. No PR yet. Ben's list for GM Desk will make some of these pages stale; dff-planner was told and stops the build only by a line (#1053 issuecomment-8149401150).
-- Open PRs of this manager: none. Of dff-planner: #1094 (#884) and #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
-- The main checkout is at `6992551`, `main`'s newest commit at the save, and clean. `main`'s CI there: `tests` and `pii-scan` green.
+- `d1053-journeys`, #1053, tier medium, not heavy, no profile, session `a630991d-12a6-4533-842d-070beb2be242`, branch `worktree-d1053-journeys` at `f6cd379`, 2026-12-28. The second builder on this branch: the first saved at 300K (#1053 issuecomment-8149257614) and is stopped. PR #1096 is open; its report that the PR is green has not come yet. Ben's list for GM Desk will make some of these pages stale; dff-planner was told and stops the build only by a line (#1053 issuecomment-8149401150).
+- Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: Next, 2, and #827 (draft, #473, parked).
+- The main checkout is at `602dd43`, `main`'s newest commit at the save, and clean. `main`'s CI there: `pii-scan` green, `tests` still running at the save.
 
 ### The ground
 
