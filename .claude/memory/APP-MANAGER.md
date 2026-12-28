@@ -6,25 +6,27 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 13:02 UTC, by session `3cf83fef-d79c-4d25-ae35-f02f866a2204`, at work, not prepared. Ben typed `session-dispatch` in this chat on 2026-12-28. It has not compacted since its clear. One background command runs: the wait for `main`'s `tests` run 52299871921 on `9f04f01`. No question to Ben is open. Worktrees of this lane: the state worktree alone.
+**Saved:** 2026-12-28, 13:07 UTC, by session `3cf83fef-d79c-4d25-ae35-f02f866a2204`, **prepared, for Ben's soft end of day** (dff-planner's message; work goes on after 9:00 AM Central the same day). Ben typed `session-dispatch` in this chat on 2026-12-28. It has not compacted since its clear. No background command is running, and no question to Ben is open. **The accuracy pass was made at this save:** every ticket and PR this file names was read for its state, and Next and Waiting against their records. Not checked: the bullets under Reads and checks due that describe this PC, and the live page in a browser. Current block: 75 lines, about 11500 bytes. Read list: about 57600 bytes, with this block and the owner's queue in it. Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
+**The lane has no build work at this save,** apart from item 1's look at the live page after a Daily Run. The next comes from dff-planner's tickets on #1065.
+
 1. **#964, the last check.** PR #1097 is merged as `9f04f01` on Ben's word and live, its builder closed out (#964 issuecomment-8151078375).
    - **#964 ends** when the live page shows the counts of the day's `fact_rollover_label`, by decision (live by 2027-02-15). That table had 0 rows on 2026-12-28, and the Daily Run of 2026-12-27 failed. After each Daily Run: read the table on `main`, and once it has rows, compare it with `data/contracts.json` on the site and open the page. Then close #964 and tell dff-etl-manager, since #965 waits for it.
-2. **#999 PR 2** is **not dispatched on its old brief** (dff-planner, #999 issuecomment-8150614230): the overview becomes GM Desk's open front page. It waits for the drawing, Ben's click-through, a new brief and his new go.
-3. **#1065**, Ben's list, is sorted by dff-planner on his answers (issuecomment-8150613719): GM Desk as one app, a page per team with one contracts table, Trade-Bud for members. Lines for the new briefs: issuecomment-8150939736. Two questions of dff-planner on it stand in Ben's queue. No build ticket of it is ready. Next: read #1065 for new tickets of this lane.
+2. **#999 PR 2** is **not dispatched on its old brief** (dff-planner, #999 issuecomment-8150614230): the overview becomes GM Desk's open front page. It waits for a new brief and Ben's new go.
+3. **#1065**, GM Desk as one app (sorted in issuecomment-8150613719, lines for the briefs in issuecomment-8150939736). Ben answered both queue entries by the pane on 2026-12-28, 07:04 Central: the drawing is right, dff-planner writes the tickets from it (banner, overview, team page, Trade-Bud, calendar) and asks his go on each; the Trade-Bud line gives the difference and names no winner. Next: read #1065 for those tickets; none is dispatched before its brief, tier and go.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** nothing of this lane. dff-planner's two entries on #1065 (the drawing; the line "This trade favors my team") decide what this lane builds next.
-- **On the planner:** the new briefs of #1065 and #999 PR 2. #1102 is closed unbuilt (issuecomment-8150936470). Its `CLAUDE.md` sentence on the second exception comes in its own text PR (#868 issuecomment-8120667792).
+- **On Ben:** nothing of this lane.
+- **On the planner:** the tickets and briefs of #1065 and #999 PR 2.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `9f04f01`; its `tests` run 52299871921 was still going at this save. Red there means a revert PR and an Action for Ben.
+- **`main`** stands at `9f04f01`, its `tests` run 52299871921 green (read 2026-12-28, 13:07 UTC).
 
 ### In flight
 
@@ -50,7 +52,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **With the next `pbi/` change:** the leftover Q&A entry of the dropped column `adp` in `cultures/en-US.tmdl` goes too, since PR #1037 (etl lane) has merged. It breaks nothing.
 - **A builder's settings deny `gh api`:** a brief names a comment by its opening words, read with `gh pr view` or `gh issue view` and `--comments`.
 - **Closeout:** `git fetch origin`, stop the idle session by its short id, wait until its process is gone, the dry run, the apply, then `claude rm`. A builder of an earlier session is closed out on Ben's direct word, so the merge question asks for both.
-- **Dispatch:** since tools PR #539 `dispatch.ps1` takes `-Ticket <n>`, which checks who wrote the ticket's body; this lane passes it each time. the ticket's text and comments again, then the dry run. A builder is told to open its PR without `--draft`. A bot ticket's proof is CI's `bot-tests`: this PC has no `discord`. A builder can't run `python -c` or a script of its own in `builder-state/`; a read of the tables goes in a test.
+- **Dispatch:** since tools PR #539 `dispatch.ps1` takes `-Ticket <n>`, which checks who wrote the ticket's body; this lane passes it each time. Read the ticket's text and comments again right before the dry run. A builder is told to open its PR without `--draft`. A bot ticket's proof is CI's `bot-tests`: this PC has no `discord`. A builder can't run `python -c` or a script of its own in `builder-state/`; a read of the tables goes in a test.
 - **This file:** enter its worktree first, copy the text in from the scratchpad, and push in a call of its own that does not name `main`.
 - **The builders' list:** `claude agents --json` with `jq` in Git Bash.
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
