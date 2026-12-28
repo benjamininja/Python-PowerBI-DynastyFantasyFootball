@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 22:44 UTC, session `58d6a2e9-d8fd-43c0-908f-d89c10461732`, the lane's forty-first, started by dff-planner's reset (its app id was compared with Peers). **Prepared, at the end of the day and past the size alarm** (370K); nothing is reset before the morning. Both PRs of the day are merged and both builders closed out. What this file knew and the tickets did not was posted on #1125, #558, #953, #1006 and #394. No background run of the manager is left. No compact since the last clear. **The accuracy pass** was made on 2026-12-28 from 22:18 to 22:44 UTC: every ticket and PR named here was read for its live state, and the body of each open ticket under Next for its order, its go and its dates (#719, #720 and #996 state none in their bodies). **Not checked:** the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `47c87ae`, its `tests` run green. Current block: 92 lines, 14,916 bytes.
+**Saved:** 2026-12-28, 22:44 UTC, session `58d6a2e9-d8fd-43c0-908f-d89c10461732`, the lane's forty-first, started by dff-planner's reset (its app id was compared with Peers). **Prepared, at the end of the day and past the size alarm** (370K); nothing is reset before the morning. Both PRs of the day are merged and both builders closed out. What this file knew and the tickets did not was posted on #1125, #558, #953, #1006 and #394. No background run of the manager is left. No compact since the last clear. **The accuracy pass** was made on 2026-12-28 from 22:18 to 22:44 UTC: every ticket and PR named here was read for its live state, and the body of each open ticket under Next for its order, its go and its dates (#719, #720 and #996 state none in their bodies). **Not checked:** the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `47c87ae`, its `tests` run green. Current block: 92 lines, 14,706 bytes.
 
 ### Next (in order)
 
-**At the start, quick:** the Daily Run of 2026-12-29, the first with PR #1129 and PR #1121 in it, and dff-planner's answers on #1006 and #394 (Waiting).
+**At the start, quick:** the Daily Run of 2026-12-29, the first with PR #1129 and PR #1121 in it.
 
 **First: #1125** (low, on Ben's go for #1056: PR #1121 issuecomment-8164239857; free to start in the morning): puts 01h and 02i into the Daily Run, in a Chain `baseline`. It starts from the new `main` (#1056 is merged, `47c87ae`), with the turn on `scripts/run_pipeline.py` and on `docs/data_model.yml`. If its PR can't be Green by 2027-01-07, it goes right after #1109. Ben's word merges it, after that day's Daily Run has finished; the ticket stays open until one scheduled run has published the tables (what to read then stands in its body). On `main` by 2027-02-15.
 
@@ -48,7 +48,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** nothing that holds work. Two bodies to put right, both `waits:planner`: #1006 (one sitting or two: issuecomment-8166630063) and #394 (the place of #1109: issuecomment-8166630660).
+- **On dff-planner:** nothing that holds work.
 - **Behind other tickets:** #522 and #523 wait on #1125, which fills the tables. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
