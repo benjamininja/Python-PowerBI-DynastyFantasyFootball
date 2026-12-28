@@ -36,6 +36,8 @@ UIDS = {person: f"00000000-0000-0000-0000-0000000007{n:02d}" for n, person in en
 SIGNED_IN = "#signed-in:not([hidden])"
 SIGNED_OUT = "#signed-out:not([hidden])"
 SETTLED = "#roles:not([hidden]), #no-role:not([hidden]), #read-error:not([hidden])"
+REVIEW_TAB = '.desk-tab[href="review.html"]'
+TRADE_TAB = '.desk-tab[href="trade.html"]'
 
 
 class _Quiet(SimpleHTTPRequestHandler):
@@ -155,7 +157,7 @@ def test_each_person_signed_in_sees_their_own_roles_and_nothing_more(tab, site, 
     assert page.locator("#role-list li").all_text_contents() == SHOWN[person]
     assert page.locator("#no-role").is_visible() is (SHOWN[person] == [])
     assert page.locator("#signed-out").is_hidden()
-    assert page.locator("#review-link").is_visible() is (person in ("commissioner", "app_admin"))
+    assert page.locator(REVIEW_TAB).is_visible() is (person in ("commissioner", "app_admin"))
     reads = sorted(path for method, path, _, _ in backend.calls if path.startswith("/rest/v1/"))
     assert reads == ["/rest/v1/my_roles", "/rest/v1/my_teams"]
     assert all(auth.endswith(f".fake-{person}") and profile == "app"
@@ -173,16 +175,15 @@ def test_a_commissioner_of_another_league_does_not_see_the_review_link_and_the_l
     page.wait_for_selector(SIGNED_IN)
     page.locator(SETTLED).first.wait_for()
     assert page.locator("#role-list li").all_text_contents() != []
-    assert page.locator("#review-link").is_hidden()
-    assert page.locator("#review-item").is_hidden()
+    assert page.locator(REVIEW_TAB).count() == 0
 
     admin = context.new_page()
     _seed(admin, "app_admin")
     admin.goto(site)
     admin.wait_for_selector(SIGNED_IN)
     admin.locator(SETTLED).first.wait_for()
-    assert admin.locator("#review-link").get_attribute("href") == "review.html"
-    assert admin.locator("#review-link").text_content() == "Review queue"
+    assert admin.locator(REVIEW_TAB).get_attribute("href") == "review.html"
+    assert admin.locator(REVIEW_TAB).locator(".desk-tab-name").text_content() == "Review queue"
 
 
 def _root(site):
@@ -204,8 +205,8 @@ def test_the_trade_tools_entry_shows_signed_out_and_opens_the_trade_page_and_the
     page = context.new_page()
     page.goto(site)
     page.wait_for_selector(SIGNED_OUT)
-    assert page.locator("#trade-link").is_visible()
-    page.click("#trade-link")
+    assert page.locator(TRADE_TAB).is_visible()
+    page.click(TRADE_TAB)
     page.wait_for_url(_root(site) + "trade.html")
     assert page.title() == "GM Desk: Trade-Bud"
     assert page.locator("h1").text_content() == "GM Desk: Trade-Bud"
@@ -222,9 +223,9 @@ def test_the_trade_tools_entry_shows_signed_in_too_and_opens_the_trade_page_with
     page.goto(site)
     page.wait_for_selector(SIGNED_IN)
     page.locator(SETTLED).first.wait_for()
-    assert page.locator("#trade-link").is_visible()
+    assert page.locator(TRADE_TAB).is_visible()
     calls = len(backend.calls)
-    page.click("#trade-link")
+    page.click(TRADE_TAB)
     page.wait_for_url(_root(site) + "trade.html")
     assert page.locator("h1").text_content() == "GM Desk: Trade-Bud"
     assert len(backend.calls) == calls, "the trade page asks the backend for nothing"
@@ -332,3 +333,31 @@ def test_a_lost_session_with_no_sign_in_in_progress_shows_the_plain_sign_in(tab,
     page.wait_for_selector(SIGNED_OUT)
     assert page.locator("#signin-error").is_hidden()
     assert page.locator("#signed-in").is_hidden()
+
+
+def test_a_library_that_does_not_load_says_so_and_the_banner_still_shows_the_tabs_open_to_everyone(tab, site):
+    context, _, _ = tab
+    context.route(CDN_BUILD, lambda route: route.abort())
+    page = context.new_page()
+    page.goto(site)
+    page.locator("#loading p", has_text="The sign-in library did not load. Reload the page to try again.").wait_for()
+    assert page.locator("#signed-out").is_hidden() and page.locator("#signed-in").is_hidden()
+    assert page.locator(".desk-tab-name").all_text_contents() == ["Overview", "Trade-Bud"]
+    assert page.locator(".desk-logo img").is_visible()
+    assert page.locator("#sign-in").count() == 0 and page.locator("#sign-out").count() == 0
+
+
+def test_roles_that_cannot_be_read_say_so_and_the_banner_says_only_signed_in(tab, site, monkeypatch):
+    context, backend, _ = tab
+    monkeypatch.setitem(READS, "unread", {"my_teams": [{"team_key": "T"}]})
+    monkeypatch.setitem(UIDS, "unread", "00000000-0000-0000-0000-000000000798")
+    page = context.new_page()
+    _seed(page, "unread")
+    page.goto(site)
+    page.wait_for_selector(SIGNED_IN)
+    page.locator("#read-error:not([hidden])").wait_for()
+    assert page.locator("#read-error").text_content() == "Your roles could not be read. Try again later."
+    assert page.locator("#roles").is_hidden() and page.locator("#no-role").is_hidden()
+    assert page.locator("#who").text_content() == "Signed in"
+    assert page.locator(".desk-tab-name").all_text_contents() == ["Overview", "Trade-Bud"]
+    assert page.locator("#sign-out").is_visible()
