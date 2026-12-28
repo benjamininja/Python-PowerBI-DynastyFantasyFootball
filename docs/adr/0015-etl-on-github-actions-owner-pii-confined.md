@@ -25,6 +25,7 @@
 1. **Host: GitHub Actions `schedule`.**
    - Daily run: `17 11 * * *` UTC (≈06:17 CDT / 05:17 CST, after late games go final, off the top of the hour).
      - *Amended 2026-12-27 by the owner ([#1060](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1060#issuecomment-8124155343)): the daily run has two start times. `47 5 * * 0,1,2,5,6` UTC starts at 11:47 PM Central the evening before in winter and 12:47 AM in summer. `47 8 * * 3,4` UTC starts at 2:47 AM Central in winter and 3:47 AM in summer, on Wednesday and Thursday. The reason: Fantrax processes the bids on Wednesday and Thursday at 8:00 AM, and a run that starts before that shows the morning's claims a day later. The lines change if the bid days change. GitHub starts a scheduled run late: the 48 runs from 2026-11-08 to 2026-12-26 started 2.1 to 21.7 hours after 11:17 UTC, 8.1 in the middle. Expected: half of the runs start by about 10:50 AM Central on the two bid days and by about 7:50 AM on the others, and 1 to 3 of 48 would come before the bids. The league day is on the Eastern clock, so no step changes its day. The measure is taken again two weeks after the merge.*
+     - *Noted 2026-12-27 (the review of PR #1067): the expected times of 10:50 AM and 7:50 AM are winter values; in summer the same runs show an hour later on the clock, and the count of 1 to 3 of 48 was not worked out for summer. Fantrax names no time zone for its 8:00 AM.*
    - ~~Change Poll: every 10 min in INSEASON/PRESEASON (`3,13,…,53`), hourly in OFFSEASON; the phase check is inside the run.~~ *Dropped 2026-12-26 by the owner (#551).*
    - Both share `concurrency: group: etl`, `cancel-in-progress: false`. Actions queues them, so runs never overlap.
    - **Gated by a spike**: a headless Fantrax login from a runner. If a runner is challenged, every datacenter host fails the same way; the fallback is a residential host. No CAPTCHA workarounds.
@@ -32,6 +33,7 @@
    - *Amended 2026-11-07 (#93): the owner struck this point. The first Actions run is started by hand while the owner watches. If it is good, the cron goes on the same day and the owner unregisters the PC task, so two runners never land data on one day.*
 3. **Reliability requirements.**
    - A **dead-man's switch**: each successful run pings an external check; a missed ping (~26 h) alerts.
+     - *Noted 2026-12-27 ([#1060](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1060)): about 26 hours is too short. The two start times put Tuesday's and Wednesday's runs 27 hours apart, and GitHub adds its own lateness: before the change, the longest time between two starts was 32.9 hours. [#93](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/93) sets the figure when the switch is built.*
    - The daily run **re-enables its own workflows** via the Actions API (`PUT …/actions/workflows/{id}/enable`, `actions: write`), so the 60-day timer never fires. No filler commits, no third-party keepalive action.
    - `workflow_dispatch` on every workflow, for manual re-runs.
 4. **Security requirements.**

@@ -1,6 +1,6 @@
 # How this project uses other sites' data
 
-Last updated: 2026-12-20
+Last updated: 2026-12-28
 
 Material changes are noted here, at the top. Every change to this page goes
 through a pull request.
@@ -75,8 +75,8 @@ run. That is the whole purpose.
 - raw captures of other sites' pages;
 - source data that its terms do not allow us to publish.
 
-Fantrax's ADP is no longer updated, and we are taking it out of our
-published files.
+Fantrax's ADP left our published files on 2026-12-27. Older copies stay in
+the repository's history.
 
 ## 5. Credit
 

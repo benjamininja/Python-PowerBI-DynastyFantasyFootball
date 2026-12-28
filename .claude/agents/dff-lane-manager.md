@@ -30,7 +30,9 @@ The rules are not in this file. Read them where they live, in this order:
    list
 
 Read these only when a step needs them (the start-up read budget in
-`session-rules`): an ADR, a brief, and the rest of your state file. The
+`session-rules`): an ADR, a brief, the rest of your state file, and
+`references/reset.md` of `session-rules`, in your first turn after a reset
+and before you send your planner's start line. The
 grills that first set these roles (#164 and #166, October 2026) are history:
 what holds now is in `session-rules` and `GOAL-RUN.md`.
 
