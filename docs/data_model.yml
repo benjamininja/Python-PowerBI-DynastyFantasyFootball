@@ -1900,19 +1900,6 @@ other_tables:
       - { name: column_changes, sql_type: jsonb }
       - { name: fantrax_logins, sql_type: integer }
 
-  - name: change_poll_state
-    schema: ops
-    pk: [team_key]
-    fk:
-      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
-    columns:
-      - { name: team_key, sql_type: text }
-      - { name: period, sql_type: integer }
-      - { name: roster_hash, sql_type: text }
-      - { name: last_polled_at, sql_type: timestamptz }
-      - { name: hash_changed_at, sql_type: timestamptz }
-      - { name: pending_since, sql_type: timestamptz }
-
   - name: owner
     schema: shared
     pk: [owner_id]
@@ -2344,3 +2331,6 @@ trigger_functions:
                   NEW.origin, NEW.changed_by, NEW.changed_at);
           RETURN NULL;
       END;
+
+dropped_tables:
+  - { table: change_poll_state, ticket: 551 }

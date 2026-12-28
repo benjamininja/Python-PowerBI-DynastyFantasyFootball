@@ -4160,59 +4160,6 @@
       ],
       "schema": "football"
     },
-    "ops.change_poll_state": {
-      "checks": [],
-      "columns": [
-        {
-          "name": "team_key",
-          "not_null": true,
-          "sql_type": "text"
-        },
-        {
-          "name": "period",
-          "not_null": false,
-          "sql_type": "integer"
-        },
-        {
-          "name": "roster_hash",
-          "not_null": false,
-          "sql_type": "text"
-        },
-        {
-          "name": "last_polled_at",
-          "not_null": false,
-          "sql_type": "timestamptz"
-        },
-        {
-          "name": "hash_changed_at",
-          "not_null": false,
-          "sql_type": "timestamptz"
-        },
-        {
-          "name": "pending_since",
-          "not_null": false,
-          "sql_type": "timestamptz"
-        }
-      ],
-      "fks": [
-        {
-          "columns": [
-            "team_key"
-          ],
-          "name": "change_poll_state_team_key_fkey",
-          "ref": [
-            "team_key"
-          ],
-          "to": "football.dim_fantasy_teams"
-        }
-      ],
-      "indexes": [],
-      "name": "change_poll_state",
-      "pk": [
-        "team_key"
-      ],
-      "schema": "ops"
-    },
     "ops.choice_deadline": {
       "checks": [
         "choice_kind IN ('resign', 'fa_keep')",
