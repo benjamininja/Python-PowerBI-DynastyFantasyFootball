@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-27, 18:37 UTC, session `b2d34c8f-d6a7-45d6-a83e-e03a44bfb20d`, the lane's thirty-fourth. **Prepared for a clear, at the end of Ben's day,** at about 330,000 tokens; no background run is left. No compact since the last clear. **The accuracy pass is made:** every ticket and PR named here was read with `state_refs.py`; the older comments that the numbered items link were not opened again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. Current block: 82 lines, about 13,200 bytes; read list about 52,000 bytes. `main` is at `6992551` (PR #1092); its `tests` run ended green.
+**Saved:** 2026-12-28, 11:41 UTC, session `ecec4c25-0d04-4876-901f-6c175882d7e3`, the lane's thirty-fifth, reset by dff-planner in the morning. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it was checked at this one. The chat's folder is the main checkout. `main` is at `6992551` (PR #1092); its `tests` run ended green.
 
 ### Next (in order)
 
-**First, in the morning:** no builder of this lane is left to replace. Two slots are free: **#1087** (low, no go needed up to 2027-01-18; on `main` before 2027-03-01), and **#558 brief 5** (below; PR #1092 is merged, so `notebooks/etl_helpers.py` is free). They share no file: #1087 changes `notebooks/02m_fact_rollover_label.py` and its test alone.
+**First:** follow the two builders under In flight: at each green PR the review, the re-proof and, for #1087, the merge on Green if `GOAL-RUN-MERGE.md` lets it; the PR of #558 brief 5 waits for 2027-01-08 and Ben's word.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
 
@@ -25,7 +25,7 @@ A builder's idle session holds its worktree's lock: `claude stop <short id>`, th
 
 **After the first daily run that applied a dynasty decision:** post the count of corrected ranking rows on #1040. On or after 2027-01-10 the manager posts the start times on #1060.
 
-**`scripts/run_pipeline.py`, `docs/data_model.yml` and migrations are free** since PR #1062 merged. In dff-planner's order (#884 issuecomment-8120512475): **#558 brief 5** next (its questions are answered: #558 issuecomment-8124511536, with the packet issuecomment-8124180398; it merges from 2027-01-08 and by 2027-01-31), then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration.
+**`docs/data_model.yml` and migrations are free;** `scripts/run_pipeline.py` is held by #558 brief 5. In dff-planner's order (#884 issuecomment-8120512475): **#558 brief 5** has the turn and is running (#558 issuecomment-8149017231; it merges from 2027-01-08 and by 2027-01-31), then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration.
 
 **Ben's hand steps:** the two starts of #953 (above), and the PC's login and the first count of #1006, in a sitting of its own; Ben's two downloads are used only there. No session starts a workflow, sees a password or runs the count. A finished entry leaves the queue through dff-docs-manager.
 
@@ -51,7 +51,9 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- No builder runs, and no PR of this lane is open but draft PR #827 (item 1, #1056).
+- `e558-season-hold`, session `ea23a89f-c119-4b19-8006-dec5f09d3989`: #558 brief 5, medium, dispatched 2026-12-28.
+- `e1087-rollover-memory`, session `8202f967-bb1e-44b8-b135-81777a71b6da`: #1087, low, dispatched 2026-12-28 with no go (#1087 issuecomment-8149016280).
+- No PR of this lane is open but draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -67,7 +69,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
-- For the planner's count on #746 by 2027-01-18: this lane made 7 no-go dispatches: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
+- For the planner's count on #746 by 2027-01-18: this lane made 8 no-go dispatches, the newest #1087 (running); the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
 - 2026-12-27, 18:31 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 0; no readable HEAD 0; refused for another reason 5 (four state branches and dff-planner's text worktree); outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
