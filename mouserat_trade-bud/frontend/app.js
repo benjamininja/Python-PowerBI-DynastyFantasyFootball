@@ -1,33 +1,7 @@
 "use strict";
 
-const BACKEND_URL = "https://vulbdywraotfodcmlawy.supabase.co";
-const PUBLISHABLE_KEY = "sb_publishable_IehxEu_bTKdOzv0gNe9W9Q_yDcXAuSQ";
-const PAGE_URL = "https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/app.html";
-const STORAGE_KEY = "mouserat-app-auth";
 const ROLE_ORDER = ["owner", "commissioner", "app_admin"];
 const ALL_LEAGUES = "*";
-
-const CALLBACK = (() => {
-  const params = new URLSearchParams(window.location.search);
-  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  const pick = (name) => params.get(name) || hash.get(name);
-  return {
-    present: params.has("code") || Boolean(pick("error")) || Boolean(pick("error_code")),
-    errorCode: pick("error_code") || pick("error"),
-  };
-})();
-
-const client = window.supabase && window.supabase.createClient(BACKEND_URL, PUBLISHABLE_KEY, {
-  auth: {
-    flowType: "pkce",
-    storage: window.sessionStorage,
-    storageKey: STORAGE_KEY,
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-  },
-  db: { schema: "app" },
-});
 
 const el = (id) => document.getElementById(id);
 
@@ -65,29 +39,18 @@ function heldRoles(teams, roles) {
   return held;
 }
 
-function mayReview(roles) {
-  return roles.some((r) => r.role === "app_admin" || (r.role === "commissioner" && String(r.league_key) === "football"));
-}
-
-async function renderSignedIn() {
+function renderSignedIn(read) {
   show("signed-in");
   const list = el("role-list");
   list.replaceChildren();
   el("roles").hidden = true;
   el("no-role").hidden = true;
   el("read-error").hidden = true;
-  el("review-item").hidden = true;
-
-  const [teams, roles] = await Promise.all([
-    client.from("my_teams").select("team_key"),
-    client.from("my_roles").select("role,league_key"),
-  ]);
-  if (teams.error || roles.error) {
+  if (read.failed) {
     el("read-error").hidden = false;
     return;
   }
-  el("review-item").hidden = !mayReview(roles.data || []);
-  const held = heldRoles(teams.data || [], roles.data || []);
+  const held = heldRoles(read.teams, read.roles);
   if (held.length === 0) {
     el("no-role").hidden = false;
     return;
@@ -114,66 +77,31 @@ function renderSignedOut(errorCode) {
   }
 }
 
-async function start() {
-  if (!client) {
-    el("loading").querySelector("p").textContent = "The sign-in library did not load. Reload the page to try again.";
-    return;
-  }
-  const { data, error } = await client.auth.getSession();
-  if (CALLBACK.present) {
-    window.history.replaceState(null, "", window.location.pathname);
-  }
-  const session = data && data.session;
-  const callbackError = CALLBACK.errorCode || (CALLBACK.present && (error || !session) ? "exchange_failed" : null);
-  if (session) {
-    await renderSignedIn();
+async function load() {
+  const read = await Desk.read();
+  if (read.session) {
+    renderSignedIn(read);
   } else {
-    renderSignedOut(callbackError);
+    renderSignedOut(read.callbackError);
   }
-  client.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") {
-      setTimeout(recheck, 0);
-    }
-  });
 }
 
-async function recheck() {
-  const { data } = await client.auth.getSession();
-  if (data && data.session) {
-    await renderSignedIn();
-  } else {
-    renderSignedOut(null);
-  }
-}
+document.addEventListener("desk:signin-failed", () => renderSignedOut("start_failed"));
 
 window.addEventListener("pageshow", (event) => {
-  if (event.persisted && client) {
-    el("sign-in").disabled = false;
-    el("sign-out").disabled = false;
-    recheck();
+  if (event.persisted && Desk.client) {
+    load();
   }
 });
 
-el("sign-in").addEventListener("click", async () => {
-  el("sign-in").disabled = true;
-  const { error } = await client.auth.signInWithOAuth({
-    provider: "discord",
-    options: { redirectTo: PAGE_URL },
+if (Desk.client) {
+  load().then(() => {
+    Desk.client.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        setTimeout(load, 0);
+      }
+    });
   });
-  if (error) {
-    el("sign-in").disabled = false;
-    renderSignedOut("start_failed");
-  }
-});
-
-el("sign-out").addEventListener("click", async () => {
-  el("sign-out").disabled = true;
-  const { error } = await client.auth.signOut({ scope: "local" });
-  if (error) {
-    window.sessionStorage.removeItem(STORAGE_KEY);
-  }
-  el("sign-out").disabled = false;
-  renderSignedOut(null);
-});
-
-start();
+} else {
+  el("loading").querySelector("p").textContent = "The sign-in library did not load. Reload the page to try again.";
+}

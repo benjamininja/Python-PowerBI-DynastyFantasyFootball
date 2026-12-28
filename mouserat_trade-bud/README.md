@@ -56,10 +56,17 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
 frontend/trade.html Single dependency-free page. No build step, no framework.
 frontend/index.html The site's main address (#944): no script, no style; it sends the
                     visitor on to app.html, GM Desk's front page.
-frontend/app.html   The app's signed-in shell (#786): Discord sign-in through Supabase
-  app.js              Auth, the session kept for the tab only, the caller's roles read
-                      from app.my_teams and app.my_roles. Loads one pinned supabase-js
-                      build; its CSP pins network calls to the one backend.
+frontend/desk.js    GM Desk's one banner (#1065) for app.html, contracts.html and review.html:
+                      the logo, the four tabs, Discord sign-in and sign-out, the one client
+                      (the backend's address, the publishable key, the session kept for the
+                      tab only) and the one read of app.my_teams and app.my_roles, which each
+                      page's script then uses. Every value is written as text.
+frontend/desk.css   The one style sheet of those three pages: the colors, the banner, the tabs.
+frontend/logo.webp  The banner's logo, already on main; the exporter and the preview carry it.
+frontend/app.html   The app's signed-in shell (#786): the front page of GM Desk. app.js shows
+  app.js              the caller's roles, read by desk.js. Loads one pinned supabase-js
+                      build, desk.js and its own script; its CSP pins network calls to the
+                      one backend.
 frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the whole league), the
   contracts.js        window line, the overview, filters with counts and a search by name, a
                       card per player with what is due, and dead money by drop; once the deadline
@@ -68,18 +75,19 @@ frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the wh
                       (data/contracts.json, from routers/contracts.py); the owner's teams, the
                       window and the saved choices through the Data API. It writes the owner's
                       choices and the share switch through the Data API, only while a window is
-                      open, and nothing else. Same session, same build, same constants as the shell.
+                      open, and nothing else. Same session, same build and same client as the shell
+                      (desk.js holds them).
 frontend/review.html GM Desk's review queue page (#788): what the pipeline could not link, for a
   review.js           commissioner of football or an app admin, settled with one click each
                       (data/review.json, from routers/review.py; the rows and decisions come
-                      through the Data API). The shell links it for those two roles only.
+                      through the Data API). The banner shows its tab to those two roles only.
 frontend/choices.html The two retired addresses of GM Desk's choices and team pages (#868): no
   team.html           script, no style; each only sends the visitor on to contracts.html.
 export_static.py    Renders every GET endpoint to JSON, positional-league.json (all players),
                     positional-league-contract.json (contract players only) and overview.json
                     (the overview page's one file); copies index.html,
-                    trade.html, app.html, app.js, choices.html, contracts.html,
-                    contracts.js, review.html, review.js, team.html
+                    trade.html, app.html, app.js, desk.js, desk.css, logo.webp, choices.html,
+                    contracts.html, contracts.js, review.html, review.js, team.html
 _site/              Build output. Gitignored - never committed.
 ```
 

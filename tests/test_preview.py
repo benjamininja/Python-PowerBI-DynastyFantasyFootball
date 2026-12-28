@@ -23,8 +23,9 @@ sys.path.insert(0, str(APP))
 import preview  # noqa: E402
 
 REAL_FRONTEND = APP / "frontend"
-BACKEND = re.search(r'const BACKEND_URL = "([^"]+)"', (REAL_FRONTEND / "app.js").read_text(encoding="utf-8")).group(1)
+BACKEND = re.search(r'const BACKEND_URL = "([^"]+)"', (REAL_FRONTEND / "desk.js").read_text(encoding="utf-8")).group(1)
 PAGES = ("app", "contracts", "review")
+SWAPPED = ("app.html", "contracts.html", "review.html", "desk.js")
 REDIRECTS = ("choices.html", "team.html")
 TEAM_KEYS = [t["team_key"] for t in contracts.CONTRACTS["teams"]]
 
@@ -95,15 +96,26 @@ def test_every_page_is_served_with_no_address_of_the_real_backend_left(site):
         assert status == 200, file.name
         assert BACKEND not in text, file.name
         served += 1
-        if file.suffix in (".html", ".js") and file.stem in PAGES:
+        if file.name in SWAPPED:
             assert site.origin in text, file.name
     assert served == len(list(REAL_FRONTEND.iterdir()))
 
 
-def test_the_page_address_of_app_js_becomes_the_local_app_page(site):
-    _, text = site.get("/app.js")
+def test_the_page_address_of_desk_js_becomes_the_local_app_page(site):
+    _, text = site.get("/desk.js")
     assert f'const PAGE_URL = "{site.origin}/app.html"' in text
     assert "github.io" not in text
+    for name in ("app.js", "contracts.js", "review.js"):
+        assert "PAGE_URL" not in site.get(f"/{name}")[1] and BACKEND not in site.get(f"/{name}")[1], name
+
+
+def test_the_banner_files_are_served_as_the_exporter_copies_them_with_their_own_types(site):
+    for name, kind in (("desk.js", "text/javascript"), ("desk.css", "text/css"), ("logo.webp", "image/webp")):
+        status, headers, body = site.call("GET", f"/{name}")
+        assert status == 200 and headers["content-type"].startswith(kind), name
+        if name == "logo.webp":
+            assert body == (REAL_FRONTEND / name).read_bytes()
+    assert preview.TYPES[".webp"] == "image/webp"
 
 
 def test_each_policy_is_as_strict_as_before_but_for_that_one_address(site):
@@ -142,7 +154,7 @@ def test_a_changed_page_file_shows_at_the_next_request(site):
     assert site.get("/trade.html") == (200, "<p>new trade page</p>")
 
 
-@pytest.mark.parametrize("name", ["app.html", "contracts.js", "review.html", "review.js"])
+@pytest.mark.parametrize("name", ["app.html", "contracts.html", "review.html"])
 def test_a_page_without_the_text_to_replace_answers_500_and_names_it(site, name):
     file = site.frontend / name
     file.write_text(file.read_text(encoding="utf-8").replace(BACKEND, "https://elsewhere.example"), encoding="utf-8")
@@ -152,16 +164,16 @@ def test_a_page_without_the_text_to_replace_answers_500_and_names_it(site, name)
 
 
 def test_a_page_with_the_text_twice_answers_500_too(site):
-    file = site.frontend / "review.js"
+    file = site.frontend / "desk.js"
     file.write_text(file.read_text(encoding="utf-8") + f'\nconst AGAIN = "{BACKEND}";\n', encoding="utf-8")
-    status, text = site.get("/review.js")
-    assert status == 500 and "review.js" in text and "2 times" in text
+    status, text = site.get("/desk.js")
+    assert status == 500 and "desk.js" in text and "2 times" in text
 
 
 def test_a_missing_page_address_constant_answers_500(site):
-    file = site.frontend / "app.js"
+    file = site.frontend / "desk.js"
     file.write_text(file.read_text(encoding="utf-8").replace("const PAGE_URL", "const OTHER_URL"), encoding="utf-8")
-    status, text = site.get("/contracts.js")
+    status, text = site.get("/contracts.html")
     assert status == 500 and "PAGE_URL" in text
 
 
@@ -408,7 +420,7 @@ def test_the_live_figures_are_read_once_from_the_folder_of_the_page_address(site
     threading.Thread(target=live.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     try:
         live_site = Site(site.frontend, None, live)
-        base = re.search(r'const PAGE_URL = "([^"]+)"', (REAL_FRONTEND / "app.js").read_text(encoding="utf-8")).group(1)
+        base = re.search(r'const PAGE_URL = "([^"]+)"', (REAL_FRONTEND / "desk.js").read_text(encoding="utf-8")).group(1)
         base = base.rsplit("/", 1)[0] + "/data/"
         assert live_site.get("/data/meta.json") == (200, '{"live": true}')
         assert live_site.get("/data/meta.json") == (200, '{"live": true}')
@@ -421,7 +433,7 @@ def test_the_live_figures_are_read_once_from_the_folder_of_the_page_address(site
 
 
 def test_a_page_address_that_is_not_https_is_never_fetched(site, monkeypatch):
-    file = site.frontend / "app.js"
+    file = site.frontend / "desk.js"
     file.write_text(re.sub(r'const PAGE_URL = "https://', 'const PAGE_URL = "file://', file.read_text(encoding="utf-8")),
                     encoding="utf-8")
     monkeypatch.setattr(preview, "urlopen", lambda *a, **k: pytest.fail("fetched"))

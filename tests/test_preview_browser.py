@@ -30,7 +30,7 @@ pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
 
-BACKEND = re.search(r'const BACKEND_URL = "([^"]+)"', (APP / "frontend" / "app.js").read_text(encoding="utf-8")).group(1)
+BACKEND = re.search(r'const BACKEND_URL = "([^"]+)"', (APP / "frontend" / "desk.js").read_text(encoding="utf-8")).group(1)
 CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
 CONTRACTS_SETTLED = "#content:not([hidden]), #no-team:not([hidden]), #read-error:not([hidden])"
 REVIEW_SETTLED = "#content:not([hidden]), #not-yours:not([hidden]), #read-error:not([hidden])"
@@ -153,6 +153,29 @@ def test_as_commissioner_the_review_page_shows_its_rows(tab, site):
     assert "Fantrax players: 3 open, 0 decided" in counts
     row = page.locator('li.item[data-queue="review_fuzzy_matches"][data-key="Alex Newname|TestSrc"]')
     assert row.locator(".new").text_content() == "Alex Newname · WR · Test State"
+    only_the_page_the_build_and_the_preview(requested, site)
+
+
+@pytest.mark.parametrize("choice, pages, who, tabs", [
+    ("Owner of Test Team One", ["app.html", "contracts.html"], "Signed in as an owner",
+     ["Overview", "Contracts", "Trade-Bud"]),
+    ("Commissioner of football", ["app.html", "review.html"], "Signed in as a commissioner",
+     ["Overview", "Trade-Bud", "Review queue"]),
+    ("App admin", ["app.html", "review.html"], "Signed in as an app admin",
+     ["Overview", "Trade-Bud", "Review queue"]),
+])
+def test_after_a_pretend_sign_in_the_pages_show_the_banner_with_the_logo(tab, site, choice, pages, who, tabs):
+    page, requested = tab
+    sign_in_as(page, site, choice)
+    for name in pages:
+        page.goto(site + "/" + name)
+        page.locator("#who").wait_for()
+        assert page.locator("#who").text_content() == who
+        assert page.locator(".desk-tab .desk-tab-name").all_text_contents() == tabs
+        assert page.locator('.desk-tab[aria-current="page"]').get_attribute("href") == name
+        logo = page.locator(".desk-logo img")
+        expect(logo).to_have_attribute("alt", "Mr. PigSkin's DEAD MONEY")
+        assert page.evaluate("(() => { const i = document.querySelector('.desk-logo img'); return i.complete && i.naturalWidth > 0; })()")
     only_the_page_the_build_and_the_preview(requested, site)
 
 

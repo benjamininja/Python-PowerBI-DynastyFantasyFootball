@@ -1,0 +1,56 @@
+:root {
+  --bg: #160c11; --banner: #0d0508; --panel: #21131a;
+  --border: #47303b; --line: #33212a; --control: #6b4a59;
+  --text: #f4e9ee; --text2: #d9c6cf; --muted: #b89eaa;
+  --main: #ff4fa3; --on-main: #1a0510; --link: #ff9fcb; --link-hover: #ffd0e5;
+  --good: #6cc3a0; --error: #ff8a70; --offense: #e3b341; --defense: #7ea4ff;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+  margin: 0; padding: 0 0 24px; line-height: 1.4;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 16px 12px 0; }
+h1 { font-size: 20px; margin: 0 0 12px; }
+h2 { font-size: 17px; margin: 0 0 8px; }
+a { color: var(--link); }
+a:hover { color: var(--link-hover); }
+.panel {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin-bottom: 14px;
+}
+.muted { color: var(--muted); font-size: 13px; }
+.error { color: var(--error); }
+ul { margin: 0; padding: 0; list-style: none; }
+button {
+  background: transparent; color: var(--text); border: 1px solid var(--control); border-radius: 6px;
+  padding: 8px 14px; min-height: 44px; font-size: 14px; cursor: pointer;
+}
+button.primary { background: var(--main); color: var(--on-main); border-color: var(--main); font-weight: 600; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+select, input[type="search"], input[type="text"] {
+  background: var(--bg); color: var(--text); border: 1px solid var(--control); border-radius: 6px;
+  padding: 8px; min-height: 44px; font-size: 14px; max-width: 100%;
+}
+[hidden] { display: none !important; }
+
+.desk { background: var(--banner); border-bottom: 1px solid var(--border); }
+.desk-inner { max-width: 1120px; margin: 0 auto; padding: 0 12px; }
+.desk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; }
+.desk-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
+.desk-logo { display: block; width: 240px; height: 104px; max-width: 100%; border-radius: 12px; overflow: hidden; flex: 0 0 auto; }
+.desk-logo img { display: block; width: 328px; height: 179px; max-width: none; margin: -24px 0 0 -80px; }
+.desk-title { font-size: 22px; font-weight: 700; }
+.desk-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; }
+.desk-who { color: var(--text2); font-size: 14px; overflow-wrap: anywhere; }
+.desk-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
+.desk-tab {
+  flex: 1 1 160px; min-height: 60px; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center;
+  color: var(--text); text-decoration: none; background: transparent; border: 1px solid var(--line); border-radius: 8px;
+  border-bottom: 3px solid transparent; min-width: 0;
+}
+.desk-tab:hover { background: var(--panel); }
+.desk-tab[aria-current="page"] { background: var(--panel); border-bottom-color: var(--main); }
+.desk-tab-name { font-weight: 700; }
+.desk-tab-line { color: var(--muted); font-size: 13px; }

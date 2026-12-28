@@ -98,9 +98,11 @@ def session(person):
 
 
 class FakeBackend:
-    def __init__(self, person, decisions=(), refuse=False):
+    def __init__(self, person, decisions=(), refuse=False, fail=(), empty=False):
         self.person = person
         self.roles = PEOPLE[person]
+        self.fail = set(fail)
+        self.empty = empty
         self.decisions = [dict(d) for d in decisions]
         self.refuse = refuse
         self.calls = []
@@ -133,13 +135,15 @@ class FakeBackend:
             return route.fulfill(status=406, headers=cors, json={"message": "not in the fake"})
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         if request.method == "GET":
+            if table in self.fail:
+                return route.fulfill(status=500, headers=cors, json={"message": "the fake fails this read"})
             return route.fulfill(status=200, headers=cors, json=self._read(table, query))
         return self._write(route, cors, request.method, table, query, request.post_data_json)
 
     def _read(self, table, query):
         if table == "my_roles":
             return list(self.roles)
-        if not self.resolver:
+        if not self.resolver or (self.empty and table != "review_decision"):
             return []
         if table in VIEWS:
             return [dict(r) for r in OPEN[VIEWS[table]]]

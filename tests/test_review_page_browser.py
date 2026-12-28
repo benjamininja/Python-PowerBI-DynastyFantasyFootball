@@ -76,9 +76,11 @@ def tab(browser, site, request):
     context.on("request", lambda r: requested.append(r.url))
     context.route("**/data/review.json", lambda route: route.fulfill(status=200, json=LOOKUP))
 
-    def open_page(person, decisions=(), refuse=False):
-        backend = FakeBackend(person, decisions, refuse)
+    def open_page(person, decisions=(), refuse=False, fail=(), empty=False, lookup=None):
+        backend = FakeBackend(person, decisions, refuse, fail, empty)
         context.route(f"{BACKEND}/**", backend.handle)
+        if lookup is not None:
+            context.route("**/data/review.json", lambda route: route.fulfill(status=200, json=lookup))
         page = context.new_page()
         stored = json.dumps(json.dumps(session(person)))
         page.add_init_script(script=(
@@ -109,6 +111,10 @@ def settle(page):
     page.locator(SETTLED).first.wait_for()
 
 
+def f1_buttons(page):
+    return item(page, FUZZY, "Alex Newname|TestSrc").locator(".actions button").all()
+
+
 def by_another():
     return [decision_row(FUZZY, F2_KEY, "2026-12-20T15:04:06.12+00:00", "same_player", ANOTHER)]
 
@@ -119,7 +125,7 @@ def test_a_person_who_is_no_resolver_is_told_so_and_sees_nothing(tab, person):
     page, backend = open_page(person)
     assert page.locator("#not-yours").is_visible()
     assert page.locator("#content").is_hidden()
-    assert page.locator("button").count() == 0 and page.locator("input").count() == 0
+    assert page.locator("main button").count() == 0 and page.locator("main input").count() == 0
     assert page.locator("li.item").count() == 0
     body = page.locator("body").inner_text()
     for name in ("Casey Crosswalk", "Alex Newname", "duplicate_key"):
@@ -132,7 +138,10 @@ def test_a_person_who_is_no_resolver_is_told_so_and_sees_nothing(tab, person):
 def test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings(tab, site):
     context, open_page, requested = tab
     page, backend = open_page("commissioner", by_another())
-    assert page.locator("h1").text_content() == "GM Desk: the review queue"
+    assert page.locator("h1").text_content() == "The review queue"
+    assert page.locator("#counts-panel").text_content().strip().endswith("Once a row is decided, the same question does not come back.")
+    assert [b.text_content() for b in f1_buttons(page)] == [
+        "Same player", "Different player: pick him", "Different player: he is new", "Not sure"]
     counts = page.locator("#counts").text_content()
     assert "New rookie names: 2 open, 1 decided" in counts
     assert "Fantrax players: 3 open, 0 decided" in counts
@@ -246,7 +255,7 @@ def test_a_decided_row_says_when_it_shows_in_the_words_of_its_own_list(tab):
         expect(item(page, queue, key)).to_have_attribute("data-decided", "new_player")
     for queue, key, sentence in rows:
         text = item(page, queue, key).locator(".decided").text_content()
-        assert text.startswith("Decided: New player, on ") and ", by you. " in text
+        assert text.startswith("Decided: Different player, he is new, on ") and ", by you. " in text
         assert text.endswith(sentence), (queue, text)
     dynasty = item(page, DYNASTY, "TestSrc|d-1").locator(".decided").text_content()
     fantrax = item(page, FANTRAX, "sx-1").locator(".decided").text_content()
@@ -296,6 +305,33 @@ def test_pick_another_searches_the_lookup_by_name_and_sends_the_one_chosen_id(ta
     rookie.locator('.search button[data-pick="k-2"]').click()
     expect(rookie).to_have_attribute("data-decided", "another_candidate")
     assert backend.writes[1][2]["chosen_player_key"] == "k-2" and backend.writes[1][2]["chosen_gsis_id"] is None
+
+
+TOO_SMALL = (
+    "[...document.querySelectorAll('button, .desk-tab')]"
+    ".filter(e => e.getClientRects().length > 0)"
+    ".map(e => [e.className || e.id || e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)])"
+    ".filter(([, h]) => h < 44)")
+SIDEWAYS = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+
+
+def test_at_390_pixels_the_rows_do_not_scroll_sideways_and_each_button_is_44_pixels_high(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("commissioner", by_another())
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator("li.item").count() > 3 and len(f1_buttons(page)) == 4
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    row = item(page, FANTRAX, "sx-1")
+    row.locator('button[data-decision="another_candidate"]').click()
+    row.locator(".search input").fill("pat")
+    assert row.locator(".search button[data-pick]").count() == 1
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    row.locator(".search button[data-pick]").click()
+    expect(row).to_have_attribute("data-decided", "another_candidate")
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
 
 
 def test_a_name_with_no_match_says_so_and_offers_not_sure_and_the_rookie_queue_never_offers_a_veteran(tab):
@@ -360,6 +396,60 @@ def test_a_row_decided_meanwhile_by_someone_else_is_refused_not_overwritten(tab)
     assert "already has a decision" in row.locator(".status").text_content()
     assert decided(page, FUZZY, "Alex Newname|TestSrc") == ""
     assert [d["decision"] for d in backend.decisions] == ["new_player"]
+
+
+def test_a_decided_row_says_the_decision_as_a_fact_in_the_words_of_each_button(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("commissioner")
+    row = item(page, FANTRAX, "sx-2")
+    row.locator('.actions button[data-decision="same_player"]').click()
+    expect(row).to_have_attribute("data-decided", "same_player")
+    assert row.locator(".decided").text_content().startswith("Decided: Same player, on ")
+    row.locator('button[data-action="undo"]').click()
+    expect(row).to_have_attribute("data-decided", "")
+    row.locator('.actions button[data-decision="another_candidate"]').click()
+    row.locator(".search input").fill("pat")
+    row.locator('.search button[data-pick="g-2"]').click()
+    expect(row).to_have_attribute("data-decided", "another_candidate")
+    assert row.locator(".decided").text_content().startswith("Decided: Different player, picked, on ")
+
+
+@pytest.mark.parametrize("table", ["review_open_fuzzy_matches", "review_open_fantrax_crosswalk",
+                                   "review_open_dynasty_crosswalk", "review_open_checks", "review_decision", "my_roles"])
+def test_a_failed_read_says_the_queue_could_not_be_read_and_shows_no_row(tab, table):
+    _, open_page, _ = tab
+    page, backend = open_page("commissioner", fail=(table,))
+    assert page.locator("#read-error").is_visible()
+    assert page.locator("#read-error").text_content().strip() == "The review queue could not be read. Try again later."
+    assert page.locator("#content").is_hidden() and page.locator("#loading").is_hidden() and page.locator("#not-yours").is_hidden()
+    assert page.locator("li.item").count() == 0 and page.locator("main button").count() == 0
+    assert backend.writes == []
+
+
+def test_an_empty_queue_and_no_findings_say_so_in_their_own_words(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("commissioner", empty=True)
+    assert page.locator("#queues p.muted").all_text_contents() == ["Nothing waits here."] * 3
+    assert page.locator("#findings").text_content() == "No findings are open."
+    counts = page.locator("#counts").text_content()
+    assert "New rookie names: 0 open, 0 decided" in counts and "Review findings: 0 open" in counts
+    assert page.locator("li.item").count() == 0
+
+
+def test_more_than_twenty_hits_show_the_first_twenty_and_say_to_type_more(tab):
+    _, open_page, _ = tab
+    many = {**LOOKUP, "players": [{"gsis_id": f"g-many-{n}", "name": f"Many Hits {n}", "position": "WR", "team": "AAA",
+                                   "school": "Test State", "draft_year": 2023} for n in range(25)]}
+    page, _ = open_page("commissioner", lookup=many)
+    row = item(page, FANTRAX, "sx-1")
+    row.locator('button[data-decision="another_candidate"]').click()
+    row.locator(".search input").fill("many hits")
+    assert row.locator(".search button[data-pick]").count() == 20
+    assert row.locator(".search p").is_visible()
+    assert row.locator(".search p").text_content() == "Showing the first 20. Type more of the name to narrow it."
+    row.locator(".search input").fill("many hits 24")
+    assert row.locator(".search button[data-pick]").count() == 1
+    assert row.locator(".search p").is_hidden()
 
 
 def test_a_person_with_no_session_is_sent_to_sign_in(tab, site):

@@ -31,10 +31,12 @@ shows its choice only once that team shares it or the deadline has passed (step 
 
 ## 3. Steps
 
-1. **Open "Contracts" on `app.html`.** The page
+1. **Open the tab "Contracts" in the banner of `app.html`.** The page
    [`contracts.html`](../../../mouserat_trade-bud/frontend/contracts.html) opens on
-   "My teams".
-   Test: `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`.
+   "My teams", with the banner on top and the heading "Contracts".
+   Test: `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`;
+   the banner: `test_desk_banner_browser.py`
+   `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`.
 2. **Open the "Show" picker.** It lists "My teams", then the teams grouped by
    conference, then "Whole league" last.
    Test: the same test as step 1.
@@ -123,8 +125,11 @@ Count: 14 steps, 14 with a test, 0 with no test.
   Test: `test_a_failed_read_says_the_contracts_could_not_be_read_and_never_looks_empty`.
 - **A file the page cannot use** shows as a failed read.
   Test: `test_a_file_the_page_cannot_use_shows_as_failed`.
-- **A failed `getSession`:** the page shows the error, neither "loading" nor the
-  sign-in.
+- **A failed `getSession`:** the page shows the error, neither "loading" nor a
+  move to `app.html`. The banner reads no session then, so it shows the button
+  "Sign in with Discord" and no "Sign out", even if the library keeps a stored
+  session. This is a known gap, left for a follow-up ticket of
+  [#1065](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1065).
   Test: `test_a_getsession_that_fails_shows_the_error_and_neither_loading_nor_sign_in`.
 
 ## 5. Done

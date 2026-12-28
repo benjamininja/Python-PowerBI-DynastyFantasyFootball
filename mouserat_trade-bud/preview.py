@@ -4,10 +4,10 @@ Run `.venv/Scripts/python.exe mouserat_trade-bud/preview.py` and open http://127
 The server listens on 127.0.0.1 only and writes no file. Nothing here reaches the site: the exporter
 copies a named list of pages, and this file is not on it.
 
-- Pages come from `frontend/` at each request, with the backend's address (and `PAGE_URL` of app.js)
+- Pages come from `frontend/` at each request, with the backend's address (and `PAGE_URL` of desk.js)
   swapped for the server's own while serving, so no page file changes. The real, pinned supabase-js
   build stays.
-- `data/...` comes from the live site (the folder of `PAGE_URL` in app.js), once, and is kept in memory;
+- `data/...` comes from the live site (the folder of `PAGE_URL` in desk.js), once, and is kept in memory;
   `--data <folder>` takes the `data` folder of a local export instead.
 - The sign-in is a page with one link per choice. `/rest/v1/` is answered by the two FakeBackend
   classes of the browser tests (tests/app_page_contracts.py and tests/app_page_review.py), through a
@@ -31,12 +31,12 @@ FRONTEND = APP_DIR / "frontend"
 TESTS = APP_DIR.parent / "tests"
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8510
-SWAPPED = ("app", "contracts", "review")
+SWAPPED = ("app.html", "contracts.html", "review.html", "desk.js")
 MAX_BODY = 1_000_000
 NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\Z")
 DATA_PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\Z")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-         ".json": "application/json", ".css": "text/css; charset=utf-8"}
+         ".json": "application/json", ".css": "text/css; charset=utf-8", ".webp": "image/webp"}
 FIXED_PERSONAS = {"commissioner": "Commissioner of football", "app_admin": "App admin",
                   "nobody": "Signed in, no team and no role"}
 _dumps = json.dumps
@@ -49,14 +49,14 @@ class PreviewError(Exception):
 def _const(source, name):
     found = re.findall(rf'const {name} = "([^"]+)"', source)
     if len(found) != 1:
-        raise PreviewError(f"app.js: `const {name} = \"...\"` is not there exactly once")
+        raise PreviewError(f"desk.js: `const {name} = \"...\"` is not there exactly once")
     return found[0]
 
 
 def swap(name, text, backend, page_url, origin):
-    """The page text with the backend's address (and, in app.js, PAGE_URL) replaced by the server's own."""
+    """The page text with the backend's address (and, in desk.js, PAGE_URL) replaced by the server's own."""
     wanted = [(backend, origin)]
-    if name == "app.js":
+    if name == "desk.js":
         wanted.append((page_url, f"{origin}/app.html"))
     for old, new in wanted:
         count = text.count(old)
@@ -118,7 +118,7 @@ class Preview:
         return (self.frontend / name).read_text(encoding="utf-8")
 
     def constants(self):
-        source = self.page_source("app.js")
+        source = self.page_source("desk.js")
         return _const(source, "BACKEND_URL"), _const(source, "PAGE_URL")
 
     def data(self, rel):
@@ -136,7 +136,7 @@ class Preview:
                 return 200, self.cache[rel]
         base = self.constants()[1].rsplit("/", 1)[0] + "/"
         if not base.startswith("https://"):
-            raise PreviewError("app.js: PAGE_URL is not an https address")
+            raise PreviewError("desk.js: PAGE_URL is not an https address")
         try:
             with urlopen(Request(base + "data/" + rel, headers={"User-Agent": "gm-desk-preview"}), timeout=30) as response:
                 body = response.read()
@@ -310,7 +310,7 @@ def _handler(preview):
             if not NAME.match(name) or not file.is_file():
                 return self._send(404, b"Not found.", {"Content-Type": "text/plain"})
             kind = TYPES.get(file.suffix, "application/octet-stream")
-            if file.suffix in (".html", ".js") and file.stem in SWAPPED:
+            if file.name in SWAPPED:
                 backend, page_url = preview.constants()
                 text = swap(file.name, file.read_bytes().decode("utf-8"), backend, page_url, origin)
                 return self._send(200, text.encode(), {"Content-Type": kind})
