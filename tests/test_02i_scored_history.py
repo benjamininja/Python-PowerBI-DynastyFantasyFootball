@@ -407,6 +407,13 @@ class TestAdpAgainstOurPeriods:
             "[drift] 2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: all positions: 3 players; exact "
             "(within 0.05) 66.7%; inside the bar 100.0%; summed gap +1.0 (+1.96%)"]
 
+    def test_no_player_in_the_league_positions_prints_0_players_and_does_not_raise(self, capsys):
+        df = pd.DataFrame({"gsis_id": pd.Series(dtype="str"), "position": pd.Series(dtype="str"),
+                           "theirs": pd.Series(dtype="float64"), "ours": pd.Series(dtype="float64"),
+                           "group": pd.Series(dtype="str")})
+        sh.print_adp_lines("label", df)
+        assert capsys.readouterr().out.splitlines() == ["[drift] label: all positions: 0 players compared"]
+
 
 class TestTackleColumns:
     def test_the_two_columns_are_summed_per_position_over_the_compared_player_periods(self):
@@ -475,6 +482,26 @@ class TestMain:
         assert sh.main() == 0
         assert calls[1] == ([2026], [2026])
         assert "nothing written" in capsys.readouterr().out
+
+    def test_a_write_that_fails_midway_leaves_every_season_to_be_pulled_again(self, world, capsys, monkeypatch):
+        tmp, calls = world
+        real = sh.write_table
+        seen = []
+
+        def second_fails(name, *a, **k):
+            seen.append(name)
+            if len(seen) == 2:
+                raise RuntimeError("the second write failed")
+            return real(name, *a, **k)
+        monkeypatch.setattr(sh, "write_table", second_fails)
+        with pytest.raises(RuntimeError, match="the second write failed"):
+            sh.main()
+        assert seen == [sh.STAT_TABLE, sh.PLAYER_TABLE]
+        monkeypatch.setattr(sh, "write_table", real)
+        assert sh.main() == 0
+        assert calls[-1][0] == list(range(2011, 2027))
+        stats, players = etl.read_table(sh.STAT_TABLE), etl.read_table(sh.PLAYER_TABLE)
+        assert set(players["season"]) == set(range(2011, 2027)) == set(stats["season"])
 
     def test_a_rules_change_rescores_every_season(self, world, capsys):
         tmp, calls = world

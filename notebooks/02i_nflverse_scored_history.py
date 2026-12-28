@@ -55,8 +55,11 @@
 #
 # **Change detection:** the current season is pulled every run and compared
 # with the stored rows; past seasons are pulled only when absent or when the
-# rules (or a player's listed positions) changed. Nothing changed: nothing is
-# written.
+# rules changed, or the points of a stored row no longer match what the rules
+# and the player's listed positions pay (`rules_changed`). Nothing changed:
+# nothing is written. The two tables are written stat table first, so a
+# failure between the writes leaves the season missing from the table that
+# says which seasons are held, and the next run pulls it again.
 #
 # **Run:**  python notebooks/02i_nflverse_scored_history.py   (no login; after 01e, 04p and 01h)
 
@@ -335,8 +338,10 @@ def build_history(stats: pd.DataFrame, snaps: pd.DataFrame, players: pd.DataFram
 # %%
 def rules_changed(stored_stats: pd.DataFrame, stored_players: pd.DataFrame, points: pd.Series,
                   rules_season_id: str, colmap: dict[str, list[str]], lists: pd.Series) -> bool:
-    """Were the stored rows scored with other rules (or another map) than now?
-    The expected points are worked out as the scoring works them out: from
+    """Were the stored rows scored with other rules than now: another rules
+    season, a stored category the map no longer holds, or points that differ
+    from what the rules and the listed positions pay today? A change of a
+    category's nflverse column list alone is not seen. The expected points are worked out as the scoring works them out: from
     the Fantrax position lists `lists`, so a two-sided player does not read
     as changed on every run."""
     if stored_players.empty:
@@ -604,6 +609,9 @@ def print_adp_lines(label: str, df: pd.DataFrame) -> None:
     parts = [(f"position {pos}", part) for pos, part in sorted(df.groupby("position"))]
     for name, part in parts + [("all positions", df)]:
         fig = figures(part)
+        if not fig["compared"]:
+            print(f"[drift] {label}: {name}: 0 players compared")
+            continue
         gap = float((part["ours"] - part["theirs"]).sum())
         theirs = float(part["theirs"].sum())
         rel = f"{gap / theirs:+.2%}" if theirs else "n/a"
@@ -825,8 +833,8 @@ def main() -> int:
     if cur_same:
         print(f"[ok] nothing changed for {season} and the rules are the same: nothing written")
         return 0
-    total_p = write_table(PLAYER_TABLE, player_new, mode="replace_partition", partition={"season": pull})
     total_s = write_table(STAT_TABLE, stat_new, mode="replace_partition", partition={"season": pull})
+    total_p = write_table(PLAYER_TABLE, player_new, mode="replace_partition", partition={"season": pull})
     print(f"[ok] {PLAYER_TABLE}: {len(player_new)} rows for seasons {pull} ({total_p} total)")
     print(f"[ok] {STAT_TABLE}: {len(stat_new)} rows for seasons {pull} ({total_s} total)")
     return 0
