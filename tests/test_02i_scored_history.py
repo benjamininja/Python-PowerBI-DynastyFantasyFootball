@@ -251,29 +251,6 @@ class TestTwoSidedPlayers:
         with pytest.raises(ValueError, match="3120"):
             build(self.frame(), rules=rules)
 
-    def test_rules_changed_reads_the_same_points_as_the_scoring(self):
-        rules = two_sided_rules()
-        points = points_series(rules)
-        colmap, _ = sh.column_map(CATEGORIES, points)
-        stats, players, _ = build(self.frame(), rules=rules)
-        assert not sh.rules_changed(stats, players, points, "2026-2027", colmap, lists_of())
-
-    def test_rules_changed_on_the_first_position_alone_would_read_him_as_changed(self):
-        rules = two_sided_rules()
-        points = points_series(rules)
-        colmap, _ = sh.column_map(CATEGORIES, points)
-        stats, players, _ = build(self.frame(), rules=rules)
-        assert sh.rules_changed(stats, players, points, "2026-2027", colmap, pd.Series(dtype="object"))
-
-    def test_rules_changed_sees_a_changed_rate(self):
-        rules = two_sided_rules()
-        stats, players, _ = build(self.frame(), rules=rules)
-        other = rules.copy()
-        other.loc[(other["category_id"] == "3120") & (other["position"] == "LB"), "points"] = 2.0
-        points = points_series(other)
-        colmap, _ = sh.column_map(CATEGORIES, points)
-        assert sh.rules_changed(stats, players, points, "2026-2027", colmap, lists_of())
-
 
 class TestGames:
     def test_snaps_from_2012_stats_rows_before_and_a_fallback(self):
@@ -315,24 +292,29 @@ class TestDriftVerdict:
     def test_inside_the_threshold_passes(self):
         fig = sh.figures(self.frame([100.0, 50.4], [100.0, 50.0]))
         assert fig["pass_share"] == 1.0 and fig["exact_share"] == 0.5
-        assert sh.failures("2025", fig) == []
+        assert sh.failures("2026-2027", fig) == []
 
-    def test_too_few_players_pass(self):
+    def test_a_player_passes_within_half_a_point_plus_2_percent(self):
+        fig = sh.figures(self.frame([102.4, 102.6, 0.5, 0.6], [100.0, 100.0, 0.0, 0.0]))
+        assert fig["pass_share"] == 0.5
+
+    def test_the_95_percent_share_is_the_limit(self):
+        fig = sh.figures(self.frame([100.0] * 19 + [200.0], [100.0] * 20))
+        assert fig["pass_share"] == 0.95 and not any("compared pass" in f for f in sh.failures("x", fig))
         fig = sh.figures(self.frame([100.0] * 18 + [200.0] * 2, [100.0] * 20))
-        assert fig["pass_share"] == 0.90 and not any("pass" in f for f in sh.failures("2025", fig))
-        fig = sh.figures(self.frame([100.0] * 17 + [200.0] * 3, [100.0] * 20))
-        assert any("compared pass" in f for f in sh.failures("2025", fig))
+        assert fig["pass_share"] == 0.90
+        assert any("compared pass" in f and "95%" in f for f in sh.failures("x", fig))
 
-    def test_a_position_sum_off_by_more_than_2_percent_fails(self):
+    def test_a_position_sum_off_by_more_than_1_percent_fails(self):
+        fig = sh.figures(self.frame([101.0] * 10, [100.0] * 10))
+        assert sh.failures("x", fig) == []
         fig = sh.figures(self.frame([102.0] * 10, [100.0] * 10))
-        assert sh.failures("2025", fig) == []
-        fig = sh.figures(self.frame([103.0] * 10, [100.0] * 10))
         assert fig["pass_share"] == 1.0
-        assert any("QB summed points differ" in f for f in sh.failures("2025", fig))
+        assert any("QB summed points differ" in f and "1%" in f for f in sh.failures("x", fig))
 
-    def test_the_tighter_share_is_reported(self):
-        fig = sh.figures(self.frame([11.5], [10.0]))
-        assert fig["pass_share"] == 1.0 and fig["tight_share"] == 0.0
+    def test_the_old_bar_and_the_exact_share_are_reported(self):
+        fig = sh.figures(self.frame([103.0, 100.0], [100.0, 100.0]))
+        assert (fig["pass_share"], fig["old_share"], fig["exact_share"]) == (0.5, 1.0, 0.5)
 
 
 class TestOneFigurePerScorer:
@@ -411,11 +393,11 @@ class TestAdpAgainstOurPeriods:
         out = capsys.readouterr().out.splitlines()
         assert out == [
             "[drift] 2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: position DL: 1 players; exact "
-            "(within 0.05) 100.0%; inside the bar 100.0%; summed gap +0.0 (+0.00%)",
+            "(within 0.05) 100.0%; inside the bar 100.0%; inside the old bar 100.0%; summed gap +0.0 (+0.00%)",
             "[drift] 2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: position QB: 2 players; exact "
-            "(within 0.05) 50.0%; inside the bar 100.0%; summed gap +1.0 (+3.33%)",
+            "(within 0.05) 50.0%; inside the bar 50.0%; inside the old bar 100.0%; summed gap +1.0 (+3.33%)",
             "[drift] 2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: all positions: 3 players; exact "
-            "(within 0.05) 66.7%; inside the bar 100.0%; summed gap +1.0 (+1.96%)"]
+            "(within 0.05) 66.7%; inside the bar 66.7%; inside the old bar 100.0%; summed gap +1.0 (+1.96%)"]
 
     def test_no_player_in_the_league_positions_prints_0_players_and_does_not_raise(self, capsys):
         df = pd.DataFrame({"gsis_id": pd.Series(dtype="str"), "position": pd.Series(dtype="str"),
@@ -444,6 +426,23 @@ def world(tmp_path, monkeypatch):
     return tmp_path, calls
 
 
+def serve(monkeypatch, **frames):
+    served = {"stats": season_stats(), "snaps": SNAPS, "weeks": WEEKS, "schedule": SCHEDULE, **frames}
+    calls = []
+
+    def load(seasons, week_seasons):
+        calls.append((list(seasons), list(week_seasons)))
+        return served
+    monkeypatch.setattr(sh, "load_nflverse", load)
+    return calls
+
+
+def past_row(gsis_id, season, category_id):
+    stats = etl.read_table(sh.STAT_TABLE)
+    return stats[(stats["gsis_id"] == gsis_id) & (stats["season"] == season)
+                 & (stats["category_id"] == category_id)].iloc[0]
+
+
 class TestMain:
     def test_it_writes_both_tables_and_the_drift_passes(self, world, capsys):
         tmp, calls = world
@@ -463,7 +462,8 @@ class TestMain:
         assert "'nfl_weeks_stamped': 1" in out
         assert "0 of 28 rules rows of 2026-2027 pay 0" in out
         assert ("2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: all positions: 2 players; exact "
-                "(within 0.05) 100.0%; inside the bar 100.0%; summed gap +0.0 (+0.00%)") in out
+                "(within 0.05) 100.0%; inside the bar 100.0%; inside the old bar 100.0%; "
+                "summed gap +0.0 (+0.00%)") in out
         assert "2026-2027 periods 1 to 2 against fact_fantrax_adp week 02: position DL: 1 players" in out
         assert "tackle counts" not in out
 
@@ -473,10 +473,10 @@ class TestMain:
         capsys.readouterr()
         monkeypatch.setattr(sh, "write_table", lambda *a, **k: pytest.fail("a write on an unchanged run"))
         assert sh.main() == 0
-        assert calls[1] == ([2026], [2026])
+        assert calls[1] == (list(range(2011, 2027)), [2026])
         assert "nothing written" in capsys.readouterr().out
 
-    def test_a_write_that_fails_midway_leaves_every_season_to_be_pulled_again(self, world, capsys, monkeypatch):
+    def test_a_write_that_fails_midway_is_made_good_by_the_next_run(self, world, capsys, monkeypatch):
         tmp, calls = world
         real = sh.write_table
         seen = []
@@ -490,9 +490,10 @@ class TestMain:
         with pytest.raises(RuntimeError, match="the second write failed"):
             sh.main()
         assert seen == [sh.STAT_TABLE, sh.PLAYER_TABLE]
-        monkeypatch.setattr(sh, "write_table", real)
+        again = []
+        monkeypatch.setattr(sh, "write_table", lambda name, *a, **k: again.append(name) or real(name, *a, **k))
         assert sh.main() == 0
-        assert calls[-1][0] == list(range(2011, 2027))
+        assert again == [sh.PLAYER_TABLE]
         stats, players = etl.read_table(sh.STAT_TABLE), etl.read_table(sh.PLAYER_TABLE)
         assert set(players["season"]) == set(range(2011, 2027)) == set(stats["season"])
 
@@ -512,6 +513,89 @@ class TestMain:
         stats = etl.read_table(sh.STAT_TABLE).set_index(["gsis_id", "season", "category_id"])
         assert stats.loc[("g1", 2011, "2870"), "points"] == pytest.approx(200.0)
 
+    def test_a_changed_map_line_changes_the_past_seasons(self, world, capsys, monkeypatch):
+        tmp, _ = world
+        frame = season_stats()
+        frame.loc[frame["player_id"] == "g2", "punt_return_yards"] = 20.0
+        serve(monkeypatch, stats=frame)
+        sh.main()
+        assert past_row("g2", 2025, "3218")["stat_count"] == 120.0
+        categories = CATEGORIES.assign(nflverse_columns=["passing_yards", "def_tackles_solo+def_tackles_with_assist",
+                                                         "kickoff_return_yards", None])
+        categories.to_parquet(tmp / "dim_scoring_category.parquet", index=False)
+        assert sh.main() == 0
+        assert past_row("g2", 2025, "3218")["stat_count"] == 100.0
+
+    def test_a_new_category_comes_into_the_past_seasons(self, world, capsys, monkeypatch):
+        tmp, _ = world
+        frame = season_stats()
+        frame.loc[(frame["player_id"] == "g3") & (frame["season"] == 2025), "def_tackles_with_assist"] = 4.0
+        serve(monkeypatch, stats=frame)
+        sh.main()
+        assert not ((etl.read_table(sh.STAT_TABLE)["category_id"] == "9998").any())
+        extra = pd.DataFrame({"category_id": ["9998"], "category_code": ["TkA"], "category_name": ["Assists"],
+                              "category_group": ["Defense, tackles"], "group_sort_order": [5], "unit": ["Defense"],
+                              "nflverse_columns": ["def_tackles_with_assist"]})
+        pd.concat([CATEGORIES, extra]).to_parquet(tmp / "dim_scoring_category.parquet", index=False)
+        more = rules_frame()
+        pd.concat([more, more[more["category_id"] == "256g"].assign(category_id="9998", points=0.5)]).to_parquet(
+            tmp / "dim_fantrax_scoring_rule.parquet", index=False)
+        assert sh.main() == 0
+        row = past_row("g3", 2025, "9998")
+        assert (row["stat_count"], row["points"]) == (4.0, 2.0)
+
+    def test_a_player_fantrax_lists_elsewhere_is_scored_there_in_every_season(self, world, capsys, monkeypatch):
+        tmp, _ = world
+        sh.main()
+        assert past_row("g3", 2025, "3120")["points"] == pytest.approx(140.0)
+        CROSSWALK.assign(position_raw=["QB", "LB"]).to_parquet(tmp / "dim_fantrax_crosswalk.parquet", index=False)
+        PERIOD_SCORING.assign(fpts=[10.0, 4.5, 99.0], fpts_defense=[0.0, 4.5, 0.0]).to_parquet(
+            tmp / "fact_period_scoring.parquet", index=False)
+        assert sh.main() == 0
+        assert past_row("g3", 2025, "3120")["points"] == pytest.approx(60.0)
+        players = etl.read_table(sh.PLAYER_TABLE)
+        assert set(players.loc[players["gsis_id"] == "g3", "position"]) == {"LB"}
+
+    def test_a_season_that_leaves_the_window_is_gone_after_the_next_write(self, world, capsys, monkeypatch):
+        tmp, calls = world
+        sh.main()
+        assert 2011 in set(etl.read_table(sh.PLAYER_TABLE)["season"])
+        next_season = PERIODS.iloc[[0]].assign(season_id="2027-2028", period=1,
+                                               start_date=pd.Timestamp("2027-09-09"),
+                                               end_date=pd.Timestamp("2027-09-17"), update_set_state=None)
+        pd.concat([PERIODS, next_season]).to_parquet(tmp / "dim_scoring_period.parquet", index=False)
+        assert sh.main() == 0
+        assert calls[-1][0] == list(range(2012, 2028))
+        for table in (sh.STAT_TABLE, sh.PLAYER_TABLE):
+            assert set(etl.read_table(table)["season"]) == set(range(2012, 2027))
+
+    def test_a_missing_past_season_fails_by_name_and_writes_nothing(self, world, monkeypatch):
+        tmp, _ = world
+        frame = season_stats()
+        serve(monkeypatch, stats=frame[frame["season"] != 2020])
+        with pytest.raises(RuntimeError, match="2020"):
+            sh.main()
+        assert not (tmp / f"{sh.STAT_TABLE}.parquet").exists()
+        assert not (tmp / f"{sh.PLAYER_TABLE}.parquet").exists()
+
+    def test_a_missing_newest_season_passes_while_none_of_it_is_stored(self, world, capsys, monkeypatch):
+        tmp, _ = world
+        frame = season_stats()
+        serve(monkeypatch, stats=frame[frame["season"] != 2026])
+        assert sh.main() == 0
+        assert set(etl.read_table(sh.PLAYER_TABLE)["season"]) == set(range(2011, 2026))
+
+    def test_a_missing_newest_season_fails_once_some_of_it_is_stored(self, world, monkeypatch):
+        tmp, _ = world
+        sh.main()
+        before = etl.read_table(sh.STAT_TABLE)
+        frame = season_stats()
+        serve(monkeypatch, stats=frame[frame["season"] != 2026])
+        with pytest.raises(RuntimeError, match="2026"):
+            sh.main()
+        pd.testing.assert_frame_equal(etl.read_table(sh.STAT_TABLE), before)
+        assert 2026 in set(etl.read_table(sh.PLAYER_TABLE)["season"])
+
     def test_a_second_run_with_a_two_sided_player_writes_nothing(self, world, capsys, monkeypatch):
         tmp, calls = world
         two_sided_rules().to_parquet(tmp / "dim_fantrax_scoring_rule.parquet", index=False)
@@ -523,9 +607,8 @@ class TestMain:
         capsys.readouterr()
         monkeypatch.setattr(sh, "write_table", lambda *a, **k: pytest.fail("a write on an unchanged run"))
         assert sh.main() == 0
-        assert calls[1] == ([2026], [2026])
         out = capsys.readouterr().out
-        assert "unchanged; pulling seasons [2026]" in out and "nothing written" in out
+        assert "nothing written" in out
         assert "2 of 28 rules rows of 2026-2027 pay 0" in out
 
     def test_a_checkout_without_the_two_declarations_still_prints_the_report(self, world, capsys, monkeypatch):
@@ -556,6 +639,24 @@ class TestMain:
             sh.main()
         assert not (tmp / f"{sh.STAT_TABLE}.parquet").exists()
         assert not (tmp / f"{sh.PLAYER_TABLE}.parquet").exists()
+
+    def test_an_older_compared_season_is_printed_and_fails_nothing(self, world, capsys):
+        tmp, _ = world
+        pd.concat([rules_frame(), rules_frame().assign(season_id="2027-2028")]).to_parquet(
+            tmp / "dim_fantrax_scoring_rule.parquet", index=False)
+        PERIOD_SCORING.assign(fpts=[20.0, 10.5, 99.0]).to_parquet(tmp / "fact_period_scoring.parquet", index=False)
+        assert sh.main() == 0
+        out = capsys.readouterr().out
+        assert "printed only, not gated" in out and "2026-2027: 50.0% of 2 compared pass" in out
+        assert "drift was not checked" in out and "drift inside the threshold" not in out
+        assert (tmp / f"{sh.STAT_TABLE}.parquet").exists()
+
+    def test_a_run_with_no_closed_period_says_the_drift_was_not_checked(self, world, capsys):
+        tmp, _ = world
+        PERIODS.assign(update_set_state=None).to_parquet(tmp / "dim_scoring_period.parquet", index=False)
+        assert sh.main() == 0
+        out = capsys.readouterr().out
+        assert "drift was not checked" in out and "drift inside the threshold" not in out
 
     def test_a_player_in_both_conferences_is_compared_once(self, world, capsys):
         tmp, _ = world

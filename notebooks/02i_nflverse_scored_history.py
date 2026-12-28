@@ -6,8 +6,12 @@
 # (`load_player_stats`, `reg` level), for the 15 most recent full seasons plus
 # the current one, scored with the league's own rules: the newest season of
 # `dim_fantrax_scoring_rule`, the player's league position, and the nflverse
-# columns `dim_scoring_category` maps to each Scoring Category. A rule change
-# rescores every season; `rules_season_id` records which rules scored a row.
+# columns `dim_scoring_category` maps to each Scoring Category.
+# `rules_season_id` records which rules scored a row.
+#
+# **No Chain yet; filled from #1125 on.** Both tables are declared and published
+# with no rows. The Daily Run does not start this step until #1125 gives them
+# the `baseline` Chain, which fills them with the window below.
 #
 # **`fact_scored_season_stat`**, grain `(gsis_id, season, category_id)`: the
 # count and its points. A row only where the count is not 0; a counted stat
@@ -39,33 +43,38 @@
 # and period, never a sum over teams: a player rostered in both Conferences
 # has two rows; where they disagree (a Starter paid a shared slot's points),
 # the higher, his own position's figure, is compared. A third row fails the
-# step. A player passes when the gap is at
-# most 1 point plus 5 percent of Fantrax's figure; the step fails when fewer
-# than 90 percent pass in a season, or when a Fantrax position's summed
-# points differ by more than 2 percent (the owner's bar, 2026-11-09). The
-# figures print as counts and rates first, with the share inside the tighter
-# 0.5 plus 2 percent and the exact share, how the misses miss, the stored rows
-# per player and period, and the NFL weeks each period holds. Printed only,
-# per league season `fact_period_scoring` holds: our points from period 1 to
-# its last period against the `fact_fantrax_adp` row of that season whose
-# `week` is that period's number (Fantrax pays each player at his own
-# position there, and the table holds free agents too), one line per position
-# and one in all.
+# step where the season is gated (below). A player passes when the gap is at most 0.5 points plus 2 percent of
+# Fantrax's figure; the step fails when fewer than 95 percent pass, or when a
+# Fantrax position's summed points differ by more than 1 percent (the owner,
+# 2026-12-28, "Tighter limit"; ADR-0023 decision 3). The share inside the old
+# bar (1 point plus 5 percent) and the exact share print beside it, then how
+# the misses miss, the stored rows per player and period, and the NFL weeks
+# each period holds. **The check gates only the league season whose id is the
+# newest in `dim_fantrax_scoring_rule`**: an older season is scored under
+# other rules, and for some players at another position, than Fantrax paid it
+# with, so it is printed and fails nothing. A run that gates nothing says that
+# the drift was not checked. Printed only, per league season
+# `fact_period_scoring` holds: our points from period 1 to its last period
+# against the `fact_fantrax_adp` row of that season whose `week` is that
+# period's number (Fantrax pays each player at his own position there, and
+# the table holds free agents too), one line per position and one in all.
 #
 # **Tackles:** Fantrax pays a tackle with an assist as a solo tackle (#1056, the
 # planner's ruling: in 107 of 111 player-periods the whole gap in defense
 # points was that), so `dim_scoring_category` maps Tackles - Solo to
-# `def_tackles_solo+def_tackles_with_assist`. A change of a category's column
-# list is not seen by `rules_changed`: both tables are then built again from
-# nothing.
+# `def_tackles_solo+def_tackles_with_assist`.
 #
-# **Change detection:** the current season is pulled every run and compared
-# with the stored rows; past seasons are pulled only when absent or when the
-# rules changed, or the points of a stored row no longer match what the rules
-# and the player's listed positions pay (`rules_changed`). Nothing changed:
-# nothing is written. The two tables are written stat table first, so a
-# failure between the writes leaves the season missing from the table that
-# says which seasons are held, and the next run pulls it again.
+# **Every run scores the whole window** (decision 4: the 15 most recent full
+# seasons plus the current one; 17 seconds from nothing) and compares each
+# table with the stored one. A table is written whole (mode replace) only when
+# it differs, the stat table first; a second run writes nothing. So a changed
+# rule, map line or category, a player Fantrax lists at another position (his
+# whole history is scored at the position listed today, decision 6), a
+# correction by nflverse in a past season and a season that has left the window
+# all come through by themselves. A season with no rows from nflverse fails
+# the step by name and writes nothing, so a failed download never takes a
+# season out; only the newest may be missing, and only while the stored tables
+# hold no row of it (from the league's rollover to nflverse's first week).
 #
 # **Run:**  python notebooks/02i_nflverse_scored_history.py   (no login; after 01e, 04p and 01h)
 
@@ -102,8 +111,8 @@ YTD_SEASON = 2025         # Fantrax's 2025 actuals in this league's scoring (04a
 YTD_WEEK = "YTD"
 YTD_MIN_GAMES = 8
 EXACT = 0.05              # the exact share: within this many points
-BAR_POINTS, BAR_PCT, BAR_SHARE, BAR_POSITION = 1.0, 0.05, 0.90, 0.02   # the owner's bar, 2026-11-09
-TIGHT_POINTS, TIGHT_PCT = 0.5, 0.02           # the tighter per-player bar, printed only
+BAR_POINTS, BAR_PCT, BAR_SHARE, BAR_POSITION = 0.5, 0.02, 0.95, 0.01   # the owner's bar, 2026-12-28
+OLD_POINTS, OLD_PCT = 1.0, 0.05               # the first bar (2026-11-09): its share is printed only
 HALF, EQUAL = (0.4, 0.6), (0.9, 1.1)          # ratio bands of a miss, ours over Fantrax's
 ROW_AGREE = 0.01          # a scorer's two rows (one per Conference) agree within this
 MAX_ROWS = 2              # rows per scorer and period: one per Conference
@@ -341,24 +350,20 @@ def build_history(stats: pd.DataFrame, snaps: pd.DataFrame, players: pd.DataFram
 
 
 # %%
-def rules_changed(stored_stats: pd.DataFrame, stored_players: pd.DataFrame, points: pd.Series,
-                  rules_season_id: str, colmap: dict[str, list[str]], lists: pd.Series) -> bool:
-    """Were the stored rows scored with other rules than now: another rules
-    season, a stored category the map no longer holds, or points that differ
-    from what the rules and the listed positions pay today? A change of a
-    category's nflverse column list alone is not seen. The expected points are worked out as the scoring works them out: from
-    the Fantrax position lists `lists`, so a two-sided player does not read
-    as changed on every run."""
-    if stored_players.empty:
-        return False
-    if (stored_players["rules_season_id"] != rules_season_id).any():
-        return True
-    if not set(stored_stats["category_id"]) <= set(colmap):
-        return True
-    rows = stored_stats.merge(stored_players[PLAYER_KEY + ["position"]], on=PLAYER_KEY, how="left")
-    pay = pay_lists(rows["gsis_id"], rows["position"], lists)
-    rate, _ = effective_points(points, rows["category_id"].to_numpy(), pay.to_numpy())
-    return not np.allclose(rows["stat_count"].to_numpy() * rate, rows["points"].to_numpy(), rtol=0, atol=1e-9)
+def check_seasons(window: list[int], present: set, stored: set) -> list[int]:
+    """The seasons of `window` nflverse gave no rows for, and which of them
+    may stay missing. Only the newest may, and only while `stored` (the
+    seasons the stored tables hold) has no row of it: the state from the
+    league's rollover to nflverse's first week. Any other missing season
+    raises naming it, so a failed download never takes a season out."""
+    missing = [s for s in window if s not in present]
+    newest = max(window)
+    allowed = [newest] if newest in missing and newest not in stored else []
+    refused = [s for s in missing if s not in allowed]
+    if refused:
+        raise RuntimeError(f"nflverse returned no rows for season(s) {refused}: nothing is written"
+                           + (f" ({newest} is stored, so it may not be missing)" if newest in refused else ""))
+    return allowed
 
 
 def same_rows(a: pd.DataFrame, b: pd.DataFrame, key: list[str]) -> bool:
@@ -374,6 +379,14 @@ def same_rows(a: pd.DataFrame, b: pd.DataFrame, key: list[str]) -> bool:
     return True
 
 
+def write_if_changed(name: str, new: pd.DataFrame, stored: pd.DataFrame, key: list[str]) -> int | None:
+    """Write `new` whole (mode replace) when it differs from `stored`; the
+    table's row count, or None when nothing was written."""
+    if same_rows(new, stored, key):
+        return None
+    return write_table(name, new, mode="replace")
+
+
 # %%
 def dominant_group(rows: pd.DataFrame, keys: list[str], categories: pd.DataFrame) -> pd.Series:
     """Per `keys`, the Category Group that gives most of the player's points."""
@@ -386,8 +399,13 @@ def dominant_group(rows: pd.DataFrame, keys: list[str], categories: pd.DataFrame
 
 
 def inside(ours: pd.Series, theirs: pd.Series) -> pd.Series:
-    """Does each player pass the bar: a gap of at most 1 point plus 5 percent?"""
+    """Does each player pass the bar: a gap of at most 0.5 points plus 2 percent?"""
     return (ours - theirs).abs() <= BAR_POINTS + BAR_PCT * theirs.abs()
+
+
+def inside_old(ours: pd.Series, theirs: pd.Series) -> pd.Series:
+    """The first bar, printed only: a gap of at most 1 point plus 5 percent."""
+    return (ours - theirs).abs() <= OLD_POINTS + OLD_PCT * theirs.abs()
 
 
 def figures(df: pd.DataFrame) -> dict:
@@ -395,7 +413,7 @@ def figures(df: pd.DataFrame) -> dict:
     `position` and `group`, one row per compared player (and period)."""
     gap = df["ours"] - df["theirs"]
     passed = inside(df["ours"], df["theirs"])
-    tight = gap.abs() <= TIGHT_POINTS + TIGHT_PCT * df["theirs"].abs()
+    old = inside_old(df["ours"], df["theirs"])
     by_pos = {}
     for pos, part in df.assign(gap=gap).groupby("position"):
         theirs = float(part["theirs"].sum())
@@ -405,7 +423,7 @@ def figures(df: pd.DataFrame) -> dict:
     return {"compared": n,
             "exact_share": float((gap.abs() <= EXACT).mean()) if n else None,
             "pass_share": float(passed.mean()) if n else None,
-            "tight_share": float(tight.mean()) if n else None,
+            "old_share": float(old.mean()) if n else None,
             "by_position": by_pos, "by_group": {k: float(v) for k, v in by_group.items()}}
 
 
@@ -498,7 +516,7 @@ def scored_weeks(wk: pd.DataFrame, keep, colmap: dict[str, list[str]], points: p
     paid by the first listed position that pays a category."""
     cols = mapped_columns(colmap)
     wk, _ = to_players(wk[wk["period"].isin(keep)], ["gsis_id", "period"], cols, links, known)
-    wk["position"] = wk["gsis_id"].map(player_positions).fillna(wk["gsis_id"].map(fantrax_pos))
+    wk["position"] = wk["gsis_id"].map(player_positions).astype("object").fillna(wk["gsis_id"].map(fantrax_pos))
     wk = wk[wk["position"].isin(LEAGUE_POSITIONS)].copy()
     wk["pay"] = pay_lists(wk["gsis_id"], wk["position"], lists)
     return score(wk, ["gsis_id", "period"], colmap, points)
@@ -622,7 +640,7 @@ def print_adp_lines(label: str, df: pd.DataFrame) -> None:
         rel = f"{gap / theirs:+.2%}" if theirs else "n/a"
         print(f"[drift] {label}: {name}: {fig['compared']} players; exact (within {EXACT}) "
               f"{fig['exact_share']:.1%}; inside the bar {fig['pass_share']:.1%}; "
-              f"summed gap {gap:+.1f} ({rel})")
+              f"inside the old bar {fig['old_share']:.1%}; summed gap {gap:+.1f} ({rel})")
 
 
 def unit_gaps(df: pd.DataFrame) -> dict[str, float]:
@@ -635,7 +653,7 @@ def print_figures(label: str, fig: dict) -> None:
         return
     print(f"[drift] {label}: {fig['compared']} compared; exact (within {EXACT}) "
           f"{fig['exact_share']:.1%}; inside the bar {fig['pass_share']:.1%}; "
-          f"inside the tighter bar (0.5 plus 2%) {fig['tight_share']:.1%}")
+          f"inside the old bar {fig['old_share']:.1%}")
     for pos, (gap, theirs) in sorted(fig["by_position"].items()):
         rel = f"{gap / theirs:+.2%}" if theirs else "n/a"
         print(f"[drift]   position {pos}: summed gap {gap:+.1f} ({rel})")
@@ -678,19 +696,17 @@ def _stored(name: str, dtypes: dict) -> pd.DataFrame:
     and the step says so: the drift report still prints, and a write would
     still be refused by the seam."""
     empty = pd.DataFrame({c: pd.Series(dtype=t) for c, t in dtypes.items()})
-    try:
-        exists = etl.table_exists(name)
-    except etl.StorageError:
+    if name not in etl._registry():
         print(f"[warn] {name} is not declared in the registry of this checkout: read as empty; "
               f"a write would be refused")
         return empty
-    return read_table(name) if exists else empty
+    return read_table(name) if etl.table_exists(name) else empty
 
 
 def main() -> int:
     periods_all = read_table("dim_scoring_period")
     season = current_season(periods_all)
-    seasons = list(range(season - SEASONS_BACK, season + 1))
+    window = list(range(season - SEASONS_BACK, season + 1))
     categories = read_table("dim_scoring_category")
     rules_season_id, points = rule_points(read_table("dim_fantrax_scoring_rule"), categories)
     print(f"[info] {int((points == 0).sum())} of {len(points)} rules rows of {rules_season_id} pay 0 "
@@ -713,15 +729,15 @@ def main() -> int:
     fantrax_pos = fantrax_positions(lists)
     stored_stats = _stored(STAT_TABLE, STAT_DTYPES)
     stored_players = _stored(PLAYER_TABLE, PLAYER_DTYPES)
-    changed = rules_changed(stored_stats, stored_players, points, rules_season_id, colmap, lists)
-    held = set(stored_players["season"].unique().tolist())
-    pull = sorted({season} | {s for s in seasons if changed or s not in held})
-    print(f"[info] rules {rules_season_id}; {'changed since the stored rows' if changed else 'unchanged'}; "
-          f"pulling seasons {pull}")
+    stored_seasons = set(stored_stats["season"].unique().tolist()) | set(stored_players["season"].unique().tolist())
+    print(f"[info] rules {rules_season_id}; scoring seasons {window[0]} to {window[-1]}")
 
-    nfl = load_nflverse(pull, [nfl_season(s) for s in week_ids])
+    nfl = load_nflverse(window, [nfl_season(s) for s in week_ids])
     if nfl["stats"].empty:
         raise RuntimeError("nflverse returned no season stats: nothing is scored or written")
+    absent = check_seasons(window, set(nfl["stats"]["season"].unique().tolist()), stored_seasons)
+    if absent:
+        print(f"[info] nflverse has no rows of season {absent} yet and none are stored: scored without it")
     confirmed = check_columns(nfl["stats"], colmap, "season stats")
     if not nfl["weeks"].empty:
         check_columns(nfl["weeks"], colmap, "week stats")
@@ -729,7 +745,7 @@ def main() -> int:
     print(f"[ok] {len(confirmed)} mapped nflverse column(s) confirmed in the frame: {confirmed}")
     print(f"[info] block columns the frame holds: {blocks or 'none'}")
 
-    stats = nfl["stats"][nfl["stats"]["season"].isin(pull)]
+    stats = nfl["stats"][nfl["stats"]["season"].isin(window)]
     stat_new, player_new, info = build_history(stats, nfl["snaps"], players, crosswalk, positions,
                                                colmap, points, rules_season_id, links)
     print(f"[info] {info['dropped_ids']} player id(s) dim_nfl_players lacks were dropped; "
@@ -741,14 +757,10 @@ def main() -> int:
     print(f"[info] {info['games_from_stats_rows']} player-season(s) from {SNAPS_FROM} took stats-row games "
           f"(no mapped snap game)")
 
-    keep = ~stored_stats["season"].isin(pull)
-    history = pd.concat([stored_stats[keep], stat_new], ignore_index=True)
-    player_all = pd.concat([stored_players[~stored_players["season"].isin(pull)], player_new],
-                           ignore_index=True)
-
     problems: list[str] = []
+    gated: list[str] = []
     adp = read_table("fact_fantrax_adp")
-    ytd = ytd_comparison(adp, history, categories, lookup, links)
+    ytd = ytd_comparison(adp, stat_new, categories, lookup, links)
     fig = figures(ytd)
     print_figures(f"{YTD_SEASON} season totals", fig)
     for line in failures(f"{YTD_SEASON}", fig):
@@ -758,7 +770,7 @@ def main() -> int:
     for season_id in week_ids:
         nfl_year = nfl_season(season_id)
         per = periods_all[periods_all["season_id"] == season_id]
-        positions_of = player_all[player_all["season"] == nfl_year].set_index("gsis_id")["position"]
+        positions_of = player_new[player_new["season"] == nfl_year].set_index("gsis_id")["position"]
         year_weeks = nfl["weeks"][nfl["weeks"]["season"] == nfl_year]
         df, pinfo = period_comparison(year_weeks, nfl["schedule"], per,
                                       scoring[scoring["season_id"] == season_id], crosswalk, positions_of,
@@ -769,9 +781,10 @@ def main() -> int:
         print(f"[drift] {season_id}: one Fantrax figure per scorer and period, the higher where two rows "
               f"disagree; {pinfo['rows_disagree']} scorer-period(s) whose rows disagree by more than "
               f"{ROW_AGREE}, {pinfo['too_many_rows']} with more than {MAX_ROWS} rows")
+        found = []
         if pinfo["too_many_rows"]:
-            problems.append(f"{season_id}: {pinfo['too_many_rows']} scorer-period(s) of fact_period_scoring "
-                            f"with more than {MAX_ROWS} rows")
+            found.append(f"{season_id}: {pinfo['too_many_rows']} scorer-period(s) of fact_period_scoring "
+                         f"with more than {MAX_ROWS} rows")
         for period, part in df.groupby("period"):
             print_figures(f"{season_id} period {int(period)}", figures(part))
             print(f"[drift]   Unit gaps: {', '.join(f'{u} {g:+.1f}' for u, g in unit_gaps(part).items())}")
@@ -801,21 +814,30 @@ def main() -> int:
         for unit, codes in zero_units:
             print(f"[drift]   cost of the 0-scored {sorted(codes)} (the {unit} residual): "
                   f"{-gaps.get(unit, 0.0):+.1f} points over {len(df)} player-periods")
-        problems += failures(f"{season_id}", fig)
+        found += failures(f"{season_id}", fig)
+        if season_id == rules_season_id and fig["compared"]:
+            gated.append(season_id)
+            problems += found
+        else:
+            for line in found:
+                print(f"[drift]   printed only, not gated (the newest rules are {rules_season_id}'s): {line}")
     if problems:
         raise DriftError("drift past the threshold, nothing written: " + "; ".join(problems))
-    print("[ok] drift inside the threshold")
+    if gated:
+        print(f"[ok] drift inside the threshold: {gated} gated on its closed periods")
+    else:
+        print(f"[warn] drift was not checked: no closed period of the rules season {rules_season_id} was "
+              f"compared; the seasons above are printed only")
 
-    cur_same = (not changed and pull == [season]
-                and same_rows(stat_new, stored_stats[stored_stats["season"] == season], STAT_KEY)
-                and same_rows(player_new, stored_players[stored_players["season"] == season], PLAYER_KEY))
-    if cur_same:
-        print(f"[ok] nothing changed for {season} and the rules are the same: nothing written")
-        return 0
-    total_s = write_table(STAT_TABLE, stat_new, mode="replace_partition", partition={"season": pull})
-    total_p = write_table(PLAYER_TABLE, player_new, mode="replace_partition", partition={"season": pull})
-    print(f"[ok] {PLAYER_TABLE}: {len(player_new)} rows for seasons {pull} ({total_p} total)")
-    print(f"[ok] {STAT_TABLE}: {len(stat_new)} rows for seasons {pull} ({total_s} total)")
+    wrote = []
+    for name, new, stored, key in ((STAT_TABLE, stat_new, stored_stats, STAT_KEY),
+                                   (PLAYER_TABLE, player_new, stored_players, PLAYER_KEY)):
+        total = write_if_changed(name, new, stored, key)
+        if total is not None:
+            wrote.append(name)
+            print(f"[ok] {name}: {total} rows written")
+    if not wrote:
+        print("[ok] nothing changed: nothing written")
     return 0
 
 

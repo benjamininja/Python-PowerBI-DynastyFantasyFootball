@@ -1656,8 +1656,9 @@ tables:
     edges:
       - { to: dim_nfl_players, via: direct, on: gsis_id }
     notes: >
-      One row per player and NFL season, 2011 to the current one (02i, #473
-      brief 4b; ADR-0023). season is the NFL season (2026 is the league's
+      One row per player and NFL season, the 15 most recent full seasons plus
+      the current one (2011 to 2026 in 2026; 02i, #473 brief 4b; ADR-0023).
+      season is the NFL season (2026 is the league's
       2026-2027). games is the regular-season games: with a snap from 2012 on
       (load_snap_counts), a stats row before it, and the stats-row count where
       a player-season has no mapped snap game. position is the league
@@ -1669,9 +1670,12 @@ tables:
       line, kicker, punter) has no row. rules_season_id is the season of
       dim_fantrax_scoring_rule whose points scored the row. Every season is
       scored under the rules the table holds today, not the rules of its own
-      year; a rules change rescores all of them. The current season is pulled
-      every run and the others only when absent or when the rules changed.
-      Not an Update-Set: no freeze, no Drift. No Chain yet (brief 10).
+      year, at the position Fantrax lists for him today (ADR-0023 decisions 4
+      and 6). Each run scores the whole window, the 15 most recent full
+      seasons plus the current one, and writes the table whole only when it
+      differs from the stored one; a season that leaves the window goes with
+      that write. Not an Update-Set: no freeze, no Drift. No Chain yet: the
+      published file holds no rows, and the Daily Run fills it from #1125 on.
 
   - name: fact_scored_season_stat
     type: fact
@@ -1703,8 +1707,10 @@ tables:
       has no row. Every season is scored under the rules the table holds
       today, not the rules of its own year. Each row has a row in
       fact_scored_player_season with the same gsis_id and season (02i asserts
-      it; the composite key is not declared). Not an Update-Set: no freeze, no
-      Drift. No Chain yet (brief 10).
+      it; the composite key is not declared). Each run scores the whole window
+      and writes the table whole only when it differs from the stored one. Not
+      an Update-Set: no freeze, no Drift. No Chain yet: the published file
+      holds no rows, and the Daily Run fills it from #1125 on.
 
   - name: fact_rookie_rankings
     type: fact
