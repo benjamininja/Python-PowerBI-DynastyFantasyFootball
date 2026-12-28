@@ -22,7 +22,7 @@
 #             resolver = a bridge/crosswalk table whose whole job is routing
 #             identity between other tables (dim_fantrax_crosswalk,
 #             dim_dynasty_crosswalk, dim_player_alias, dim_roster_asset) —
-#             per .claude/memory/data-model.md, dim_roster_asset explicitly
+#             per docs/reference/data-model.md, dim_roster_asset explicitly
 #             "generalizes the crosswalks one level up".
 #   grain   : the natural key (informational — matches the memory doc's
 #             documented key, not re-derived from the parquet)
@@ -31,7 +31,7 @@
 #             Every column carries `sql_type`, the Postgres type of the
 #             table the migration generator makes (ADR-0018 decision 8;
 #             #108). It follows dtype: str -> text (date for an ISO date
-#             string), int32 / int64 / Int64 -> integer, float64 -> double
+#             string), int32 / int64 / Int32 / Int64 -> integer, float64 -> double
 #             precision (integer for a whole-number column), bool ->
 #             boolean, datetime64 -> timestamp, and a zone-aware datetime64
 #             -> timestamptz (the owner's amendment of decision 8,
@@ -76,7 +76,14 @@
 #   Declaring shared.app_role (ADR-0026 decisions 1 to 3) adds two more, for
 #   authenticated only: shared.caller_is_commissioner_for(team_key) and
 #   shared.caller_is_app_admin(), and puts the table's ids in
-#   shared.pii_token_hashes().
+#   shared.pii_token_hashes(). It also brings shared.caller_roles(), for
+#   authenticated only: the caller's own commissioner and app admin rows, as role
+#   and league_key, which app.my_roles reads (#801). With it, each ops.review_* table
+#   brings a read of its open rows for a resolver (a commissioner of football or an app
+#   admin), shared.review_open_<table>() for authenticated only, and
+#   shared.caller_is_league_commissioner(league_key), which the reads and the policies of
+#   app.review_decision call; app.review_decision brings its trigger function
+#   ops.guard_review_decision, built from the decided tables' keys (#787).
 #   moves   : on a table, `[{column, from, to, ticket}]` (#675, ADR-0018 decision 3
 #             as amended 2026-11-26): one plain word of a text column becomes
 #             another in every row, as one UPDATE written once (the state file
@@ -111,9 +118,11 @@
 #   dropped_tables : top level, tables removed on purpose, each {table,
 #             ticket}. The table leaves `tables:`; the generator writes DROP
 #             TABLE. Kept as history, and deleted the same way on rollback.
-#             A drop migration does not apply on merge: migrate.yml holds it
-#             until the owner runs the workflow by hand (decision 12
-#             amendment). Every other drop, rename or type change is refused.
+#             A drop migration does not apply on merge: migrate.yml holds it,
+#             and a drop is applied on the owner's approval of the waiting
+#             migrate run (the `apply-held` job, decision 12 amendment), not
+#             on a run by hand. Every other drop, rename or type change is
+#             refused.
 #   edges   : outbound relationships: {to: <table>, via: direct|<resolver
 #             table name>, on: <join column(s)>}. `via: direct` = joins
 #             straight to the target's key. `via: <resolver>` = the real
@@ -123,7 +132,10 @@
 # notebooks/etl_checks.py):
 #   chain         : the publish unit that writes this table — fantrax_core |
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
-#                   dim_fantasy_teams alone, #614). Absent = manual-only
+#                   dim_fantasy_teams alone, #614) | contract_choices (02l,
+#                   fact_contract_choices and dim_choice_window, #962) |
+#                   rollover_label (02m, fact_rollover_label, #559).
+#                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
 #                   the same tag.
@@ -137,8 +149,11 @@
 #   shrinks_by_design : optional; true exempts the table from the shrink Gate
 #                   (ADR-0008 decision 6, amended 2026-11-14, #545: a table of
 #                   work still to do, rewritten whole each run, which falls to
-#                   zero as the work is done). Pinned by a test to exactly one
-#                   table, fact_contract_move.
+#                   zero as the work is done). Pinned by a test to exactly two
+#                   tables: fact_contract_move, and dim_choice_window (#559,
+#                   dff-planner's ruling on PR #1016, issuecomment-8098134893,
+#                   with the owner's word on PR #1062), whose few rows (four
+#                   or fewer) make one open deadline taken back trip the Gate.
 #   The grain Gate checks uniqueness of `grain` over rows whose grain columns
 #   are all non-null; null-key rows file one `grain_null_key` Review finding.
 
@@ -160,7 +175,7 @@ tables:
       - { name: position, dtype: str, sql_type: text }
       - { name: position_group, dtype: str, sql_type: text }
       - { name: jersey_number, dtype: str, sql_type: text }
-      - { name: years_of_experience, dtype: int32, sql_type: integer }
+      - { name: years_of_experience, dtype: Int32, sql_type: integer }
       - { name: college_name, dtype: str, sql_type: text }
       - { name: college_conference, dtype: str, sql_type: text }
       - { name: entry_year, dtype: int32, sql_type: integer }
@@ -558,8 +573,11 @@ tables:
       category, one row per category and league position (QB, RB, WR, TE, DL,
       LB, DB), from public getLeagueInfo.scoringSystem.scoringCategorySettings
       (04p; #473 brief 2, ADR-0023). Rules are Fantrax's, read every run,
-      never typed. A category's default points fill every position without
-      an override, so a reader joins on position with no special value.
+      never typed. A category's default points fill the positions on the
+      side of the ball (dim_position.side_of_ball) of each block that lists
+      the category, and an override is kept as Fantrax gives it. Every other
+      pair is 0: points 0 means Fantrax does not pay the pair, so a reader
+      joins on position with no special value.
       category_id is Fantrax's category id, the middle part of a live-scoring
       stat id (for example 3218, 256g). scoring_group is the Fantrax block
       the category is listed in, Offense or Defense; a category listed in
@@ -595,7 +613,7 @@ tables:
       group_sort_order. category_code, category_name and the Fantrax block
       are read from dim_fantrax_scoring_rule's newest season, never typed.
       unit is Special Teams for the Special teams group (return yards,
-      blocked kicks), else the Fantrax block (CONTEXT.md, Unit).
+      blocked kicks), else the Fantrax block (GLOSSARY.md, Unit).
       nflverse_columns names the load_player_stats columns whose sum is the
       count, joined by a plus sign; it is null for a count nflverse's season
       file is not known to hold, and the baseline scores such a category 0.
@@ -732,6 +750,37 @@ tables:
       decision is one row from the Record a crosswalk override workflow
       (origin form, note = the run id). The pattern of dim_player_alias.
 
+  - name: dim_fantasy_team_alias
+    type: resolver
+    schema: ops
+    grain: "(name_clean, fantrax_team_id)"
+    pk: [name_clean, fantrax_team_id]
+    required_keys: [name_clean, fantrax_team_id, decision, recorded_at]
+    checks:
+      - "decision IN ('seed', 'guess', 'owner')"
+    columns:
+      - { name: name_clean, dtype: str, sql_type: text }
+      - { name: fantrax_team_id, dtype: str, sql_type: text }
+      - { name: decision, dtype: str, sql_type: text }
+      - { name: score, dtype: Int64, sql_type: integer }
+      - { name: source, dtype: str, sql_type: text }
+      - { name: recorded_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges: []
+    notes: >
+      Every name a fantasy team has carried, to its fantrax_team_id (#770):
+      teams change their names often, and a source that names a team only by
+      its name (the owner's hand download, a pick's owner hint) resolves
+      through this table first, then the current names of dim_fantasy_teams.
+      One row per name and team (#819): a name two teams have carried has a
+      row for each, and it never resolves on its own; each row that carries
+      it goes to the owner's list. The key widened in place from name_clean
+      (WIDENED_KEYS in the generator, ADR-0018 decision 3 as amended
+      2026-11-29). name_clean is etl.clean_team_name of the name. decision seed is a name
+      a stored table or the 04t capture pairs with its id; guess a fuzzy
+      match of 90 or more the owner saw in his Review file; owner a name he
+      filled in. Written by scripts/load_team_names.py only (the seed, and
+      --apply of the Review file). Private: its rows are team names.
+
   - name: fact_startup_draft_slot
     type: fact
     schema: ops
@@ -772,6 +821,108 @@ tables:
       name: scorer_id, name, position short names (markup stripped), team
       short name, rookie flag. Fills 04z's draft-only scorer_ids (players in
       no ADP capture). Loaded once beside fact_startup_draft_slot.
+
+  # The review queue (ADR-0015 decision 5 and ADR-0025 decision 1 as amended
+  # by PR #792; ADR-0018 decision 11; #793): the run files its queues and
+  # findings here through the seam. One row per sighting; created_at is stamped
+  # at the first, resolved_at and resolution when it is settled or cleared. A
+  # jsonb column is dtype object and holds each value as JSON text.
+  - name: review_fantrax_crosswalk
+    type: fact
+    schema: ops
+    grain: "(scorer_id, created_at)"
+    pk: [scorer_id, created_at]
+    columns:
+      - { name: scorer_id, dtype: str, sql_type: text }
+      - { name: player_name, dtype: str, sql_type: text }
+      - { name: position_raw, dtype: str, sql_type: text }
+      - { name: nfl_team, dtype: str, sql_type: text }
+      - { name: is_rookie, dtype: bool, sql_type: boolean }
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: player_key, dtype: str, sql_type: text }
+      - { name: match_method, dtype: str, sql_type: text }
+      - { name: match_score, dtype: Int64, sql_type: integer }
+      - { name: resolved_date, dtype: str, sql_type: date }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      04z's Fantrax crosswalk queue: one row per scorer_id it could not match
+      for certain, with its best guess.
+
+  - name: review_dynasty_crosswalk
+    type: fact
+    schema: ops
+    grain: "(source_uid, created_at)"
+    pk: [source_uid, created_at]
+    columns:
+      - { name: source, dtype: str, sql_type: text }
+      - { name: source_player_id, dtype: str, sql_type: text }
+      - { name: source_player_name, dtype: str, sql_type: text }
+      - { name: source_position, dtype: str, sql_type: text }
+      - { name: source_team, dtype: str, sql_type: text }
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: player_key, dtype: str, sql_type: text }
+      - { name: match_method, dtype: str, sql_type: text }
+      - { name: match_score, dtype: Int64, sql_type: integer }
+      - { name: resolved_date, dtype: str, sql_type: date }
+      - { name: source_uid, dtype: str, sql_type: text }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The dynasty crosswalk queue (etl.write_dynasty_review): one row per
+      source player it could not match for certain.
+
+  - name: review_fuzzy_matches
+    type: fact
+    schema: ops
+    grain: "(new_name, source, created_at)"
+    pk: [new_name, source, created_at]
+    columns:
+      - { name: new_name, dtype: str, sql_type: text }
+      - { name: new_name_clean, dtype: str, sql_type: text }
+      - { name: new_position, dtype: str, sql_type: text }
+      - { name: new_school, dtype: str, sql_type: text }
+      - { name: best_match_name, dtype: str, sql_type: text }
+      - { name: best_match_key, dtype: str, sql_type: text }
+      - { name: fuzzy_score, dtype: Int64, sql_type: integer }
+      - { name: action, dtype: str, sql_type: text }
+      - { name: source, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The rookie name-match queue (etl.append_review, read by 03z): one row
+      per new name and source with its best fuzzy match.
+
+  - name: review_check
+    type: fact
+    schema: ops
+    grain: "(check_name, table_name, row_key, created_at)"
+    pk: [check_name, table_name, row_key, created_at]
+    indexes:
+      - { name: review_check_one_open_idx, columns: [check_name, table_name, row_key], unique: true, where: "resolved_at IS NULL" }
+    columns:
+      - { name: check_name, dtype: str, sql_type: text }
+      - { name: table_name, dtype: str, sql_type: text }
+      - { name: row_key, dtype: object, sql_type: jsonb }
+      - { name: detail, dtype: object, sql_type: jsonb }
+      - { name: run_id, dtype: str, sql_type: text }
+      - { name: created_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: last_seen_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: pending, dtype: bool, sql_type: boolean }
+      - { name: resolved_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: resolution, dtype: str, sql_type: text }
+    edges: []
+    notes: >
+      The publish gate's Review findings (etl_checks.file_review): one open
+      row per check, table and row key, the partial unique index holds it.
 
   # --------------------------------------------------------------- facts
   - name: fact_nfl_combine_pro_day_metrics
@@ -896,8 +1047,9 @@ tables:
       following year (contract_year < total_years, plus `Minor`) at the same
       salary, no slot exempt, so ir_salary and minors_salary are 0. dead_money
       is that season's rows of fact_dead_money only. cap_room is original_cap
-      - charged_salary - dead_money - reinvestment_cap; reinvestment_cap is an
-      in-season charge, 0 on the next-season row. The last four columns are
+      + reinvestment_cap - charged_salary - dead_money; reinvestment_cap is cap
+      a team bought for the season (bylaws 11.2), added on the current row and
+      0 on the next-season row. The last four columns are
       null on the next-season row. roster_captured_at is the roster's read
       instant; null on the current row marks a roster built from the ledger
       replay out of season, where slots are blank and every salary is charged.
@@ -965,7 +1117,10 @@ tables:
       never changes a row's key. event_seq is sort order only: it renumbers
       whenever a capture adds or removes a move, and 02e's replay sorts by it.
       period is the Scoring Period the move takes effect in (Fantrax's own
-      stamp; 1 on a draft pick; null on a move of another season).
+      stamp; 1 on a draft pick; null on a move of a season that holds no
+      Roster State or preseason rows yet: 02d reads no stint there and the
+      move takes the default contract. The startup season always counts as
+      held; any other is held from the run that finds its first row).
       contract_id is observed, never derived (ADR-0019 decision 6): 02d reads
       it off fact_roster_state, by the Scoring Period Fantrax says the move
       takes effect in. A draft pick (period 1) and a claim read the first
@@ -975,9 +1130,17 @@ tables:
       claim that no Roster State row covers reads the fact_preseason_salary
       capture, when it was taken inside the stint the move starts and the
       player is not minors-eligible (#96 decision 1). With neither,
-      the contract defaults to `Minor` for a player listed in the
-      fact_minor_eligibility capture on either side of the move, else the
+      the contract defaults to `Minor` for a player minors-eligible in the
+      capture on either side of the move (Fantrax's fact_minor_eligibility
+      through its newest capture, nflverse's count after it, #524), else the
       contract the copy already held, else `1st` (draft) or `FA` (claim).
+      Until a season has an eligibility list of its own, the last list of
+      the season before decides the default (ADR-0024 decision 6). Once it
+      has one, that list decides every player it can place, and a player it
+      cannot place keeps his last verdict, which can be nflverse's (ADR-0019,
+      amendment of 2026-12-25). A `Minor` that graduated in the season before
+      the move's is on `2nd` in the new season; one that graduates in the
+      move's own season is on `1st`, and a move of 2026-27 keeps `1st`.
       contract_source says where the contract was read: roster_state,
       preseason or default. An eligible player's `Minor` is default, whether
       or not the capture shows the stint. A trade or a drop with no Roster
@@ -1046,7 +1209,8 @@ tables:
       `3rd`, `X`, `FA` and `Minor` none. season_id is the season charged,
       contract_id the contract at the drop, charge_contract_id the schedule
       row that prices this season, drop_date and drop_period the ledger's
-      event_date and period (period is null on a drop of another season). A
+      event_date and period (period is null on a drop of a season that holds
+      no Roster State or preseason rows yet). A
       next-season charge uses the salary at the drop. Only a drop that ends a
       stint is charged: a drop with contract_source no_stint writes no row
       (#96 decision 2) and is listed by the stintless_drop Review check.
@@ -1056,7 +1220,9 @@ tables:
       at that rate; every row is a drop on the ledger that ends a stint; every
       such drop of a guaranteed contract has a row. Read by 02h, which sums
       each season's rows into fact_team_cap (ADR-0016's #97 amendment); the
-      bot and trade-bud read fact_team_cap, not this table. Power BI loads
+      bot and trade-bud's cap readers read fact_team_cap, and trade-bud's
+      Contracts page (#868) also reads this table, through routers/contracts.py,
+      to list each charge. Power BI loads
       it as Fact_DeadMoney (#140): the three Dead Money - Active measures
       sum it by Dim_Season.relative_nfl_season_number.
 
@@ -1330,15 +1496,18 @@ tables:
       eligible is career_games <= 20. The pool is every dim_nfl_players row
       whose last_season is this NFL season or the one before and that no newer
       id replaced (dim_gsis_link), so a player with no game yet has 0 and is
-      eligible. week is the Scoring Period holding the run (two digits), or PRE
-      when none does; a run replaces its own (season, week), so there is one
+      eligible. week is the Scoring Period holding the run (two digits), PRE
+      before the season's first period, or POST after its last; a run replaces its own (season, week), so there is one
       capture per period. capture_date is the run's league day and is the same
-      on every row of a run. 02d does not read it yet: its Minor default stays
-      on fact_minor_eligibility (Fantrax's own verdict, 04v), by the owner's
-      ruling on PR #535 (2026-11-12); the switch comes to the owner after a
-      week of drift data. The minor_drift Review check compares the two on
-      Fantrax's newest capture day (the nearest nflverse capture within one
-      day). A player whose snaps
+      on every row of a run. After Fantrax's newest capture in
+      fact_minor_eligibility (04v, last 2026-11-22) this table is the verdict
+      (owner's answer on #524, 2026-11-29): etl_minor_eligibility merges the
+      two, Fantrax's lists standing for the days they cover and a player
+      nflverse cannot place keeping Fantrax's last verdict, and 02d's Minor
+      default, the contract lists (02k) and the minor_contract check read the
+      merge. The minor_drift Review check compares the two on Fantrax's newest
+      capture day (the nearest nflverse capture within one day) and reads "not
+      compared" once none sits that near. A player whose snaps
       sit under a pfr id no source maps to a gsis_id is undercounted (counted
       by position in the run's output; almost all offensive linemen and long
       snappers), which the drift check shows as an eligible player Fantrax does
@@ -1380,13 +1549,19 @@ tables:
       directions: contract_now Minor to move_to 1st, or 1st or FA to Minor;
       ADR-0019 decision 4), expiring (X, 6th, Tag; bylaws 11.4.1) or decision
       (2nd, FA; bylaws 12.2-12.3 and 5.2). status is Due now or Due within 7
-      days; a row exists only inside its window, so the table holds only what
+      days; a row exists only inside its window (a decision row from 7 days
+      before the re-sign deadline up to the deadline day, none after it), so
+      the table holds only what
       is due, rewritten whole each run, and may hold zero rows
       (shrinks_by_design: the Shrink Gate does not apply, because every move
-      made is the success state and a falling count is the goal). Windows: Minor to 1st, past 20 games (off Fantrax's
-      list) is due now and 19 or 20 nflverse games is due within 7 days;
-      decision rows run to LeagueConfig.resign_deadline, expiring rows to
-      LeagueConfig.final_period_end. nfl_games is nflverse's count, for
+      made is the success state and a falling count is the goal). The move back to
+      Minor reads the ledger as stored: a copy on FA now whose open stint holds
+      another label is left out (the ledger is behind the roster), and the step
+      logs how many. Windows: Minor to 1st, past 20 games (off Fantrax's
+      last list, or nflverse's count after it, #524) is due now and 19 or 20
+      nflverse games is due within 7 days;
+      decision rows end at LeagueConfig.resign_deadline, expiring rows run
+      past LeagueConfig.final_period_end (due now). nfl_games is nflverse's count, for
       reference. team_key only; the team's name is joined from
       dim_fantasy_teams when a list is shown. The Review check minor_contract
       files the Minor to 1st rows that are due now. Read by the xlsx, the
@@ -1499,7 +1674,6 @@ tables:
       - { name: nfl_team, dtype: str, sql_type: text }
       - { name: is_rookie, dtype: bool, sql_type: boolean }
       - { name: overall_rank, dtype: float64, sql_type: "double precision" }
-      - { name: adp, dtype: float64, sql_type: "double precision" }
       - { name: salary, dtype: float64, sql_type: "double precision" }
       - { name: percent_drafted, dtype: float64, sql_type: "double precision" }
       - { name: fpts, dtype: float64, sql_type: "double precision" }
@@ -1508,6 +1682,8 @@ tables:
       - { name: age, dtype: float64, sql_type: "double precision" }
       - { name: gsis_id, dtype: str, sql_type: text }
       - { name: player_key, dtype: str, sql_type: text }
+    drops:
+      - { column: adp, ticket: 521 }
     edges:
       - { to: dim_fantrax_crosswalk, via: direct, on: scorer_id }
       - { to: dim_nfl_players, via: dim_fantrax_crosswalk, on: scorer_id }
@@ -1550,10 +1726,158 @@ tables:
       - { to: dim_rookie_prospect, via: dim_dynasty_crosswalk, on: source_uid }
       - { to: dim_dynasty_metric, via: direct, on: metric_key }
 
+  # The owners' contract choices, published once their deadline has passed, and
+  # every deadline, open ones too (ADR-0025 decision 3, #962). Step 02l reads app.contract_choices
+  # and ops.choice_deadline as etl_writer, whose policy shows a choice only after
+  # its deadline, and copies what it sees. Never published: changed_by,
+  # locked_value (the price stands in fact_salary_price_list, ADR-0026 decision 9)
+  # and anything of a commissioner's action but the `origin` value.
+  - name: fact_contract_choices
+    type: fact
+    grain: "(season_id, team_key, scorer_id, choice_kind)"
+    pk: [season_id, team_key, scorer_id, choice_kind]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "origin IN ('loader', 'app', 'commissioner')"
+      - "(choice_kind = 'resign' AND choice IN ('resign', 'decline')) OR (choice_kind = 'fa_keep' AND choice IN ('keep', 'let_go'))"
+    chain: contract_choices
+    required_keys: [season_id, team_key, scorer_id, choice_kind, choice, origin, changed_at]
+    columns:
+      - { name: season_id, dtype: str, sql_type: text }
+      - { name: team_key, dtype: str, sql_type: text }
+      - { name: scorer_id, dtype: str, sql_type: text }
+      - { name: choice_kind, dtype: str, sql_type: text }
+      - { name: choice, dtype: str, sql_type: text }
+      - { name: origin, dtype: str, sql_type: text }
+      - { name: changed_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges:
+      - { to: dim_season, via: direct, on: season_id }
+      - { to: dim_fantasy_teams, via: direct, on: team_key }
+    notes: >
+      One row per owner choice whose deadline has passed (#962): a re-sign
+      decision (`resign`: resign or decline) or an FA keep (`fa_keep`: keep or
+      let_go). `origin` is loader, app or commissioner. `changed_at` is the
+      instant of the last change, in UTC. A published choice is never
+      unpublished; a commissioner's correction after the deadline carries to the
+      next run. No row means no choice made.
+
+  - name: dim_choice_window
+    type: dim
+    grain: "(season_id, choice_kind)"
+    pk: [season_id, choice_kind]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+    checks:
+      - "choice_kind IN ('resign', 'fa_keep')"
+      - "final_at > deadline_at"
+    chain: contract_choices
+    required_keys: [season_id, choice_kind, deadline_at, final_at]
+    shrinks_by_design: true
+    columns:
+      - { name: season_id, dtype: str, sql_type: text }
+      - { name: choice_kind, dtype: str, sql_type: text }
+      - { name: deadline_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+      - { name: final_at, dtype: "datetime64[us, UTC]", sql_type: timestamptz }
+    edges:
+      - { to: dim_season, via: direct, on: season_id }
+    notes: >
+      The published copy of ops.choice_deadline (#962): when each choice window
+      closes to owners (`deadline_at`) and when it is final (`final_at`), both in
+      UTC. A deadline is public. ops.choice_deadline stays the one source.
+      shrinks_by_design: the table holds four rows or fewer, so taking back one
+      open deadline would trip the shrink Gate and hold a table that is right,
+      while the page went on showing a deadline that no longer exists. The step
+      02l fails, and writes nothing, when the source shows no deadline at all or
+      none for a window whose choices are published (window_problems).
+
+  - name: fact_rollover_label
+    type: fact
+    grain: "(season_id, team_key, scorer_id)"
+    pk: [season_id, team_key, scorer_id]
+    fk:
+      - { columns: [season_id], to: dim_season, ref: [season_id] }
+      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
+      - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
+      - { columns: [contract_now], to: dim_contract, ref: [contract_id] }
+      - { columns: [contract_was], to: dim_contract, ref: [contract_id] }
+      - { columns: [contract_next], to: dim_contract, ref: [contract_id] }
+    checks:
+      - "decision IN ('kept', 'let_go', 'no_choice', 'not_applicable')"
+    chain: rollover_label
+    required_keys: [season_id, team_key, scorer_id, contract_now, action]
+    columns:
+      - { name: season_id, dtype: str, sql_type: text }
+      - { name: team_key, dtype: str, sql_type: text }
+      - { name: scorer_id, dtype: str, sql_type: text }
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: contract_now, dtype: str, sql_type: text }
+      - { name: salary_now, dtype: float64, sql_type: "double precision" }
+      - { name: contract_was, dtype: str, sql_type: text }
+      - { name: salary_was, dtype: float64, sql_type: "double precision" }
+      - { name: decision, dtype: str, sql_type: text }
+      - { name: contract_next, dtype: str, sql_type: text }
+      - { name: salary_next, dtype: float64, sql_type: "double precision" }
+      - { name: action, dtype: str, sql_type: text }
+    edges:
+      - { to: dim_season, via: direct, on: season_id }
+      - { to: dim_fantasy_teams, via: direct, on: team_key }
+      - { to: dim_nfl_players, via: direct, on: gsis_id }
+      - { to: dim_contract, via: direct, on: contract_now }
+    notes: >
+      What each rostered copy of the season that ends should read next season
+      (02m, #559, ADR-0024 decisions 1, 2, 3, 6, 7 and 9): one row per copy of
+      fact_fantasy_teams, for the 2027 boundary only. Fantrax stays the record:
+      the commissioners relabel there, GM Desk shows this table (#964) and the
+      check after the rollover compares Fantrax with it (#963). contract_now and
+      salary_now are the roster's. contract_next and salary_next are the expected
+      label and salary, empty for a copy that returns to the pool and for a label
+      with no rule; action says what the commissioners do. 1st becomes 2nd at the
+      same salary; Minor stays Minor while the newest eligibility list holds the
+      player (etl_minor_eligibility) and becomes 2nd off it; an FA copy becomes X
+      at its price in fact_salary_price_list when its keep choice is `keep`.
+      decision is for FA copies only: kept, let_go, no_choice (no choice stored,
+      and the copy's team held it, an open stint in fact_roster_transactions as it
+      stood at the fa_keep deadline, read on the New York clock) or not_applicable
+      (not on that team then, so claimed after the deadline). A ledger with no
+      rows, or whose newest move is before the deadline, cannot say, and makes a
+      row to check by hand. An FA copy with no choice of its own team, whose
+      player has a keep of another team of the same Conference (dim_fantasy_teams),
+      has an empty decision and an action that says to check it by hand: a keep
+      may go with a trade (bylaws 6.2), which is the owner's to say.
+      Before the deadline an FA copy has an empty decision and the action says the
+      window is open: the table never says a choice is missing while it is open.
+      contract_was and salary_was are the table's own memory of what the copy was
+      before it was relabelled: where the roster's label is 1st, Minor or FA they
+      are the roster's label and salary of that day; under any other label they
+      are carried unchanged from the copy's stored row of the season, and empty
+      where there is none. The table reads nothing else of a stored row, so an
+      input that cannot be read costs one day's row, never the copy's history.
+      A copy relabelled before the rollover counts as FA where its own team has a
+      stored fa_keep choice of the season (a stored choice is the record that it
+      was FA at the deadline), otherwise as contract_was, and what is expected of
+      it is worked out each day from today's inputs alone (#963 compares Fantrax
+      with it): FA by the choice, the price list and the ledger; Minor by the
+      newest eligibility list, at salary_was (no list: check by hand); 1st is 2nd
+      at salary_was. Where the roster still shows the label the copy counts as,
+      action is the instruction; otherwise it says done, or to check it by hand
+      (a copy expected back in the pool says so); a kept player with no 2027 price
+      never says done, it keeps its instruction to set the salary by hand.
+      A label with no rule and no contract_was, a kept player with no price, no
+      eligibility list, a ledger that does not reach the deadline and a passed
+      deadline with no fa_keep choice of the season to read each make a row whose
+      action says so (an FA copy is never sent back to the pool because no choices
+      were read); the step logs the counts and does not stop. It builds only while
+      fact_fantasy_teams holds 2026-2027, and after the rollover its rows stay as
+      they were.
+
 # Tables with no parquet file (ADR-0018 decisions 10 and 11, #108). Only the
-# migration generator reads this section: the seam, the publish gate and the
-# drift check read `tables` alone, so nothing here is writable through the
-# seam or checked against a snapshot. An entry has name, schema, columns
+# migration generator reads this section: the publish gate and the drift check
+# read `tables` alone, and the seam writes `tables` alone; a source table here
+# is read through `etl.read_source` (#962), as etl_writer, and never written.
+# An entry has name, schema, columns
 # (name + sql_type, no dtype), pk, and optionally required_keys, fk, checks
 # and indexes. A column is nullable unless it is in the pk or required_keys.
 other_tables:
@@ -1577,92 +1901,6 @@ other_tables:
       - { name: cadence, sql_type: jsonb }
       - { name: column_changes, sql_type: jsonb }
       - { name: fantrax_logins, sql_type: integer }
-
-  - name: change_poll_state
-    schema: ops
-    pk: [team_key]
-    fk:
-      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
-    columns:
-      - { name: team_key, sql_type: text }
-      - { name: period, sql_type: integer }
-      - { name: roster_hash, sql_type: text }
-      - { name: last_polled_at, sql_type: timestamptz }
-      - { name: hash_changed_at, sql_type: timestamptz }
-      - { name: pending_since, sql_type: timestamptz }
-
-  - name: review_fantrax_crosswalk
-    schema: ops
-    pk: [scorer_id, created_at]
-    columns:
-      - { name: scorer_id, sql_type: text }
-      - { name: player_name, sql_type: text }
-      - { name: position_raw, sql_type: text }
-      - { name: nfl_team, sql_type: text }
-      - { name: is_rookie, sql_type: boolean }
-      - { name: gsis_id, sql_type: text }
-      - { name: player_key, sql_type: text }
-      - { name: match_method, sql_type: text }
-      - { name: match_score, sql_type: integer }
-      - { name: resolved_date, sql_type: date }
-      - { name: action, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_dynasty_crosswalk
-    schema: ops
-    pk: [source_uid, created_at]
-    columns:
-      - { name: source, sql_type: text }
-      - { name: source_player_id, sql_type: text }
-      - { name: source_player_name, sql_type: text }
-      - { name: source_position, sql_type: text }
-      - { name: source_team, sql_type: text }
-      - { name: gsis_id, sql_type: text }
-      - { name: player_key, sql_type: text }
-      - { name: match_method, sql_type: text }
-      - { name: match_score, sql_type: integer }
-      - { name: resolved_date, sql_type: date }
-      - { name: source_uid, sql_type: text }
-      - { name: action, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_fuzzy_matches
-    schema: ops
-    pk: [new_name, source, created_at]
-    columns:
-      - { name: new_name, sql_type: text }
-      - { name: new_name_clean, sql_type: text }
-      - { name: new_position, sql_type: text }
-      - { name: new_school, sql_type: text }
-      - { name: best_match_name, sql_type: text }
-      - { name: best_match_key, sql_type: text }
-      - { name: fuzzy_score, sql_type: integer }
-      - { name: action, sql_type: text }
-      - { name: source, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
-
-  - name: review_check
-    schema: ops
-    pk: [check_name, table_name, row_key, created_at]
-    indexes:
-      - { name: review_check_one_open_idx, columns: [check_name, table_name, row_key], unique: true, where: "resolved_at IS NULL" }
-    columns:
-      - { name: check_name, sql_type: text }
-      - { name: table_name, sql_type: text }
-      - { name: row_key, sql_type: jsonb }
-      - { name: detail, sql_type: jsonb }
-      - { name: run_id, sql_type: text }
-      - { name: created_at, sql_type: timestamptz }
-      - { name: last_seen_at, sql_type: timestamptz }
-      - { name: pending, sql_type: boolean }
-      - { name: resolved_at, sql_type: timestamptz }
-      - { name: resolution, sql_type: text }
 
   - name: owner
     schema: shared
@@ -1860,6 +2098,67 @@ other_tables:
       - { name: action_id, sql_type: uuid }
       - { name: recorded_at, sql_type: timestamptz, default: "clock_timestamp()" }
 
+  # The review queue's decisions (ADR-0025 decisions 1, 3 and 6 and ADR-0026 decisions 3 and 10
+  # point 1, as amended for #412; #787). One row per decision on an open row of a decided review
+  # table, named by `review_table`, `row_key` (its key columns without created_at, each a JSON
+  # string) and `row_created_at`. `review_check` takes no decision. Who and when are set by the
+  # database, never by the caller. Nothing is deleted: a decision is withdrawn by its decider or
+  # an app admin until a run has applied it, and the trigger stamps who and when. One live
+  # decision per row; `not_sure` is a live decision that leaves the row for the app admin. The
+  # trigger function is the generator's, built from the review tables' keys. etl_writer reads.
+  - name: review_decision
+    schema: app
+    pk: [decision_id]
+    required_keys: [review_table, row_key, row_created_at, decision, decided_by, decided_at, withdrawn]
+    checks:
+      - "review_table IN ('review_fuzzy_matches', 'review_fantrax_crosswalk', 'review_dynasty_crosswalk')"
+      - "decision IN ('same_player', 'another_candidate', 'new_player', 'not_sure')"
+      - "(decision = 'another_candidate') = (chosen_gsis_id IS NOT NULL OR chosen_player_key IS NOT NULL)"
+      - "jsonb_typeof(row_key) = 'object'"
+      - "withdrawn = (withdrawn_at IS NOT NULL)"
+    indexes:
+      - { name: review_decision_one_live_idx, columns: [review_table, row_key, row_created_at], unique: true, where: "NOT withdrawn" }
+    grants:
+      - { role: etl_writer, privileges: [SELECT] }
+      - role: authenticated
+        privileges: [SELECT, INSERT, UPDATE]
+        columns:
+          INSERT: [review_table, row_key, row_created_at, decision, chosen_gsis_id, chosen_player_key]
+          UPDATE: [withdrawn]
+    policies:
+      - name: etl_writer_select
+        role: etl_writer
+        command: SELECT
+        using: "true"
+      - name: resolver_select
+        role: authenticated
+        command: SELECT
+        using: "(SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))"
+      - name: resolver_insert
+        role: authenticated
+        command: INSERT
+        check: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND decided_by = (SELECT auth.uid()) AND NOT withdrawn"
+      - name: resolver_withdraw
+        role: authenticated
+        command: UPDATE
+        using: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND NOT withdrawn AND (decided_by = (SELECT auth.uid()) OR (SELECT shared.caller_is_app_admin()))"
+        check: "((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football'))) AND withdrawn"
+    triggers:
+      - { name: review_decision_guard, timing: BEFORE, events: [INSERT, UPDATE], level: ROW, function: ops.guard_review_decision }
+    columns:
+      - { name: decision_id, sql_type: uuid, default: "gen_random_uuid()" }
+      - { name: review_table, sql_type: text }
+      - { name: row_key, sql_type: jsonb }
+      - { name: row_created_at, sql_type: timestamptz }
+      - { name: decision, sql_type: text }
+      - { name: chosen_gsis_id, sql_type: text }
+      - { name: chosen_player_key, sql_type: text }
+      - { name: decided_by, sql_type: uuid, default: "auth.uid()" }
+      - { name: decided_at, sql_type: timestamptz, default: "clock_timestamp()" }
+      - { name: withdrawn, sql_type: boolean, default: "false" }
+      - { name: withdrawn_by, sql_type: uuid }
+      - { name: withdrawn_at, sql_type: timestamptz }
+
   # One share toggle per team and season (ADR-0025 decision 3, Q11). Every
   # signed-in user reads every row; an owner of the team writes its toggle while
   # at least one choice window of the season is open. No ETL role has a grant.
@@ -1930,7 +2229,10 @@ other_tables:
       # that exists when this column is added takes (the season's last day, the
       # end of 2027-02-28 in America/New_York); it is a default for that ADD COLUMN
       # only and is dropped by the migration of its own that follows. That one is
-      # held by the destructive gate and applies on the owner's approval.
+      # held by the destructive gate and applies on the owner's approval. The
+      # `fill` stays for good (#687, #980): tests/test_migrations_gate.py admits
+      # the committed migration that drops the column's default only while the
+      # registry declares it, so removing it turns that test red.
       - { name: final_at, sql_type: timestamptz, fill: "timestamptz '2027-03-01 04:59:59+00'" }
 
 # The page's read path (ADR-0026 decision 10 point 1, #670). Each view runs as the
@@ -1949,6 +2251,41 @@ views:
     schema: app
     reads: shared.caller_team_keys
     columns: [team_key]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The caller's own commissioner and app admin rows, one row per role and league;
+  # a caller with neither gets no row, and a stored owner row is left out (#801).
+  - name: my_roles
+    schema: app
+    reads: shared.caller_roles
+    columns: [role, league_key]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The open rows of the four review tables, for a commissioner of football or an app admin;
+  # anyone else gets no row (#787). Each reads the generator's function of the same name, which
+  # returns the table's registry columns but resolved_at and resolution.
+  - name: review_open_fuzzy_matches
+    schema: app
+    reads: shared.review_open_fuzzy_matches
+    columns: [new_name, new_name_clean, new_position, new_school, best_match_name, best_match_key, fuzzy_score, action, source, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_fantrax_crosswalk
+    schema: app
+    reads: shared.review_open_fantrax_crosswalk
+    columns: [scorer_id, player_name, position_raw, nfl_team, is_rookie, gsis_id, player_key, match_method, match_score, resolved_date, action, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_dynasty_crosswalk
+    schema: app
+    reads: shared.review_open_dynasty_crosswalk
+    columns: [source, source_player_id, source_player_name, source_position, source_team, gsis_id, player_key, match_method, match_score, resolved_date, source_uid, action, created_at]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  - name: review_open_checks
+    schema: app
+    reads: shared.review_open_checks
+    columns: [check_name, table_name, row_key, detail, run_id, created_at, last_seen_at, pending]
     grants:
       - { role: authenticated, privileges: [SELECT] }
 
@@ -1999,3 +2336,6 @@ trigger_functions:
                   NEW.origin, NEW.changed_by, NEW.changed_at);
           RETURN NULL;
       END;
+
+dropped_tables:
+  - { table: change_poll_state, ticket: 551 }

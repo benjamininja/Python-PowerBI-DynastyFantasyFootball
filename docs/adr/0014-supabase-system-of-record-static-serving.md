@@ -1,6 +1,6 @@
 # Supabase is the ETL's system of record; serving stays a static published snapshot
 
-- Status: accepted. Designed through HITL grilling on 2026-09-26 ([#72](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/72)); built, cutover done 2026-11-05 ([#336](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/336), steps 5 and 6). Amended by [ADR-0015](0015-etl-on-github-actions-owner-pii-confined.md) (2026-09-27): the ETL runs on GitHub Actions, so the rejected Actions keep-alive's "DB credentials in Actions secrets" reason no longer holds; Change Poll host and interval are set there. Amended by [ADR-0025](0025-owner-write-path-contract-choices.md) (2026-11-15): a second, narrow writer beside the etl seam (decision 1), one consumer that reads the live Data API (decision 2), and the user-writes trigger of decision 7 has fired.
+- Status: accepted. Designed through HITL grilling on 2026-09-26 ([#72](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/72)); built, cutover done 2026-11-05 ([#336](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/336), steps 5 and 6). Amended by [ADR-0015](0015-etl-on-github-actions-owner-pii-confined.md) (2026-09-27): the ETL runs on GitHub Actions, so the rejected Actions keep-alive's "DB credentials in Actions secrets" reason no longer holds; Change Poll host and interval are set there. Amended by [ADR-0025](0025-owner-write-path-contract-choices.md) (2026-11-15): a second, narrow writer beside the etl seam (decision 1), one consumer that reads the live Data API (decision 2), and the user-writes trigger of decision 7 has fired. Amended by [ADR-0016's 2026-12-26 amendment](0016-roster-state-from-snapshot-ledger-is-provenance.md#amendment-2026-12-26-roster-moves-from-the-daily-roster-551) (#551): the Change Poll of decision 4 is dropped.
 - Date: 2026-09-26
 - Amends: [ADR-0012](0012-static-export-for-trade-bud.md). Its "no database" framing and its rejected Supabase alternative are re-scoped to *serving*; the rest of ADR-0012 stands.
 - Scope:
@@ -47,8 +47,10 @@ Established by inspection and research ([#73](https://github.com/benjamininja/Py
    - After a run, the seam exports the record to `data/*.parquet`.
    - `run_pipeline.py` commits that export to `main` (the existing change-detected commit).
    - *Amended 2026-11-05 (#361, PR #364; recorded by #365): the export lands on `main` by the pipeline's own data PR, gated by `pii-scan`, `tests` and `bot-tests` and merged by the pipeline itself, with no push to `main` and no bypass. The run log reads `published` only after that merge, and records the landed sha.*
+   - *Noted 2026-12-27 (#731, 2026-11-27): the data PR waits for all six checks that `main` requires now, here and under Consequences: `pii-scan`, `tests`, `bot-tests`, `checks`, `storage-pg` and `validate`. The list is kept in [CONTRIBUTING.md](../../CONTRIBUTING.md#required-checks).*
    - Power BI, the bot and trade-bud read only that snapshot, so serving survives a paused or unreachable database.
    - *Amended 2026-11-15 ([ADR-0025](0025-owner-write-path-contract-choices.md), #548): the choices page is the one consumer that reads the live Data API, and only schema `app`. Power BI, the bot and trade-bud's `index.html` still read only the snapshot.*
+   - *Noted 2026-12-26 (#944, PR #957): trade-bud's page is `trade.html` now, and it still reads only the snapshot. `index.html` only sends the visitor on to `app.html`, GM Desk's front page ([ADR-0026](0026-app-roles-commissioner-actions-and-phases.md) decision 8).*
 3. **Publish only a good run.**
    - The snapshot is exported only after the run's DB transaction commits and its post-run checks pass (the test strategy is #88).
    - A failed run publishes nothing, and the last good snapshot keeps serving.
@@ -60,6 +62,7 @@ Established by inspection and research ([#73](https://github.com/benjamininja/Py
      - a **Change Poll**: a no-auth hash of each team's current-period `getTeamRosters`
    - When the hash changes, the Change Poll triggers the authed transaction path (`04t` → `02d` → `02e` → upsert → export).
    - The poll's host and interval belong to [#87](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/87)/[#82](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/82).
+   - *Amended 2026-12-26 ([ADR-0016](0016-roster-state-from-snapshot-ledger-is-provenance.md#amendment-2026-12-26-roster-moves-from-the-daily-roster-551), #551): the Change Poll was never built and is dropped. The snapshot refreshes with the daily run.*
 5. **Free-tier pause and backups.**
    - **Keeping the project active:** the daily run continues year-round, including the off-season, and every run inserts an `etl_run_log` row, so the project never reaches 7 idle days.
    - **If the project pauses anyway:** the run fails loudly in the Discord run summary, serving continues from the snapshot, and resuming is a manual dashboard click.
@@ -99,7 +102,7 @@ Established by inspection and research ([#73](https://github.com/benjamininja/Py
   - a **restore drill**: rebuild an empty project from migrations plus the snapshot. It must pass before cutover.
 - **Snapshot commits to `main` become more frequent** (daily runs plus change polls). They are change-detected and allowlist-verified exactly as now, so this is churn, not risk.
   - *Amended 2026-11-05 (#361, PR #364; recorded by #365): each of these snapshot commits now arrives as a data PR the pipeline opens, gates on `pii-scan`, `tests` and `bot-tests`, and merges itself. Nothing is pushed to `main` and nothing is bypassed.*
-- **Freshness is bounded by the Change Poll interval** plus about 2 minutes for the Pages rebuild and the bot's next fetch. It is not instant.
+- **Freshness is bounded by the Change Poll interval** plus about 2 minutes for the Pages rebuild and the bot's next fetch. It is not instant. *(2026-12-26: by the daily run, #551.)*
 - **The RLS posture still applies to our ETL-only store.**
   - HoD's anon-writable RLS stays rejected.
   - RLS is on for every table.

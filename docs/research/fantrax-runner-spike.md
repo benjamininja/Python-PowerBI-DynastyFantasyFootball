@@ -1,5 +1,11 @@
 # Fantrax authed login from a GitHub Actions runner: the spike
 
+> **Note, 2026-12-26 (#857):** history only. The workflow
+> `.github/workflows/fantrax-runner-spike.yml`, `scripts/runner_spike.py` and
+> the sign-in code in `04a`, `04s`, `04t`, `04v` and `04w` this page describes
+> were removed, since nothing signs in to Fantrax after the owner's ruling of
+> 2026-11-28 (#760). The page stays as the record of what the spike found.
+
 Part of #225 (child of map #70, "In-season Fantrax league flows"). It makes
 the spike of #92 ready for the owner to fire. ADR-0015 hosts the ETL on
 Actions **gated on this spike**. An agent does not store the secrets, fire

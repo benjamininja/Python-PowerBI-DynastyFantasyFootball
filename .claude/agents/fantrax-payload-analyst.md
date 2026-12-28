@@ -33,7 +33,7 @@ while giving it exactly the structural facts it needs.
   `notebooks/etl_helpers.py`. Flag fields the payload has that the parser
   ignores, and fields the parser expects that the payload no longer
   guarantees (drift).
-- Ground entity/ID questions in `.claude/memory/data-model.md` (star schema,
+- Ground entity/ID questions in `docs/reference/data-model.md` (star schema,
   `dim_fantrax_crosswalk`) and `docs/adr/0004-polymorphic-asset-id.md`
   before inventing terminology.
 - Read-only: never modify payloads, parsers, or anything else.

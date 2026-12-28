@@ -10,6 +10,24 @@
 - **Amended 2026-09-27 by [ADR-0016](0016-roster-state-from-snapshot-ledger-is-provenance.md):**
   decision 5's surrogate `transaction_id` is replaced, for Fantrax Roster Moves, by
   the natural key `(txSetId, scorer_id, team_key, event_type)`.
+- **Amended 2026-12-26 by the owner ([#394](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/394)):**
+  wherever this record names `draftPicks.go` as the source of a future pick's
+  current owner (decisions 4 and 6), the source is the public API's
+  `getDraftPicks`. The daily run is to read it; that is not built yet, and
+  until #394 lands `04u` is run by hand. `draftPicks.go` needs a sign-in and
+  was never captured. Once owners are read daily they can be newer than the
+  ledger, so decision 4's divergence points to a missed or mis-parsed `trade`
+  only for days that the ledger covers.
+- **Amended 2026-12-26 by the owner (grill [#561](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561#issuecomment-8099360282)); neither point is built yet:**
+  - **A Rookie draft has the same order in all five rounds.** Slot 1 of each round
+    is first the same team's, so its picks are 1, 15, 29, 43 and 57. The snake is
+    the Startup draft's, and a Dispersal Draft's (bylaws 9.5). A Rookie pick's
+    `original_owner` comes from the future-pick table, never from who holds round 1
+    ([#393](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/393)).
+  - **A Dispersal Draft moves picks with no `trade`.** The picks of the teams that
+    join go into its pool, so their current owner changes by that draft, and the
+    replay of decision 4 has to know it ([#1038](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1038), only if one is held).
+    `original_owner` does not change.
 
 ## Context
 
@@ -32,7 +50,7 @@ allocation is deterministic (**one pick per round per team**); 28 teams across 2
 divisions; `getDraftResults` is meaningful **only during a live draft**.
 
 Settled via a `/grill-with-docs` session on 2026-06-14. Terms resolved into
-[CONTEXT.md](../../CONTEXT.md): Original Owner, Current Owner, Trade.
+[GLOSSARY.md](../../GLOSSARY.md): Original Owner, Current Owner, Trade.
 
 ## Decision
 

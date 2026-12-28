@@ -5,7 +5,8 @@ Two tiers (decision 2):
   Gate   — our pipeline produced something broken. The owning Chain does not
            publish; its parquet is restored from git HEAD (run_pipeline.py).
   Review — the data mirrors Fantrax but disagrees with an expectation. Filed
-           to data/review/review_check.csv; the publish goes ahead.
+           to ops.review_check through the seam (#784), and written to
+           data/review/review_check.csv for the PC; the publish goes ahead.
 
 Table Gates take their parameters from docs/data_model.yml (decision 16):
 grain uniqueness, required keys, schema (columns + dtypes) and shrink limit.
@@ -21,8 +22,7 @@ closing to closed.
 
 The gate functions are pure (DataFrame + registry entry in, verdict out) so
 tests drive them without parquet. `run_suite` does the I/O; `file_review`
-applies the filing lifecycle (decision 8) to the local CSV until the #77
-seam swaps it for ops.review_check.
+applies the filing lifecycle (decision 8) to ops.review_check.
 
 Run the whole suite against the current snapshot:
     .\\run.ps1 scripts\\run_pipeline.py --check-only
@@ -30,10 +30,10 @@ Run the whole suite against the current snapshot:
 from __future__ import annotations
 
 import io
+import json
 import logging
 import subprocess
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -43,12 +43,14 @@ import yaml
 
 import etl_cap as cap
 import etl_contract_moves as contract_moves
+import etl_helpers as etl
 from etl_helpers import DATA, REVIEW, TableNotFound, is_private, read_stored
 
 log = logging.getLogger(__name__)
 REPO = Path(__file__).resolve().parent.parent
 MODEL_YML = REPO / "docs" / "data_model.yml"
 REVIEW_CSV = REVIEW / "review_check.csv"
+REVIEW_TABLE = "review_check"
 
 DEFAULT_SHRINK_LIMIT = 0.20   # decision 6: >20% drop vs last published snapshot
 TEAMS_TOTAL = 28
@@ -638,18 +640,22 @@ def minor_drift_findings(fantrax: pd.DataFrame, computed: pd.DataFrame,
 def minor_contract_findings(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame,
                             fantrax: pd.DataFrame, computed: pd.DataFrame,
                             ledger: pd.DataFrame,
-                            links: pd.DataFrame | None = None) -> list[tuple[str, str]]:
+                            links: pd.DataFrame | None = None,
+                            crosswalk: pd.DataFrame | None = None) -> list[tuple[str, str]]:
     """ADR-0019 decision 4 (#545): a contract that disagrees with eligibility on
     the current Roster State, in both directions. One finding per copy, keyed by
     team, scorer and the contract it should hold, from the rows of the Minor to
     1st list that are due now (the 19-or-20-games rows are a heads-up, not a
-    mismatch). The list is the one the xlsx and the bot show, so they agree.
+    mismatch). The list is the one the xlsx and the bot show, so they agree, and
+    so is the eligibility: Fantrax's newest list, or nflverse's count after it
+    (#524; `crosswalk` lets nflverse decide).
     Findings name the scorer id and the team key, never a player."""
     if fantrax.empty:
         raise NotComparable("fact_minor_eligibility holds no capture")
     copies = contract_moves.roster_copies(roster, teams, players, fantrax,
-                                          contract_moves.nflverse_games(computed), links)
-    rows = contract_moves.minor_rows(copies, contract_moves.fantrax_listed(fantrax), teams, ledger)
+                                          contract_moves.nflverse_games(computed, links), links)
+    rows = contract_moves.minor_rows(
+        copies, contract_moves.eligibility(fantrax, computed, crosswalk, links), teams, ledger)
     rows = rows[rows["status"] == contract_moves.DUE_NOW]
     out = []
     for r in rows.itertuples():
@@ -702,7 +708,8 @@ def _optional(load: Callable[[str], pd.DataFrame], name: str) -> pd.DataFrame | 
 
 def _nflverse_or_empty(load: Callable[[str], pd.DataFrame]) -> pd.DataFrame:
     """nflverse's eligibility table, or an empty one where this store has none
-    (the games are a reference column; the Fantrax list decides the check)."""
+    (with none, Fantrax's list alone decides the check and the games stay a
+    reference column)."""
     got = _optional(load, "fact_nfl_minor_eligibility")
     return got if got is not None else pd.DataFrame(columns=["gsis_id", "capture_date", "career_games"])
 
@@ -786,7 +793,7 @@ DOMAIN_CHECKS = [
                     load("fact_fantasy_teams"), load("dim_fantasy_teams"),
                     load("dim_nfl_players"), load("fact_minor_eligibility"),
                     _nflverse_or_empty(load), load("fact_roster_transactions"),
-                    _optional(load, "dim_gsis_link"))),
+                    _optional(load, "dim_gsis_link"), load("dim_fantrax_crosswalk"))),
     DomainCheck("team_cap", "gate", "fact_team_cap",
                 lambda load: team_cap_errors(load("fact_team_cap"), load("fact_fantasy_teams"),
                                              load("fact_dead_money"), load("dim_fantasy_teams"),
@@ -813,10 +820,29 @@ class Result:
     ran: bool = True               # False: the check raised before it could look
 
 
+def describe_read_error(exc: BaseException) -> str:
+    """A failed read in the words every other database error uses
+    (`etl_storage_pg.describe`): the driver's own error is found down the
+    `__cause__` chain, because the seam re-raises it as a StorageError holding
+    its first line, which can name a host or a login role."""
+    try:
+        import etl_storage_pg as pg
+        psycopg, _ = pg._psycopg()
+    except ImportError:
+        return type(exc).__name__
+    seen, err = set(), exc
+    while err is not None and id(err) not in seen:
+        if isinstance(err, psycopg.Error):
+            return pg.describe(err)
+        seen.add(id(err))
+        err = err.__cause__
+    return pg.describe(exc)
+
+
 def run_suite(tables: Iterable[str] | None = None,
               accepted_shrink: Iterable[str] = (),
               registry: dict[str, dict] | None = None,
-              data_dir: Path = DATA,
+              data_dir: Path | None = DATA,
               head_rows: Callable[[str], int | None] = head_row_count) -> list[Result]:
     """Run every Table Gate and domain check for `tables` (default: every
     registered table). Never raises on bad data — failures come back as
@@ -844,7 +870,8 @@ def run_suite(tables: Iterable[str] | None = None,
         try:
             df = load(name)
         except Exception as e:   # missing or unreadable parquet blocks the Chain
-            add("schema", "gate", [f"cannot read data/{name}.parquet: {e}"])
+            where = "store" if data_dir is None else "snapshot"
+            add("schema", "gate", [f"cannot read {where} table {name}: {describe_read_error(e)}"])
             continue
 
         add("schema", "gate", schema_errors(entry, {c: str(d) for c, d in df.dtypes.items()}))
@@ -877,7 +904,7 @@ def run_suite(tables: Iterable[str] | None = None,
             # A Review check that cannot run is reported, files nothing and
             # clears nothing (`ran` False); a Gate that cannot run blocks.
             results.append(Result(dc.name, dc.table, chain, dc.tier, False,
-                                  f"check raised: {e}", ran=False))
+                                  f"check raised: {describe_read_error(e)}", ran=False))
             continue
         if dc.tier == "review":
             results.append(Result(dc.name, dc.table, chain, dc.tier, not found,
@@ -945,16 +972,66 @@ def review_findings(results: list[Result]) -> tuple[list[dict], set[tuple[str, s
     return findings, ran
 
 
+STAMPS = ("created_at", "last_seen_at", "resolved_at")
+JSON_COLUMNS = ("row_key", "detail")
+OPEN_KEY = ("check_name", "table_name", "row_key")   # review_check_one_open_idx
+
+
+def filing_as_text(stored: pd.DataFrame) -> pd.DataFrame:
+    """ops.review_check as `file_findings` reads it: row_key and detail
+    decoded from their JSON text, each stamp ISO text, a null ''."""
+    out = stored.reindex(columns=FILING_COLUMNS).astype(object)
+    for col in JSON_COLUMNS:
+        out[col] = [v if pd.isna(v) else json.loads(v) for v in out[col]]
+    for col in STAMPS:
+        out[col] = [v.isoformat() if pd.notna(v) else "" for v in out[col]]
+    return out.where(out.notna(), "")
+
+
+def filing_as_rows(out: pd.DataFrame) -> pd.DataFrame:
+    """`file_findings`' text frame as ops.review_check rows. row_key and
+    detail go back as JSON text, never a JSON null: a top-level null and SQL
+    NULL read back alike."""
+    rows = out[FILING_COLUMNS].copy()
+    for col in JSON_COLUMNS:
+        rows[col] = [None if col == "detail" and v == "" else json.dumps(v, ensure_ascii=False)
+                     for v in rows[col]]
+    for col in STAMPS:
+        rows[col] = pd.to_datetime([v or None for v in rows[col]], utc=True,
+                                   format="ISO8601").astype("datetime64[us, UTC]")
+    rows["pending"] = [str(v) == "True" for v in rows["pending"]]
+    rows["resolution"] = rows["resolution"].mask(rows["resolution"].eq(""))
+    return rows
+
+
 def file_review(results: list[Result], run_id: str,
-                path: Path = REVIEW_CSV, now: str | None = None) -> dict:
-    """Read the filing CSV, apply this run's Review findings, write it back.
-    Returns {opened, repeated, cleared, open}."""
-    now = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
+                path: Path = REVIEW_CSV, now=None, store: bool = True) -> dict:
+    """Apply this run's Review findings to ops.review_check through the seam
+    (#784), write back the rows it touched, and write the whole filing to the
+    CSV for the PC. The first filing into an empty table starts from that
+    CSV, so the PC's history carries over. The write goes ahead only if the
+    open rows are still those it read (`etl.upsert_if_open_unchanged`), else
+    it reads again, up to etl.REVIEW_WRITE_TRIES times. With `store` False
+    the CSV alone is the filing, read and written as before #784. Returns
+    {opened, repeated, cleared, open}."""
+    now = etl.review_stamp(now).isoformat()
     path = Path(path)
-    existing = (pd.read_csv(path, dtype=str, keep_default_na=False)
-                if path.exists() else pd.DataFrame(columns=FILING_COLUMNS))
     findings, ran = review_findings(results)
-    out, stats = file_findings(existing, findings, ran, run_id, now)
+    for _ in range(etl.REVIEW_WRITE_TRIES if store else 1):
+        stored = etl.read_table(REVIEW_TABLE) if store and etl.table_exists(REVIEW_TABLE) else None
+        seeded = store and stored is None and path.exists()
+        existing = (filing_as_text(stored) if stored is not None
+                    else pd.read_csv(path, dtype=str, keep_default_na=False) if path.exists()
+                    else pd.DataFrame(columns=FILING_COLUMNS))
+        out, stats = file_findings(existing, findings, ran, run_id, now)
+        touched = out if seeded else out[(out[list(STAMPS)] == now).any(axis=1)]
+        if not store or not len(touched) or etl.upsert_if_open_unchanged(
+                REVIEW_TABLE, filing_as_rows(touched), OPEN_KEY,
+                etl.open_review_rows(stored, OPEN_KEY)):
+            break
+    else:
+        raise etl.StorageError(f"{REVIEW_TABLE}: its open rows changed under "
+                               f"{etl.REVIEW_WRITE_TRIES} filings in a row; nothing filed")
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, index=False)
     return stats

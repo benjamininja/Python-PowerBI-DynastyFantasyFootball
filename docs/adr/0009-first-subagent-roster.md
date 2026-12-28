@@ -27,8 +27,8 @@ re-propose them.
 
 2. **`cap-ledger-auditor`** (category B): adversarial auditor for
    cap/contract/ledger logic (`capmath.py`, `cap.py`, `roster.py`, `02d`,
-   `02e`, dead-money measures), grounded in `CONTEXT.md`, ADR-0003/0004/
-   0006/0008 and `.claude/memory/data-model.md`. Evidence for builder
+   `02e`, dead-money measures), grounded in `GLOSSARY.md`, ADR-0003/0004/
+   0006/0008 and `docs/reference/data-model.md`. Evidence for builder
    bias being a real failure mode here: `capmath.py` silently escaped
    `offline_smoke.py`'s `fetch_parquet` monkeypatch and made real GitHub
    calls with a fake token until the ADR-0008 retrofit caught it.
@@ -41,7 +41,8 @@ re-propose them.
   Microsoft Learn MCP is read-only docs (no wrapping value); FabricIQ is
   unauthenticated here; Fabric REST operations are already governed by the
   `powerbi-report-management` skill's scoped `az rest` patterns. No live
-  broad-access surface to firewall today.
+  broad-access surface to firewall today. *Noted 2026-12-27: that skill is
+  gone (benjamininja/skills-plugins-hooks-agents#535).*
 - **E, background docs/test writer:** the deterministic layer already
   exists and is active (pre-commit: pytest per ADR-0008, `check_sources.py`
   per ADR-0007, `check-in-hygiene`); test *authorship* belongs in the main

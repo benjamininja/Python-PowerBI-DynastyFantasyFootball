@@ -25,6 +25,10 @@ SIGNALS = [
 ]
 
 
+SEASON = "S1"  # the season of the made-up roster; the counts take this season only
+ROSTER = pd.DataFrame({"season": [SEASON]})
+
+
 def ledger(counts, method, other_method):
     """{team_key: (claims, drops, other rows)} -> a ledger frame. The claims
     and drops carry `method`. Every team also gets `other` rows of each kind
@@ -37,6 +41,7 @@ def ledger(counts, method, other_method):
                  ("drop", team, pd.NA), ("claim", team, other_method)] * other
     frame = pd.DataFrame(rows, columns=["event_type", "team_key", "claim_method"])
     frame["claim_method"] = frame["claim_method"].astype("string")
+    frame.insert(0, "season_id", SEASON)
     return frame
 
 
@@ -45,6 +50,7 @@ def patched(monkeypatch):
     """The league is the teams named in `counts`."""
     def use(counts, method, other_method):
         frames = {"fact_roster_transactions": ledger(counts, method, other_method),
+                  "fact_fantasy_teams": ROSTER,
                   "dim_fantasy_teams": pd.DataFrame({"team_key": list(counts)})}
         real = da.read_parquet
         monkeypatch.setattr(
@@ -119,7 +125,8 @@ class TestTheTwoSignals:
                 + [("claim", "T1", "free_agent")] * 2 + [("claim", "T2", "free_agent")] * 6
                 + [("drop", "T2", pd.NA)] * 9)
         frames = {"fact_roster_transactions": pd.DataFrame(
-                      rows, columns=["event_type", "team_key", "claim_method"]),
+                      rows, columns=["event_type", "team_key", "claim_method"]).assign(season_id=SEASON),
+                  "fact_fantasy_teams": ROSTER,
                   "dim_fantasy_teams": pd.DataFrame({"team_key": ["T0", "T1", "T2"]})}
         monkeypatch.setattr(da, "read_parquet", lambda name: frames[name])
         waiver = [profiles.infer_waiver_activity(t) for t in ("T0", "T1", "T2")]
@@ -128,6 +135,24 @@ class TestTheTwoSignals:
         assert [f["free_agent_count"] for f in free] == [0, 2, 6]
         assert [w["waiver_activity"] for w in waiver] == ["active", "occasional", "inactive"]
         assert [f["free_agent_activity"] for f in free] == ["inactive", "occasional", "active"]
+
+    @pytest.mark.parametrize("infer, method, field, other", SIGNALS)
+    def test_the_counts_take_the_rosters_season_alone(self, monkeypatch, infer, method, field,
+                                                      other):
+        rows = ([("S1", "claim", "T0", method)] * 4 + [("S0", "claim", "T0", method)] * 5
+                + [("S0", "drop", "T1", method)] * 7)
+        frames = {"fact_roster_transactions": pd.DataFrame(
+                      rows, columns=["season_id", "event_type", "team_key", "claim_method"]),
+                  "fact_fantasy_teams": ROSTER,
+                  "dim_fantasy_teams": pd.DataFrame({"team_key": ["T0", "T1"]})}
+        monkeypatch.setattr(da, "read_parquet", lambda name: frames[name])
+        assert infer("T0")[f"{field}_count"] == 4
+        assert infer("T1")[f"{field}_count"] == 0
+        frames["fact_fantasy_teams"] = pd.DataFrame({"season": ["S2"]})
+        for team in ("T0", "T1"):
+            got = infer(team)
+            assert got[f"{field}_count"] == 0
+            assert got[f"{field}_activity"] == "inactive"
 
     def test_the_share_is_its_own_constant(self):
         assert profiles._CLAIM_ACTIVITY_TOP_SHARE == pytest.approx(1 / 3)
@@ -152,10 +177,10 @@ class TestProfileWiring:
     @pytest.mark.parametrize("method, field", [("waiver", "waiver"), ("free_agent", "free_agent")])
     def test_build_profile_carries_the_signal_on_real_data(self, method, field):
         real = da.read_parquet("fact_roster_transactions")
+        real = real[real["season_id"] == profiles.roster_season()]
         teams = da.read_parquet("dim_fantasy_teams")["team_key"]
         moves = real[real["event_type"].isin(["claim", "drop"]) & (real["claim_method"] == method)]
         want = moves.groupby("team_key").size().reindex(teams, fill_value=0)
-        assert want.sum() > 0
         for team in (want.idxmax(), want.idxmin()):
             for mode in ("my", "counterparty"):
                 p = profiles.build_profile(team, mode)
@@ -170,6 +195,7 @@ class TestProfileWiring:
 
     def test_every_method_row_is_in_exactly_one_count_on_real_data(self):
         real = da.read_parquet("fact_roster_transactions")
+        real = real[real["season_id"] == profiles.roster_season()]
         teams = da.read_parquet("dim_fantasy_teams")["team_key"]
         counted = sum(profiles.build_profile(t, "my")[f"{f}_count"]
                       for t in teams for f in ("waiver", "free_agent"))

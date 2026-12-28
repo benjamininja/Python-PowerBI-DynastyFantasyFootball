@@ -7,14 +7,15 @@
 # matchup holds `away` and `home`, each `{teamId, teamName, score,
 # gamesPlayed}`, and a `categories` breakdown this step does not load.
 #
-# **Shadow** (#520, the owner's word of 2026-11-28): by default the step builds
+# **Live and shadow** (#520, the owner's word of 2026-11-28): the step builds
 # the rows, compares them period by period with the `fact_matchup` rows on
-# hand (the fxpa build), prints the differences as `[shadow]` count lines
-# (the pipeline carries them into its run log and notice) and writes nothing.
-# A shadow run never fails the run: an error, a table read included, is
-# printed and the step exits 0. `--live` writes `fact_matchup`, and only when
-# no period it compared differs. Turning `--live` on in the scheduled run is
-# its own change, never during the fantasy playoffs (periods 13 to 17).
+# hand, and prints the differences as `[shadow]` count lines (the pipeline
+# carries them into its run log and notice). The scheduled run passes
+# `--live`: it writes `fact_matchup`, and only when no period it compared
+# differs. Under `--live` an error, or a period that differs, exits 1 with
+# one `[fail]` line on stderr naming the error's kind or the period numbers
+# only, never a team key or id. Without `--live` (shadow) it writes nothing,
+# and an error, a table read included, is printed and the step exits 0.
 #
 # **Which periods:** every regular-season period of the league's own season
 # whose end has passed, `closed` ones included, is read and compared, so the
@@ -53,14 +54,12 @@ import pandas as pd
 for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
     if (_p / "etl_helpers.py").exists():
         sys.path.insert(0, str(_p)); break
-from etl_helpers import DATA, fantrax_public_get, read_table, table_exists, write_table
+from etl_helpers import CFG as FX_CFG, DATA, fantrax_public_get, read_table, table_exists, write_table
 
-# league_id/raw_dir are 04a's; the season id and Update-Set states 04p's;
-# the league clock 04r's.
-fx = importlib.import_module("04a_fantrax_weekly_scrape")
+# fantrax_league_id/raw_dir are etl_helpers'; the season id and Update-Set states
+# 04p's; the league clock 04r's.
 lg = importlib.import_module("04p_fantrax_league_info")
 rs = importlib.import_module("04r_fantrax_roster_state")
-FX_CFG = fx.CFG
 
 MATCHUP_PATH = DATA / "fact_matchup.parquet"
 RAW_NAME = "fantrax_fxea_matchupscores_{year}_p{period:02d}.json"
@@ -223,7 +222,7 @@ def run(asked: list[int], due: list[int], teams: pd.DataFrame, season_id: str, y
     for i, period in enumerate(asked):
         if i:
             time.sleep(random.uniform(*PULL_DELAY_S))
-        reply = fantrax_public_get("getMatchupScores", FX_CFG.league_id,
+        reply = fantrax_public_get("getMatchupScores", FX_CFG.fantrax_league_id,
                                    expect=("period", "matchups"), period=period)
         stamped = {"captured_at": now.isoformat(), "season_id": season_id, **reply}
         (raw_dir / RAW_NAME.format(year=year, period=period)).write_text(
@@ -241,7 +240,8 @@ def run(asked: list[int], due: list[int], teams: pd.DataFrame, season_id: str, y
         return 0
     bad = sorted(p for p, d in results.items() if differs(d))
     if bad:
-        print(f"[fail] fact_matchup: period(s) {bad} differ from the rows on hand; nothing written")
+        print(f"[fail] fact_matchup: period(s) {bad} differ from the rows on hand; nothing written",
+              file=sys.stderr)
         return 1
     load = fxea[fxea["period"].isin(due)]
     if load.empty:
@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         teams, periods = dims()
         now = pd.Timestamp.now(tz="UTC")
-        info = fantrax_public_get("getLeagueInfo", FX_CFG.league_id, expect=("seasonYear",))
+        info = fantrax_public_get("getLeagueInfo", FX_CFG.fantrax_league_id, expect=("seasonYear",))
         season_id, year = lg.season_id_of(info), int(info["seasonYear"])
         if periods is None or season_id not in set(periods["season_id"]):
             raise ValueError(f"season {season_id} is not in dim_scoring_period -- run 04p first")
@@ -291,10 +291,14 @@ def main(argv: list[str] | None = None) -> int:
         asked = list(range(int(lo), int(hi or lo) + 1)) if args.periods else ended
         return run(asked, due, teams, season_id, year, now, args.live)
     except Exception as e:
+        # The [shadow] line and a failed step's stderr reach the run's notice,
+        # so they name the error's kind only; the message, which may carry
+        # ids, stays in the step output.
         if args.live:
-            raise
-        # The [shadow] line reaches the run's notice, so it names the error's
-        # kind only; the message, which may carry ids, stays in the step output.
+            print(f"[fail] getMatchupScores failed, nothing written ({type(e).__name__})",
+                  file=sys.stderr)
+            print(f"  {e}")
+            return 1
         print(f"[shadow] getMatchupScores failed, nothing compared ({type(e).__name__})")
         print(f"  {e}")
         return 0

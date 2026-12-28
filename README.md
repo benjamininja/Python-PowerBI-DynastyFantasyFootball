@@ -6,11 +6,13 @@
 [Data sources](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-sources/) ·
 [Data model](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/data-model/)
 
-Data pipeline and owner tools for a 28-team, dual-conference IDP dynasty
+**GM Desk:** the league's front office for what Fantrax doesn't run: contracts and re-signs, the cap and dead money, and the commissioners' work. It is live at <https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>. Owners sign in with Discord for their contract choices and their team's cap; the [trade tool](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/trade.html) is open to everyone. The design is [#791](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/791).
+
+Behind it, a data pipeline for a 28-team, dual-conference IDP dynasty
 fantasy football league. Python notebooks pull league data from Fantrax, NFL
 data from nflverse and expert rankings from several sites into a star-schema
-set of tables. Those tables feed a Power BI report, a Discord bot and a
-trade-diagnostic web app.
+set of tables. Those tables feed GM Desk, its open trade tool, a Power BI
+report and a Discord bot.
 
 Built by millennial excellence; you're welcome. [League principles](docs/PRINCIPLES.md).
 
@@ -38,7 +40,7 @@ Built by millennial excellence; you're welcome. [League principles](docs/PRINCIP
 | `scripts/` | The scheduled orchestrator (`run_pipeline.py`) and the checks | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | `pbi/` | Power BI project (PBIP: TMDL semantic model + PBIR report) at `pbi/mouserat2/` | [pbi/README.md](pbi/README.md) |
 | `discord_bot/` | League Discord bot: `rankings`, `player`, `roster`, `cap` | [discord_bot/README.md](discord_bot/README.md) |
-| `mouserat_trade-bud/` | Trade-diagnostic web app, published as a static site | [mouserat_trade-bud/README.md](mouserat_trade-bud/README.md) |
+| `mouserat_trade-bud/` | GM Desk and its trade tool, published as a static site | [mouserat_trade-bud/README.md](mouserat_trade-bud/README.md) |
 | `tests/` | Regression tests for the helpers, checks and tools | [ADR-0008](docs/adr/0008-regression-testing-standard.md) |
 | `docs/` | Principles, data model, source manifest, decision records, research | below |
 
@@ -55,7 +57,7 @@ and each is checked by a script so it cannot drift from the tables:
   and how often. Generated from `docs/sources.yml`.
 - [docs/DATA-USE.md](docs/DATA-USE.md): how this project reads and
   publishes other sites' data, and who to contact.
-- [CONTEXT.md](CONTEXT.md): the league's vocabulary (Roster Asset, Draft
+- [GLOSSARY.md](GLOSSARY.md): the league's vocabulary (Roster Asset, Draft
   Pick, Sign, Exercise, Trade and the rest).
 
 The main groups of tables:
@@ -71,11 +73,11 @@ The main groups of tables:
 - **Rankings:** rookie rankings by source and phase, and one dynasty fact
   holding every source's values and ranks as rows.
 
-Storage: the tables are being moved to Supabase Postgres as the system of
-record, written through one storage seam in `etl_helpers`
+Storage: Supabase Postgres is the system of record, written through one
+storage seam in `etl_helpers`
 ([ADR-0014](docs/adr/0014-supabase-system-of-record-static-serving.md)).
-Until that lands the parquet files are the store. Either way `data/*.parquet`
-is the snapshot that Power BI, the bot and the trade tool read.
+`data/*.parquet` is the snapshot published after a good run, and it is what
+Power BI, the bot and the trade tool read.
 
 ---
 
@@ -85,7 +87,7 @@ is the snapshot that Power BI, the bot and the trade tool read.
 order, checks each group of tables before publishing it, and lands only the
 groups that passed. What runs, and when, is on the
 [Refresh schedule](https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/docs/refresh-schedule/)
-page; the move to GitHub Actions is in
+page; why it runs on GitHub Actions is in
 [ADR-0015](docs/adr/0015-etl-on-github-actions-owner-pii-confined.md).
 
 ```powershell
@@ -103,14 +105,16 @@ Notebook order and run modes: [notebooks/README.md](notebooks/README.md).
 git clone https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball.git
 cd Python-PowerBI-DynastyFantasyFootball
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.lock
 .venv\Scripts\python.exe -m playwright install chromium
 .venv\Scripts\python.exe -m pre_commit install
 ```
 
 `requirements.txt` is the single list of dependencies. Run every notebook
-and script from the repository root. Fantrax credentials go in a gitignored
-`.env` file (template: `.env.example`); they are never committed.
+and script from the repository root. Local secrets go in a gitignored `.env`
+file (template: `.env.example`); they are never committed. No Fantrax login is
+needed: the project does not sign in to Fantrax
+([how we use other sites' data](docs/DATA-USE.md)).
 
 ---
 
@@ -123,9 +127,10 @@ in `data/`; refresh after a pipeline run. See [pbi/README.md](pbi/README.md).
 
 ## Discord bot
 
-Answers league questions in Discord from the published snapshot. Replies are
-private unless the person chooses to share. It reads this repository
-read-only and never writes to it. See
+The bot is offline for now and is planned back before the March 1, 2027
+rollover. It answers league questions in Discord from the published snapshot.
+Replies are private unless the person chooses to share. It reads this
+repository read-only and never writes to it. See
 [discord_bot/README.md](discord_bot/README.md).
 
 ---
@@ -133,8 +138,8 @@ read-only and never writes to it. See
 ## Trade tool (`mouserat_trade-bud/`)
 
 Positional surplus and need, mixed player and pick baskets, and live cap
-impact for a proposed trade. Published at
-**<https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>**.
+impact for a proposed trade. An open page of GM Desk, at
+**<https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/trade.html>**.
 
 It ships as static files with no server: every number is computed ahead of
 time from the snapshot, and the site rebuilds whenever new data lands on
@@ -145,10 +150,12 @@ time from the snapshot, and the site rebuilds whenever new data lands on
 
 ## Checks
 
-Three checks must pass before anything merges to `main`: `pii-scan` (no
-owner personal data in a public repo), `tests` and `bot-tests`. Branch and
-commit conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). Design
-decisions are recorded in [docs/adr/](docs/adr/).
+A change merges to `main` only after its required checks pass: no owner
+personal data in a public repository, the test suites, and the checks on
+the published tables and the database. The list, with the branch and
+commit conventions, is in
+[CONTRIBUTING.md](CONTRIBUTING.md#required-checks). Design decisions are
+recorded in [docs/adr/](docs/adr/).
 
 ---
 

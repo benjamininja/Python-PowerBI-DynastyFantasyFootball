@@ -36,7 +36,7 @@ class TestTheRule:
 
     @pytest.mark.parametrize("dtype, sql_type", [
         ("str", "text"), ("str", "date"), ("string", "text"),
-        ("int32", "integer"), ("int64", "integer"), ("Int64", "integer"),
+        ("int32", "integer"), ("int64", "integer"), ("Int32", "integer"), ("Int64", "integer"),
         ("float64", "double precision"), ("float64", "integer"),
         ("bool", "boolean"),
         ("datetime64[us]", "timestamp"), ("datetime64[ms]", "timestamp"),
@@ -47,6 +47,7 @@ class TestTheRule:
 
     @pytest.mark.parametrize("dtype, sql_type", [
         ("str", "integer"), ("int64", "double precision"), ("int64", "text"),
+        ("Int32", "text"), ("Int32", "double precision"), ("Int64", "text"),
         ("float64", "text"), ("bool", "integer"),
         ("datetime64[us]", "timestamptz"), ("datetime64[us, UTC]", "timestamp"),
         ("datetime64[us]", "date"),

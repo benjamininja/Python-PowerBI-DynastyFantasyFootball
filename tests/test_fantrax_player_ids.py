@@ -116,18 +116,27 @@ class TestParsePlayerIds:
 
 
 class TestFantraxPlayerIds:
+    FAKE_KEY = "fake-football-key-0123456789"
+
+    @pytest.fixture(autouse=True)
+    def key(self, monkeypatch):
+        monkeypatch.setenv("FANTRAX_API_KEY_FOOTBALL", self.FAKE_KEY)
+
     @pytest.fixture
     def reply(self, monkeypatch):
         calls = []
+        self.sent_json = []
 
         def install(response):
             class Session:
-                def get(self, url, params=None, timeout=None, headers=None):
+                def post(self, url, params=None, json=None, timeout=None, headers=None):
                     calls.append((url, params))
+                    outer.sent_json.append(json)
                     if isinstance(response, Exception):
                         raise response
                     return response
-            monkeypatch.setattr(etl, "_make_session", lambda: Session())
+            outer = self
+            monkeypatch.setattr(etl, "_make_session", lambda **kw: Session())
             return calls
         return install
 
@@ -138,6 +147,23 @@ class TestFantraxPlayerIds:
         assert url.endswith("/fxea/general/getPlayerIds")
         assert params == {"sport": "NFL"}
         assert len(df) == 9
+
+    def test_takes_the_football_key_in_the_post_body_not_the_url(self, reply, body):
+        calls = reply(_FakeResponse(body=body))
+        etl.fantrax_player_ids(minimum=SMALL)
+        assert self.sent_json == [{"sport": "NFL", "apiKey": self.FAKE_KEY}]
+        assert self.FAKE_KEY not in repr(calls)
+
+    def test_a_missing_key_stops_before_any_request(self, reply, monkeypatch):
+        calls = reply(RuntimeError("no request expected"))
+        monkeypatch.delenv("FANTRAX_API_KEY_FOOTBALL")
+        with pytest.raises(RuntimeError, match="FANTRAX_API_KEY_FOOTBALL"):
+            etl.fantrax_player_ids()
+        assert calls == []
+
+    def test_a_saved_copy_needs_no_key(self, reply, monkeypatch):
+        monkeypatch.delenv("FANTRAX_API_KEY_FOOTBALL")
+        assert len(etl.fantrax_player_ids(raw_path=FIXTURE, minimum=SMALL)) == 9
 
     def test_an_error_body_on_a_200_raises(self, reply):
         reply(_FakeResponse(body={"error": {"code": "WARNING"}}))

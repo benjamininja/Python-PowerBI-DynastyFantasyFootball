@@ -168,3 +168,133 @@ class TestTheReadersSeeTheSameInput:
         assert dict(zip(over["scorer_id"], over["gsis_id"])) == {"a": "G1", "n": "new"}
         scorers = etl.read_table("dim_startup_draft_scorer").set_index("scorer_id")
         assert scorers.loc["s002", "position_raw"] == "WR,DB" and bool(scorers.loc["s002", "is_rookie"])
+
+
+class TestTheTeamNameCrosswalk:
+    """#770: the private team-name crosswalk through the seam. Made-up names."""
+
+    @pytest.fixture
+    def alias_db(self, db):
+        import psycopg
+
+        def clear():
+            with psycopg.connect(db) as conn:
+                conn.execute(f"DELETE FROM ops.{etl.TEAM_ALIAS_TABLE}")
+        clear()
+        try:
+            yield db
+        finally:
+            clear()
+
+    def rows(self, *rows):
+        return pd.DataFrame([(n, t, d, s, "test", NOW) for n, t, d, s in rows],
+                            columns=["name_clean", "fantrax_team_id", "decision", "score", "source",
+                                     "recorded_at"]).astype({"score": "Int64"})
+
+    def pairs(self):
+        got = etl.read_table(etl.TEAM_ALIAS_TABLE)
+        return sorted(zip(got["name_clean"], got["fantrax_team_id"], got["decision"]))
+
+    def test_one_name_written_for_two_teams_reads_back_as_two_rows(self, alias_db):
+        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f1", "seed", None),
+                                                        ("alpha two", "f1", "guess", 95)), mode="upsert")
+        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f2", "seed", None)), mode="upsert")
+        assert self.pairs() == [("alpha two", "f1", "guess"), ("old alpha", "f1", "seed"),
+                                ("old alpha", "f2", "seed")]
+        got = etl.read_table(etl.TEAM_ALIAS_TABLE).set_index("name_clean")
+        assert got.loc["alpha two", "score"] == 95 and (got["recorded_at"] == NOW).all()
+
+    def test_a_name_written_whole_replaces_its_rows(self, alias_db):
+        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f1", "owner", None),
+                                                        ("alpha two", "f1", "seed", None)), mode="upsert")
+        etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f2", "owner", None)),
+                        mode="replace_partition", keys=["name_clean"])
+        assert self.pairs() == [("alpha two", "f1", "seed"), ("old alpha", "f2", "owner")]
+
+    def test_the_decision_check_refuses_another_word(self, alias_db):
+        with pytest.raises(etl.StorageError):
+            etl.write_table(etl.TEAM_ALIAS_TABLE, self.rows(("old alpha", "f1", "fuzzy", None)))
+
+
+REVIEW = ("review_fantrax_crosswalk", "review_dynasty_crosswalk", "review_fuzzy_matches", "review_check")
+LATER = NOW + pd.Timedelta(days=1)
+ROW_KEYS = ['{"team_key": "T01"}', '{"week": "05", "scorer_id": "s1"}']
+DETAILS = ['"3 rows with a null key"', '{"count": 2, "columns": ["a", "b"]}']
+
+
+def review_frame(name):
+    """Two made-up sightings per table, one settled and one open, cast to the
+    registry dtypes. The jsonb values are written in the text form jsonb gives
+    back, so both stores read back the same strings."""
+    sighting = {"created_at": [NOW, LATER], "resolved_at": [LATER, pd.NaT],
+                "resolution": ["cleared", None]}
+    match = {"gsis_id": ["G1", None], "player_key": [None, "pk1"], "match_method": ["fuzzy", "none"],
+             "match_score": [88, None], "resolved_date": ["2026-11-08", None], "action": ["add", None]}
+    frames = {
+        "review_fantrax_crosswalk": {"scorer_id": ["s1", "s1"], "player_name": ["Made Up", "Made Up"],
+                                     "position_raw": ["WR", "WR,DB"], "nfl_team": ["AAA", None],
+                                     "is_rookie": [True, False], **match},
+        "review_dynasty_crosswalk": {"source": ["src", "src"], "source_player_id": ["p1", "p1"],
+                                     "source_player_name": ["Made Up", "Made Up"],
+                                     "source_position": ["RB", None], "source_team": ["AAA", None],
+                                     "source_uid": ["src:p1", "src:p1"], **match},
+        "review_fuzzy_matches": {"new_name": ["Made Up", "Made Up"], "new_name_clean": ["made up", "made up"],
+                                 "new_position": ["LB", None], "new_school": ["Nowhere", None],
+                                 "best_match_name": ["Made Upp", None], "best_match_key": ["pk1", None],
+                                 "fuzzy_score": [81, None], "action": [None, "new"], "source": ["src", "src"]},
+        "review_check": {"check_name": ["grain_null_key", "grain_null_key"], "table_name": ["fact_a", "fact_a"],
+                         "row_key": ROW_KEYS, "detail": DETAILS, "run_id": ["r1", "r2"],
+                         "last_seen_at": [NOW, LATER], "pending": [False, True]},
+    }
+    entry = etl._table_entry(name)
+    df = pd.DataFrame({**frames[name], **sighting})
+    df = df[[c["name"] for c in entry["columns"] if c["name"] in df.columns]]
+    return df.astype({c["name"]: c["dtype"] for c in entry["columns"]
+                      if c["name"] in df.columns and c["dtype"] not in ("str", "object")})
+
+
+@pytest.fixture
+def review_db(db):
+    import psycopg
+
+    def clear():
+        with psycopg.connect(db) as conn:
+            for name in REVIEW:
+                conn.execute(f"DELETE FROM ops.{name}")
+    clear()
+    try:
+        yield db
+    finally:
+        clear()
+
+
+class TestTheReviewTables:
+    """#793: the four review tables through the seam by name, in both stores.
+    Made-up rows; row_key and detail are jsonb, written and read as JSON text."""
+
+    @pytest.mark.parametrize("name", REVIEW)
+    def test_parquet_reads_back_what_it_wrote(self, name, tmp_path, monkeypatch):
+        monkeypatch.delenv("ETL_STORAGE", raising=False)
+        monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path))
+        want = review_frame(name)
+        assert etl.write_table(name, want) == 2
+        assert pg.differences(etl.read_table(name), want, etl._table_entry(name)) == []
+
+    @pytest.mark.parametrize("name", REVIEW)
+    def test_postgres_reads_back_what_it_wrote(self, name, review_db):
+        want = review_frame(name)
+        assert etl.write_table(name, want) == 2
+        assert pg.differences(etl.read_table(name), want, etl._table_entry(name)) == []
+
+    def test_a_jsonb_value_reads_back_as_its_json_text(self, review_db):
+        etl.write_table("review_check", review_frame("review_check"))
+        got = etl.read_table("review_check").sort_values("created_at")
+        assert list(got["row_key"]) == ROW_KEYS and list(got["detail"]) == DETAILS
+        assert [json.loads(v) for v in got["detail"]] == ["3 rows with a null key", {"count": 2, "columns": ["a", "b"]}]
+
+    def test_the_open_finding_index_compares_the_key_as_json(self, review_db):
+        etl.write_table("review_check", review_frame("review_check"))
+        again = review_frame("review_check").iloc[[1]].assign(
+            row_key='{"scorer_id":"s1","week":"05"}', created_at=LATER + pd.Timedelta(days=1))
+        with pytest.raises(etl.StorageError):
+            etl.write_table("review_check", again, mode="upsert")

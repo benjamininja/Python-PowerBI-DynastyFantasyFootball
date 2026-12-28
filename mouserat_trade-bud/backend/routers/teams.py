@@ -11,8 +11,16 @@ router = APIRouter(prefix="/teams", tags=["teams"])
 @router.get("")
 def list_teams() -> list[dict]:
     teams = da.teams_with_cap()
-    cols = ["team_key", "team_name", "conference", "division", "remaining_cap_current_yr"]
+    cols = ["team_key", "team_name", "conference", "division", "remaining_cap_current_yr",
+            "remaining_cap_next_yr"]
     return teams[cols].to_dict(orient="records")
+
+
+@router.get("/dead-money-as-of")
+def dead_money_as_of() -> str | None:
+    """The day the Dead Money inside cap room is from, for the line the trade page
+    shows beside it (#927)."""
+    return da.dead_money_as_of()
 
 
 def _require_team(team_key: str) -> None:

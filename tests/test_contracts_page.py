@@ -1,0 +1,543 @@
+"""Static checks of GM Desk's Contracts page, contracts.html and contracts.js (#868, PRs 1b-1,
+1b-2, 1c and 2; ADR-0025 decision 9, ADR-0026 decision 8). The page's security rules are those
+of the shell, app.html and app.js, with its own origin for the static file and no sign-in
+callback: no rule is loosened. The page writes, in two functions only. It is the one page of
+GM Desk that holds the choices, the share switch, the cap and the dead money, since choices.html
+and team.html only send the visitor on (test_app_page.py). The filters, the search and the whole
+league add no request, no sort and no markup: every value is still written as text, and a figure
+that is missing never reads as zero."""
+import re
+from pathlib import Path
+
+FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
+SHELL_HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
+SHELL_JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
+HTML = (FRONTEND / "contracts.html").read_text(encoding="utf-8")
+JS = (FRONTEND / "contracts.js").read_text(encoding="utf-8")
+
+BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
+CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
+TABLES = ["choice_windows", "contract_choices", "my_teams", "team_choice_sharing"]
+
+
+def _csp(html):
+    (content,) = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html)
+    return {d.split()[0]: d.split()[1:] for d in (p.strip() for p in content.split(";")) if d}
+
+
+def _scripts(html):
+    return re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.S)
+
+
+def _const(name, js=JS):
+    (value,) = re.findall(rf'^const {name} = "([^"]*)";$', js, flags=re.M)
+    return value
+
+
+def _function(name, js):
+    start = re.search(rf"^(async )?function {name}\(", js, flags=re.M)
+    assert start, f"{name} is not in the file"
+    return js[start.start(): js.index("\n}\n", start.start()) + 3]
+
+
+def _block(name, js):
+    start = re.search(rf"^const {name} = ", js, flags=re.M)
+    assert start, f"{name} is not in the file"
+    return js[start.start(): js.index("\n", js.index(";\n", start.start()))]
+
+
+def test_the_policy_is_the_shells_but_for_its_own_origin_for_the_static_file():
+    csp, shell = _csp(HTML), _csp(SHELL_HTML)
+    assert {k: v for k, v in csp.items() if k != "connect-src"} == {k: v for k, v in shell.items() if k != "connect-src"}
+    assert shell["connect-src"] == [BACKEND]
+    assert csp["default-src"] == ["'none'"]
+    assert csp["connect-src"] == ["'self'", BACKEND]
+    assert csp["script-src"] == ["'self'", CDN_BUILD]
+    assert csp["style-src"] == ["'unsafe-inline'"]
+    assert csp["base-uri"] == ["'none'"] and csp["form-action"] == ["'none'"]
+    assert _const("BACKEND_URL") == BACKEND
+
+
+def test_the_page_loads_its_own_file_and_the_same_pinned_build_with_the_same_hash_and_no_inline_script():
+    scripts = _scripts(HTML)
+    assert all(body.strip() == "" for _, body in scripts), "no inline script"
+    assert [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts] == [CDN_BUILD, "contracts.js"]
+    shell_cdn = _scripts(SHELL_HTML)[0][0]
+    cdn = scripts[0][0]
+    assert re.search(r'integrity="([^"]+)"', cdn).group(1) == re.search(r'integrity="([^"]+)"', shell_cdn).group(1)
+    assert 'crossorigin="anonymous"' in cdn
+    assert not re.search(r"\son[a-z]+=", HTML), "no inline handler"
+
+
+def test_the_page_holds_the_shells_constants_and_the_tab_only_session():
+    for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY"):
+        assert _const(name) == _const(name, SHELL_JS), name
+    assert _const("PUBLISHABLE_KEY").startswith("sb_publishable_")
+    shell_client = _block("client", SHELL_JS)
+    assert "detectSessionInUrl: true" in shell_client
+    assert _block("client", JS) == shell_client.replace("detectSessionInUrl: true", "detectSessionInUrl: false")
+    assert "storage: window.sessionStorage" in JS
+    assert "persistSession: true" in JS and 'flowType: "pkce"' in JS and "detectSessionInUrl: false" in JS
+    assert "localStorage" not in JS and "document.cookie" not in JS
+    assert "sb_secret_" not in JS and "service_role" not in JS
+
+
+def test_sign_in_and_sign_out_stay_in_the_shell():
+    assert _const("SHELL_URL") == "app.html"
+    assert "window.location.replace(SHELL_URL)" in JS
+    for needle in ("signInWithOAuth", "signOut", "redirectTo", "provider:"):
+        assert needle not in JS, needle
+    assert '<a href="app.html" id="sign-out">Sign out</a>' in HTML
+    assert '<a href="contracts.html" aria-current="page">Contracts</a>' in HTML
+    assert '<a href="trade.html">Trade-Bud</a>' in HTML
+    assert "<span" in HTML and ">Signed in</span>" in HTML
+
+
+def _without_writes(js):
+    for name in ("writeChoice", "writeShared"):
+        js = js.replace(_function(name, js), "")
+    return js
+
+
+def test_the_page_uses_only_the_four_app_tables_and_writes_in_the_two_moved_functions_only():
+    assert 'db: { schema: "app" }' in JS
+    assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', JS))) == TABLES
+    for needle in (".upsert(", ").delete(", ".rpc(", ".schema(", "locked_value", "changed_at", "action_id"):
+        assert needle not in JS, needle
+    assert not re.search(r'from\("[a-z_]+"\)\s*\.delete\(', JS) and "table.delete(" not in JS
+    rest = _without_writes(JS)
+    for needle in (".insert(", ".update(", "changed_by", "origin:"):
+        assert needle in JS and needle not in rest, needle
+    assert JS.count(".insert(") == 2 and JS.count(".update(") == 2
+    assert 'const body = { choice, origin: "app", changed_by: state.userId };' in _function("writeChoice", JS)
+    assert "const body = { shared, changed_by: state.userId };" in _function("writeShared", JS)
+
+
+def test_no_discord_id_or_profile_is_read_and_nothing_is_logged():
+    for needle in ("user_metadata", "identities", "provider_id", "getUser", "console."):
+        assert needle not in JS, needle
+    assert JS.count("session.user") == 1 and "state.userId = session.user.id;" in _function("load", JS)
+    assert "Signed in" in HTML and "@" not in re.search(r'<header class="head">.*?</header>', HTML, flags=re.S).group(0)
+
+
+def test_every_value_is_written_as_text_never_as_markup():
+    for needle in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+        assert needle not in JS, needle
+    assert "textContent" in JS
+
+
+def test_the_network_layer_is_one_static_function_and_one_client():
+    assert len(re.findall(r"\bfunction api\(", JS)) == 1
+    assert len(re.findall(r"\bfetch\(", JS)) == 1
+    assert len(re.findall(r"\bcreateClient\(", JS)) == 1
+    for needle in ("XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "import("):
+        assert needle not in JS, needle
+    assert _const("CONTRACTS_URL") == "data/contracts.json"
+    assert "http://" not in JS and "http://" not in HTML
+
+
+def test_the_read_order_is_the_session_the_teams_the_windows_the_file_the_choices_and_the_sharing():
+    load = _function("load", JS)
+    read = [m for m in re.findall(r'client\.auth\.getSession|from\("([a-z_]+)"\)|api\(([A-Z_]+)\)', load)]
+    assert [a or b or "getSession" for a, b in read] == [
+        "getSession", "my_teams", "choice_windows", "CONTRACTS_URL", "contract_choices", "team_choice_sharing"]
+    assert 'filter((w) => w.season_id === state.seasonId)' in load
+    assert load.count('.eq("season_id", state.seasonId)') == 2
+    assert load.index("window.location.replace(SHELL_URL)") < load.index('from("my_teams")')
+
+
+def test_the_writes_and_the_share_switch_keep_their_order_of_insert_then_update_and_their_words():
+    assert _const("DUPLICATE_KEY") == "23505"
+    write = _function("writeChoice", JS)
+    assert write.index("table.insert(") < write.index("made.error.code !== DUPLICATE_KEY") < write.index("table.update(")
+    assert write.count("data.length === 1") == 2
+    shared = _function("writeShared", JS)
+    assert shared.index("table.insert(") < shared.index("made.error.code !== DUPLICATE_KEY") < shared.index("table.update(")
+    assert shared.count("data.length === 1") == 2
+    toggle = _function("shareToggle", JS)
+    for words in ("Share this team's choices with the league", '"Shared." : "Not shared."',
+                  "Not saved. The window may be closed or the save was refused."):
+        assert words in toggle, words
+    assert "box.disabled = !anyOpen();" in toggle
+
+
+def test_the_page_never_sorts_the_players_and_reads_only_the_range_of_the_cards_own_position():
+    assert JS.count(".sort(") == 1
+    assert JS.index(".sort(") > JS.index("function fillPicker") and JS.index(".sort(") < JS.index("async function load")
+    assert not re.search(r"Object\.(keys|values|entries)\([^)]*salary_range", JS)
+    assert not re.search(r"for \(const \w+ in ", JS)
+    assert "ranges[player.position]" in JS
+
+
+def test_the_four_window_lines_and_the_card_words_are_the_briefs():
+    for text in ("Open until ${at}.", "A choice saves when you click it. It stays private until the deadline, unless you show it to the league.",
+                 "Locked since ${at}.", "Commissioners can still correct a mistake until ${last}.",
+                 "Final since ${at}.", "No deadline set yet.",
+                 "The commissioners make this move. The owner has nothing to do.",
+                 "Private until the deadline", "Choices are being published",
+                 "Nothing is due for this team.", "left to make.", "Dead money by drop"):
+        assert text in JS, text
+    assert 'Kept' in JS and '["Let go", "Let go"]' in JS
+    assert "The contracts could not be read." in HTML
+    assert "You own no team in GM Desk" in HTML
+
+
+def test_the_only_controls_are_the_buttons_the_search_and_the_one_share_checkbox_of_the_moved_function():
+    assert "<input" not in HTML and "<form" not in HTML
+    assert 'type = "search"' in JS and JS.count('node("input")') == 1, "the one node-made control is the search"
+    assert JS.count('document.createElement("input")') == 1 and 'box.type = "checkbox";' in _function("shareToggle", JS)
+    assert JS.count('type = "checkbox"') == 1
+
+
+def test_keep_and_let_go_stand_only_on_the_readers_own_free_agent_copies_while_the_window_is_open():
+    actions = _function("choiceActions", JS)
+    assert "state.mine.has(team.team_key)" in actions and "isFreeAgent(player)" in actions
+    assert 'windowState() !== "open"' in actions
+    assert actions.index("return null") < actions.index('node("button"')
+    assert "due" not in actions and "isClosedForGood" not in actions
+    assert '["keep", "Keep"], ["let_go", "Let go"]' in actions
+    assert "choiceActions(team, player)" in _function("dueBlock", JS)
+    assert JS.count("choiceActions(") == 2
+
+
+def test_a_choice_is_saved_at_the_click_and_the_stored_choice_changes_only_after_a_confirmed_write():
+    save = _function("saveChoice", JS)
+    assert save.index("await writeChoice(team.team_key, player, value)") < save.index("if (ok) {")
+    assert save.count("state.choices.set(") == 1 and save.index("state.choices.set(") > save.index("if (ok) {")
+    assert "state.pinned.add(" in save and 'text: "Saved."' in save
+    assert "NOT_SAVED" in save and "const NOT_SAVED = " in JS and "was not saved" in JS
+    assert "catch (failure)" in save
+
+
+def test_a_saved_card_stays_in_to_decide_until_the_list_is_changed():
+    to_decide = re.search(r'key: "to_decide".*', JS).group(0)
+    assert "undecided(team, player) || state.pinned.has(faKey(team, player))" in to_decide
+    undecided = _function("undecided", JS)
+    assert "isFreeAgent(player)" in undecided and "state.mine.has(team.team_key)" in undecided
+    assert "!state.choices.has(" in undecided
+    assert "undecided(team, player)" in _function("choicesLeft", JS)
+    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("renderFilterButtons", JS)):
+        assert "state.pinned.clear();" in place
+    assert "state.pinned.clear()" not in _function("repaintChoices", JS)
+    search = _function("ensureSearch", JS)
+    assert search.index("state.pinned.clear();") < search.index("renderFilterButtons();") < search.index("repaintCards();")
+
+
+def test_the_planners_words_for_a_refused_save_and_for_the_next_season_sentence_are_in_the_page():
+    assert _const("NOT_SAVED") == ("The choice was not saved. The window may be closed or the save was refused. "
+                                   "Reload to see what is saved.")
+    assert _const("NEXT_SEASON_OWN") == ("Next season counts the contracts already set for it. "
+                                         "The line below takes off the free agents you keep.")
+    assert _const("NEXT_SEASON_OTHER") == "Next season counts the contracts already set for it, and no free agents yet."
+    assert _const("NEXT_SEASON_PUBLISHED") == ("Next season counts the contracts already set for it. "
+                                               "The line below takes off the free agents kept.")
+    one = _function("teamOverview", JS)
+    assert 'published ? NEXT_SEASON_PUBLISHED : own ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in one
+    assert "if (own || published) {" in one, "after the decisions every team's view has the line"
+
+
+def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_the_published_figure():
+    room = _function("nextRoom", JS)
+    assert "cap_room" in room and "- player.price" in room
+    assert room.count(" - ") == 1 and "reduce(" in room
+    assert "nextSeason(team)" in room and "is_current_season" in _function("nextSeason", JS)
+    assert 'savedChoice(team, player) === "keep"' in _function("keptCopies", JS)
+    assert "state.mine.has(team.team_key)" in _function("keptCopies", JS)
+    text = _function("nextRoomText", JS)
+    assert "not known" in text and "No price yet for ${" in text and "money(" in text
+    assert text.index("not known") < text.index("money(")
+    assert "const NEXT_ROOM = \"Next season's cap room with the kept players\";" in JS
+    for name in ("overviewBlock", "teamOverview", "dueBlock"):
+        assert "nextRoomLine(team" in _function(name, JS), name
+    assert "+ player.price" not in JS and "+= player.price" not in JS
+
+
+def test_the_page_adds_up_no_figure_it_prints_in_the_cap_table_or_the_dead_money_charges():
+    for name in ("money", "rate", "capTable", "dropRow", "dropList"):
+        text = _function(name, JS)
+        for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.max", "Math.min", "Math.abs",
+                       "Math.floor", "Math.ceil", "Math.trunc", "parseFloat(", "Number("):
+            assert needle not in text, (name, needle)
+        assert set(re.findall(r"Math\.\w+", text)) <= {"Math.round"}, name
+        assert not re.search(r"[\w)\]] [-*/%] [\w(]", text), f"{name}: no arithmetic between two values"
+        assert not re.search(r"[\w)\]] \+ [\w(\d]", text), f"{name}: no addition of two values"
+        assert re.findall(r"\+\+|--", text) == [], name
+
+
+def test_the_share_switch_stands_on_each_own_teams_block_and_one_team_view_and_nowhere_else():
+    assert "shareSwitch(team)" in _function("overviewBlock", JS)
+    one = _function("teamOverview", JS)
+    assert "shareSwitch(team)" in one and "state.mine.has(team.team_key)" in one
+    assert JS.count("shareSwitch(") == 3
+    assert JS.count("shareToggle(") == 2 and "shareToggle(team)" in _function("shareSwitch", JS)
+    assert "state.windows.values()" in _block("anyOpen", JS) and 'state === "open"' in _block("anyOpen", JS)
+
+
+def test_a_share_write_ends_on_the_switch_that_is_on_the_page_around_the_moved_text():
+    switch = _function("shareSwitch", JS)
+    assert "shareToggle(team)" in switch and "label.dataset.team = team.team_key;" in switch
+    assert "new MutationObserver(" in switch and "paintShares(team.team_key)" in switch
+    assert switch.index("paintShare(label)") < switch.index("new MutationObserver(")
+    paint = _function("paintShare", JS)
+    assert paint.index("note.saving") < paint.index("state.sharing.get(teamKey) === true")
+    assert "box.disabled = true;" in paint and "say(status, SAVING);" in paint and "say(status, note.text, note.kind);" in paint
+    assert "state.sharing.set(" not in JS.replace(_function("shareToggle", JS), "")
+    assert "state.shareNotes = new Map();" in _function("load", JS)
+
+
+def test_a_save_pins_its_card_only_from_the_to_decide_list_and_only_while_the_list_is_unchanged():
+    save = _function("saveChoice", JS)
+    assert "const pinning = activeFilter().key === FILTERS.to_decide.key;" in save
+    assert "const epoch = state.listEpoch;" in save
+    assert save.index("const pinning") < save.index("await writeChoice(") < save.index("pinning && epoch === state.listEpoch")
+    assert save.count("state.pinned.add(") == 1 and save.index("pinning && epoch === state.listEpoch") < save.index("state.pinned.add(")
+    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("renderFilterButtons", JS)):
+        assert place.index("state.pinned.clear();") < place.index("state.listEpoch += 1;"), place[:40]
+    assert JS.count("state.listEpoch += 1;") == 3 and "state.listEpoch" not in _function("repaintChoices", JS)
+
+
+def test_after_a_save_the_focus_moves_only_when_the_redraw_lost_it_and_the_status_is_set_after_it_is_in_the_page():
+    save = _function("saveChoice", JS)
+    assert save.index("repaintChoices();") < save.index("document.activeElement") < save.index(".focus()")
+    assert "active === document.body" in save and "!active" in save
+    assert save.count(".focus()") == 1
+    assert save.index('state.notes.set(key, { text: "", kind: "" });') < save.index("repaintChoices();")
+    assert save.index("repaintChoices();") < save.index("state.notes.set(key, note);") < save.rindex("say(status, note.text, note.kind);")
+    assert 'setAttribute("role", "status")' in _function("choiceActions", JS)
+
+
+def test_the_readme_says_the_contracts_page_writes_the_choices_and_the_share_switch_in_an_open_window():
+    readme = (FRONTEND.parent / "README.md").read_text(encoding="utf-8")
+    (lines,) = re.findall(r"^frontend/contracts\.html(.*?)^frontend/review\.html", readme, flags=re.S | re.M)
+    text = " ".join(lines.split())
+    assert "read only for now" not in text and "it writes nothing" not in text
+    assert "choices and the share switch" in text and "Data API" in text and "while a window is open" in text
+
+
+def test_the_search_field_is_made_by_the_script_once_so_no_failed_or_teamless_page_has_one():
+    assert 'node("input")' in _function("ensureSearch", JS)
+    load = _function("load", JS)
+    assert load.index("ensureSearch()") > load.index('show("no-team")') and load.index("ensureSearch()") < load.index("render();")
+    assert 'addEventListener("input"' in JS and "onsubmit" not in JS
+
+
+def test_the_filters_are_the_briefs_in_its_order_and_kept_and_let_go_replace_to_decide():
+    names = re.findall(r'^  [a-z_0-9]+: \{ key: "([a-z_0-9]+)", name: "([^"]+)"', _block("FILTERS", JS), flags=re.M)
+    assert names == [("all", "All"), ("to_decide", "To decide"), ("kept", "Kept"), ("let_go", "Let go"),
+                     ("minor_to_1st", "Minor to 1st"), ("free_agents", "Free agents"),
+                     ("all_minor", "All Minor"), ("expiring", "Expiring")]
+    available = _function("availableFilters", JS)
+    assert available.index("isClosedForGood()") < available.index("FILTERS.kept") < available.index("FILTERS.to_decide")
+    assert "state.mine.has(team.team_key)" in available
+    assert 'player.contract_id === MINOR_CONTRACT' in JS and 'const MINOR_CONTRACT = "Minor";' in JS
+    assert "hasMove(player, MINOR_LIST)" in JS and "hasMove(player, EXPIRING_LIST)" in JS
+    assert 'const MINOR_LIST = "minor-to-1st";' in JS and 'const EXPIRING_LIST = "expiring";' in JS
+
+
+def test_to_decide_counts_only_the_readers_own_teams():
+    undecided = _function("undecided", JS)
+    assert "state.mine.has(team.team_key)" in undecided and "isFreeAgent(player)" in undecided
+    assert "state.choices.has(" in undecided
+    assert "undecided(team, player)" in re.search(r'key: "to_decide".*', JS).group(0)
+
+
+def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_files_order():
+    assert 'const LEAGUE = "league";' in JS
+    picker = _function("fillPicker", JS)
+    assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
+    columns = _function("leagueColumns", JS)
+    assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "next", "due"]
+    for name in ("leagueRow", "leagueTable"):
+        assert ".sort(" not in _function(name, JS), name
+    assert "for (const team of viewTeams())" in _function("leagueTable", JS)
+    assert "dueBlock(team, player)" in _function("leagueRow", JS)
+    assert "choiceLine(team, player)" in _function("dueBlock", JS)
+    assert JS.count(".sort(") == 1
+
+
+def test_the_words_of_the_empty_states_and_the_new_cards_are_the_briefs():
+    for text in ("Nothing is due in the league.", "The Expiring list opens on ${", "Back to Minor",
+                 'const PRICE_ABOVE = "Above the highest salary now";',
+                 'const PRICE_BELOW = "Below the lowest salary now";', '"Choose now"',
+                 "No player matches ${", "the filter ${", 'the search "${term}"', "Whole league",
+                 'const NOTHING_ON_MINOR_LIST = "Nothing is due on the Minor to 1st list.";',
+                 'const NOTHING_ON_EXPIRING_LIST = "Nothing is due on the Expiring list.";'):
+        assert text in JS, text
+    assert 'move.move_to === MINOR_CONTRACT' in _function("moveRow", JS)
+    assert "windowState() === \"open\" && choicesLeft(team) > 0" in _function("overviewBlock", JS)
+
+
+def test_a_filter_and_the_search_read_the_whole_roster_and_only_all_keeps_the_due_cards_and_the_button():
+    shown = _function("shownCards", JS)
+    assert shown.index("isPlain()") < shown.index("baseCards(team)") < shown.index("listOf(team.players)")
+    assert "player.due" not in shown
+    count = _function("countOf", JS)
+    assert 'spec.key === "all" ? baseCards(team) : listOf(team.players)' in count
+    assert "rest > 0 && isPlain()" in _function("cardsSection", JS)
+    assert "state.expanded" not in _function("shownCards", JS) + _function("countOf", JS)
+
+
+def test_the_opening_day_is_read_from_date_parts_and_not_from_a_locale_text():
+    day = _function("beforeExpiring", JS)
+    assert "formatToParts" in day and "toLocaleDateString" not in day
+    assert 'timeZone: "America/New_York"' in day
+
+
+def test_the_price_line_compares_the_price_with_the_range_and_not_the_place_of_the_mark():
+    bar = _function("salaryBar", JS)
+    assert "marker > high" in bar and "marker < low" in bar
+    assert "place(marker)" not in bar.split("const bar = ")[0]
+    assert bar.index("marker > high") < bar.index('"aria-label"') < bar.index("bar-scale") < bar.index('"muted range-note"')
+
+
+def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
+    help_fn = _function("help", JS)
+    assert 'node("button", "?", "help")' in help_fn
+    assert 'setAttribute("aria-expanded", "false")' in help_fn and 'setAttribute("aria-controls", id)' in help_fn
+    assert "mouseover" not in JS and "mouseenter" not in JS and ".title =" not in JS
+    assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money", "label", "price", "bar"}
+
+
+def test_the_cap_room_help_names_the_reinvestment_as_the_ledger_adds_it():
+    (text,) = re.findall(r'cap_room: \{\s+name: "cap room",\s+text: "([^"]+)"', JS)
+    assert "after the salaries counted and the dead money, with any reinvestment the team bought added" in text
+    assert "charge" not in text
+
+
+def test_the_reinvestment_row_is_named_for_what_it_gives_not_as_a_charge():
+    assert '{ key: "reinvestment_cap", label: "Reinvestment", hideWhenZero: true }' in JS
+    assert "Reinvestment charge" not in JS
+
+
+def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():
+    line = _function("choiceLine", JS)
+    assert line.index('"Keep or let go:", "choice-title"') < line.index('document.createTextNode(" ")') < line.index('"choice-shown"')
+    assert ".choice-title { margin-right:" in HTML
+
+
+def test_the_page_is_named_gm_desk_and_credits_its_sources():
+    assert re.search(r"<title>GM Desk\b", HTML)
+    assert re.search(r"<h1>GM Desk</h1>", HTML)
+    (footer,) = re.findall(r'<footer class="source-credit">(.*?)</footer>', HTML, flags=re.S)
+    assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
+    assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
+    assert "/docs/DATA-USE.md" in footer
+
+
+def test_a_figure_that_is_missing_reads_as_missing_never_as_zero():
+    assert re.search(r'const NOT_AVAILABLE = "Not available";', JS)
+    assert "|| 0" not in JS and "?? 0" not in JS
+
+
+def test_an_amount_is_printed_by_the_currency_format_so_a_negative_reads_minus_dollar():
+    assert 'new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })' in JS
+    assert "DOLLARS.format(value)" in JS
+    assert "`$${" not in JS, "no hand-built dollar string, which prints a negative as $-5"
+
+
+def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error_text():
+    load = _function("load", JS)
+    assert load.index("try {") < load.index("client.auth.getSession()") < load.index("} catch")
+    assert "const { data, error } = await client.auth.getSession();" in load
+    assert re.search(r'if \(error\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert load.index("if (error)") < load.index("window.location.replace(SHELL_URL)")
+    assert 'catch (failure) {\n    show("read-error");' in load
+
+
+def test_the_dead_money_line_is_the_trade_pages_words_written_as_text_never_through_a_date():
+    trade = (FRONTEND / "trade.html").read_text(encoding="utf-8")
+    assert "'Dead Money as of '" in trade
+    assert "`Dead Money as of ${text}`" in JS and '"unknown"' in JS and "'unknown'" in trade
+    months = re.findall(r"'(\w{3})'", re.search(r"const MONTHS = \[(.*?)\];", trade, flags=re.S).group(1))
+    assert re.findall(r'"\d\d": "(\w{3})"', JS) == months and len(months) == 12
+    line = _function("deadMoneyLine", JS)
+    assert "Date" not in line and "timeZone" not in line
+    assert re.search(r"typeof day === \"string\" \? DAY_PATTERN\.exec\(day\) : null", line)
+    assert 'node("p", `Dead Money as of ${text}`' in line
+
+
+def test_the_line_stands_under_the_cap_table_of_the_one_team_view_and_under_the_charges_heading():
+    one = _function("teamOverview", JS)
+    assert 'wrap.appendChild(deadMoneyLine(state.file.dead_money_as_of, "cap"));' in one
+    assert one.index("capTable(team)") < one.index("dayNote(team)") < one.index('deadMoneyLine(state.file.dead_money_as_of, "cap")')
+    drops = _function("dropList", JS)
+    assert drops.index('node("h3", "Dead money charges")') < drops.index('deadMoneyLine(day, "charges")') < drops.index("team.drops.length === 0")
+    assert "dropList({ ...team, drops }, state.file.dead_money_as_of)" in _function("renderDead", JS)
+
+
+def test_the_roster_read_sentences_speak_of_salaries():
+    assert "`Salaries from the roster read on ${at}. They cover both seasons.`" in JS
+    assert '"The day of the roster read is not recorded for these salaries."' in JS
+
+
+def test_the_export_publishes_the_page_and_its_script():
+    export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
+    assert '"contracts.html", "contracts.js"' in export
+    assert 'contracts_router.contracts()' in export and '"contracts.json"' in export
+
+
+def test_the_four_decisions_are_said_in_the_briefs_words_with_their_second_line():
+    block = _block("DECISION_WORDS", JS)
+    for words in ('kept: ["Kept.", "On an X contract next season."]', 'let_go: ["Let go.", POOL]',
+                  'no_choice: ["No choice made.", POOL]', 'not_applicable: ["N/A: claimed after the deadline.", POOL]'):
+        assert words in block, words
+    assert _const("POOL") == "Returns to the free agent pool after this season."
+    assert _const("NOT_ON_ROSTER") == "Not on the roster" and _const("CHECK_BY_HAND") == "Check by hand"
+    assert _const("NO_PRICE") == "No price yet"
+    assert _const("FOLLOWS_TODAY") == "Follows today's contract. It can change when the commissioners make the move."
+    assert _const("PROVISIONAL") == "It is provisional until the commissioners set the contracts."
+
+
+def test_a_published_row_shows_only_once_the_window_has_passed_and_only_the_live_view_says_so():
+    published = _function("publishedRow", JS)
+    assert "isClosedForGood()" in published and "player.rollover" in published
+    assert re.search(r"return isClosedForGood\(\) &&[^;]*\? row : null;", published), "the gate comes first in the one return"
+    assert 'windows.get(FA_KIND)' in JS or "state.windows.get(FA_KIND)" in JS
+    for table in ("dim_choice_window", "fact_rollover_label"):
+        assert table not in JS, f"the page reads {table} from nowhere: the live view and the static file only"
+    assert 'from("choice_windows")' in JS
+    assert "provisionalNote" in _function("cardsSection", JS) and "provisionalNote" in _function("leagueTable", JS)
+    assert 'windowState() === "passed" && hasPublished(teams)' in _function("provisionalNote", JS), "never on the final day"
+    assert "hasPublished(listOf(state.file.teams))" in _function("leagueColumns", JS), "no Next season column with nothing published"
+
+
+def test_the_page_works_out_no_label_and_no_salary_from_the_published_row():
+    for name in ("publishedRow", "knownDecision", "decisionGroup", "publishedChoiceLine", "nextSeasonValue",
+                 "moveChangesLabel", "nextSeasonBlock", "publishedRoom"):
+        text = _function(name, JS)
+        for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.", "parseFloat(", "Number("):
+            assert needle not in text, (name, needle)
+        assert not re.search(r"[\w)\]] [-*/%] [\w(]", text), f"{name}: no arithmetic between two values"
+        assert not re.search(r"[\w)\]] \+ [\w(\d]", text), f"{name}: no addition of two values"
+    assert "next_cap_room_after_kept" in _function("publishedRoom", JS)
+    assert "publishedRoom(team)" in _function("nextRoom", JS)
+
+
+def test_a_filter_and_a_team_line_count_the_published_decision_and_the_live_one_only_for_a_copy_with_no_row():
+    group = _function("decisionGroup", JS)
+    assert group.index("publishedRow(player)") < group.index('saved === "keep"')
+    assert '|| "check"' in group and '"waiting"' in group
+    kept, let_go = (re.search(rf'key: "{key}".*', JS).group(0) for key in ("kept", "let_go"))
+    assert 'decisionGroup(team, player) === "kept"' in kept and 'decisionGroup(team, player) === "let_go"' in let_go
+    groups = re.findall(r'\["([a-z_]+)", "([^"]+)"\],?\n', _block("DECISION_GROUPS", JS) + "\n")
+    assert [text for _, text in groups] == ["kept", "let go", "with no choice made", "claimed after the deadline",
+                                            "to check by hand", "being published"]
+    left = _function("choicesLeftText", JS)
+    assert "hasPublished([team])" in left, "a team with no published row keeps today's line"
+    assert left.index("hasPublished([team])") < left.index("left to make."), "the old words stay for the other case"
+
+
+def test_the_note_on_a_move_stands_on_the_two_cases_of_the_brief_and_no_other():
+    move = _function("moveChangesLabel", JS)
+    assert "move.list_name === MINOR_LIST" in move
+    assert "move.move_to === FIRST_CONTRACT && row.contract_next === MINOR_CONTRACT" in move
+    assert "move.move_to === MINOR_CONTRACT && row.contract_next !== MINOR_CONTRACT" in move
+    assert _const("FIRST_CONTRACT") == "1st"
+    assert "FOLLOWS_TODAY" in _function("nextSeasonBlock", JS)
+
+
+def test_the_day_of_the_rows_is_said_beside_the_window_after_the_deadline_from_date_parts():
+    line = _function("windowLine", JS)
+    assert "rolloverDay()" in line and "isClosedForGood()" in line and "rollover-day" in line
+    day = _function("rolloverDay", JS)
+    assert "DAY_PATTERN.exec(day)" in day and "toLocale" not in day and "new Date(" not in day

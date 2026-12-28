@@ -34,8 +34,13 @@ graph LR
     dim_player_alias{{dim_player_alias}}
     dim_roster_asset{{dim_roster_asset}}
     dim_fantrax_crosswalk_override{{dim_fantrax_crosswalk_override}}
+    dim_fantasy_team_alias{{dim_fantasy_team_alias}}
     fact_startup_draft_slot[(fact_startup_draft_slot)]
     dim_startup_draft_scorer[dim_startup_draft_scorer]
+    review_fantrax_crosswalk[(review_fantrax_crosswalk)]
+    review_dynasty_crosswalk[(review_dynasty_crosswalk)]
+    review_fuzzy_matches[(review_fuzzy_matches)]
+    review_check[(review_check)]
     fact_nfl_combine_pro_day_metrics[(fact_nfl_combine_pro_day_metrics)]
     fact_fantasy_teams[(fact_fantasy_teams)]
     fact_team_cap[(fact_team_cap)]
@@ -54,6 +59,9 @@ graph LR
     fact_rookie_rankings[(fact_rookie_rankings)]
     fact_fantrax_adp[(fact_fantrax_adp)]
     fact_dynasty_ranking_metrics[(fact_dynasty_ranking_metrics)]
+    fact_contract_choices[(fact_contract_choices)]
+    dim_choice_window[dim_choice_window]
+    fact_rollover_label[(fact_rollover_label)]
     dim_nfl_players --> dim_nfl_teams
     dim_gsis_link --> dim_nfl_players
     dim_rookie_prospect --> dim_school
@@ -137,6 +145,13 @@ graph LR
     fact_dynasty_ranking_metrics --> dim_nfl_players
     fact_dynasty_ranking_metrics -.via dim_dynasty_crosswalk.-> dim_rookie_prospect
     fact_dynasty_ranking_metrics --> dim_dynasty_metric
+    fact_contract_choices --> dim_season
+    fact_contract_choices --> dim_fantasy_teams
+    dim_choice_window --> dim_season
+    fact_rollover_label --> dim_season
+    fact_rollover_label --> dim_fantasy_teams
+    fact_rollover_label --> dim_nfl_players
+    fact_rollover_label --> dim_contract
 
     classDef resolver fill:#3b2f4f,stroke:#a78bfa,stroke-width:2px;
     classDef fact fill:#1e3a5f,stroke:#60a5fa,stroke-width:1px;
@@ -165,8 +180,13 @@ graph LR
     class dim_player_alias resolver;
     class dim_roster_asset resolver;
     class dim_fantrax_crosswalk_override resolver;
+    class dim_fantasy_team_alias resolver;
     class fact_startup_draft_slot fact;
     class dim_startup_draft_scorer dim;
+    class review_fantrax_crosswalk fact;
+    class review_dynasty_crosswalk fact;
+    class review_fuzzy_matches fact;
+    class review_check fact;
     class fact_nfl_combine_pro_day_metrics fact;
     class fact_fantasy_teams fact;
     class fact_team_cap fact;
@@ -185,10 +205,13 @@ graph LR
     class fact_rookie_rankings fact;
     class fact_fantrax_adp fact;
     class fact_dynasty_ranking_metrics fact;
+    class fact_contract_choices fact;
+    class dim_choice_window dim;
+    class fact_rollover_label fact;
 ```
 <!-- END GENERATED data-model-graph -->
 
 ## Full prose detail
 
-See [.claude/memory/data-model.md](../.claude/memory/data-model.md) for grain,
+See [data-model.md](reference/data-model.md) for grain,
 column-level notes, and pipeline history — this file is the graph shape only.

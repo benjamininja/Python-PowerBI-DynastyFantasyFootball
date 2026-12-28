@@ -217,14 +217,28 @@ class TestTeamCapStep:
 
     STEPS = rp.build_steps(None)
 
-    def test_it_follows_dead_money_and_the_roster(self):
+    def test_it_needs_the_roster_alone_and_follows_dead_money_in_the_list(self):
         names = [s["name"] for s in self.STEPS]
         step = self.STEPS[names.index("02h_team_cap")]
         assert step["chain"] == "fantrax_core"
-        assert step["needs"] == ["02f_dead_money", "02e_derive"]
+        assert step["needs"] == ["02e_derive"]
         assert names.index("02f_dead_money") < names.index("02h_team_cap")
         assert names.index("02e_derive") < names.index("02h_team_cap")
         assert step["cmd"][-1].endswith("02h_fact_team_cap.py")
+
+    def test_the_roster_needs_the_saved_reply_of_04r_not_the_ledger(self):
+        names = [s["name"] for s in self.STEPS]
+        step = self.STEPS[names.index("02e_derive")]
+        assert (step["chain"], step["needs"]) == ("fantrax_core", ["04r_roster_state"])
+        assert names.index("04r_roster_state") < names.index("02e_derive")
+
+    def test_the_list_keeps_the_ledger_steps_before_the_roster_and_cap(self):
+        """`needs` does not order a run, the list does: wherever the ledger steps
+        run, 02e and 02h come after them (#926)."""
+        names = [s["name"] for s in self.STEPS]
+        order = ["02d_ledger", "02f_dead_money", "02e_derive", "02h_team_cap",
+                 "02k_contract_moves"]
+        assert [names.index(n) for n in order] == sorted(names.index(n) for n in order)
 
     def test_its_table_is_in_the_same_chain(self):
         assert ec.load_registry()["fact_team_cap"]["chain"] == "fantrax_core"
@@ -314,15 +328,21 @@ class TestContractMoveStep:
 
     STEPS = rp.build_steps(None)
 
-    def test_it_needs_only_the_fantrax_core_steps_of_the_tables_it_reads(self):
+    def test_it_needs_the_roster_alone_and_runs_after_the_ledger_steps(self):
         names = [s["name"] for s in self.STEPS]
         step = self.STEPS[names.index("02k_contract_moves")]
         assert (step["chain"], step["group"]) == ("fantrax_core", "regular_season")
-        assert set(step["needs"]) == {"02e_derive", "04v_minor_contracts", "02d_ledger"}
+        assert step["needs"] == ["02e_derive"]
         assert all(names.index(n) < names.index("02k_contract_moves") for n in step["needs"])
-        chains = {s["name"]: s["chain"] for s in self.STEPS}
-        assert {chains[n] for n in step["needs"]} == {"fantrax_core"}
         assert step["cmd"][-1].endswith("02k_fact_contract_move.py")
+
+    def test_it_is_not_retired_and_an_nflverse_failure_does_not_hold_it(self):
+        steps = self.STEPS
+        assert "02k_contract_moves" not in rp.retired_steps(steps)
+        step = next(s for s in steps if s["name"] == "02k_contract_moves")
+        chains = {s["name"]: s["chain"] for s in steps}
+        assert all(chains[n] == "fantrax_core" for n in step["needs"])
+        assert not any(chains[n] == "nflverse" for n in step["needs"])
 
     def test_its_table_is_in_the_same_chain_and_may_shrink_to_nothing(self):
         entry = ec.load_registry()["fact_contract_move"]

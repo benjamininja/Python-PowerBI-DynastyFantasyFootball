@@ -16,19 +16,25 @@ publicly in one step.
 
 | Arg | Default | Notes |
 |---|---|---|
-| `fmt` | `SF` | League format: `SF`, `TEPP` (offense), or `IDP` (defense). |
+| `fmt` | `SF` (`TEPP` when `position` is `DL`, `LB` or `DB`) | League format: `SF` or `TEPP`. |
 | `position` | all | Filter to one position (e.g. `QB`, `LB`). |
-| `source` | best for format | `DynastySharks` for SF/TEPP. IDP has no source yet. |
+| `source` | best for format | `DynastySharks` for SF/TEPP. |
 | `limit` | `10` | Players per position (max 25). |
 
-Why format-scoped: no single format+source spans all positions — SF/TEPP hold
-offense; IDP replies `No IDP ranking source yet.` One board = one format.
+Why format-scoped: one board = one format. The SF and TEPP boards hold offense
+(`QB`/`RB`/`WR`/`TE`) and defense (`DL`/`LB`/`DB`). A player stands on the board
+of the league's position, in the order of DraftSharks' overall dynasty rank,
+numbered from 1 within each position. Defense has no format of its own:
+ask for it with `position`, for example `/rankings position:LB`. Only the
+dynasty rank is shown; the redraft and rest-of-season ranks DraftSharks also
+publishes in TEPP are not. A defensive position asked when the latest snapshot
+holds no DL, LB or DB rank replies `No IDP ranking source yet.`
 
 ### `/player <name>` — single-player card
 
 Resolves a name (normalize + substring; asks you to disambiguate a collision
 like the two Josh Allens), then shows dynasty ranks + value per source (for the
-player's format — IDP for defense, SF otherwise), composite ADP, and
+player's format — TEPP for defense, SF otherwise), composite ADP, and
 the player's contract in our league if rostered.
 
 ### `/cap` — league salary-cap standings
@@ -67,11 +73,15 @@ python bot.py
 ```
 
 The bot logs in over the gateway and stays running. Slash commands sync to your
-guild on startup (instant).
+guild on startup (instant). A local run is for testing.
 
 ## Deploy (Railway)
 
-Persistent worker, deployed from this GitHub repo. See the skill's
+**The bot is offline since December 2026.** It ran only on the owner's PC.
+Railway is the planned host, not a current one, and a merge to `main` puts no
+bot change live. The steps below are the planned deploy.
+
+Persistent worker, to be deployed from this GitHub repo. See the skill's
 `references/railway-deploy.md` for full steps. Summary:
 
 1. Create a Railway service from the connected repo.

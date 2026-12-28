@@ -62,8 +62,10 @@ From `CLAUDE.md`:
 
 - **Storage seam:** a table is read and written by name through
   `etl.read_table` / `etl.write_table`, never `read_parquet` /
-  `to_parquet`; P7, P8 and P10 are its internals. A seam change also goes
-  to the supabase-auditor, as now.
+  `to_parquet`; P7, P8 and P10 are its internals. For a seam change the
+  packet also names the supabase-auditor's agent file as a further
+  ruleset, and one reviewer reads (`GOAL-RUN.md`, Green means all of;
+  #805).
 - **`etl_helpers` reuse:** logic needed by more than one notebook lives in
   `etl_helpers.py`; a copy with slight variation is a finding (#438 ruled
   no copy of the resolver; #460 removed six copied UA strings). Advisory
@@ -90,16 +92,18 @@ From `CLAUDE.md`:
 
 ## 5. Light review: rule and skill text only
 
-A builder PR that changes only `CLAUDE.md`, `.claude/memory/GOAL-RUN.md`,
-`CONTRIBUTING.md`, `.claude/agents/`, `.claude/skills/` or `skills/` gets
-a light, low-effort review. State-backs (`PLANNER.md`, `MANAGER.md`,
-`RESUME.md`) and the pipeline's data PRs get none. The reviewer checks two
-things only and does not run code-review. They come from tools #113's
-ruleset, its P10 and P2, which are not this skill's P2 and P10 in
-section 3.
+A builder PR that changes only `CLAUDE.md`, `CONTRIBUTING.md`,
+`.claude/agents/`, `.claude/skills/`, `skills/` or a rule file in
+`.claude/memory/` (`GOAL-RUN.md`, `GOAL-RUN-MERGE.md`,
+`schema-change-checks.md`) gets a light, low-effort review. State-backs
+(`PLANNER.md`, a lane's `*-MANAGER.md`) and the pipeline's data PRs get
+none. The reviewer checks two things only and does not run code-review.
+They come from tools #113's ruleset, its P10 and P2, which are not this
+skill's P2 and P10 in section 3.
 
 - **L1, contradiction:** text that contradicts or quietly loosens another
-  rule file. Compare against `CLAUDE.md`, `GOAL-RUN.md`, `CONTRIBUTING.md`,
+  rule file. Compare against `CLAUDE.md`, `GOAL-RUN.md`,
+  `GOAL-RUN-MERGE.md`, `schema-change-checks.md`, `CONTRIBUTING.md`,
   `docs/PRINCIPLES.md`, the role files in `.claude/agents/` and the
   `session-rules` skill. A deleted or softened Never or denied-call line
   is blocking, with the line it loosens as the trigger, unless the PR

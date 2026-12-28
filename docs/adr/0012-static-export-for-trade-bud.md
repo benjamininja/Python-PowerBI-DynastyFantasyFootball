@@ -79,11 +79,20 @@ itself. Nothing is pushed to `main`, nothing is bypassed. The workflow's path
 trigger still fires, now on the merge. See the data-PR exception in
 CONTRIBUTING.md.*
 
+*Noted 2026-12-27 (#731, 2026-11-27): the data PR waits for all six checks that
+`main` requires now. The list is kept in
+[CONTRIBUTING.md](../../CONTRIBUTING.md#required-checks).*
+
 *Noted 2026-11-05 (#374, #375): Pages also serves the project's docs site
 under `/docs/`, built by the same `pages.yml` into `_site/docs/` after
 `export_static.py` has written `_site/`. Trade-bud keeps the root URL and
 nothing in the exporter changes. Like `_site/`, the docs output is generated and
 never committed.*
+
+*Noted 2026-12-26 (#944, PR #957): Trade-bud no longer has the root URL. The
+trade tool is the page `trade.html`, and `index.html` only sends the visitor on
+to `app.html`, GM Desk's front page ([ADR-0026](0026-app-roles-commissioner-actions-and-phases.md) decision 8). Where this ADR
+says `index.html` or the root URL for the trade tool, read `trade.html`.*
 
 **Nothing generated is committed** (`_site/` is gitignored). The site rebuilds
 from parquet on every deploy, so it cannot drift from the data the way a

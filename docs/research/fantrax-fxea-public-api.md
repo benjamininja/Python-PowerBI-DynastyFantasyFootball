@@ -1,5 +1,11 @@
 # Fantrax public `fxea/general` API: what it exposes without auth
 
+> **Out of date, 2026-12-20.** This page records what was seen on 2026-09-26.
+> Since 2026-12-16 every call needs an API key, so "without auth" no longer
+> holds. Fantrax now documents the API publicly, and `getMatchupScores` gives
+> matchup scores. Current facts:
+> [#849](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/849#issuecomment-7888131614).
+
 Resolves #80 (child of map #70, "In-season Fantrax league flows").
 Probed 2026-09-26 with scoring period 3 in progress (weeks 1 and 2 final).
 Every call was a read-only, unauthenticated GET to

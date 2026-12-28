@@ -57,7 +57,7 @@ SCHEMAS = generate_migrations.SCHEMAS
 # (decision 8, amended 2026-10-31); a naive one is `timestamp`.
 DTYPE_SQL_TYPES = {
     "str": {"text", "date"}, "string": {"text", "date"},
-    "int32": {"integer"}, "int64": {"integer"}, "Int64": {"integer"},
+    "int32": {"integer"}, "int64": {"integer"}, "Int32": {"integer"}, "Int64": {"integer"},
     "float64": {"double precision", "integer"},
     "bool": {"boolean"},
 }

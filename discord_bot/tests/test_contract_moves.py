@@ -198,7 +198,7 @@ class TestTable:
         _patch(monkeypatch)
         embed = contract_cmd.build_table_embeds(CFG, "decision")[0]
         assert embed.title == "Contract moves — Decision (4)"
-        assert embed.footer.text == "Due now 3 · Due within 7 days 1"
+        assert embed.footer.text == "Due now 3 · Due within 7 days 1\n" + contract_cmd.render.CREDIT_FANTRAX
 
     def test_the_team_filter_resolves_by_name(self, monkeypatch):
         _patch(monkeypatch)

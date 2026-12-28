@@ -1,5 +1,5 @@
-"""04m: fact_matchup's Team Scores from public getMatchupScores, in shadow
-beside the fxpa build (#520).
+"""04m: fact_matchup's Team Scores from public getMatchupScores, written
+under --live by the scheduled run, or compared in shadow without it (#520).
 
 The fixture is hand-written from the documented shape with invented ids and
 scores (no capture is cut into the repo). No test calls Fantrax: the fetch
@@ -146,7 +146,7 @@ class TestRun:
             calls.append((method, params))
             return reply()
 
-        monkeypatch.setattr(mm, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path), league_id="L"))
+        monkeypatch.setattr(mm, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path), fantrax_league_id="L"))
         monkeypatch.setattr(mm, "fantrax_public_get", fetch)
         monkeypatch.setattr(mm, "write_table",
                             lambda name, df, mode, keys: writes.append((name, df)) or len(df))
@@ -183,10 +183,22 @@ class TestRun:
         assert self.go(live=True) == 0
         assert len(world.writes) == 1
 
+    def test_live_writes_a_due_period_with_no_rows_on_hand_as_nothing_compared(self, world, capsys):
+        world.on_hand(frame().assign(period=8))
+        assert self.go(live=True) == 0
+        [(name, df)] = world.writes
+        assert (df["period"] == 9).all()
+        out = capsys.readouterr().out
+        assert "[shadow] period 9: no fxpa rows on hand, nothing compared" in out
+        assert "matches" not in out
+
     def test_live_writes_nothing_and_fails_when_a_period_differs(self, world, capsys):
         world.on_hand(frame().assign(is_home=False))
         assert self.go(live=True) == 1
-        assert world.writes == [] and "nothing written" in capsys.readouterr().out
+        err = capsys.readouterr().err
+        assert world.writes == []
+        assert err.strip() == ("[fail] fact_matchup: period(s) [9] differ from the rows on "
+                               "hand; nothing written")
 
     def test_live_never_writes_a_period_that_is_not_due(self, world, capsys):
         world.on_hand(frame())
@@ -233,14 +245,18 @@ class TestMain:
         assert mm.main([]) == 0
         assert seen == {"asked": [8, 9], "due": [9]}
 
-    def test_live_raises_the_error(self, monkeypatch):
+    def test_live_fails_with_the_error_kind_only_on_stderr(self, monkeypatch, capsys):
         def boom(*a, **k):
-            raise RuntimeError("HTTP 503")
+            raise ValueError("getMatchupScores period 9: team T1 (t01) missing")
         monkeypatch.setattr(mm, "read_table", lambda name: TEAMS)
         monkeypatch.setattr(mm, "table_exists", lambda name: False)
         monkeypatch.setattr(mm, "fantrax_public_get", boom)
-        with pytest.raises(RuntimeError, match="HTTP 503"):
-            mm.main(["--live"])
+        monkeypatch.setattr(mm, "write_table", lambda *a, **k: pytest.fail("no write"))
+        assert mm.main(["--live"]) == 1
+        got = capsys.readouterr()
+        assert got.err.strip() == "[fail] getMatchupScores failed, nothing written (ValueError)"
+        assert "T1 (t01)" in got.out
+        assert "T1" not in got.err and "t01" not in got.err
 
     def test_raw_compares_a_saved_reply_with_no_call_and_no_write(self, monkeypatch, tmp_path, capsys):
         path = tmp_path / "saved.json"
@@ -260,6 +276,69 @@ class TestMain:
             mm.main(["--raw", "x.json", "--live"])
 
 
+class TestSecondSeason:
+    """A reply of seasonYear 2027 with 2026-27's rows on hand (#558)."""
+
+    WEEK = pd.Timedelta(weeks=1)
+
+    @pytest.fixture
+    def tables(self, monkeypatch, tmp_path):
+        import etl_helpers as etl
+        import importlib as _il
+        lg = _il.import_module("04p_fantrax_league_info")
+        monkeypatch.setattr(etl.CFG, "data_dir", str(tmp_path / "data"))
+        (tmp_path / "data").mkdir()
+        now = pd.Timestamp.now(tz="UTC").floor("s")
+
+        def calendar(first, year):
+            return {"seasonYear": year,
+                    "playoffs": {"lastRegularSeasonPeriod": 4, "firstPlayoffPeriod": 5},
+                    "scoringPeriods": [
+                        {"number": n, "startDate": (first + (n - 1) * self.WEEK).isoformat(),
+                         "endDate": (first + n * self.WEEK - pd.Timedelta(seconds=1)).isoformat()}
+                        for n in range(1, 7)]}
+
+        old = lg.parse_scoring_periods(calendar(now - 53 * self.WEEK, 2026), now,
+                                       checks_passed=set(range(1, 7)))
+        new = lg.parse_scoring_periods(
+            calendar(now - 2 * self.WEEK - pd.Timedelta(days=2), 2027), now)
+        etl.write_table("dim_scoring_period", pd.concat([old, new], ignore_index=True))
+        TEAMS.to_parquet(tmp_path / "data" / "dim_fantasy_teams.parquet", index=False)
+        kept = pd.concat([frame(period=9).assign(period=p, fpts_for=100.0 + p, fpts_against=50.0 + p)
+                          for p in (1, 2)], ignore_index=True)
+        etl.write_table("fact_matchup", kept)
+
+        def fetch(method, league_id, expect=(), **params):
+            if method == "getLeagueInfo":
+                return {"seasonYear": 2027}
+            assert method == "getMatchupScores"
+            return {**reply(), "period": params["period"]}
+
+        monkeypatch.setattr(mm, "FX_CFG", SimpleNamespace(raw_dir=str(tmp_path / "raw"),
+                                                          fantrax_league_id="L"))
+        monkeypatch.setattr(mm, "fantrax_public_get", fetch)
+        monkeypatch.setattr(mm.time, "sleep", lambda s: None)
+        return kept
+
+    def test_live_writes_under_2027_28_and_leaves_2026_27_as_it_was(self, tables):
+        import etl_helpers as etl
+        assert mm.main(["--live"]) == 0
+        df = etl.read_table("fact_matchup")
+        new = df[df["season_id"] == "2027-2028"]
+        assert new.groupby("period").size().to_dict() == {1: 4, 2: 4}
+        old = df[df["season_id"] == SEASON].reset_index(drop=True)
+        pd.testing.assert_frame_equal(old, tables)
+        assert len(df) == len(tables) + len(new)
+
+    def test_a_season_the_period_dim_lacks_writes_nothing(self, tables, monkeypatch, capsys):
+        import etl_helpers as etl
+        both = etl.read_table("dim_scoring_period")
+        etl.write_table("dim_scoring_period", both[both["season_id"] == SEASON])
+        assert mm.main(["--live"]) == 1
+        assert "nothing written" in capsys.readouterr().err
+        pd.testing.assert_frame_equal(etl.read_table("fact_matchup").reset_index(drop=True), tables)
+
+
 class TestPipelineStep:
     STEPS = rp.build_steps(None)
 
@@ -268,12 +347,12 @@ class TestPipelineStep:
         step = self.STEPS[names.index("04m_matchup_scores")]
         assert step["phases"] == {"INSEASON"}
         assert (step["chain"], step["needs"]) == ("fantrax_core", ["04p_league_info"])
-        assert step["cmd"][-1].endswith("04m_fantrax_matchup_scores.py")
+        assert step["cmd"][-2].endswith("04m_fantrax_matchup_scores.py")
         assert names.index("04s_scoring") < names.index("04m_matchup_scores")
 
-    def test_it_runs_in_shadow(self):
+    def test_it_runs_live(self):
         step = next(s for s in self.STEPS if s["name"] == "04m_matchup_scores")
-        assert "--live" not in step["cmd"]
+        assert step["cmd"][-1] == "--live"
 
     def test_no_signed_in_step_retires_it(self):
         assert "04m_matchup_scores" not in rp.retired_steps(self.STEPS)

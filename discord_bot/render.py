@@ -20,6 +20,24 @@ MAX_FIELD_VALUE = 1024
 
 EMBED_COLOR = 0x5865F2
 
+MAX_FOOTER_TEXT = 2048
+
+CREDIT_NFLVERSE = "Data: nflverse (CC BY 4.0) nflverse.com"
+CREDIT_FANTRAX = "Data: Fantrax"
+CREDIT_NFLVERSE_FANTRAX = "Data: nflverse (CC BY 4.0) nflverse.com · Fantrax"
+
+
+def with_credit(footer: str | None, credit: str) -> str:
+    """Append one source-credit line to a footer, inside Discord's footer cap.
+
+    The credit is kept whole; the existing footer is trimmed if the pair would
+    pass the cap.
+    """
+    if not footer:
+        return credit
+    room = MAX_FOOTER_TEXT - len(credit) - 1
+    return f"{footer[:room]}\n{credit}"
+
 
 def mono_block(lines: list[str]) -> str:
     """Join lines into a monospace code block, trimmed to fit one embed field."""

@@ -67,7 +67,10 @@ def build_cap_embeds(cfg: Config) -> list[discord.Embed]:
     embeds = render.paginate_fields(
         title="League Cap Standings",
         fields=fields,
-        footer="Spent = charged salary · IR and Minors exempt · sorted by spend",
+        footer=render.with_credit(
+            "Spent = charged salary · IR and Minors exempt · sorted by spend",
+            render.CREDIT_FANTRAX,
+        ),
     )
     if not embeds:
         raise CommandError("No cap standings to show.")

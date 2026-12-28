@@ -240,7 +240,7 @@ class TestTheGate:
 
     def test_the_committed_widening_migration_passes(self):
         widenings = [p for p in (REPO / "supabase" / "migrations").glob("*.sql")
-                     if "DROP CONSTRAINT" in p.read_text(encoding="utf-8")
+                     if re.search(r"DROP CONSTRAINT [a-z0-9_]+_chk_[0-9a-f]{8}", p.read_text(encoding="utf-8"))
                      and not any(_MOVE.fullmatch(s) for s in mg.statements(p.read_text(encoding="utf-8")))]
         assert widenings
         assert not any(mg.is_destructive(p.read_text(encoding="utf-8")) for p in widenings)
@@ -350,6 +350,23 @@ class TestTheGate:
         kept = {("shared.c", "c_team_key_fkey"): (False, 675)}
         assert not _flagged_change("t.sql", held, set(), {}, recreated, kept)("DELETE FROM shared.c WHERE true")
 
+    def test_a_held_file_of_a_widened_key_passes_and_others_do_not(self):
+        widened = {"ops.a": (["name"], 819)}
+        drop = "ALTER TABLE ops.a DROP CONSTRAINT a_pkey;\n"
+        add = "ALTER TABLE ops.a ADD CONSTRAINT a_pkey PRIMARY KEY (name, team_id);\n"
+        held = mg.statements(drop + add)
+        assert mg.is_destructive(drop + add)
+        flagged = _flagged_change("t.sql", held, set(), {}, {}, {}, widened)
+        assert all(flagged(s) for s in held)
+        for sql in (drop + add.replace("(name, team_id)", "(team_id, name)"),
+                    drop + add.replace("(name, team_id)", "(name)"),
+                    drop + "ALTER TABLE ops.a ADD COLUMN c text;\n" + add,
+                    drop.replace("ops.a", "ops.b").replace("a_pkey", "b_pkey")
+                    + add.replace("ops.a", "ops.b").replace("a_pkey", "b_pkey")):
+            stmts = mg.statements(sql)
+            assert not _flagged_change("t.sql", stmts, set(), {}, {}, {}, widened)(stmts[0]), sql
+        assert not _flagged_change("t.sql", held, set(), {}, {}, {}, {})(held[0])
+
     def test_every_committed_held_migration_is_a_flagged_drop(self):
         import generate_migrations as gm
         flagged = gm.registry_drops(yaml.safe_load((REPO / "docs" / "data_model.yml").read_text(encoding="utf-8")))
@@ -369,9 +386,9 @@ class TestTheGate:
                 continue
             stmts = mg.statements(sql)
             is_flagged = _flagged_change(path.name, stmts, moves, gm.RETIRED_FUNCTIONS,
-                                         gm.RECREATED_FUNCTIONS, gm.RETARGETED_FKS)
-            for stmt in stmts:
-                if is_flagged(stmt):
+                                         gm.RECREATED_FUNCTIONS, gm.RETARGETED_FKS, gm.WIDENED_KEYS)
+            for at, stmt in enumerate(stmts):
+                if is_flagged(stmt) or _is_row_count_guard(stmts, at, flagged["tables"]):
                     continue
                 col, tab = column_drop.fullmatch(stmt), table_drop.fullmatch(stmt)
                 dflt = default_drop.fullmatch(stmt)
@@ -388,6 +405,84 @@ class TestTheGate:
                         f"{path.name}: {stmt!r} has no dropped_tables entry in docs/data_model.yml"
 
 
+ROW_COUNT_GUARD = """DO $$
+DECLARE
+    n bigint;
+BEGIN
+    SELECT count(*) INTO n FROM {schema}.{table};
+    IF n > 0 THEN
+        RAISE EXCEPTION '{schema}.{table} holds % row(s): not dropped (#{ticket})', n;
+    END IF;
+END
+$$;
+"""
+GUARD_TABLE = re.compile(r"SELECT count\(\*\) INTO n FROM ([a-z_]+)\.([a-z][a-z0-9_]*);")
+
+
+def _is_row_count_guard(stmts, at, flagged_tables):
+    """The one guard a held drop migration may carry (#551 brief 7, the planner's
+    ruling A): the DO block of ROW_COUNT_GUARD, whole and exact, built from the
+    schema and name it reads, only when the next statement of the same file is
+    the DROP TABLE of that same schema.table and `dropped_tables` flags it."""
+    found = GUARD_TABLE.search(stmts[at])
+    if not found or at + 1 >= len(stmts):
+        return False
+    schema, table = found.groups()
+    if table not in flagged_tables:
+        return False
+    expected = mg.statements(ROW_COUNT_GUARD.format(schema=schema, table=table, ticket=flagged_tables[table]))
+    return stmts[at] == expected[0] and stmts[at + 1] == f"DROP TABLE {schema}.{table}"
+
+
+def _guard(schema="ops", table="t", ticket=551):
+    return ROW_COUNT_GUARD.format(schema=schema, table=table, ticket=ticket)
+
+
+class TestRowCountGuard:
+    FLAGGED = {"t": 551, "u": 551}
+
+    def _accepts(self, sql, at=0, flagged=None):
+        return _is_row_count_guard(mg.statements(sql), at, self.FLAGGED if flagged is None else flagged)
+
+    def test_the_guard_before_the_drop_of_its_own_flagged_table_passes(self):
+        assert self._accepts(_guard() + "DROP TABLE ops.t;\n")
+
+    def test_the_committed_poll_state_migration_passes(self):
+        (path,) = [p for p in (REPO / "supabase" / "migrations").glob("*.sql")
+                   if "DROP TABLE ops.change_poll_state;" in p.read_text(encoding="utf-8")]
+        stmts = mg.statements(path.read_text(encoding="utf-8"))
+        assert _is_row_count_guard(stmts, 0, {"change_poll_state": 551})
+
+    def test_a_guard_on_another_table_than_the_one_dropped_is_refused(self):
+        assert not self._accepts(_guard(table="t") + "DROP TABLE ops.u;\n")
+
+    def test_the_same_table_name_in_another_schema_is_refused(self):
+        assert not self._accepts(_guard(schema="ops") + "DROP TABLE football.t;\n")
+        assert not self._accepts(_guard(schema="ops") + "DROP TABLE t;\n")
+
+    def test_a_block_with_one_statement_added_is_refused(self):
+        added = _guard().replace("END IF;", "END IF;\n    DELETE FROM ops.other;")
+        assert added != _guard()
+        assert not self._accepts(added + "DROP TABLE ops.t;\n")
+
+    def test_a_block_with_a_word_changed_is_refused(self):
+        assert not self._accepts(_guard().replace("n > 0", "n > 1") + "DROP TABLE ops.t;\n")
+
+    def test_a_guard_after_its_drop_is_refused(self):
+        stmts = mg.statements("DROP TABLE ops.t;\n" + _guard())
+        assert not _is_row_count_guard(stmts, 1, self.FLAGGED)
+
+    def test_a_guard_with_no_drop_is_refused(self):
+        assert not self._accepts(_guard())
+
+    def test_a_statement_between_the_guard_and_the_drop_is_refused(self):
+        assert not self._accepts(_guard() + "ALTER TABLE ops.t ADD COLUMN c text;\nDROP TABLE ops.t;\n")
+
+    def test_a_guard_whose_table_is_not_flagged_is_refused(self):
+        assert not self._accepts(_guard() + "DROP TABLE ops.t;\n", flagged={"u": 551})
+        assert not self._accepts(_guard() + "DROP TABLE ops.t;\n", flagged={})
+
+
 _MOVE = re.compile(r"UPDATE ([a-z_]+\.[a-z0-9_]+) SET ([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)' "
                    r"WHERE ([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)'")
 _FN_DROP = re.compile(r"DROP FUNCTION ([a-z_]+\.[a-z0-9_]+)(\(.*\))")
@@ -399,9 +494,29 @@ _FK_DROP = re.compile(r"ALTER TABLE ([a-z_]+\.[a-z0-9_]+) DROP CONSTRAINT ([a-z0
 _FK_ADD = re.compile(r"ALTER TABLE ([a-z_]+\.[a-z0-9_]+) ADD CONSTRAINT ([a-z0-9_]+_fkey) FOREIGN KEY \([a-z0-9_, ]+\) "
                      r"REFERENCES [a-z_]+\.[a-z0-9_]+ \([a-z0-9_, ]+\) DEFERRABLE INITIALLY DEFERRED")
 _EMPTY = re.compile(r"DELETE FROM ([a-z_]+\.[a-z0-9_]+) WHERE true")
+_PK_DROP = re.compile(r"ALTER TABLE ([a-z_]+)\.([a-z0-9_]+) DROP CONSTRAINT ([a-z0-9_]+)_pkey")
+_PK_ADD = re.compile(r"ALTER TABLE ([a-z_]+)\.([a-z0-9_]+) ADD CONSTRAINT ([a-z0-9_]+)_pkey PRIMARY KEY \(([a-z0-9_, ]+)\)")
 
 
-def _flagged_change(name, stmts, moves, retired, recreated=None, retargeted=None):
+def _widened_keys(stmts, widened):
+    """The tables whose primary key a constant widens (ADR-0018 decision 3 as amended
+    2026-11-29, #819), each as its key's drop directly followed by its add: the old key
+    in order, then one or more columns."""
+    tables = set()
+    for stmt, after in zip(stmts, stmts[1:]):
+        drop, add = _PK_DROP.fullmatch(stmt), _PK_ADD.fullmatch(after)
+        if not (drop and add) or drop.groups()[:2] != add.groups()[:2]:
+            continue
+        table = f"{drop.group(1)}.{drop.group(2)}"
+        columns = [c.strip() for c in add.group(4).split(",")]
+        old = widened.get(table, (None,))[0]
+        if drop.group(3) == drop.group(2) == add.group(3) and old and columns[:len(old)] == old \
+                and len(columns) > len(old):
+            tables.add(table)
+    return tables
+
+
+def _flagged_change(name, stmts, moves, retired, recreated=None, retargeted=None, widened=None):
     """ADR-0018 decision 3 as amended 2026-11-26 (#675): beside flagged drops, a held
     file may hold a change the registry or a named constant flags (a value move, a
     retired function) and what stands on the same table or function: the checks of a
@@ -409,9 +524,11 @@ def _flagged_change(name, stmts, moves, retired, recreated=None, retargeted=None
     successor, their EXECUTE grants, and the schema USAGE their grants need. Also a
     foreign key a constant retargets (its drop, the emptying of its table when the entry
     says so, and its add) and a function a constant recreates (its drop by the old
-    argument list, its create and grants). Returns a test of one statement."""
+    argument list, its create and grants). And a primary key a constant widens: its
+    drop and its add, next to each other (#819). Returns a test of one statement."""
     recreated = recreated or {}
     retargeted = retargeted or {}
+    keys = _widened_keys(stmts, widened or {})
     moved, functions, retargets = set(), set(), set()
     for stmt in stmts:
         move = _MOVE.fullmatch(stmt)
@@ -442,6 +559,9 @@ def _flagged_change(name, stmts, moves, retired, recreated=None, retargeted=None
             if name in recreated:
                 return recreated[name][0] == args and name in functions
             return name in retired and retired[name][0] == args and retired[name][1] in functions
+        pk = _PK_DROP.fullmatch(stmt) or _PK_ADD.fullmatch(stmt)
+        if pk:
+            return f"{pk.group(1)}.{pk.group(2)}" in keys
         fk_drop, fk_add, empty = _FK_DROP.fullmatch(stmt), _FK_ADD.fullmatch(stmt), _EMPTY.fullmatch(stmt)
         if fk_drop or fk_add:
             found = fk_drop or fk_add

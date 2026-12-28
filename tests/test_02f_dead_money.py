@@ -27,7 +27,7 @@ CONTRACTS = pd.DataFrame(
      ("5th", "extension", 2, 0.4, True),
      ("6th", "extension", 3, 0.0, False),
      ("Tag", "franchise", 1, 0.5, True),
-     ("X", "expiring", 1, 0.5, False),
+     ("X", "expiring", 1, 0.0, False),
      ("FA", "fa", 1, 0.0, False),
      ("Pick", "draft_pick", 1, 0.0, False)],
     columns=["contract_id", "contract_type", "contract_year", "cap_hit_pct", "guaranteed"],

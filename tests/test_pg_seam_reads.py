@@ -38,7 +38,8 @@ MODULE = "<module>"
 PG_MODULES = {
     "notebooks/etl_storage_pg.py": {
         "read_on", "breaks", "orphans", "login_facts", "nonempty", "has_rows",
-        "write", "write_checked", "write_all_empty", "_copy", "load_published", "_fk_where"},
+        "write", "write_checked", "write_all_empty", "_copy", "load_published", "_fk_where",
+        "write_on", "apply_decided"},
     "notebooks/etl_run_log.py": {"_count", "_rows"},
     "scripts/backfill_postgres.py": set(),
     "scripts/restore_drill.py": {"checksum_lines"},
@@ -161,7 +162,11 @@ class TestTimestamptzUnderAnotherZone:
             assert conn.execute("SHOW TimeZone").fetchone()[0] == ZONE
             for name in tables:
                 entry = etl._table_entry(name)
-                got = etl._coerce(pg.read_on(conn, entry), entry)
+                read = pg.read_on(conn, entry)
+                if frames[name].empty:
+                    assert read is None, name
+                    continue
+                got = etl._coerce(read, entry)
                 assert pg.differences(got, frames[name], entry) == [], name
 
     def test_every_ops_timestamptz_column_round_trips_under_a_non_utc_session(self):

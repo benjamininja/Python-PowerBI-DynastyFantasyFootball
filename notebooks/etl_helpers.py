@@ -58,6 +58,7 @@ class LeagueConfig:
     fa_minimum_salary: int = 2_000_000
     data_dir: str = "data"
     review_dir: str = "data/review"
+    raw_dir: str = "data/raw"
     fuzzy_auto_threshold: int = 90
     fuzzy_review_threshold: int = 70
     # Optional extras used by specific notebooks:
@@ -67,7 +68,8 @@ class LeagueConfig:
     app_roles_sheet_gid: str = "1489461039"
     league_assoc_sheet_gid: str = "294450686"
     # The football league's Fantrax id: the one copy. 04a's LeagueConfig.league_id
-    # and 01c's league filter both read it from here.
+    # and 01c's league filter both read it from here, and so do 04m, 04p, 04r and
+    # 04u (with raw_dir above).
     fantrax_league_id: str = "v744203wmmvjqzv6"
     # The football league's key in shared.league (ADR-0026 decision 2 as amended
     # 2026-11-26, #675): the League Associations tab's Sport, lowercased, for the row
@@ -82,6 +84,9 @@ class LeagueConfig:
     rookie_prospect_name: str = "dim_rookie_prospect"
     alias_name: str = "dim_player_alias"
     close_day_weekday: int = 3
+    # The weekday the run's weekly Discord digest is due (Monday = 0; ADR-0015 as
+    # amended 2026-11-29 and 2026-12-23, #785, #823): the first daily run on or after it posts.
+    digest_weekday: int = 1
     source_check_month: int = 5
     rookie_class_year: int = 2027
     rookie_class_combine_end: str = "2027-03-08"
@@ -105,6 +110,8 @@ class LeagueConfig:
             self.data_dir = str(_ROOT / self.data_dir)
         if not Path(self.review_dir).is_absolute():
             self.review_dir = str(_ROOT / self.review_dir)
+        if not Path(self.raw_dir).is_absolute():
+            self.raw_dir = str(_ROOT / self.raw_dir)
 
     def path(self, name: str) -> str:
         # Absolute parquet path for a table name (data_dir is repo-root-anchored).
@@ -153,6 +160,92 @@ def clean_name_for_match(name: str) -> str:
     n = name.lower().replace(".", "").replace("'", "").replace("\u2019", "")
     n = _MATCH_SUFFIX.sub("", n)
     return re.sub(r"\s+", " ", n).strip()
+
+# ── Team names -> team ids (#770) ────────────────────────────────────
+# Teams change their names often, so a source that names a team only by its
+# name resolves it through the crosswalk dim_fantasy_team_alias, then the
+# current names of dim_fantasy_teams, and only then by a fuzzy guess, in the
+# project's bands: 90 or more is taken, 70 to 89 goes to the owner's list
+# with its best guess, under 70 to the list with none, and two teams in one
+# band always go to the list. A name is a row in the crosswalk, never an `if`.
+TEAM_ALIAS_TABLE = "dim_fantasy_team_alias"
+TEAM_NAME_TAKE, TEAM_NAME_REVIEW = CFG.fuzzy_auto_threshold, CFG.fuzzy_review_threshold
+TEAM_NAME_REVIEW_PATH = REVIEW / "review_team_names.csv"
+TEAM_NAME_REVIEW_COLS = ["name", "rows", "reason", "best_guess_team_key", "best_guess_team_name",
+                         "best_guess_score", "fantrax_team_id"]
+TEAM_NAME_REASONS = ("two_teams", "no_guess", "guess_70_89", "guess_90")
+
+
+def clean_team_name(name) -> str:
+    """A team name as the crosswalk keys it: trimmed, case-folded, its inner
+    spaces collapsed. Anything but text is the empty name."""
+    if not isinstance(name, str):
+        return ""
+    return " ".join(name.split()).casefold()
+
+
+class TeamNames(NamedTuple):
+    """The names that resolve a team with no guess."""
+    lookup: dict      # name_clean -> (fantrax_team_id, "crosswalk" | "current")
+    ambiguous: set    # name_clean the stored rows give to more than one team
+    known: list       # every stored (name_clean, fantrax_team_id), for the fuzzy match
+
+
+def team_names(teams: pd.DataFrame, aliases: pd.DataFrame | None = None) -> TeamNames:
+    """The crosswalk's rows, then the current names of `teams`
+    (dim_fantasy_teams). A name they give to two teams is ambiguous for good
+    (#819): it resolves to neither. It is judged over every row, so a crosswalk
+    row whose team id `teams` no longer holds still makes its name ambiguous;
+    such a row neither resolves a name nor seeds a guess."""
+    pairs = []
+    if aliases is not None:
+        pairs += [(n, f, "crosswalk") for n, f in zip(aliases["name_clean"], aliases["fantrax_team_id"])]
+    pairs += [(clean_team_name(n), f, "current") for n, f in zip(teams["team_name"], teams["fantrax_team_id"])]
+    held = set(teams["fantrax_team_id"])
+    ids, lookup = {}, {}
+    for name, team_id, origin in pairs:
+        if not name or not isinstance(team_id, str) or not team_id:
+            continue
+        ids.setdefault(name, set()).add(team_id)
+        if team_id in held:
+            lookup.setdefault(name, (team_id, origin))
+    ambiguous = {n for n, found in ids.items() if len(found) > 1}
+    return TeamNames({n: v for n, v in lookup.items() if n not in ambiguous}, ambiguous,
+                     sorted({(n, t) for n, found in ids.items() for t in found if t in held}))
+
+
+class TeamMatch(NamedTuple):
+    """A fuzzy match of one name. `fantrax_team_id` is set only when the guess
+    is taken; `best_guess` is the best team, shown on a list row."""
+    fantrax_team_id: str | None
+    reason: str                    # one of TEAM_NAME_REASONS
+    score: int | None
+    best_guess: str | None
+
+
+def _team_band(score) -> str:
+    return "take" if score >= TEAM_NAME_TAKE else "review" if score >= TEAM_NAME_REVIEW else "none"
+
+
+def match_team_name(name, known) -> TeamMatch:
+    """`name` against every (name_clean, fantrax_team_id) in `known` with
+    fuzz.token_sort_ratio, each team scored by its best name."""
+    clean = clean_team_name(name)
+    best = {}
+    for candidate, team_id in known:
+        score = fuzz.token_sort_ratio(clean, candidate)
+        if score > best.get(team_id, -1):
+            best[team_id] = score
+    ranked = sorted(best.items(), key=lambda kv: (-kv[1], kv[0]))
+    if not ranked or _team_band(ranked[0][1]) == "none":
+        return TeamMatch(None, "no_guess", None, None)
+    team_id, score = ranked[0]
+    if len(ranked) > 1 and _team_band(ranked[1][1]) == _team_band(score):
+        return TeamMatch(None, "two_teams", int(score), team_id)
+    if _team_band(score) == "take":
+        return TeamMatch(team_id, "guess_90", int(score), team_id)
+    return TeamMatch(None, "guess_70_89", int(score), team_id)
+
 
 def generate_player_key(name: str, position: str, school: str) -> str:
     # Deterministic 12-char MD5 hash -- matches keys generated in 01.
@@ -219,7 +312,8 @@ def parse_height_to_inches(ht_value) -> float | None:
         return None
 
 # ── Network ──────────────────────────────────────────────────────────
-def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0) -> requests.Session:
+def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0,
+                  allowed_methods: Sequence[str] = ("GET",)) -> requests.Session:
     # Shared session factory: retry on timeout/5xx with exponential backoff.
     # backoff waits: 2s, 4s, 8s between attempts.
     session = requests.Session()
@@ -227,7 +321,7 @@ def _make_session(timeout_sec: int = 30, retries: int = 3, backoff: float = 2.0)
         total=retries,
         backoff_factor=backoff,
         status_forcelist=[429, 500, 502, 503, 504],
-        allowed_methods=["GET"],
+        allowed_methods=list(allowed_methods),
         raise_on_status=False,
     )
     adapter = HTTPAdapter(max_retries=retry)
@@ -407,32 +501,85 @@ def read_sheet_tab(sheet_id: str, gid: str, columns: Sequence[str],
 FANTRAX_PUBLIC_API = "https://www.fantrax.com/fxea/general"
 FANTRAX_PUBLIC_UA = ETL_USER_AGENT
 
+# Since 2026-12-16 every fxea call needs an API key (#849). One single-league key
+# per league, each a secret of the etl environment named FANTRAX_API_KEY_<LEAGUE>,
+# <LEAGUE> being the league key upper-cased. A second league adds one entry to each
+# table below and its own secret; the request code does not change. getPlayerIds
+# names no league, so its sport picks the league whose key it takes (a
+# single-league key covers it).
+FANTRAX_API_KEY_ENV = "FANTRAX_API_KEY_{league}"
+FANTRAX_LEAGUE_KEYS = {CFG.fantrax_league_id: CFG.football_league_key}
+FANTRAX_SPORT_LEAGUE_KEYS = {"NFL": CFG.football_league_key}
+
+
+def fantrax_api_key_env(league_id: str | None, sport: str | None = None) -> str:
+    # The name of the environment variable that holds the key for the league
+    # read, or for the sport when a call names no league. Raises, naming no
+    # value, when no league is known for it.
+    league = FANTRAX_LEAGUE_KEYS.get(league_id) if league_id else FANTRAX_SPORT_LEAGUE_KEYS.get(sport)
+    if not league:
+        raise RuntimeError("Fantrax public: no API key is set up for "
+                           + (f"league {league_id}" if league_id else f"sport {sport}")
+                           + "; add the league to FANTRAX_LEAGUE_KEYS in etl_helpers.py")
+    return FANTRAX_API_KEY_ENV.format(league=league.upper())
+
+
+def fantrax_api_key_names() -> frozenset[str]:
+    # Every API key name the league tables above can produce: the only FANTRAX_
+    # names a scheduled workflow may hold (the #760 guard tests read this).
+    leagues = {*FANTRAX_LEAGUE_KEYS.values(), *FANTRAX_SPORT_LEAGUE_KEYS.values()}
+    return frozenset(FANTRAX_API_KEY_ENV.format(league=league.upper()) for league in leagues)
+
+
+def _fantrax_api_key(league_id: str | None, sport: str | None) -> str:
+    name = fantrax_api_key_env(league_id, sport)
+    key = os.environ.get(name, "").strip()
+    if not key:
+        import etl_run_log
+        key = (etl_run_log.env_value(name) or "").strip()
+    if not key:
+        raise RuntimeError(f"Fantrax public: the API key is not set. Set the environment variable {name} "
+                           "(a secret of the etl environment on the scheduled run) or put it in .env "
+                           "(a run by hand) and run again")
+    return key
+
 
 def fantrax_public_get(method: str, league_id: str | None, expect: tuple = (),
                        timeout_sec: int = 30, **params) -> dict:
-    # Fantrax's public, no-login REST API (fxea/general). Every error comes
+    # Fantrax's public REST API (fxea/general). Every call carries the league's
+    # API key (see FANTRAX_LEAGUE_KEYS), sent as `apiKey` in a POST JSON body and
+    # never in the URL, so no URL, log or error text holds it. The other parameters
+    # go in the query as before and are repeated in the body. Every error comes
     # back as HTTP 200 with an `error` object, so the body is checked too:
     # raises on a non-200, an `error` body, or a body missing any `expect` key.
-    # A league-free method (getPlayerIds) passes league_id None.
+    # A league-free method (getPlayerIds) passes league_id None. A missing key
+    # stops here, before any request. Every message raised is scrubbed of the key.
+    key = _fantrax_api_key(league_id, params.get("sport"))
+    query = ({"leagueId": league_id} if league_id else {}) | params
+
+    def fail(message: str) -> RuntimeError:
+        return RuntimeError(message.replace(key, "<key>"))
+
     try:
-        resp = _make_session().get(f"{FANTRAX_PUBLIC_API}/{method}",
-                                   params=({"leagueId": league_id} if league_id else {}) | params,
-                                   headers={"User-Agent": FANTRAX_PUBLIC_UA},
-                                   timeout=timeout_sec)
+        resp = _make_session(allowed_methods=("GET", "POST")).post(
+            f"{FANTRAX_PUBLIC_API}/{method}", params=query, json=query | {"apiKey": key},
+            headers={"User-Agent": FANTRAX_PUBLIC_UA}, timeout=timeout_sec)
     except requests.RequestException as e:
-        raise RuntimeError(f"Fantrax public {method}: request failed ({type(e).__name__}: {e})") from e
+        raise fail(f"Fantrax public {method}: request failed ({type(e).__name__})") from None
     if resp.status_code != 200:
-        raise RuntimeError(f"Fantrax public {method}: HTTP {resp.status_code}")
+        raise fail(f"Fantrax public {method}: HTTP {resp.status_code}")
     try:
         body = resp.json()
-    except ValueError as e:
-        raise RuntimeError(f"Fantrax public {method}: body is not JSON") from e
+    except ValueError:
+        raise fail(f"Fantrax public {method}: body is not JSON") from None
     if not isinstance(body, dict) or "error" in body:
-        raise RuntimeError(f"Fantrax public {method}: error body "
-                           f"({body.get('error') if isinstance(body, dict) else type(body).__name__})")
+        raise fail(f"Fantrax public {method}: error body "
+                   f"({body.get('error') if isinstance(body, dict) else type(body).__name__})")
+    if key in json.dumps(body):
+        raise fail(f"Fantrax public {method}: the response holds the API key; it is not returned or saved")
     missing = [k for k in expect if k not in body]
     if missing:
-        raise RuntimeError(f"Fantrax public {method}: body has no {missing}")
+        raise fail(f"Fantrax public {method}: body has no {missing}")
     return body
 
 
@@ -551,6 +698,46 @@ def _parse_rank_date(raw: str | None, capture_date: str | None = None) -> str | 
                 return d.isoformat()
     return raw
 
+# ── Class year of a rookie source, and the repair of a stored one (#1079) ──
+ROOKIE_CLASS_SOURCES = ("WalterFootball",)
+
+
+def rookie_class_year(source_name: str) -> int:
+    """The class a rookie source's lists are of: WalterFootball (every
+    `WalterFootball_*` page) ranks the class in `CFG.rookie_class_year`; every
+    other source (DraftSharks' rookie boards, the manual lists) keeps
+    `CFG.draft_year`, as its notebooks passed before."""
+    if str(source_name).strip().startswith(ROOKIE_CLASS_SOURCES):
+        return CFG.rookie_class_year
+    return CFG.draft_year
+
+
+def repair_prospect_draft_year(prospects: pd.DataFrame, rankings: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """`dim_rookie_prospect` with the class put right where it is wrong: a
+    prospect whose rows in `fact_rookie_rankings` are all of one `draft_year`
+    takes that year as his own. A prospect with rows of two classes or with
+    none is left as he is, and so is one whose `source` is `nflverse_combine`:
+    the combine a player took part in fixes his class, a ranking page does not.
+    Returns the frame and how many prospects changed."""
+    if prospects is None or rankings is None or not len(prospects) or not len(rankings):
+        return prospects, 0
+    years = rankings.dropna(subset=["draft_year"]).groupby("player_key")["draft_year"].agg(["nunique", "first"])
+    years = years[years["nunique"] == 1]["first"]
+    want = prospects["player_key"].map(years)
+    if "source" in prospects.columns:
+        free = ~prospects["source"].astype(str).str.strip().eq("nflverse_combine")
+    else:
+        free = pd.Series(True, index=prospects.index)
+    wrong = free & want.notna() & prospects["draft_year"].ne(want)
+    if not wrong.any():
+        return prospects, 0
+    fixed = prospects.copy()
+    fixed["draft_year"] = fixed["draft_year"].astype("Float64")
+    fixed.loc[wrong, "draft_year"] = want[wrong].astype("Float64")
+    fixed["draft_year"] = fixed["draft_year"].astype(prospects["draft_year"].dtype)
+    return fixed, int(wrong.sum())
+
+
 # ── Rookie-ranking matcher + ingester (canonical, alias-aware) ───────
 def add_players_from_source(
     new_players_df: pd.DataFrame,
@@ -656,7 +843,7 @@ def add_players_from_source(
 
     if new_rows:
         dim_rp = pd.concat([dim_rp, pd.DataFrame(new_rows)], ignore_index=True)
-        dim_rp.drop_duplicates(subset=["player_key"], inplace=True)
+        dim_rp = dim_rp.drop_duplicates(subset=["player_key"])
         write_table("dim_rookie_prospect", dim_rp)
 
     # Persist auto-matches to the alias (append + dedup on the (name_clean, pos) key).
@@ -664,7 +851,7 @@ def add_players_from_source(
         aa = pd.DataFrame(auto_alias_rows)
         if table_exists("dim_player_alias"):
             aa = pd.concat([read_table("dim_player_alias"), aa], ignore_index=True)
-        aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last", inplace=True)
+        aa = aa.drop_duplicates(subset=["name_clean", "position_raw"], keep="last")
         write_table("dim_player_alias", aa)
 
     review_df = pd.DataFrame(review_rows) if review_rows else pd.DataFrame()
@@ -769,34 +956,165 @@ def ingest_ranking_source(
     combined = pd.concat([existing, new_df], ignore_index=True)
     _DEDUP   = ["player_key", "source_name", "phase", "draft_year"]
     # rank_date travels with the ranks: the newest run's row wins, date included.
-    combined.drop_duplicates(subset=_DEDUP, keep="last", inplace=True)
+    combined = combined.drop_duplicates(subset=_DEDUP, keep="last")
     write_table("fact_rookie_rankings", combined)
 
     print(f"  Ingested: {len(rows)} rows | source={source_name} | site={source_site} | phase={phase}")
     print(f"  fact_rookie_rankings total: {len(combined)}")
     return new_df
 
+# ── Review queues in the store (#784) ────────────────────────────────
+
+QUEUE_STAMPS = ("created_at", "resolved_at", "resolution")
+GUESS_CHANGED = "guess_changed"
+QUEUE_GUESS = {
+    "review_fuzzy_matches": ("best_match_key",),
+    "review_fantrax_crosswalk": ("gsis_id", "player_key"),
+    "review_dynasty_crosswalk": ("gsis_id", "player_key"),
+}
+
+
+def review_stamp(when=None) -> pd.Timestamp:
+    """`when` (default now) as a UTC stamp to the second: the filing clock of
+    the review tables. A naive value is taken as UTC."""
+    stamp = pd.Timestamp.now(tz="UTC") if when is None else pd.Timestamp(when)
+    if stamp.tzinfo is None:
+        stamp = stamp.tz_localize("UTC")
+    return stamp.tz_convert("UTC").floor("s")
+
+
+REVIEW_WRITE_TRIES = 3
+
+
+def open_review_rows(df: pd.DataFrame | None, key: Sequence[str]) -> set[tuple]:
+    """The open rows (no resolved_at) of a review table, as (key..., created_at)
+    text tuples: what a filing was built from."""
+    if df is None or not len(df):
+        return set()
+    held = df[df["resolved_at"].isna()]
+    return set(map(tuple, held[[*key, "created_at"]].astype(str).to_numpy()))
+
+
+def upsert_if_open_unchanged(name: str, batch: pd.DataFrame, key: Sequence[str],
+                             built_from: set[tuple]) -> bool:
+    """Upsert `batch` into the review table `name` only if its open rows are
+    still `built_from`. Under Postgres the lock, the read, the comparison and
+    the upsert are one transaction (`write_table_checked`), so two filings
+    that overlap never both write from one read. False when the open rows
+    moved: the caller reads again and rebuilds."""
+    reads = {name: [*key, "created_at", "resolved_at"]}
+    checked = write_table_checked(name, batch, reads=reads, check=lambda frames: (
+        [] if open_review_rows(frames[name], key) == built_from else ["open rows moved"]))
+    return not checked.problems
+
+
+def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
+               within: Mapping[str, Collection] | None = None, now=None) -> dict:
+    """File the rows a review queue raised this run into its table `name`
+    (ADR-0015 decision 5; the lifecycle of ADR-0008 decision 8).
+
+    One open row per `key`. A row raised again with the same guess (the ids of
+    QUEUE_GUESS) keeps its created_at and takes the new fields, score and
+    method included, except a filled `action`, which an empty one never wipes.
+    A row raised again with a different guess is stamped resolved_at,
+    resolution GUESS_CHANGED and filed anew with a new created_at (ADR-0015
+    decision 5), so a decision made on `(key, created_at)` never reaches
+    another guess. An open row not raised again is stamped resolved_at,
+    resolution 'cleared', but only inside `within` ({column: values}; default
+    the whole table), so a source that did not run clears nothing. An empty
+    string is stored as null. Writes only the rows it touched, and only if the
+    open rows are still those it read (`upsert_if_open_unchanged`); else it
+    reads again, up to REVIEW_WRITE_TRIES times. Returns
+    {opened, repeated, cleared, changed, open}; a changed guess counts in both
+    `changed` and `opened`."""
+    now = review_stamp(now)
+    for _ in range(REVIEW_WRITE_TRIES):
+        stored = read_table(name) if table_exists(name) else empty_frame(_table_entry(name))
+        batch, stats = _queue_batch(name, stored, rows, key, within, now)
+        if batch is None or upsert_if_open_unchanged(name, batch, key, open_review_rows(stored, key)):
+            return stats
+    raise StorageError(f"{name}: its open rows changed under {REVIEW_WRITE_TRIES} filings in a row; "
+                       f"nothing filed")
+
+
+def _queue_batch(name, stored, rows, key, within, now):
+    """`file_queue`'s rows to write (None for none) and its counts, built from
+    the stored table `stored`."""
+    columns = [c["name"] for c in _table_entry(name)["columns"]]
+    fields = [c for c in columns if c not in QUEUE_STAMPS]
+    held = stored[stored["resolved_at"].isna()]
+    guess = [c for c in QUEUE_GUESS.get(name, ()) if c in fields]
+
+    def keys(df):
+        return [tuple(map(str, k)) for k in df[list(key)].itertuples(index=False, name=None)]
+
+    def ids(df):
+        return [tuple("" if pd.isna(v) else str(v) for v in r)
+                for r in df[guess].itertuples(index=False, name=None)]
+
+    rows = rows.reindex(columns=fields).astype(object)
+    rows = rows.mask(rows.eq("")).drop_duplicates(subset=list(key), keep="first").reset_index(drop=True)
+    raised = keys(rows)
+    held_keys = keys(held)
+    first = dict(zip(held_keys, held["created_at"]))
+    held_ids = dict(zip(held_keys, ids(held))) if guess else {}
+    moved = {k for k, g in zip(raised, ids(rows) if guess else []) if k in held_ids and held_ids[k] != g}
+    if "action" in fields:
+        decided = dict(zip(held_keys, held["action"]))
+        rows["action"] = [None if k in moved else (decided.get(k) if pd.isna(a) else a)
+                          for a, k in zip(rows["action"], raised)]
+
+    def filed_at(k):
+        if k in moved:
+            return max(now, first[k] + pd.Timedelta(seconds=1))
+        return first.get(k, now)
+
+    rows["created_at"] = pd.Series([filed_at(k) for k in raised], dtype="datetime64[us, UTC]")
+    rows["resolved_at"] = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[us, UTC]")
+    rows["resolution"] = None
+
+    seen = set(raised)
+    gone = held[pd.Series([k not in seen for k in held_keys], index=held.index, dtype=bool)]
+    for col, values in (within or {}).items():
+        gone = gone[gone[col].isin(list(values))]
+    gone = gone.assign(resolved_at=now, resolution="cleared")
+    reopened = held[pd.Series([k in moved for k in held_keys], index=held.index, dtype=bool)]
+    reopened = reopened.assign(resolved_at=now, resolution=GUESS_CHANGED)
+
+    touched = [f[columns] for f in (rows, gone, reopened) if len(f)]
+    opened = sum(k not in first or k in moved for k in raised)
+    stats = {"opened": opened, "repeated": len(raised) - opened, "cleared": len(gone),
+             "changed": len(reopened),
+             "open": len(held) - len(gone) - len(reopened) + opened}
+    return (pd.concat(touched, ignore_index=True) if touched else None), stats
+
+
+def open_queue_rows(name: str) -> int:
+    """The open rows (no resolved_at) of the review table `name`; 0 when it
+    holds none."""
+    if not table_exists(name):
+        return 0
+    return int(read_table(name, ["resolved_at"])["resolved_at"].isna().sum())
+
+
 # ── Review file writer ───────────────────────────────────────────────
 
-def append_review(reviews: list, path: Path | None = None) -> None:
-    """Merge per-source review frames into the review CSV, preserving any
-    already-filled `action` values (keep='first' on [new_name, source])."""
-    if path is None:
-        path = REVIEW / "review_fuzzy_matches.csv"
-    path = Path(path)
+def append_review(reviews: list, sources: Collection[str] | None = None) -> None:
+    """File per-source review frames into ops.review_fuzzy_matches (#784).
+    Decisions come from the review queue page and are applied by 03z (#789);
+    no CSV is written or read. Only the rows of `sources` (default: the sources
+    the frames hold) can clear there, so pass every source that was matched
+    this run, flagged or not."""
+    raised = (pd.concat(reviews, ignore_index=True) if reviews
+              else pd.DataFrame(columns=["new_name", "source"]))
+    scope = set(raised["source"]) if sources is None else set(sources)
+    if scope:
+        filed = file_queue("review_fuzzy_matches", raised, ["new_name", "source"],
+                           within={"source": scope})
+        print(f"Review table ops.review_fuzzy_matches: {filed['open']} open "
+              f"({filed['opened']} new, {filed['cleared']} cleared, {filed['changed']} guess changed)")
     if not reviews:
         print("No fuzzy review items — all players matched cleanly.")
-        return
-    new = pd.concat(reviews, ignore_index=True)
-    if path.exists():
-        existing = pd.read_csv(path)
-        new = pd.concat([existing, new], ignore_index=True)
-        new.drop_duplicates(subset=["new_name", "source"], keep="first", inplace=True)
-        new.to_csv(path, index=False)
-        print(f"Review file updated: {len(new)} total rows -> {path}")
-    else:
-        new.to_csv(path, index=False)
-        print(f"Review file created: {path} ({len(new)} rows)")
 
 
 def resolve_dynasty_crosswalk(identities, overrides=None,
@@ -809,6 +1127,14 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
         position_raw, nfl_team.
     overrides:  optional {source_player_id: gsis_id} manual fixes (nickname vets,
         e.g. KTC 'Gabriel Davis' -> Gabe Davis). source_player_id compared as str.
+        The value "new" (OVERRIDE_NEW) says the player is in no registry: no
+        gsis_id, match_method "new". It stops the fuzzy guess the person
+        refused, and gives way to an exact cleaned-name match: the resolver
+        files only review and unmatched rows, so a name that matches exactly now
+        is a player the registry has gained since. A manual id has no such end:
+        it stays until a notebook's own override replaces it.
+        `stored_manual_overrides` reads the decisions kept on the stored
+        crosswalk's own rows back into this form.
 
     Returns a crosswalk DataFrame keyed (source, source_player_id):
         source, source_player_id, source_player_name, source_position, source_team,
@@ -856,8 +1182,11 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
         cn = _clean(r.player_name)
         pos = re.sub(r"\d+", "", str(r.position_raw)).upper().strip()  # 'QB1' -> 'QB'
         gsis, method, score = None, "unmatched", 0
-        if spid in overrides:
-            gsis, method, score = overrides[spid], "manual", 100
+        if spid in overrides and not (overrides[spid] == OVERRIDE_NEW and cn in npl_by_name):
+            if overrides[spid] == OVERRIDE_NEW:
+                method, score = "new", 100
+            else:
+                gsis, method, score = overrides[spid], "manual", 100
         elif cn in npl_by_name:
             cands = npl_by_name[cn]
             pick = cands.iloc[0] if len(cands) == 1 else _disambig(cands, pos)
@@ -886,6 +1215,30 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
     out = pd.DataFrame.from_records(recs)
     if len(out):
         out["gsis_id"] = current_gsis(out["gsis_id"])
+    return out
+
+
+def stored_manual_overrides(crosswalk, source=None) -> dict:
+    """The decisions kept on the stored `dim_dynasty_crosswalk`'s own rows, as
+    the `overrides` of `resolve_dynasty_crosswalk` (#789): `{source_player_id:
+    gsis_id}` for every row whose `match_method` is `manual` and has an id, and
+    `{source_player_id: "new"}` for every `new` row. A run reads these first, so
+    a decision the review apply wrote survives the rebuild. `source` limits it to
+    one source (04h and 04x each rebuild their own). A notebook's own
+    `MANUAL_OVERRIDES` is merged over this result by the caller (`{**stored,
+    **notebook}`): it can only be the later fix. None or an empty frame gives {}."""
+    if crosswalk is None or not len(crosswalk):
+        return {}
+    rows = crosswalk
+    if source is not None:
+        rows = rows[rows["source"] == source]
+    out = {}
+    for r in rows.itertuples(index=False):
+        spid = str(r.source_player_id)
+        if r.match_method == "new":
+            out[spid] = OVERRIDE_NEW
+        elif r.match_method == "manual" and not pd.isna(r.gsis_id) and str(r.gsis_id).strip():
+            out[spid] = str(r.gsis_id).strip()
     return out
 
 
@@ -1234,6 +1587,53 @@ def read_table(name: str, columns: Sequence[str] | None = None) -> pd.DataFrame:
     return _coerce(df, entry)
 
 
+def source_available() -> bool:
+    """Is there a database to read a source table from (ETL_STORAGE=postgres)?"""
+    return _backend() is not None
+
+
+def _source_columns(schema: str, name: str) -> list[str]:
+    """The declared column names of `schema.name`, a table of docs/data_model.yml's
+    `tables` or `other_tables` outside the football schema; StorageError if it
+    is not declared."""
+    import yaml
+    with Path(REGISTRY_PATH).open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    for section in ("tables", "other_tables"):
+        for entry in data.get(section) or []:
+            if entry["name"] == name and entry.get("schema") == schema:
+                return [c["name"] for c in entry["columns"]]
+    raise StorageError(f"{schema}.{name}: not declared in {Path(REGISTRY_PATH).name}")
+
+
+def read_source(schema: str, name: str, columns: Sequence[str] | None = None) -> pd.DataFrame:
+    """A table another writer owns, in schema `app` or `ops`, read as the
+    seam's database role (#962). The role's row-level security decides which
+    rows come back, and this adds no filter of its own. The columns come in
+    the order asked, or the registry's; each is typed by its `sql_type`
+    (text and uuid as str, timestamptz as datetime64[us, UTC], double
+    precision and integer as float64). Rows by primary key.
+
+    Raises StorageError under parquet (the source is the database alone) and
+    TableNotFound when the role sees no rows. Never writes. `columns` should
+    leave out what the caller must not hold, as `read_table`'s projection does."""
+    known = _source_columns(schema, name)
+    wanted = known if columns is None else list(columns)
+    unknown = [c for c in wanted if c not in known]
+    if unknown:
+        raise StorageError(f"{schema}.{name}: no such column {unknown}")
+    pg = _backend()
+    if pg is None:
+        raise StorageError(f"{schema}.{name}: read from the database only; ETL_STORAGE is not postgres")
+    try:
+        df = pg.read_source(schema, name, wanted)
+    except pg.WriteRefused as exc:
+        raise StorageError(f"{schema}.{name}: {exc}") from exc
+    if df is None:
+        raise TableNotFound(f"{schema}.{name}: no rows visible to the database role")
+    return df
+
+
 def empty_frame(entry: dict) -> pd.DataFrame:
     """No rows, the registry's columns and dtypes: what an empty table reads as
     where a parquet file with no rows would."""
@@ -1302,21 +1702,26 @@ class Checked(NamedTuple):
 
 def write_table_checked(name: str, df: pd.DataFrame, *,
                         reads: Mapping[str, Sequence[str] | None],
-                        check: Callable[[dict[str, pd.DataFrame | None]], list[str]]) -> Checked:
-    """Upsert `df` into `name` on its registry grain only if `check` finds no
-    problem (#451).
+                        check: Callable[[dict[str, pd.DataFrame | None]], list[str]],
+                        mode: str = "upsert") -> Checked:
+    """Write `df` into `name` only if `check` finds no problem (#451).
 
-    `reads` maps each table the check needs to a column projection (None = all
-    columns). `check` gets `{table: frame}`, cast to the registry as
-    `read_table` casts, with None for a table that holds no rows, and returns
-    the problems as a list of strings; it must not write.
+    `mode` is "upsert" (insert-or-replace on the registry grain, the default)
+    or "replace" (the whole table := df, #879). `reads` maps each table the
+    check needs to a column projection (None = all columns). `check` gets
+    `{table: frame}`, cast to the registry as `read_table` casts, with None for
+    a table that holds no rows, and returns the problems as a list of strings;
+    it must not write.
 
-    Under Postgres the lock on `name`, the reads, the check and the upsert are
+    Under Postgres the lock on `name`, the reads, the check and the write are
     ONE transaction: a second writer waits (LockWaitTimeout past the database's
-    lock_timeout) and then checks against the first writer's committed row.
-    Under parquet, or in capture mode, the reads, the check and the write run
-    in turn with no lock.
+    lock_timeout) and then checks against the first writer's committed rows. A
+    problem rolls back and the table is as it was. Under parquet, or in capture
+    mode, the reads, the check and the write run in turn with no lock; a
+    problem writes nothing.
     """
+    if mode not in ("upsert", "replace"):
+        raise StorageError(f"a checked write takes upsert or replace, not {mode!r}")
     entry = _table_entry(name)
     pg = None if _capture_dir is not None else _backend()
     if pg is None:
@@ -1327,7 +1732,7 @@ def write_table_checked(name: str, df: pd.DataFrame, *,
         problems = list(check(stored))
         if problems:
             return Checked(problems, None)
-        return Checked([], write_table(name, df, mode="upsert"))
+        return Checked([], write_table(name, df, mode=mode))
     df = _check_batch(df, entry)
     entries = {table: (_table_entry(table), None if columns is None else list(columns))
                for table, columns in reads.items()}
@@ -1337,12 +1742,116 @@ def write_table_checked(name: str, df: pd.DataFrame, *,
                       for table, frame in raw.items()})
 
     try:
-        problems, total = pg.write_checked(entry, df, table_grain(entry), entries, cast_then_check)
+        problems, total = pg.write_checked(entry, df, table_grain(entry), entries, cast_then_check, mode)
     except pg.LockTimeout as exc:
         raise LockWaitTimeout(f"{name}: {exc}") from exc
     except pg.WriteRefused as exc:
         raise StorageError(f"{name}: {exc}") from exc
     return Checked(problems, total)
+
+
+class Applied(NamedTuple):
+    """What a review planner returns: the writes to make (`(registry entry or
+    table name, frame, mode, keys)`), the review rows to stamp, and its report."""
+    writes: list
+    stamps: pd.DataFrame
+    report: dict
+
+
+DECISION_SOURCE = ("app", "review_decision")
+
+
+def apply_review(name: str, planner: Callable, reads: Mapping[str, Sequence[str] | None], *,
+                 decisions: pd.DataFrame | None = None, now=None) -> Applied:
+    """Apply the decisions on the review table `name` (#789).
+
+    `planner(rows, live, stored, now)` is pure: `rows` is the whole review
+    table, `live` the table `app.review_decision` as stored (withdrawn rows
+    included), `stored` the tables of `reads` (`{table: columns or None}`),
+    each None when it holds no rows. It returns `Applied`. Under Postgres the
+    whole thing is ONE transaction (`etl_storage_pg.apply_decided`): the open
+    rows are locked FOR UPDATE, then the decisions and `stored` are read, then
+    the planner's writes and the review rows' stamps are made, so a decision
+    withdrawn before the lock is not applied and one withdrawn after it is
+    refused by the database. Under parquet the decisions are in no file:
+    pass `decisions` (a test or a local look) or StorageError is raised."""
+    review = _table_entry(name)
+    when = review_stamp(now)
+    entries = {t: (_table_entry(t), None if cols is None else list(cols)) for t, cols in reads.items()}
+
+    def plan(rows, live, stored) -> Applied:
+        rows = empty_frame(review) if rows is None else _coerce(rows, review)
+        stored = {t: None if f is None else _coerce(f, entries[t][0]) for t, f in stored.items()}
+        made = planner(rows, live, stored, when)
+        writes = [(e, _check_batch(f, e), m, k or table_grain(e)) for e, f, m, k in made.writes]
+        return Applied(writes, _check_batch(made.stamps, review), made.report)
+
+    pg = None if _capture_dir is not None else _backend()
+    if pg is None:
+        if decisions is None:
+            raise StorageError(f"{name}: the decisions are in the database only; ETL_STORAGE is not postgres")
+        rows = read_table(name) if table_exists(name) else None
+        stored = {t: (read_table(t, c) if table_exists(t) else None) for t, (_, c) in entries.items()}
+        made = plan(rows, decisions, stored)
+        for entry, frame, mode, keys in made.writes:
+            write_table(entry["name"], frame, mode=mode, keys=keys)
+        if len(made.stamps):
+            write_table(name, made.stamps, mode="upsert")
+        return made
+
+    try:
+        return pg.apply_decided(review, entries, plan, DECISION_SOURCE)
+    except pg.LockTimeout as exc:
+        raise LockWaitTimeout(f"{name}: {exc}") from exc
+    except pg.WriteRefused as exc:
+        raise StorageError(f"{name}: {exc}") from exc
+
+
+OVERRIDE_NEW = "new"
+
+
+def crosswalk_override_issues(scorer_id: str, gsis_id: str, replace: bool, crosswalk: pd.DataFrame,
+                              players: pd.DataFrame, overrides: pd.DataFrame,
+                              links: pd.DataFrame | None = None) -> list[tuple[str, str]]:
+    """The problems with recording `gsis_id` (or "new") for the Fantrax
+    `scorer_id`, given the stored tables, as `(kind, message)`: `kind` is a fixed
+    sentence that holds no value of a row (the apply step's run log is public),
+    `message` names the ids for a person who typed them. Empty when the override
+    row may be written. The ids must already have passed their shape check."""
+    def newest(ids: pd.Series) -> pd.Series:
+        return ids.copy() if links is None else current_gsis(ids, links)
+
+    problems = []
+    if scorer_id not in set(crosswalk["scorer_id"]):
+        problems.append(("the scorer_id is not in dim_fantrax_crosswalk",
+                         f"scorer_id {scorer_id} is not in dim_fantrax_crosswalk"))
+    if gsis_id != OVERRIDE_NEW:
+        known = set(players["gsis_id"]) | (set(links["old_gsis_id"]) if links is not None else set())
+        if gsis_id not in known:
+            problems.append((f"the gsis_id is not in dim_nfl_players and is not {OVERRIDE_NEW}",
+                             f"gsis_id {gsis_id} is not in dim_nfl_players and is not {OVERRIDE_NEW}"))
+        else:
+            target = newest(pd.Series([gsis_id])).iat[0]
+            for table, frame in (("dim_fantrax_crosswalk", crosswalk), ("dim_fantrax_crosswalk_override", overrides)):
+                other = frame[(frame["scorer_id"] != scorer_id) & frame["gsis_id"].notna()]
+                mine = newest(other["gsis_id"]) == target
+                for sid in sorted(set(other.loc[mine, "scorer_id"])):
+                    problems.append((f"the gsis_id is already claimed by another scorer_id in {table}",
+                                     f"gsis_id {gsis_id} is already claimed by scorer_id {sid} in {table}"))
+    if scorer_id in set(overrides["scorer_id"]) and not replace:
+        problems.append(("the scorer_id already has an override",
+                         f"scorer_id {scorer_id} already has an override; tick replace to change it"))
+    return problems
+
+
+def crosswalk_override_problems(scorer_id: str, gsis_id: str, replace: bool, crosswalk: pd.DataFrame,
+                                players: pd.DataFrame, overrides: pd.DataFrame,
+                                links: pd.DataFrame | None = None) -> list[str]:
+    """The messages of `crosswalk_override_issues`; empty when the override row
+    may be written. The one check of the Record a crosswalk override workflow and
+    of the apply step of the review queue (#789)."""
+    return [message for _, message in crosswalk_override_issues(
+        scorer_id, gsis_id, replace, crosswalk, players, overrides, links)]
 
 
 def write_tables_once(frames: Mapping[str, pd.DataFrame]) -> dict[str, int]:
@@ -1944,17 +2453,12 @@ def expand_snake_draft_order(round1_order: pd.DataFrame, total_rounds: int) -> p
     ]
 
 
-def write_dynasty_review(crosswalk, path):
-    """Rebuild the dynasty crosswalk review CSV as a projection of ALL unresolved
-    rows across the full crosswalk (not an accumulator, and source-agnostic so no
-    notebook clobbers another's rows). Removes the file when nothing is unresolved.
-    Returns the unresolved count."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def write_dynasty_review(crosswalk):
+    """File ALL unresolved rows across the full crosswalk (source-agnostic, so no
+    notebook clobbers another's rows) into ops.review_dynasty_crosswalk (#784),
+    where a row no longer unresolved clears and one whose guess changed opens
+    anew. The decisions come from the review queue page (#789); no CSV is
+    written. Returns the unresolved count."""
     unresolved = crosswalk[crosswalk["match_method"].isin(["review", "unmatched"])].copy()
-    if len(unresolved):
-        unresolved["action"] = ""          # user fills: a gsis_id, or "new"
-        unresolved.to_csv(path, index=False)
-    elif path.exists():
-        path.unlink()
+    file_queue("review_dynasty_crosswalk", unresolved, ["source_uid"])
     return len(unresolved)

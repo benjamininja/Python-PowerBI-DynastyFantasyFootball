@@ -18,6 +18,22 @@
   and the `dead_money = 0` in the Build amendment below are the 2026-06-14
   build's. Dead Money is `fact_dead_money`, derived from the ledger's `drop`
   rows by `02f` (built 2026-10-11, #96).
+- **Amended 2026-12-26 by the owner (grill [#561](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561#issuecomment-8099360282)); none of it is built yet:** what the
+  offseason events of 2027 mean in the ledger.
+  - **`rookie_draft`** ([#566](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/566)): one row at the pick, on `Minor`. The rookie
+    is on the team from the pick and can be traded; there is no signing event.
+    Let go within the four weeks of bylaws 8.4, he is an ordinary drop at 0%.
+    His salary is what Fantrax shows, also below the league minimum; the bylaws'
+    scale is a check that files a row and blocks nothing.
+  - **`fa_auction`** (#566): each win is a new 3-year contract at the winning bid,
+    or `Minor` if the player is still eligible. It never takes the contract of an
+    earlier drop, also inside one season.
+  - **Cut day** is no event: a release on it is an ordinary drop.
+  - **A Dispersal Draft** ([#1038](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1038), only if one is held): a move kind of its
+    own. Handing in a roster is no drop and creates no Dead Money; earlier Dead
+    Money stays with the team. A player from a roster keeps his salary and
+    contract years; a free agent gets a new 3-year contract at the salary
+    Fantrax sets, or `Minor` if he is still eligible.
 
 ## Context
 

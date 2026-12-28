@@ -34,10 +34,10 @@ has the path). Plan approved; user authorized rewrite + force-push.
   GitHub Support sensitive-data request; moving owner columns off the
   link-shared Sheet.
 
-## [ ] ACTIVE — Repo metadata + managing-session roles (charted 2026-10-12)
+## [x] CLOSED — Repo metadata + managing-session roles (charted 2026-10-12, closed 2026-12-26)
 
-Run from the session `dff-central-planner`. State lives
-on the maps, not here.
+Both maps are closed. What was left: a check that keeps the public texts from
+drifting (#1031), and the plugin's catalog entry (in the tools repository).
 
 - [Map #151](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/151):
   repo metadata truth-up + league principles
@@ -47,11 +47,13 @@ on the maps, not here.
 
 ## [ ] ACTIVE — Supabase + in-season ETL: 3 wayfinder maps (charted 2026-09-26)
 
-Season is live; no in-season league data ingested yet, and storage is moving
-parquet-in-git → Supabase. Decided (2026-09-26): 3 parallel maps joined by a
+As charted: the season was live, no in-season league data was ingested yet, and
+storage was to move from parquet-in-git to Supabase (done 2026-11-05).
+Decided (2026-09-26): 3 parallel maps joined by a
 **storage seam** (`etl.read_table`/`write_table`, parquet backend first);
-maps carry to *change landed*; `docs/reference/` (James's HoD baseball
-Supabase stack) = pattern reference only, **kept out of git** (embeds keys).
+maps carry to *change landed*; James's HoD baseball Supabase stack, kept under
+`docs/reference/` = pattern reference only, **out of git** (embeds keys; git
+takes only the `.md` notes at the top of that folder, #633).
 User direction: **daily run, weekly update-set**, tested; minimal
 player-week snapshot (roster status, contract, FPts YTD, age) — football is
 raw points, not categories.
@@ -62,12 +64,12 @@ Runbook: [GOAL-RUN.md](.claude/memory/GOAL-RUN.md). Waiting on the owner:
 `.claude/memory/NEEDS-OWNER.md`, a local file in the main checkout, kept
 out of git.
 
-- [Map #69 — Supabase storage foundation](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/69):
+- [Map #69 (closed 2026-12-26) — Supabase storage foundation](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/69):
   #72 role/ADR (grilling) · #73 platform facts (research) · #74 seam
   inventory (research) · #75 schema+RLS (grilling, ✅ ADR-0018) · #76 provision
   (HITL task, ← #72) · #77 build seam (task, ← #74; ✅ built 2026-10-12,
   PRs #161 to #181).
-  Open, stage C: #110 → #108 → #135 → #136 → #137 → #138 → #111.
+  Stage C (#110, #108, #135 to #138) is done; #111 stands alone, held.
 - [Map #70 — In-season Fantrax league flows](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/70):
   #78 capture payloads (task) · #79 schema extraction (research, ← #78) ·
   #80 public fxea API (research) · #81 fact model (grilling, ✅ ADR-0016 amendment) ·
@@ -104,9 +106,10 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   Minors. Next AFK: #68.
 - **ADR-0011 reconciled ✅ 2026-10-02 →
   [ADR-0019](docs/adr/0019-minor-is-a-pre-1st-contract-stage.md)**: `Minor` is
-  the pre-`1st` contract stage. Any eligible player holds it, however they
-  were acquired. A drop costs 0% dead money, the contract is off the clock,
-  and the player moves to `1st` mid-season the period after GP > 19, same
+  the pre-`1st` contract stage. An eligible player acquired through a startup,
+  rookie or auction draft holds it; a pure free-agent claim stays `FA`. A
+  drop costs 0% dead money, the contract is off the clock,
+  and the player moves to `1st` mid-season the period after GP > 20, same
   salary.
   - Contracts are observed from Roster State, with a #88 drift check for
     mismatches.
@@ -166,7 +169,7 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   - Scoring loads once `allEventsFinished`. The matchup Close check is defined.
   - Builds: #117 Roster State (← #113), then #118 Scoring (← #117).
     #93 ← #117; #116 ← #118.
-- Step-by-step handoff: [RESUME.md](.claude/memory/RESUME.md).
+- Step-by-step handoff: it stood in `RESUME.md` (removed by #633; its text is in git's history).
 - Build, plan-gated: #113 ✅ PR #124 (it carries no `fact_*` parquet;
   Resolution and hand-on comments posted) → #125 ✅ PR #126 (draft picks and
   claims take their salary from the roster snapshot, then draft-time ADP;
@@ -196,7 +199,7 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   (`dim_position_ceiling` is unchanged; the owner decides when). Carried
   forward: the claim default (ADR-0019 decision 6, #130), dead money still 0, the
   roster still a ledger replay (#97). Detail
-  in `.claude/memory/RESUME.md`
+  in `RESUME.md` (removed by #633; its text is in git's history)
   → #118 (#115 ✅ PR #120): **grilled and planned 2026-10-04**, three PRs.
   PR 1 the `04s` capture change (bench view, standings probe, no roster
   calls), then the owner's capture; PR 2 `fact_period_scoring` (with
@@ -233,7 +236,7 @@ summary + link), #78 capture (PR #89), #67 (PR #90). Wave 2 (HITL) ✅:
   Periods 1 and 2 are `closed`. `pytest tests/` 468 pass. Left for #116:
   the alert, the Drift sweep, "every Starter has an entry", grace.
   Resolution posted on #118; hand-on notes on #116, #93, #97 and #96. Detail
-  in `.claude/memory/RESUME.md`;
+  in `RESUME.md` (removed by #633; its text is in git's history);
   #77 seam ✅ and #86 ✅ (stage B, 2026-10-12); #96 ✅ → #97.
 - Owner: re-enroll the Fantrax authenticator for the #92 TOTP key; #76
   provisioning.
@@ -248,7 +251,7 @@ is now due. It needs a live Fantrax session until #92 lands.
 closed. All 5 ADR-0013 decisions built and doc-truthed; #49 (implementation)
 and #50 (doc truth-up) both closed. Full design detail:
 [ADR-0013](docs/adr/0013-trade-bud-valuation-model.md),
-[trade-bud-valuation.md](.claude/memory/trade-bud-valuation.md).
+[trade-bud-valuation.md](docs/reference/trade-bud-valuation.md).
 
 Shipped via PR [#52](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/52),
 squash-merged to `main` as `d51a47e` (2026-08-03). Stale branches
@@ -264,7 +267,7 @@ correct) — fixed by rebuilding + restarting the `:8500` server, not a code
 change. Shipped via PR [#53](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/53),
 squash-merged to `main`. Live at
 <https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/>.
-Full detail: [mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md).
+Full detail: `mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history).
 
 **Flagged, not fixed (Ben chose "leave as-is for now")**: 29 rostered rows
 have both `gsis_id` and `player_key` null. 17 are an older `acquired_method=
@@ -287,7 +290,7 @@ have both `gsis_id` and `player_key` null. 17 are an older `acquired_method=
    ADP-ranked/draft-boarded has no crosswalk row. 9 of 12 known-null rows
    are likely just stale output (crosswalk already resolved them,
    `dim_roster_asset` wasn't rebuilt since). Full detail in
-   [mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md). #56 is the
+   `mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history). #56 is the
    frontier's first takeable item.
 2. **2nd live-test bug found post-PR #53, fixed and shipped**: stale
    Give/Receive totals after a team swap that empties both baskets —
@@ -304,9 +307,9 @@ Shipped via PR [#60](https://github.com/benjamininja/Python-PowerBI-DynastyFanta
 squash-merged to `main` as `7336606`. Verified: `04cc5` → `gsis_id
 00-0033897`/`exact`; `dim_roster_asset` null-identity rows 0 (was 1);
 `pytest tests/` 33 passed. Full detail:
-[mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md).
+`mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history).
 
-## [ ] ACTIVE — backlog triage from #55: #64/#61 closed, #62/#63 → grilled wayfinder maps (2026-08-04)
+## [x] CLOSED — backlog triage from #55: #64/#61 closed, #62/#63 → grilled wayfinder maps (2026-08-04)
 
 Four backlog issues filed from #55's deferred items, prioritized #64 → #62
 → #61 → #63.
@@ -323,35 +326,29 @@ Four backlog issues filed from #55's deferred items, prioritized #64 → #62
   maps (see below). Original backlog issues closed, retrofitted as each
   map's grilling ticket.
 
-**Wayfinder maps charted** (2026-08-04) — #65's task is built, #66's is
-not:
+**Wayfinder maps charted** (2026-08-04) — both tasks are built and both
+maps are closed:
 
 - [Wayfinder Map: 04z crosswalk disambiguation hardening](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/65) —
   grilling ticket [#62](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/62)
   (closed), implementation ticket
   [Task #67](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/67)
   (✅ built, PR [#90](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/90),
-  2026-09-26; map #65 has reached its destination and is still open on
-  GitHub). `disambiguate()` gets an `nfl_team` tiebreak + an
+  2026-09-26). `disambiguate()` gets an `nfl_team` tiebreak + an
   "ambiguous" flag routing genuinely-tied candidates to the review queue;
   `dim_player_alias` wired into `match_one` as a `player_key` fallback.
 - [Wayfinder Map: trade-bud waiver-activity signal](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/66) —
   grilling ticket [#63](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/63)
   (closed), implementation ticket
   [Task #68](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/68)
-  (open, unblocked). New `infer_waiver_activity(team_key)` in
+  (✅ built, 2026-10-11, PRs #142 and #144). New `infer_waiver_activity(team_key)` in
   `profiles.py`, exact mirror of `infer_trade_activity`.
 
 Full decision detail in
-[mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md).
+`mouserat-trade-bud.md`'s old text (condensed by #633; it is in git's history).
 
-### ➡ NEXT ACTION
-
-**Task #68 (waiver activity)** — open, unblocked, design fully decided
-(see memory). Re-check the tier cut points against in-season claim/drop
-counts when building; the grilled figures are preseason. #67 shipped
-2026-09-26 via PR #90 (detail in
-[mouserat-trade-bud.md](.claude/memory/mouserat-trade-bud.md)).
+**Done.** #67 shipped 2026-09-26 via PR #90, #68 on 2026-10-11 via PRs #142
+and #144.
 
 ## [x] Dead money (ADR-0016; shipped by #96, PR 2 on 2026-10-11)
 
@@ -372,7 +369,7 @@ only the preseason capture saw read from that capture), PR 2
 the ADR schedule equals Fantrax's charge to the dollar wherever the contract
 is known; the two fixes (the preseason contract, and no Dead Money for a
 drop that ends no stint) take the match from 25 to 28 of 28 teams. Detail in
-`.claude/memory/RESUME.md`.
+`RESUME.md` (removed by #633; its text is in git's history).
 
 **#96 PR 1 merged 2026-10-04 (PR #134, `ffc5c36`; does not close #96).** The
 ledger is keyed `(transaction_id, scorer_id, team_key, event_type)` and
@@ -401,12 +398,11 @@ Design closed:
   writer of `fact_roster_placement`.
 - [ADR-0019](docs/adr/0019-minor-is-a-pre-1st-contract-stage.md)
   (2026-10-02) replaces that headline. **`Minor` is the contract** held
-  while eligible (GP ≤ 19, Fantrax-computed): 0% dead money, off the clock,
-  and `1st` the period after GP > 19. Full build detail in
-`.claude/memory/project-fantasy-football.md`.
+  while eligible (20 or fewer games, as amended 2026-11-14): 0% dead money, off
+  the clock, and `1st` the period after GP > 20. Full build detail in
+`docs/reference/project-fantasy-football.md`.
 
-**Open, user-owned:** site eligibility condition 20 → 19 (pending
-co-commissioner OK); locate the Fantrax commissioner CSV-import tool and report
+**Open, user-owned:** locate the Fantrax commissioner CSV-import tool and report
 its exact columns (`--export-fa-csv` writes the 5,341-row candidate file);
 `dim_nfl_players` career-GP column (nflverse) as a cross-check on Fantrax's
 count.

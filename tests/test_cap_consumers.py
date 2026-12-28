@@ -15,7 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 BACKEND = REPO / "mouserat_trade-bud" / "backend"
-INDEX = REPO / "mouserat_trade-bud" / "frontend" / "index.html"
+INDEX = REPO / "mouserat_trade-bud" / "frontend" / "trade.html"
 sys.path.insert(0, str(REPO / "discord_bot"))
 sys.path.insert(0, str(BACKEND))
 
@@ -145,6 +145,68 @@ class TestReaderOnSyntheticFrames:
         assert da.teams_with_cap().empty
 
 
+class TestBoughtTier:
+    """#980, bylaws 11.2: a team that buys a Reinvestment Tier gets cap. A table
+    the ETL's own rule builds for such a team reaches the bot's reader and
+    trade-bud's with the higher room, this season's row only."""
+
+    @pytest.fixture
+    def built(self):
+        sys.path.insert(0, str(REPO / "notebooks"))
+        try:
+            import etl_cap
+        finally:
+            sys.path.remove(str(REPO / "notebooks"))
+
+        def build(tier):
+            teams = pd.DataFrame({"team_key": ["A01", "B01"], "original_cap": [300.0, 300.0],
+                                  "reinvestment_cap": [tier, 0.0]})
+            rows = pd.DataFrame({"team_key": ["A01", "A01", "B01"],
+                                 "roster_slot": ["Starter", "Bench", "Starter"],
+                                 "contract_id": ["1st", "3rd", "1st"],
+                                 "contract_value": [50.0, 20.0, 40.0]})
+            rows = rows.join(etl_cap.stamp_cap(rows["roster_slot"], rows["contract_value"]))
+            rows = rows.assign(season="S1")
+            dead = pd.DataFrame({"team_key": ["A01"], "season_id": ["S1"], "dead_money": [10.0]})
+            contracts = pd.DataFrame({"contract_id": ["1st", "3rd"], "contract_year": [1, 3],
+                                      "total_years": [3, 3]})
+            seasons = pd.DataFrame({"season_id": ["S1", "S2"], "season_start_year": [2026, 2027]})
+            return teams, etl_cap.team_cap(rows, dead, teams, contracts, seasons)
+        return build
+
+    def _read(self, monkeypatch, teams, table):
+        frames = {"dim_fantasy_teams": teams, "fact_team_cap": table}
+        monkeypatch.setattr(da, "read_parquet", lambda name: frames[name].copy())
+        monkeypatch.setattr(capmath, "fetch_parquet",
+                            lambda path, _cfg: frames[Path(path).stem].copy())
+        bot = capmath.teams_with_cap(CFG).set_index("team_key")
+        bud = da.teams_with_cap().set_index("team_key")
+        return bot, bud
+
+    def test_the_bot_and_trade_bud_show_the_higher_room_this_season(self, built, monkeypatch):
+        none_teams, none_table = built(0.0)
+        teams, table = built(5.0)
+        base_bot, base_bud = self._read(monkeypatch, none_teams, none_table)
+        bot, bud = self._read(monkeypatch, teams, table)
+        for got, base in ((bot, base_bot), (bud, base_bud)):
+            assert got.loc["A01", "remaining_cap_current_yr"] == 300.0 + 5.0 - 70.0 - 10.0
+            assert got.loc["A01", "remaining_cap_current_yr"] - base.loc["A01", "remaining_cap_current_yr"] == 5.0
+            assert got.loc["B01", "remaining_cap_current_yr"] == base.loc["B01", "remaining_cap_current_yr"]
+
+    def test_next_seasons_room_is_the_same_with_or_without_the_tier(self, built, monkeypatch):
+        none_teams, none_table = built(0.0)
+        teams, table = built(5.0)
+        base_bot, base_bud = self._read(monkeypatch, none_teams, none_table)
+        bot, bud = self._read(monkeypatch, teams, table)
+        for got, base in ((bot, base_bot), (bud, base_bud)):
+            assert got["remaining_cap_next_yr"].tolist() == base["remaining_cap_next_yr"].tolist()
+
+    def test_both_readers_carry_the_tier_beside_the_room(self, built, monkeypatch):
+        teams, table = built(5.0)
+        bot, bud = self._read(monkeypatch, teams, table)
+        assert bot.loc["A01", "reinvestment_cap"] == bud.loc["A01", "reinvestment_cap"] == 5.0
+
+
 class TestRiskThreshold:
     def test_cap_room_pct_is_the_tables_cap_room_over_original_cap(self):
         cap = da.read_parquet("fact_team_cap")
@@ -249,6 +311,44 @@ class TestImportedNames:
             "etl_cap", "discord_bot", "capmath", "github_fetch"}
 
 
+class TestNextSeasonSalary:
+    def test_the_helper_equals_the_etl_rule_for_every_published_contract(self):
+        sys.path.insert(0, str(REPO / "notebooks"))
+        try:
+            import etl_cap
+        finally:
+            sys.path.remove(str(REPO / "notebooks"))
+        contracts = da.read_parquet("dim_contract")
+        ids = pd.Series(contracts["contract_id"].tolist() + ["NoSuchContract"])
+        assert len(contracts) > 0
+        pd.testing.assert_series_equal(
+            da.carries_next_season(ids), etl_cap.carries_next_season(ids, contracts))
+
+    def test_a_minor_carries_and_a_last_year_does_not(self):
+        contracts = da.read_parquet("dim_contract")
+        last = contracts[contracts["contract_year"] == contracts["total_years"]]
+        assert not last.empty
+        got = da.carries_next_season(pd.Series(["Minor"] + last["contract_id"].tolist()[:1]))
+        assert bool(got.iloc[0]) and not got.iloc[1:].any()
+
+    def test_each_teams_next_season_salary_sums_to_the_next_season_charge(self):
+        roster = da.roster_with_cap_hit()
+        roster = roster.assign(next_season_salary=roster["contract_value"].astype("float64").where(
+            da.carries_next_season(roster["contract_id"]), 0.0))
+        got = roster.groupby("team_key")["next_season_salary"].sum()
+        cap = da.read_parquet("fact_team_cap")
+        want = cap[~cap["is_current_season"]].set_index("team_key")["charged_salary"]
+        assert len(want) == 28
+        diff = (got.reindex(want.index, fill_value=0.0) - want).abs()
+        assert diff.max() == 0.0, diff[diff > 0]
+
+    def test_the_assets_router_attaches_the_figure_to_players_and_picks(self):
+        text = (BACKEND / "routers" / "assets.py").read_text(encoding="utf-8")
+        assert text.count('"next_season_salary":') == 2
+        assert "contract_id" in da.roster_with_cap_hit().columns
+        assert "da.carries_next_season(" in text
+
+
 def _function(text: str, name: str) -> str:
     start = text.index(f"function {name}(")
     return text[start:text.index("\n}\n", start)]
@@ -271,9 +371,19 @@ class TestWhatIfText:
     def test_each_card_renders_its_own_result(self):
         body = " ".join(_function(self.text, "renderCapCards").split())
         assert re.search(
-            r"capCard-my.*capCardHtml\(myTeam, myTeam\.remaining_cap_current_yr, after\.my\)", body)
+            r"capCard-my.*capCardHtml\(myTeam, myTeam\.remaining_cap_current_yr, after\.my,", body)
         assert re.search(
-            r"capCard-cp.*capCardHtml\(cpTeam, cpTeam\.remaining_cap_current_yr, after\.cp\)", body)
+            r"capCard-cp.*capCardHtml\(cpTeam, cpTeam\.remaining_cap_current_yr, after\.cp,", body)
+
+    def test_the_next_season_rooms_are_wired_and_summed_from_the_payload_figure(self):
+        body = " ".join(_function(self.text, "renderCapCards").split())
+        assert re.search(r"whatIfNextSeasonRooms\( nextRoom\(myTeam\) \?\? 0, "
+                         r"nextRoom\(cpTeam\) \?\? 0, state\.give, state\.receive\)", body)
+        assert "next_season_salary" in _function(self.text, "whatIfNextSeasonRooms")
+
+    def test_the_card_has_the_two_next_season_lines(self):
+        card = _function(self.text, "capCardHtml")
+        assert "Next Season Cap Room:" in card and "Next Season Cap Room After Trade:" in card
 
     def test_the_lines_say_cap_room(self):
         card = _function(self.text, "capCardHtml")

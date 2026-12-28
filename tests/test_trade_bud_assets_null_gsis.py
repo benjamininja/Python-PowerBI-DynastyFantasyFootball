@@ -47,6 +47,11 @@ def _tables():
             "side_of_ball_sort_order": [1, 1],
             "position_sort_order": [1, 2],
         }),
+        "dim_contract": pd.DataFrame({
+            "contract_id": ["1st", "3rd"],
+            "contract_year": [1, 3],
+            "total_years": [3, 3],
+        }),
     }
 
 
@@ -58,7 +63,8 @@ def test_roster_row_without_gsis_id_takes_no_dim_or_crosswalk_values(monkeypatch
         "cap_hit": [1.0, 1.0],
         "cap_exempt": [False, False],
         "roster_slot": ["active", "active"],
-        "contract_value": [1, 1],
+        "contract_id": ["1st", "3rd"],
+        "contract_value": [5, 7],
     })
     monkeypatch.setattr(assets.da, "read_parquet", lambda name: tables[name])
     monkeypatch.setattr(assets.da, "roster_with_cap_hit", lambda: roster)
@@ -81,3 +87,5 @@ def test_roster_row_without_gsis_id_takes_no_dim_or_crosswalk_values(monkeypatch
     assert pd.isna(orphan["position"])
     assert pd.isna(orphan["name"])
     assert pd.isna(orphan["nfl_team"])
+    assert real["next_season_salary"] == 5.0
+    assert orphan["next_season_salary"] == 0.0
