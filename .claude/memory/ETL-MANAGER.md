@@ -6,15 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 17:55 UTC, session `1da7d522-e14f-4f24-a6ee-b1b39a45246a`, the lane's thirty-seventh, reset by dff-planner. **At work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. `main` is at `bf30182` (PR #1101), and its `tests` run is green.
+**Saved:** 2026-12-28, 19:05 UTC, session `1da7d522-e14f-4f24-a6ee-b1b39a45246a`, the lane's thirty-seventh, reset by dff-planner. **At work, not prepared.** No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the main checkout. `main` is at `b1ccbf8` (PR #1104); its `tests` run was still going at this save.
 
 ### Next (in order)
 
 **First: finish #551 brief 7.** PR #1101 is merged (`bf30182`, Ben's word: PR #1101 issuecomment-8159090813). Its migration waits for Ben's approval of the `apply-held` job: https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/actions/runs/52351316695 . After it: the advisors, compared with the read in that comment; and the short check of `schema-change-checks.md` on #551. `main`'s `tests` on `bf30182` is green, and `e551-poll-state` is closed out.
 
-**Second: PR #1100** (#558 brief 5). CI at `683a3b1` is red on 3 tests of `tests/test_contract_post.py`: their stubs run `main()` with no `04p`, which ruling A makes red. A fresh `e558-season-hold` changes the stubs (#558 issuecomment-8158974134). At its new Green head: a fresh `pr-code-reviewer` (effort high) for F1, F2, F3 (findings: PR #1100 issuecomment-8150684402; ruling: issuecomment-8150908156; answer: issuecomment-8151262561) and the lines changed since `2aa8ad9`; one line to dff-planner, since that test file is not in the brief; the rulings in one table on the PR; the re-proof. It waits for 2027-01-08 and Ben's word, and holds `scripts/run_pipeline.py` until its review is done.
+**Second: PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, Green is read at the new head, and dff-planner's "no breach" on `tests/test_contract_post.py` is there. Its leftover advisories are #1109 (`Tier: unset`).
 
-**Third: PR #1104** (#1099, low, no go), reviewed at `a80669b`, no blocking finding (PR #1104 issuecomment-8159223964); its builder fixed advisory F1 at `19f010e`. When it is Green: a read of that one line, the re-proof, and Ben's word, since it changes `docs/reference/data-model.md`, which is not on the closed list. **Then #980** (medium; Ben's go), which changes that file too. Its brief keeps the builder off the files of PR #1100, `notebooks/etl_checks.py` among them; line 542 there words the reinvestment charge.
+**Third: #683, then #978** (low, no go needed; one builder, one PR after the other; Ben's word merges each; #884 issuecomment-8149144881). The turn on `scripts/run_pipeline.py` is theirs now, but both cards stand in Backlog: dff-planner is asked to move them to Ready. Dispatch #683 then; not a file of #980. **#980** is at work; at its Green: the reviewer by its paths (cap files and others: `pr-code-reviewer`, effort high, with the cap-ledger-auditor's file named), one line to dff-app-manager before the merge, and Ben's word. **PR #1104** is merged (`b1ccbf8`, Ben's word: PR #1104 issuecomment-8159873026); left is the closeout of `e1099-four-texts` once `main` is green and pulled.
 
 A builder's idle session holds its worktree's lock: `claude stop <short id>`, the closeout with `--apply`, then `claude rm <short id>`.
 
@@ -29,7 +29,7 @@ A builder's idle session holds its worktree's lock: `claude stop <short id>`, th
 
 **After the first daily run that applied a dynasty decision:** post the count of corrected ranking rows on #1040. On or after 2027-01-10 the manager posts the start times on #1060.
 
-**`docs/data_model.yml` and migrations are free once the `apply-held` job of PR #1101 has ended; #980 is next there.** `scripts/run_pipeline.py` is held by #558 brief 5. In dff-planner's order (#884 issuecomment-8120512475): **#558 brief 5** has the turn and is in its review round (#558 issuecomment-8149017231; it merges from 2027-01-08 and by 2027-01-31). **Once its PR is Green, reviewed and only waits for that day, the turn passes to #683, then #978** (one builder, one PR after the other; Ben's word merges each; #884 issuecomment-8149144881); not if that PR is not Green by 2027-01-04. Brief 5's PR then takes `main` in and is re-proved before its merge question. Then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration.
+**`docs/data_model.yml` is held by #980;** the next migration waits for the `apply-held` job of PR #1101 to end. `scripts/run_pipeline.py` is held by #558 brief 5. In dff-planner's order (#884 issuecomment-8120512475): **#558 brief 5** has the turn and is in its review round (#558 issuecomment-8149017231; it merges from 2027-01-08 and by 2027-01-31). **Once its PR is Green, reviewed and only waits for that day, the turn passes to #683, then #978** (one builder, one PR after the other; Ben's word merges each; #884 issuecomment-8149144881); not if that PR is not Green by 2027-01-04. Brief 5's PR then takes `main` in and is re-proved before its merge question. Then item 4 as it stands. **#980** goes beside #558 brief 5; it adds no migration.
 
 **Ben's hand steps:** the two starts of #953 (above), and the PC's login and the first count of #1006, in a sitting of its own; Ben's two downloads are used only there. No session starts a workflow, sees a password or runs the count. A finished entry leaves the queue through dff-docs-manager.
 
@@ -50,14 +50,15 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the approval of the `apply-held` run of PR #1101 (queue entry sent to dff-docs-manager); the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the close of #559 and #1057 (above).
+- **On dff-planner:** the close of #559 and #1057 (above); the cards of #683 and #978; the read of one stub line in PR #1100; a tier for #1109.
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- `e558-season-hold`, session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`: #558 brief 5, medium, the third builder on that branch (#558 issuecomment-8158974134). Branch `worktree-e558-season-hold`, PR #1100.
-- `e1099-four-texts`, session `09972b46-796f-4f67-b289-e12e2aaecf78`: #1099, low, no go (#1099 issuecomment-8159028554). Branch `worktree-e1099-four-texts`, PR #1104.
-- Open PRs of this lane: #1100, #1104 and draft PR #827 (item 1, #1056).
+- `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
+- `e1099-four-texts`: stopped, merged (PR #1104); waits for its closeout, then `claude rm 09972b46`.
+- `e980-reinvestment`, session `b5d774a4-26ae-4e9c-9f8b-5b2300f61160`: #980, medium, on Ben's go (#980 issuecomment-8159960006). Branch `worktree-e980-reinvestment`, no PR yet.
+- Open PRs of this lane: #1100 and draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -73,11 +74,12 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
-- For the planner's count on #746 by 2027-01-18: this lane made 10 no-go dispatches, the newest #1099 (PR #1104, open); #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
+- For the planner's count on #746 by 2027-01-18: this lane made 10 no-go dispatches, the newest #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
 - 2026-12-28, 13:07 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 2 (the two builders); no readable HEAD 0; refused for another reason 4 (state branches); outside the folder 0. Count of loose branches: 0 in every class.
 
 ### Decided since the last merged state PR
 
+- 2026-12-28: Ben, "Merge #1104 (Recommended)" at `19f010e` (PR #1104 issuecomment-8159873026): merged (`b1ccbf8`).
 - 2026-12-28: Ben, "Merge #1101 (Recommended)" at `df4f961` (PR #1101 issuecomment-8159090813): merged (`bf30182`).
 - 2026-12-27: Ben asked why a player with 14 games this season is due on `1st`, and confirmed that career games count ("Yes, it stands"); the lists stay as they are.
 - 2026-12-27: Ben, "Merge #1091 (Recommended)" at `3e5969b`, after dff-planner's read: merged (`b280f11`).
