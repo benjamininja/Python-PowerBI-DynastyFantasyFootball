@@ -116,11 +116,15 @@ class DriftError(RuntimeError):
 def current_season(periods: pd.DataFrame) -> int:
     """The NFL season of the newest league season on dim_scoring_period;
     `season_id` reads `2026-2027`, and the NFL season is its first year."""
-    return int(str(periods["season_id"].max())[:4])
+    return nfl_season(periods["season_id"].max())
 
 
 def nfl_season(season_id: str) -> int:
     return int(str(season_id)[:4])
+
+
+def mapped_columns(colmap: dict[str, list[str]]) -> list[str]:
+    return sorted({c for cols in colmap.values() for c in cols})
 
 
 def rule_points(rules: pd.DataFrame, categories: pd.DataFrame) -> tuple[str, pd.Series]:
@@ -153,7 +157,7 @@ def column_map(categories: pd.DataFrame, points: pd.Series) -> tuple[dict[str, l
 def check_columns(frame: pd.DataFrame, colmap: dict[str, list[str]], what: str) -> list[str]:
     """The mapped columns, each found in `frame`. Raises naming every mapped
     column the frame lacks."""
-    wanted = sorted({c for cols in colmap.values() for c in cols})
+    wanted = mapped_columns(colmap)
     missing = [c for c in wanted if c not in frame.columns]
     if missing:
         raise ValueError(f"{len(missing)} mapped nflverse column(s) missing from the {what} frame: "
@@ -279,9 +283,7 @@ def score(frame: pd.DataFrame, keys: list[str], colmap: dict[str, list[str]],
     """Long rows, one per `keys` and category where the count is not 0, with
     `stat_count` and `points` (count times the rules' points, which are those
     of the first position in the row's `pay` tuple that pays the category,
-    else 0; `pay` defaults to the row's `position` alone). A counted stat
-    that pays 0 keeps its row."""
-    frame = frame if "pay" in frame.columns else frame.assign(pay=[(p,) for p in frame["position"]])
+    else 0). A counted stat that pays 0 keeps its row."""
     parts = []
     for cat, cols in colmap.items():
         count = frame[cols].fillna(0).sum(axis=1).astype(float)
@@ -301,7 +303,7 @@ def build_history(stats: pd.DataFrame, snaps: pd.DataFrame, players: pd.DataFram
                   points: pd.DataFrame, rules_season_id: str,
                   links: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """The two tables for the seasons in `stats` (a `reg` frame)."""
-    cols = sorted({c for cs in colmap.values() for c in cs})
+    cols = mapped_columns(colmap)
     known = set(players["gsis_id"].dropna())
     frame = stats.copy()
     frame["games"] = frame["games"].fillna(0)
@@ -491,7 +493,7 @@ def scored_weeks(wk: pd.DataFrame, keep, colmap: dict[str, list[str]], points: p
     """Our scored rows per player and Scoring Period of `keep`, for the
     league positions: each player at his own position, a two-sided player
     paid by the first listed position that pays a category."""
-    cols = sorted({c for cs in colmap.values() for c in cs})
+    cols = mapped_columns(colmap)
     wk, _ = to_players(wk[wk["period"].isin(keep)], ["gsis_id", "period"], cols, links, known)
     wk["position"] = wk["gsis_id"].map(player_positions).fillna(wk["gsis_id"].map(fantrax_pos))
     wk = wk[wk["position"].isin(LEAGUE_POSITIONS)].copy()
@@ -763,6 +765,7 @@ def main() -> int:
     for line in failures(f"{YTD_SEASON}", fig):
         print(f"[drift]   printed only, does not fail the step: {line}")
     known = set(players["gsis_id"].dropna())
+    zero_units = categories[categories["category_id"].isin(unmapped)].groupby("unit")["category_code"]
     for season_id in week_ids:
         nfl_year = nfl_season(season_id)
         per = periods_all[periods_all["season_id"] == season_id]
@@ -815,7 +818,6 @@ def main() -> int:
                   + "; ".join(f"{pos} solo {solo:g}, with assist {assist:g}, together {solo + assist:g}"
                               for pos, (solo, assist) in tackles.items()))
         gaps = unit_gaps(df)
-        zero_units = categories[categories["category_id"].isin(unmapped)].groupby("unit")["category_code"]
         for unit, codes in zero_units:
             print(f"[drift]   cost of the 0-scored {sorted(codes)} (the {unit} residual): "
                   f"{-gaps.get(unit, 0.0):+.1f} points over {len(df)} player-periods")
@@ -825,11 +827,8 @@ def main() -> int:
     print("[ok] drift inside the threshold")
 
     cur_same = (not changed and pull == [season]
-                and same_rows(stat_new, stored_stats[stored_stats["season"] == season].reset_index(drop=True),
-                              STAT_KEY)
-                and same_rows(player_new,
-                              stored_players[stored_players["season"] == season].reset_index(drop=True),
-                              PLAYER_KEY))
+                and same_rows(stat_new, stored_stats[stored_stats["season"] == season], STAT_KEY)
+                and same_rows(player_new, stored_players[stored_players["season"] == season], PLAYER_KEY))
     if cur_same:
         print(f"[ok] nothing changed for {season} and the rules are the same: nothing written")
         return 0
