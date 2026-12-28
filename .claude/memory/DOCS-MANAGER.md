@@ -72,11 +72,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 21:20Z, session `f504d621-169c-4bc7-95f5-bffb40f964ab`. At work, not prepared for a clear. dff-planner's reset of 2026-12-28, about 21:05Z, started it, and Ben's `session-dispatch` word of 2026-12-28 carried over. Not compacted since the last clear. One background command runs: it waits for free memory, for the start of #1119's builder. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
+**Saved:** 2026-12-28, 21:20Z, session `f504d621-169c-4bc7-95f5-bffb40f964ab`. At work, not prepared for a clear. dff-planner's reset of 2026-12-28, about 21:05Z, started it, and Ben's `session-dispatch` word of 2026-12-28 carried over. Not compacted since the last clear. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places and the stop text.
 
 ### Next (in order)
 
-0. **#1119** (low, one sentence in `docs/reference/data-model.md`, the row of `fact_fantasy_teams`): its card is in Ready and nothing holds the ticket. **The dispatch is held for memory** (6,499 MB free, the floor is 7,168 MB, 2026-12-28, about 21:10Z; nothing was made). Next: start `d1119-roster-columns` under the trial once the memory is there, move the card to In Progress, and edit the lane line (#1119 issuecomment-8164410861), which says that it has not started. The override is Ben's word alone. It merges on Ben's word, since `docs/reference/` is not on the closed list.
+0. **#1119** (low, one sentence in `docs/reference/data-model.md`, the row of `fact_fantasy_teams`): builder `d1119-roster-columns` works on it, started 2026-12-28, about 21:25Z, under the trial (#1119 issuecomment-8164410861). Next: at its line that the PR is green, re-prove it, post the Green note and ask Ben for his merge word, since `docs/reference/` is not on the closed list. After the closeout, one line on #746 for the trial's count.
    `main`'s `tests` run on `09de737` is green, so PR #1118 is done with.
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 21:10Z, all open tickets: no card needs a move, and no closed one stands outside Done. #1126 is new, from dff-app-manager, and has no tier, lane or milestone yet: that is dff-planner's. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run in which all four gsis Chains pass (dff-etl-manager posts it). #237 has no kind label, as a standing record. Next: at the next closeout.
 2. **The pull of the main checkout** is up to date: `09de737` (PRs #1122 and #1118), pulled 2026-12-28, about 20:43Z. Next: PR #1121 (#1056, etl) and PR #1100 (#558, etl, from 2027-01-08). The pull is due at each merge of another lane, on its manager's line; a line that asks for no reply gets none.
@@ -96,7 +96,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### In flight
 
-- No builder of this lane runs; the first in line is `d1119-roster-columns` (Next, 0).
+- Builder `d1119-roster-columns`, session `2f7b5daf-7ee2-49e1-9c4c-175479440de9`, on #1119, branch `worktree-d1119-roster-columns`; no PR yet.
 - Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: #1100, #1121 and #1124 (etl), #1123 (app).
 - The main checkout is at `09de737`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). It is `main`'s newest commit.
 
