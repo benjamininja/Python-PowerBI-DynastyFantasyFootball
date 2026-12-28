@@ -848,7 +848,7 @@ def commit_data(phase: str, week: str, push: bool, publish: list[str],
     staged = [l for l in _git("diff", "--cached", "--name-only", cwd=cwd).stdout.splitlines() if l]
     if not staged:
         return "no data changes — commit skipped"
-    bad = [p for p in staged if not re.fullmatch(r"data/[^/]+\.parquet", p)]
+    bad = [p for p in staged if p not in set(paths)]
     if bad:
         _git("reset", cwd=cwd)
         return f"ABORTED: non-allowlisted staged path(s): {bad}"
