@@ -6,30 +6,31 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 17:45 UTC, by session `321f390a-403e-4251-bfb1-33a15e405134`, not prepared: a push between preps, after dff-planner's reset of today. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carries over that reset. It has not compacted since its clear. No background command is running. The last accuracy pass was at 13:07 UTC today. Worktrees of this lane: the state worktree alone.
+**Saved:** 2026-12-28, 18:10 UTC, by session `321f390a-403e-4251-bfb1-33a15e405134`, not prepared: a push between preps, after dff-planner's reset of today. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carries over that reset. It has not compacted since its clear. One background command waits for #1065 (Waiting). The last accuracy pass was at 13:07 UTC today. Worktrees of this lane: the state worktree alone.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-**The lane has no build work at this save.** The next comes from dff-planner's tickets on #1065.
+**First: dispatch #1065** (item 3), as soon as what it waits for is there.
 
 1. **#964, one look by Ben.** The Daily Run of 2026-12-28 published `fact_rollover_label`, and the live figures match it row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it.
-2. **#999 PR 2** is **not dispatched on its old brief** (dff-planner, #999 issuecomment-8150614230): the overview becomes GM Desk's open front page. It waits for a new brief and Ben's new go.
-3. **#1065**, GM Desk as one app (sorted in issuecomment-8150613719, lines for the briefs in issuecomment-8150939736). Ben answered both queue entries by the pane on 2026-12-28, 07:04 Central: the drawing is right, dff-planner writes the tickets from it (banner, overview, team page, Trade-Bud, calendar) and asks his go on each; the Trade-Bud line gives the difference and names no winner. Next: read #1065 for those tickets; none is dispatched before its brief, tier and go.
+2. **#999 PR 2**, the overview as GM Desk's front page: Ben's go is given (#999 issuecomment-8159298491) and the new brief stands in the body, tier high. Dispatched only after #1065's PR is merged, since both change `app.html`. Ben sees it in the local preview before the merge question.
+3. **#1065**, the banner and one look: medium, heavy, builder name `a1065-banner`. Ben's go and his words for the review page's four buttons: #1065 issuecomment-8159297793, read in dff-planner's transcript. The brief is the one in the body plus those words; the dry run of 18:05 UTC was right. At the dispatch: read the ticket again, the card must stand in Ready (it stood in Backlog; dff-planner was asked), post the lane line, move the card. **Before the merge question** dff-app-manager starts `preview.py` from the PR's branch and Ben sees the three pages; a change he asks for goes into the same PR.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
 - **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), `Session:` `321f390a-403e-4251-bfb1-33a15e405134`, sent to dff-docs-manager for the queue on 2026-12-28.
-- **On the planner:** the tickets and briefs of #1065 and #999 PR 2.
+- **On the planner:** the board card of #1065 to Ready; the tickets of the team page, Trade-Bud and the calendar.
+- **For #1065:** `logo.webp` on `main` (PR #1105, a document review and Ben's merge word), then the memory floor and the heavy slot. One background command looks for the logo, then for two free dry runs in a row, and ends.
 - **On the etl lane:** #1057, the live test of the review queue page. dff-etl-manager posts the counts of the next Daily Run there ("applied again 36" expected, issuecomment-8126401616), and dff-planner closes it. #965 comes after #964 is live, and #966 of this lane after #965.
-- **`main`** stands at `3c91eea`, the Daily Run's data, its `tests` run 52321099927 green (read 2026-12-28, 17:38 UTC).
+- **`main`** stands at `bf30182` (PR #1101), its `tests` run 52351316705 green (read 2026-12-28, 18:01 UTC).
 
 ### In flight
 
-- Nothing: no builder and no open PR of this lane. No ticket of the lane is ready to dispatch.
+- Nothing: no builder and no open PR of this lane.
 
 ### Peers
 
@@ -62,6 +63,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-28, by the pane: his go for #1065 with the words of the four buttons (#1065 issuecomment-8159297793), and for #999 PR 2 after it (#999 issuecomment-8159298491).
 - Ben, 2026-12-28: his word for the merge and closeout of PR #1097 at `7708773` (PR #1097 issuecomment-8150988455), done, live as `9f04f01` (#964 issuecomment-8151078375).
 - Ben, 2026-12-28: #964 is finished with cards first, and the one table comes after it (#964 issuecomment-8149484861).
 - Ben, 2026-12-27, three answers on #964: next season's cap room takes off the kept players of every team; a team's line names every group that is not zero; the Minor to 1st card shows the published label with a note (#964 issuecomment-8127086178).
