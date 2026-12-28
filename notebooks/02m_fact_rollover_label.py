@@ -20,7 +20,9 @@
 #
 # **Builds only while the roster holds season 2026-2027.** On another roster season it
 # says so, writes nothing and succeeds, so the rows stay for the check after the
-# rollover. The 2028 ladder is #560's.
+# rollover. A roster with no read time (`roster_captured_at` empty in every row) is
+# only a replay of the ledger: the step says so, writes nothing and succeeds too
+# (#1087). The 2028 ladder is #560's.
 #
 # **A copy the rule cannot place** (a label with no rule, a kept player with no price,
 # no eligibility list, a ledger that does not reach the keep deadline, a passed keep
