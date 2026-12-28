@@ -125,8 +125,11 @@ Count: 14 steps, 14 with a test, 0 with no test.
   Test: `test_a_failed_read_says_the_contracts_could_not_be_read_and_never_looks_empty`.
 - **A file the page cannot use** shows as a failed read.
   Test: `test_a_file_the_page_cannot_use_shows_as_failed`.
-- **A failed `getSession`:** the page shows the error, neither "loading" nor the
-  sign-in.
+- **A failed `getSession`:** the page shows the error, neither "loading" nor a
+  move to `app.html`. The banner reads no session then, so it shows the button
+  "Sign in with Discord" and no "Sign out", even if the library keeps a stored
+  session. This is a known gap, left for a follow-up ticket of
+  [#1065](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1065).
   Test: `test_a_getsession_that_fails_shows_the_error_and_neither_loading_nor_sign_in`.
 
 ## 5. Done
