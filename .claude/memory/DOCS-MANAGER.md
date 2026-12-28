@@ -72,12 +72,12 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 17:41Z, session `b70d84ed-b33f-4908-b905-56a85e62ef07`. **At work, not prepared.** dff-planner reset this chat about 17:35Z. Ben typed `session-dispatch` here on 2026-12-28, and the word carries over that reset; `SKILL.md` is read whole. Not compacted since. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-28, 17:56Z, session `b70d84ed-b33f-4908-b905-56a85e62ef07`. **At work, not prepared.** dff-planner reset this chat about 17:35Z. Ben typed `session-dispatch` here on 2026-12-28, and the word carries over that reset; `SKILL.md` is read whole. Not compacted since. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-28, about 17:40Z, all open tickets: no card needs a move, and no closed one stands outside Done. #869 and #988 show as `held-closed`, and both lines are right: #869 holds until Ben's date, 2027-03-01, and #988 waits for a daily run in which all four gsis Chains pass (dff-etl-manager posts it). #237 has no kind label, as a standing record. Next: at the next closeout.
-2. **The pull of the main checkout once PR #1101 (#551, etl) is merged:** it is Green and waits for Ben's word in dff-etl-manager's chat (PR #1101 issuecomment-8151272327). #1100 (#558, etl) follows; its `tests` check was red at 17:39Z, and that is its manager's. The pull is due at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `3c91eea` (the data PR of the Daily Run), 2026-12-28, 17:40Z.
+2. **The pull of the main checkout after the next merge:** PR #1100 (#558, etl) is next; its `tests` check was red at 17:39Z, and that is its manager's. The pull is due at each merge of another lane, on its manager's line; a line that asks for no reply gets none. Last pull: `bf30182` (PR #1101, etl), 2026-12-28, 17:56Z.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    All four are posted and answered: #558 brief 5, #981, #964 (issuecomment-8127086178) and #980, the try. None is asked for now.
 4. **The bylaws draft (#864)** is corrected (#864 issuecomment-8126832893, edited 2026-12-28, 12:49Z): both of Ben's answers on point 10 stand in part B (issuecomment-8149388219, issuecomment-8150647777). dff-planner takes the rest to Ben: points 1, 15 and 16, then 2 to 5, all by 2027-03-01. Nothing for this manager until an answer comes back.
@@ -88,14 +88,15 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **dff-planner's entries in the queue file,** three Actions, `Session:` e42fa69d-98fa-4bd8-acb9-5e9232505727: "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+- **Entries of the other managers,** put in on 2026-12-28 after a check: "Look once at the published decisions on the live Contracts page" (#964, dff-app-manager, `Session:` 321f390a-403e-4251-bfb1-33a15e405134) and "Approve the drop of an unused database table" (#551, dff-etl-manager, `Session:` 1da7d522-e14f-4f24-a6ee-b1b39a45246a). Each leaves once Ben has ticked it and its manager has recorded it.
+- **dff-planner's entries in the queue file:** three Decisions of 2026-12-28 (two on #1065, one on #999; #1065 issuecomment-8159001556) and three Actions, `Session:` e42fa69d-98fa-4bd8-acb9-5e9232505727: "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Look for an import of contracts in Fantrax's commissioner pages" (#1080), answered by Ben's comment and recorded (#1080 issuecomment-8127192875), so it leaves once he marks it done, with `--with-notes`; "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 - **On dff-planner:** nothing. The three parked items of PR #1096 are sorted (#1053 issuecomment-8150935521), and each page ticket corrects its own journey page (#1065 issuecomment-8150613719).
 
 ### In flight
 
 - No builder of this lane runs.
-- Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: #1100 and #1101 (etl), and #827 (draft, #473, parked).
-- The main checkout is at `3c91eea`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). It is `main`'s newest commit, and its `tests` and `pii-scan` are green.
+- Open PRs of this manager: none. Of dff-planner: #865 (#673). The others belong elsewhere: #1100 (etl), and #827 (draft, #473, parked).
+- The main checkout is at `bf30182`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). It is `main`'s newest commit, and its `tests` and `pii-scan` are green.
 
 ### The ground
 
