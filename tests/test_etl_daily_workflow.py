@@ -153,6 +153,61 @@ def test_keepalive_list_names_every_scheduled_workflow():
     assert set(_keepalive_files()) == scheduled
 
 
+def _step(name_start: str) -> dict:
+    return next(s for s in _job(_load())["steps"] if s.get("name", "").startswith(name_start))
+
+
+def _index(name_start: str) -> int:
+    steps = _job(_load())["steps"]
+    return next(i for i, s in enumerate(steps) if s.get("name", "").startswith(name_start))
+
+
+def test_accept_shrink_input_is_an_optional_empty_string():
+    spec = _triggers(_load())["workflow_dispatch"]["inputs"]["accept_shrink"]
+    assert spec["required"] is False
+    assert spec["type"] == "string"
+    assert spec["default"] == ""
+    assert spec["description"].strip()
+
+
+def test_no_run_line_holds_an_inputs_expression():
+    for step in _job(_load())["steps"]:
+        run = step.get("run", "")
+        assert "inputs." not in run, step
+
+
+def test_scheduled_run_step_gives_run_daily_no_option():
+    step = _step("Run the Daily Run")
+    assert step["name"] == "Run the Daily Run"
+    assert step["run"] == "bash scripts/run_daily.sh"
+    assert step["if"] == "inputs.accept_shrink == ''"
+    assert "ACCEPT_SHRINK" not in step["env"]
+
+
+def test_accepting_step_passes_the_value_through_env_only():
+    step = _step("Run the Daily Run, accepting")
+    assert step["if"] == "inputs.accept_shrink != ''"
+    assert step["env"]["ACCEPT_SHRINK"] == "${{ inputs.accept_shrink }}"
+    assert step["run"] == 'bash scripts/run_daily.sh --accept-shrink "${ACCEPT_SHRINK}"'
+
+
+def test_the_two_run_steps_hold_the_same_env_but_the_value():
+    plain = dict(_step("Run the Daily Run")["env"])
+    accepting = dict(_step("Run the Daily Run, accepting")["env"])
+    accepting.pop("ACCEPT_SHRINK")
+    assert plain == accepting
+
+
+def test_the_name_check_stands_before_the_run_and_only_with_a_value():
+    check = _step("Check the accepted shrink")
+    assert check["if"] == "inputs.accept_shrink != ''"
+    assert check["env"] == {"ACCEPT_SHRINK": "${{ inputs.accept_shrink }}"}
+    assert "load_registry()" in check["run"]
+    assert "sys.exit" in check["run"]
+    assert _index("Check the accepted shrink") < _index("Run the Daily Run")
+    assert _index("Check the accepted shrink") < _index("Run the Daily Run, accepting")
+
+
 FANTRAX_NAME = re.compile(r"FANTRAX_\w*", re.IGNORECASE)
 
 
