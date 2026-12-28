@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 19:33 UTC, session `42ff3a4f-63c2-4f35-909b-45a903446ee6`, the lane's thirty-eighth, started by dff-planner's reset. **Not prepared: at work.** No compact since the last clear. (The time in the Saved of the thirty-seventh, 19:15 UTC, was about an hour ahead.) **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `a44c5f5` (PR #1110), green.
+**Saved:** 2026-12-28, 19:43 UTC, session `42ff3a4f-63c2-4f35-909b-45a903446ee6`, the lane's thirty-eighth, started by dff-planner's reset. **Not prepared: at work.** No compact since the last clear. (The time in the Saved of the thirty-seventh, 19:15 UTC, was about an hour ahead.) **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `2e86d4d` (PR #1117); its `tests` run was still going at this save.
 
 ### Next (in order)
 
-**First: PR #1117** (#683, low) at `a1d607c` is Green and reviewed, no blocking finding (PR #1117 issuecomment-8161909423). It waits for Ben's merge word, asked by button in this chat on 2026-12-28. After the merge the manager tells `e683-commit-data` to start #978 on a new branch from `origin/main`. What the review left is #1120 (`Tier: unset`).
+**First: #978** (low): `e683-commit-data` was told to start it on a new branch from `origin/main`. At its Green: `pr-code-reviewer` at effort low, the re-proof, Ben's word. #1120 (`Tier: unset`) holds what the review of PR #1117 left.
 
 **Then: #1056** (medium): a fresh `e1056-scored-seasons` finishes the PR from the state-back (#1056 issuecomment-8161860836); 02i passes Ben's bar. dff-planner is asked whether the park condition on the tackles is met (#1056 issuecomment-8161896306): its answer comes before the merge question. At the PR: draft PR #827 is closed as replaced, two review passes (600 lines or more), the packet names the supabase-auditor's file, and Ben's word merges it (a migration and a first publication).
 
@@ -54,9 +54,9 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### In flight
 
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683, then #978, low, without Ben's go (trial). Branch `worktree-e683-commit-data`, PR #1117; idle until its merge.
-- `e1056-scored-seasons`, session `0a9f7dab-c116-4a7e-b0dc-b156406edfcd` (the second; the first, `dd52caee`, is stopped at its save): #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons`, no PR yet.
-- Open PRs of this lane: #1117, #1100 and draft PR #827 (item 1, #1056).
+- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683, then #978, low, without Ben's go (trial). PR #1117 is merged (#683); #978 is at work on a new branch, no PR yet.
+- `e1056-scored-seasons`, session `0a9f7dab-c116-4a7e-b0dc-b156406edfcd` (the second; the first, `dd52caee`, is stopped at its save): #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons`, PR #1121, not reported Green yet.
+- Open PRs of this lane: #1121, #1100 and draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
@@ -77,6 +77,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ### Decided since the last merged state PR
 
+- 2026-12-28: Ben, "Merge #1117 (Recommended)" at `a1d607c` (PR #1117 issuecomment-8162156026): merged (`2e86d4d`).
 - 2026-12-28: Ben, "Merge #1110 (Recommended)" at `6249a01` (PR #1110 issuecomment-8161439771): merged (`a44c5f5`). What it left is #1115 (medium, held for Ben's answers on #864).
 - 2026-12-28: Ben, "Merge #1104 (Recommended)" at `19f010e` (PR #1104 issuecomment-8159873026): merged (`b1ccbf8`).
 - 2026-12-28: Ben, "Merge #1101 (Recommended)" at `df4f961` (PR #1101 issuecomment-8159090813): merged (`bf30182`).
