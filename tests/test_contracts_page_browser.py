@@ -1626,7 +1626,7 @@ def test_after_the_deadline_every_card_says_next_season_in_its_label_and_salary(
     assert next_line(page, "s-111") == f"{NEXT_TITLE}Not on the roster"
     assert next_line(page, "s-112") == f"{NEXT_TITLE}Check by hand"
     assert next_line(page, "s-104") == f"{NEXT_TITLE}Check by hand", "an empty label with no decision"
-    assert next_line(page, "s-103") == f"{NEXT_TITLE}Minor, $500,000"
+    assert next_line(page, "s-103") == f"{NEXT_TITLE}Minor, $500,000{FOLLOWS}", "the note stands in the same block"
     assert next_line(page, "s-130") == f"{NEXT_TITLE}X, $800,000"
     pick(page, "T2")
     assert card(page, "s-200", "T2").locator(".next-season-line").text_content() == f"{NEXT_TITLE}Check by hand", (
