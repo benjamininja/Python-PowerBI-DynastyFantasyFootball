@@ -483,7 +483,7 @@ class TestRowCountGuard:
         assert not self._accepts(_guard() + "DROP TABLE ops.t;\n", flagged={})
 
 
-_MOVE = re.compile(r"UPDATE ([a-z_]+\.[a-z0-9_]+) SET([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)' "
+_MOVE = re.compile(r"UPDATE ([a-z_]+\.[a-z0-9_]+) SET ([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)' "
                    r"WHERE ([a-z][a-z0-9_]*) = '([a-z][a-z0-9_]*)'")
 _FN_DROP = re.compile(r"DROP FUNCTION ([a-z_]+\.[a-z0-9_]+)(\(.*\))")
 _CHECK = re.compile(r"ALTER TABLE ([a-z_]+\.[a-z0-9_]+) (?:DROP CONSTRAINT [a-z0-9_]+|ADD CONSTRAINT [a-z0-9_]+ CHECK \(.*\))")
