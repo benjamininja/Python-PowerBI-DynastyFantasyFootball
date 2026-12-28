@@ -847,7 +847,8 @@ def commit_data(phase: str, week: str, push: bool, publish: list[str],
         print(f"[warn] untracked parquet left unstaged (add it by PR): {new}")
     if tracked:
         _git("add", "--", *sorted(tracked), cwd=cwd)
-    staged = [l for l in _git("diff", "--cached", "--name-only", cwd=cwd).stdout.splitlines() if l]
+    staged = [l for l in _git("diff", "--cached", "--name-only", "--no-renames",
+                              cwd=cwd).stdout.splitlines() if l]
     if not staged:
         return "no data changes — commit skipped"
     bad = [p for p in staged if p not in set(paths)]
@@ -1317,8 +1318,9 @@ def manual_refusals(names: list[str], registry: dict[str, dict], tracked: set[st
 def manual_preflight(names: list[str], cwd: Path = REPO) -> list[str]:
     """The checkout checks of --publish-manual (#616, PR #669 review), made
     before any read: the checkout is on main, and the index holds no staged
-    path but the named tables' own, since commit_data commits all it finds
-    staged and a staged Chain table would land unchecked. Raises when git
+    path but the named tables' own. commit_data stops the run on a staged
+    path outside its tables, so this check names the files before any step
+    runs, not after the export. Raises when git
     cannot say."""
     out = []
     branch = _git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)
