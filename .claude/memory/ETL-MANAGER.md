@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 12:02 UTC, session `ecec4c25-0d04-4876-901f-6c175882d7e3`, the lane's thirty-fifth, reset by dff-planner in the morning. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it was checked at this one. The chat's folder is the main checkout. `main` is at `6992551` (PR #1092); its `tests` run ended green.
+**Saved:** 2026-12-28, 12:12 UTC, session `ecec4c25-0d04-4876-901f-6c175882d7e3`, the lane's thirty-fifth, reset by dff-planner in the morning. Not prepared: the session works on. No compact since the last clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`), and it was checked at this one. The chat's folder is the main checkout. `main` is at `b02fb34` (PR #1095); its `tests` run was still going at this save.
 
 ### Next (in order)
 
-**First: merge PR #1095** (#1087): Green, reviewed and re-proved at `7b748ef` (issuecomment-8149508011), no word of Ben's needed. It waits for `main`'s `tests` run on `602dd43`, or on a newer head. After the merge: one line each to dff-app-manager and dff-planner, and one on #884 for dff-docs-manager that asks for the pull (it is in a reset and reads it there). When the pull is reported: closeout of `e1087-rollover-memory` (stopped; short id 8202f967), then `claude rm`.
+**First: closeout of `e1087-rollover-memory`** (stopped; short id 8202f967; PR #1095 merged as `b02fb34`, #1087 closed), when dff-docs-manager reports the pull asked for in #884 issuecomment-8149807483: the dry run, `--apply`, then `claude rm`. Read `main`'s `tests` run on `b02fb34`: red means a revert.
 
 **Then** follow the builders under In flight. The PR of #1093 (low, no go needed; #884 issuecomment-8149144881) merges before the one of #558 brief 5, which then takes `notebooks/etl_helpers.py` in; best on `main` before the Close Day of 2027-01-01; not beside #1045. After it, the next slot goes to **#980**.
 
@@ -48,14 +48,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
+- **On dff-planner:** where the advisory of PR #1095 rides (three texts on `02m`; issuecomment-8149508011); a home for `close_checks` of `04p` (PR #1022 issuecomment-8098760604), since brief 4a is merged without it.
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
 - `e558-season-hold`, session `b34c1fd6-d142-47a0-9142-00c63cd5f062`: #558 brief 5, medium, the second builder on that branch (#558 issuecomment-8149557405); the first ended at its save at 300K.
 - `e1093-class-year`, session `7f6d0acf-a2d5-4093-a15a-ddf3a93d4f79`: #1093, low, dispatched 2026-12-28 with no go (#1093 issuecomment-8149568424).
-- PR #1095 (#1087) at `7b748ef`: waits for `main`'s tests alone. Draft PR #827: item 1, #1056.
+- No PR of this lane is open but draft PR #827 (item 1, #1056).
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
