@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-28, 12:50Z, session dc6405f0-b551-47d4-8bf3-4fad3f306063. Not compacted. **Prepared for a clear, at the 335K stop.** No question is open in the chat and no background run is left. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 112 lines, about 17766 bytes.
+**Saved:** 2026-12-28, 12:50Z, session dc6405f0-b551-47d4-8bf3-4fad3f306063. Not compacted. **Prepared for a clear, at the 335K stop.** No question is open in the chat and no background run is left. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 112 lines, about 17764 bytes.
 
 ### Next (in order)
 
@@ -18,7 +18,7 @@ diff shows what moved and what was decided. The rules are in the
 1. **This planner, first:**
    - **PR #1100 (#558 brief 5) carries `waits:planner`:** finding F2, what a run does when it can't tell Fantrax's season; A, B or C (its issuecomment-8150684402). Rule there, take the label off; due by 2027-01-04. PR #1101 (#551 brief 7, ruling A: #551 issuecomment-8150516564) comes for a read of the change to `tests/test_migrations_gate.py`; then Ben's word merges it.
    - **#1053:** three parked items of PR #1096 to sort (its issuecomment-8149490713); then see whether the ticket can close.
-   - **#1065, GM Desk as one app.** Ben's five answers and the sorted list: its issuecomment-8150613719. The drawing is made, Ben's private canvas "GM Desk as one app mock-up" (its last comment holds the assumptions). Look at every board, correct it, put in the logo and its colors once Ben has saved the files (his queue), then put the click-through in his queue. After his answer: a new brief for #999 PR 2 and his go again; tickets for the team page (before #1024 and #1025), for Trade-Bud and for the calendar with the commissioners' form (grill its fields first; a database half in `lane:etl`); this planner's amendment to ADR-0026 decision 8. Each page ticket corrects its journey page of #1053.
+   - **#1065, GM Desk as one app.** Ben's five answers and the sorted list: its issuecomment-8150613719. The drawing is made, Ben's private canvas "GM Desk as one app mock-up" (its last comment holds the assumptions). Look at every board, correct it, put in the logo and its colors (two WebP files that Ben saved in `shared/` of the main checkout, untracked: never commit them from there), then put the click-through in his queue. After his answer: a new brief for #999 PR 2 and his go again; tickets for the team page (before #1024 and #1025), for Trade-Bud and for the calendar with the commissioners' form (grill its fields first; a database half in `lane:etl`); this planner's amendment to ADR-0026 decision 8. Each page ticket corrects its journey page of #1053.
    - **#864, the bylaws:** point 10 is answered whole (issuecomment-8149388219 and issuecomment-8150647777); dff-docs-manager edits the draft. Then Ben gets 1, 15 and 16 (text and league differ), 2 to 5 (money), the rest by 2027-03-01. Point 7 stands in #560 now.
    - **#953:** Ben's two starts are in his queue, for after a Daily Run has ended. Never in one sitting with #1006's steps. dff-etl-manager reads the published table after them; #954 waits for the result.
    - **The Daily Run of 2026-12-28** had not started at 12:48Z. dff-etl-manager posts the counts. #1057: `03z` should say applied again 36, 7 open (its issuecomment-8126401616); if so, close it. #559: the first counts of `fact_rollover_label`. #1045 and #790: nothing changes until a run applies a dynasty decision; then #1040 is live, Ben is asked for #1045 before the weekly pull that follows, and for #790 again.
@@ -58,7 +58,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: dc6405f0-b551-47d4-8bf3-4fad3f306063`: "Save the league's logo from Fantrax for GM Desk's banner" (#1065); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006). His other entry, "Look for an import of contracts in Fantrax's commissioner pages" (#1080), is answered by his comment and recorded; it leaves once he marks it done.
+**On Ben, in the queue,** `Session: dc6405f0-b551-47d4-8bf3-4fad3f306063`: "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006). His other entry, "Look for an import of contracts in Fantrax's commissioner pages" (#1080), is answered by his comment and recorded; it leaves once he marks it done.
 
 **On Ben, by hand:** what the commissioners still set for the bylaws: the number of teams that makes a Dispersal Draft go ahead, the date of cut day, the days of the auction, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j); the store's team-name list, before the shadow load (#429 issuecomment-8046100429).
 
