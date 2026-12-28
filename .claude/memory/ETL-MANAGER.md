@@ -6,15 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-28, 19:45 UTC, session `42ff3a4f-63c2-4f35-909b-45a903446ee6`, the lane's thirty-eighth, started by dff-planner's reset. **Prepared,** at the size alarm (300K). No background run of the manager is left; two builders are at work (In flight). No compact since the last clear. Every ticket and PR named here was read live with `state_refs.py` at this save; the older rulings were not read again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). The chat's folder is the lane's state worktree since a `cd`; a call on the main checkout names its full path. Current block: 93 lines, 14,943 bytes; read list about 61,000 bytes. `main` is at `2e86d4d` (PR #1117).
+**Saved:** 2026-12-28, 20:40 UTC, session `42f3b250-3362-486b-a52e-662b5f14dd1b`, the lane's thirty-ninth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. Two builders are listed (In flight); one background run of the manager, the review of PR #1122. No compact since the last clear. #1056, #978, #1120 and PRs #1121 and #1122 were read live at this start; the other tickets were not read again. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `2e86d4d` (PR #1117), its `tests` run is green.
 
 ### Next (in order)
 
-**At the start, quick:** `main`'s `tests` run on `2e86d4d` (PR #1117, run 52371336540) was still going at this save, with nothing red. If it ended red, the fix or the revert goes first.
+**First: PR #1122** (#978, low) at `0be9db1`, every check green: `pr-code-reviewer` at effort low was started at this start. Then the re-proof, Ben's word (a workflow names the script; the scheduled run passes no names, read in `scripts/run_daily.sh`), the merge. **Then #1120** (low, no-go trial; tier and order are dff-planner's) goes to the same builder, `e683-commit-data`, as a PR of its own from the new `main`; its card and its holds are read first. Then the closeout with `--branch` for each of its branches; `worktree-e683-commit-data` is merged.
 
-**First: #978** (low): `e683-commit-data` builds it on `e683-steps-names`, from `2e86d4d` (plan: #978 issuecomment-8162186440). At its Green: `pr-code-reviewer` at effort low, the re-proof, Ben's word, then the closeout with `--branch` for each of its two branches; the first branch `worktree-e683-commit-data` is merged.
-
-**Then: PR #1121** (#1056, medium), opened by the fresh `e1056-scored-seasons` and not reported Green yet; 02i passes Ben's bar (#1056 issuecomment-8161797072). In this order: draft PR #827 is closed as replaced; two review passes (600 lines or more), started together, effort high, the packet with the supabase-auditor's file; the re-proof. **The merge question waits for dff-planner's ruling** on whether the park condition on the tackles is met (asked: #1056 issuecomment-8161896306, label `waits:planner`; not ruled yet). If the map line changes, the two tables are made again. Ben's word merges it (a migration and a first publication); the advisors are read before and after.
+**Then: PR #1121** (#1056, medium). dff-planner ruled on the tackles: the map line of `3120` takes the with-assist column too, and the two tables are built again, in this PR (#1056 issuecomment-8162273315). Sent to `e1056-scored-seasons` at 20:35 UTC; its Green at `9e159a4` is not the one to re-prove. At its new Green: two review passes (600 lines or more), started together, effort high, the packet with the supabase-auditor's file and the ruling; the re-proof; Ben's word (a migration and a first publication); the advisors are read before and after. Draft PR #827 is closed as replaced.
 
 **Second: PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, and Green is read at the new head. The stub line in `tests/test_contract_post.py` is no breach (issuecomment-8161325061). Its leftover advisories are #1109 (low), the first ticket on `scripts/run_pipeline.py` after this PR.
 
@@ -50,15 +48,15 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the ruling on the tackles of #1056 (above); a tier for #1120 (from the review of PR #1117). Both have the label `waits:planner`.
+- **On dff-planner:** nothing at this save.
 - **Behind other tickets:** #522 and #523 wait on #1056. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683, then #978, low, without Ben's go (trial). PR #1117 is merged (#683); #978 is at work on `e683-steps-names`, no PR yet.
-- `e1056-scored-seasons`, session `0a9f7dab-c116-4a7e-b0dc-b156406edfcd` (the second; the first, `dd52caee`, is stopped at its save): #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons`, PR #1121, not reported Green yet.
-- Open PRs of this lane: #1121, #1100 and draft PR #827 (item 1, #1056).
+- `e683-commit-data`, session `3a7b8875-0203-4379-9853-c042d3344d2c`: #683 (PR #1117, merged), #978 (PR #1122, `e683-steps-names`), then #1120; low, without Ben's go (trial). Idle, at about 150,000 tokens.
+- `e1056-scored-seasons`, session `0a9f7dab-c116-4a7e-b0dc-b156406edfcd` (the second): #1056, medium, on Ben's go (#473 issuecomment-8097917533). Branch `worktree-e1056-scored-seasons`, PR #1121, at work on the ruling. It stood at about 218,000 tokens before that; at its save at 300K a fresh builder goes on.
+- Open PRs of this lane: #1122, #1121, #1100.
 - `CONTEXT.md` is now `GLOSSARY.md` (PR #1047, `0395abc`). `tests.yml` is free again (PR #1048, `9fcad55`); its `checks` job now also runs `tests/test_public_texts.py`, which goes red on a PR that makes a fact in `README.md` or `CONTRIBUTING.md` untrue.
 
 ### Peers
