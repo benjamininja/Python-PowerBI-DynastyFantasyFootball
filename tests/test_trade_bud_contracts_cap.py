@@ -120,6 +120,39 @@ def test_every_team_comes_sorted_with_its_two_seasons_this_one_first(monkeypatch
                                 "minors_salary": 2.0, "dead_money": 15.0, "cap_room": 20.0}
 
 
+def _etl_cap_table(tier):
+    """What the ETL's own rule publishes for T1 (a tier of `tier` bought) and T2 (none)."""
+    sys.path.insert(0, str(REPO / "notebooks"))
+    try:
+        import etl_cap
+    finally:
+        sys.path.remove(str(REPO / "notebooks"))
+    teams = pd.DataFrame({"team_key": ["T1", "T2"], "original_cap": [100.0, 100.0],
+                          "reinvestment_cap": [tier, 0.0]})
+    rows = pd.DataFrame({"team_key": ["T1", "T2"], "roster_slot": ["Starter", "Starter"],
+                         "contract_id": ["1st", "1st"], "contract_value": [60.0, 60.0], "season": "2026-2027"})
+    rows = rows.join(etl_cap.stamp_cap(rows["roster_slot"], rows["contract_value"]))
+    dead = pd.DataFrame({"team_key": ["T1"], "season_id": ["2026-2027"], "dead_money": [15.0]})
+    contracts = pd.DataFrame({"contract_id": ["1st"], "contract_year": [1], "total_years": [2]})
+    seasons = pd.DataFrame({"season_id": ["2026-2027", "2027-2028"], "season_start_year": [2026, 2027]})
+    table = etl_cap.team_cap(rows, dead, teams, contracts, seasons)
+    stamp = pd.Series(pd.NaT, index=table.index, dtype="datetime64[us, UTC]")
+    stamp[table["is_current_season"]] = CAPTURED
+    return table.assign(roster_captured_at=stamp)
+
+
+def test_a_bought_tier_raises_this_seasons_cap_room_on_the_page_and_not_next_seasons(monkeypatch):
+    seasons = {}
+    for tier in (0.0, 5.0):
+        tables = _tables()
+        tables["fact_team_cap"] = _etl_cap_table(tier)
+        seasons[tier] = _team(_run(monkeypatch, tables), "T1")["seasons"]
+    (this_0, next_0), (this_5, next_5) = seasons[0.0], seasons[5.0]
+    assert (this_0["cap_room"], this_5["cap_room"]) == (100.0 - 60.0 - 15.0, 100.0 + 5.0 - 60.0 - 15.0)
+    assert (this_0["reinvestment_cap"], this_5["reinvestment_cap"]) == (0.0, 5.0)
+    assert next_0["cap_room"] == next_5["cap_room"] and next_5["reinvestment_cap"] == 0.0
+
+
 def test_the_day_of_the_figures_is_the_current_seasons_and_null_when_it_has_none(monkeypatch):
     out = _run(monkeypatch)
     assert _team(out, "T1")["roster_captured_at"] == "2026-11-22T15:30:00+00:00"

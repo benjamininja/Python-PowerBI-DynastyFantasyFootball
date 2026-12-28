@@ -89,8 +89,8 @@ def team_cap(roster: pd.DataFrame, dead: pd.DataFrame, teams: pd.DataFrame,
     This season: the roster's stored cap_hit, so Minors and IR salary charge
     nothing and show on their own columns. Next season: every contract with a
     following year at the same salary, no slot exempt. Each row's Dead Money
-    is its own season's. reinvestment_cap is an in-season charge, so it comes
-    off this season's row only."""
+    is its own season's. reinvestment_cap is cap a team bought for the season
+    (bylaws 11.2), so it is added to this season's room only."""
     this = roster_season(roster)
     following = season_after(seasons, this)
     base = teams.set_index("team_key")[["original_cap", "reinvestment_cap"]].astype("float64")
@@ -111,8 +111,8 @@ def team_cap(roster: pd.DataFrame, dead: pd.DataFrame, teams: pd.DataFrame,
         charged_salary=by_team(carried, "contract_value"), ir_salary=0.0, minors_salary=0.0,
         dead_money=dead_money_by_team(dead, following).reindex(base.index, fill_value=0.0))
     out = pd.concat([current, upcoming]).rename_axis("team_key").reset_index()
-    out["cap_room"] = (out["original_cap"] - out["charged_salary"] - out["dead_money"]
-                       - out["reinvestment_cap"]).round(2)
+    out["cap_room"] = (out["original_cap"] + out["reinvestment_cap"] - out["charged_salary"]
+                       - out["dead_money"]).round(2)
     return (out[TEAM_CAP_COLUMNS].astype({c: "float64" for c in TEAM_CAP_FIGURES})
             .sort_values(["season_id", "team_key"], ignore_index=True))
 

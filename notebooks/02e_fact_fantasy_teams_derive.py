@@ -163,8 +163,8 @@ def cap_summary(fact: pd.DataFrame, dead: pd.DataFrame | None,
     dm = (cap.dead_money_by_team(dead, season) if dead is not None
           else pd.Series(dtype="float64", name="dead_money"))
     out = out.join(dm).fillna({"charged_salary": 0.0, "dead_money": 0.0})
-    out["cap_room"] = (out["original_cap"] - out["charged_salary"]
-                       - out["dead_money"] - out["reinvestment_cap"]).round(2)
+    out["cap_room"] = (out["original_cap"] + out["reinvestment_cap"] - out["charged_salary"]
+                       - out["dead_money"]).round(2)
     return out.reset_index()
 
 

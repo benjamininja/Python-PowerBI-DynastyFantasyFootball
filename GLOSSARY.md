@@ -150,8 +150,9 @@ stored on `fact_fantasy_teams`.
 _Avoid_: dead money (that's a dropped player's charge), salary (charged or not)
 
 **Cap Room**:
-What a team has left under the cap for a season: its cap minus charged salary,
-that season's Dead Money and, this season, its reinvestment charge. Published in
+What a team has left under the cap for a season: its cap and, this season, the
+cap it bought through a Reinvestment Tier (bylaws 11.2), minus charged salary
+and that season's Dead Money. Published in
 `fact_team_cap`, this season and next. This season is the one on the roster table,
 never the calendar. Fantrax's own figure is **Salary Remaining**, which also
 charges IR salary.

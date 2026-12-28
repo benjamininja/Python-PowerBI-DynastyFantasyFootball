@@ -145,6 +145,68 @@ class TestReaderOnSyntheticFrames:
         assert da.teams_with_cap().empty
 
 
+class TestBoughtTier:
+    """#980, bylaws 11.2: a team that buys a Reinvestment Tier gets cap. A table
+    the ETL's own rule builds for such a team reaches the bot's reader and
+    trade-bud's with the higher room, this season's row only."""
+
+    @pytest.fixture
+    def built(self):
+        sys.path.insert(0, str(REPO / "notebooks"))
+        try:
+            import etl_cap
+        finally:
+            sys.path.remove(str(REPO / "notebooks"))
+
+        def build(tier):
+            teams = pd.DataFrame({"team_key": ["A01", "B01"], "original_cap": [300.0, 300.0],
+                                  "reinvestment_cap": [tier, 0.0]})
+            rows = pd.DataFrame({"team_key": ["A01", "A01", "B01"],
+                                 "roster_slot": ["Starter", "Bench", "Starter"],
+                                 "contract_id": ["1st", "3rd", "1st"],
+                                 "contract_value": [50.0, 20.0, 40.0]})
+            rows = rows.join(etl_cap.stamp_cap(rows["roster_slot"], rows["contract_value"]))
+            rows = rows.assign(season="S1")
+            dead = pd.DataFrame({"team_key": ["A01"], "season_id": ["S1"], "dead_money": [10.0]})
+            contracts = pd.DataFrame({"contract_id": ["1st", "3rd"], "contract_year": [1, 3],
+                                      "total_years": [3, 3]})
+            seasons = pd.DataFrame({"season_id": ["S1", "S2"], "season_start_year": [2026, 2027]})
+            return teams, etl_cap.team_cap(rows, dead, teams, contracts, seasons)
+        return build
+
+    def _read(self, monkeypatch, teams, table):
+        frames = {"dim_fantasy_teams": teams, "fact_team_cap": table}
+        monkeypatch.setattr(da, "read_parquet", lambda name: frames[name].copy())
+        monkeypatch.setattr(capmath, "fetch_parquet",
+                            lambda path, _cfg: frames[Path(path).stem].copy())
+        bot = capmath.teams_with_cap(CFG).set_index("team_key")
+        bud = da.teams_with_cap().set_index("team_key")
+        return bot, bud
+
+    def test_the_bot_and_trade_bud_show_the_higher_room_this_season(self, built, monkeypatch):
+        none_teams, none_table = built(0.0)
+        teams, table = built(5.0)
+        base_bot, base_bud = self._read(monkeypatch, none_teams, none_table)
+        bot, bud = self._read(monkeypatch, teams, table)
+        for got, base in ((bot, base_bot), (bud, base_bud)):
+            assert got.loc["A01", "remaining_cap_current_yr"] == 300.0 + 5.0 - 70.0 - 10.0
+            assert got.loc["A01", "remaining_cap_current_yr"] - base.loc["A01", "remaining_cap_current_yr"] == 5.0
+            assert got.loc["B01", "remaining_cap_current_yr"] == base.loc["B01", "remaining_cap_current_yr"]
+
+    def test_next_seasons_room_is_the_same_with_or_without_the_tier(self, built, monkeypatch):
+        none_teams, none_table = built(0.0)
+        teams, table = built(5.0)
+        base_bot, base_bud = self._read(monkeypatch, none_teams, none_table)
+        bot, bud = self._read(monkeypatch, teams, table)
+        for got, base in ((bot, base_bot), (bud, base_bud)):
+            assert got["remaining_cap_next_yr"].tolist() == base["remaining_cap_next_yr"].tolist()
+
+    def test_both_readers_carry_the_tier_beside_the_room(self, built, monkeypatch):
+        teams, table = built(5.0)
+        bot, bud = self._read(monkeypatch, teams, table)
+        assert bot.loc["A01", "reinvestment_cap"] == bud.loc["A01", "reinvestment_cap"] == 5.0
+
+
 class TestRiskThreshold:
     def test_cap_room_pct_is_the_tables_cap_room_over_original_cap(self):
         cap = da.read_parquet("fact_team_cap")
