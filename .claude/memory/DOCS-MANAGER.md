@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-28, 18:25Z, session `b70d84ed-b33f-4908-b905-56a85e62ef07`. **At work, not prepared.** dff-planner reset this chat about 17:35Z. Ben typed `session-dispatch` here on 2026-12-28, and the word carries over that reset; `SKILL.md` is read whole. Not compacted since. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-28, 18:31Z, session `b70d84ed-b33f-4908-b905-56a85e62ef07`. **At work, not prepared.** dff-planner reset this chat about 17:35Z. Ben typed `session-dispatch` here on 2026-12-28, and the word carries over that reset; `SKILL.md` is read whole. Not compacted since. No background command runs. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
@@ -118,7 +118,7 @@ dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`), dff-etl-manager (`lo
 - **At the first merge of a migration with another migration PR open:** look whether `stale-prs` could post its status (PR #904 issuecomment-8033669974).
 - **At each closeout:** the branch sweep runs with no further word, merged branches on GitHub included (Ben, #237 issuecomment-8037268806). Look at what a branch of another lane holds before the apply run. Last look: 2026-12-28, after PR #1096, a dry run: the one branch it would take, `worktree-a964-decisions`, is of the app lane's running builder and was left. `closeout.py --apply` right after `claude stop` can refuse, because the lock leaves by itself in between: start again from a dry run.
 - **dff-planner's own restart is on hold** (tools PR #564, `references/reset.md`): no session sends a planner's start line, and Ben types the two lines. Asked for it, this manager puts the two lines in Ben's queue as an Action, and takes the entry out once that chat is at work. When the claim leaves a planner's queue entry on its old id, this manager puts the new id in, after a look at `claude agents --json`.
-- **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525). The last: tools PR #582 (`3946381`), 2026-12-28, session-rules 0.9.45: a pull request from outside a repository is never merged itself. Loaded at the reset of 2026-12-28. Read `references/day.md` again before Ben ends the day; the manager that writes the queue saves last.
+- **A pull notice** for the shared rules comes from tools-builder-manager to this manager alone; one that changes something under running builders goes to all three managers (#884 issuecomment-8034008525). The last: tools PR #591 (`eca969e`), 2026-12-28, version 0.9.46, rule text and the reviewer's text only, so no line went to the other managers. New for this manager: the weekly usage is read before a dispatch (`get_usage`); no session checks out, runs or merges a pull request from outside a repository; the reviewer also goes through the ticket's done conditions. This session still runs on 0.9.45 and loads the new text at its next clear. Read `references/day.md` again before Ben ends the day; the manager that writes the queue saves last.
 
 ### Decided since the last merged state PR (PR #971, 2026-12-25)
 
