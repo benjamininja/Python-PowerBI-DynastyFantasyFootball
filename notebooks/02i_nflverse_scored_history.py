@@ -26,8 +26,8 @@
 # the crosswalk's Fantrax position (the first listed one), else nflverse's,
 # both through `dim_position`; a player with no league position (OL, K, P)
 # has no rules row and is left out, counted. Games are the regular-season
-# games with a snap from 2012 on (`load_snap_counts`), stats rows before
-# (#473 Q7); a player-season with stats rows and no mapped snap game takes
+# games with a snap from 2013 on (`load_snap_counts`; nflverse's file for 2012
+# is empty), stats rows before (#473 Q7, the year put right on #1056); a player-season with stats rows and no mapped snap game takes
 # its stats-row count.
 #
 # **Fails by name** on a mapped nflverse column the frame lacks, and on a
@@ -74,7 +74,10 @@
 # all come through by themselves. A season with no rows from nflverse fails
 # the step by name and writes nothing, so a failed download never takes a
 # season out; only the newest may be missing, and only while the stored tables
-# hold no row of it (from the league's rollover to nflverse's first week).
+# hold no row of it (from the league's rollover to nflverse's first week). The
+# same holds for the snap counts: a past season from 2013 on with stats rows
+# and no regular-season snap row fails by name, since every player of it would
+# take his stats-row count as `games`; the newest may have none yet and says so.
 #
 # **Run:**  python notebooks/02i_nflverse_scored_history.py   (no login; after 01e, 04p and 01h)
 
@@ -94,7 +97,7 @@ from etl_helpers import read_table, stamp_period, write_table
 STAT_TABLE = "fact_scored_season_stat"
 PLAYER_TABLE = "fact_scored_player_season"
 SEASONS_BACK = 15         # full seasons before the current one
-SNAPS_FROM = 2012         # load_snap_counts starts here; earlier seasons count stats rows
+SNAPS_FROM = 2013         # nflverse's snap file for 2012 is empty; earlier seasons count stats rows
 REGULAR = "REG"
 LEAGUE_POSITIONS = ("QB", "RB", "WR", "TE", "DL", "LB", "DB")
 SNAP_COLUMNS = ["offense_snaps", "defense_snaps", "st_snaps"]
@@ -270,8 +273,8 @@ def assign_positions(players: pd.DataFrame, fantrax: pd.Series,
 
 def season_games(stats: pd.DataFrame, snaps: pd.DataFrame, pfr: dict,
                  links: pd.DataFrame) -> tuple[pd.Series, int]:
-    """Games per (gsis_id, season): snaps above 0 from 2012, the stats-row
-    count before. From 2012 a player-season with no mapped snap game takes
+    """Games per (gsis_id, season): snaps above 0 from 2013, the stats-row
+    count before. From 2013 a player-season with no mapped snap game takes
     its stats-row count; how many did is returned."""
     stat = stats.set_index(PLAYER_KEY)["games"]
     if snaps.empty:
@@ -364,6 +367,22 @@ def check_seasons(window: list[int], present: set, stored: set) -> list[int]:
         raise RuntimeError(f"nflverse returned no rows for season(s) {refused}: nothing is written"
                            + (f" ({newest} is stored, so it may not be missing)" if newest in refused else ""))
     return allowed
+
+
+def check_snaps(window: list[int], stats: pd.DataFrame, snaps: pd.DataFrame) -> list[int]:
+    """The seasons from SNAPS_FROM on with stats rows and no regular-season
+    snap row, and which may stay so. Only the newest may (its games then come
+    from the stats rows); a past season raises naming it, since every player
+    of it would otherwise take his stats-row count as `games`."""
+    held = (set(snaps.loc[snaps["game_type"] == REGULAR, "season"].unique().tolist())
+            if len(snaps) else set())
+    wanted = sorted(s for s in set(stats["season"].unique().tolist()) if s >= SNAPS_FROM and s in window)
+    missing = [s for s in wanted if s not in held]
+    refused = [s for s in missing if s != max(window)]
+    if refused:
+        raise RuntimeError(f"nflverse returned no regular-season snap rows for season(s) {refused} "
+                           f"though their stats rows are there: nothing is written")
+    return missing
 
 
 def same_rows(a: pd.DataFrame, b: pd.DataFrame, key: list[str]) -> bool:
@@ -746,6 +765,8 @@ def main() -> int:
     print(f"[info] block columns the frame holds: {blocks or 'none'}")
 
     stats = nfl["stats"][nfl["stats"]["season"].isin(window)]
+    for s in check_snaps(window, stats, nfl["snaps"]):
+        print(f"[info] season {s} has no regular-season snap rows yet: its games come from the stats rows")
     stat_new, player_new, info = build_history(stats, nfl["snaps"], players, crosswalk, positions,
                                                colmap, points, rules_season_id, links)
     print(f"[info] {info['dropped_ids']} player id(s) dim_nfl_players lacks were dropped; "

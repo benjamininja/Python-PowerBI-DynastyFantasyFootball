@@ -76,7 +76,8 @@ def snap(pfr, season, game, off=0.0, dfn=0.0, st=0.0):
 
 
 SNAPS = pd.DataFrame([snap("p1", 2025, "a", off=60), snap("p1", 2025, "b", off=55), snap("p1", 2025, "c", off=50),
-                      snap("p3", 2025, "a", dfn=40), snap("p3", 2025, "b"), snap("p1", 2024, "z", off=1)])
+                      snap("p3", 2025, "a", dfn=40), snap("p3", 2025, "b"), snap("p1", 2024, "z", off=1),
+                      *[snap("p1", s, f"s{s}", off=1) for s in range(2013, 2024)]])
 
 
 def week(pid, game, wk, py=0.0, tks=0.0, tka=0.0):
@@ -564,6 +565,7 @@ class TestMain:
                                                start_date=pd.Timestamp("2027-09-09"),
                                                end_date=pd.Timestamp("2027-09-17"), update_set_state=None)
         pd.concat([PERIODS, next_season]).to_parquet(tmp / "dim_scoring_period.parquet", index=False)
+        calls = serve(monkeypatch, snaps=pd.concat([SNAPS, pd.DataFrame([snap("p1", 2026, "s2026", off=1)])]))
         assert sh.main() == 0
         assert calls[-1][0] == list(range(2012, 2028))
         for table in (sh.STAT_TABLE, sh.PLAYER_TABLE):
@@ -577,6 +579,29 @@ class TestMain:
             sh.main()
         assert not (tmp / f"{sh.STAT_TABLE}.parquet").exists()
         assert not (tmp / f"{sh.PLAYER_TABLE}.parquet").exists()
+
+    def test_a_past_season_with_stats_and_no_snap_rows_fails_by_name_and_writes_nothing(self, world, monkeypatch):
+        tmp, _ = world
+        serve(monkeypatch, snaps=SNAPS[SNAPS["season"] != 2020])
+        with pytest.raises(RuntimeError, match="snap") as raised:
+            sh.main()
+        assert "2020" in str(raised.value)
+        assert not (tmp / f"{sh.STAT_TABLE}.parquet").exists()
+        assert not (tmp / f"{sh.PLAYER_TABLE}.parquet").exists()
+
+    def test_2012_with_no_snap_rows_passes_on_its_stats_rows(self, world, capsys):
+        tmp, _ = world
+        assert sh.main() == 0
+        games = etl.read_table(sh.PLAYER_TABLE).set_index(["gsis_id", "season"])["games"]
+        assert games[("g1", 2012)] == 16 and games[("g1", 2013)] == 1
+        assert "season 2012 has no regular-season snap rows" not in capsys.readouterr().out
+
+    def test_the_newest_season_with_no_snap_rows_passes_and_is_printed(self, world, capsys):
+        tmp, _ = world
+        assert sh.main() == 0
+        out = capsys.readouterr().out
+        assert "season 2026 has no regular-season snap rows yet: its games come from the stats rows" in out
+        assert (tmp / f"{sh.STAT_TABLE}.parquet").exists()
 
     def test_a_missing_newest_season_passes_while_none_of_it_is_stored(self, world, capsys, monkeypatch):
         tmp, _ = world

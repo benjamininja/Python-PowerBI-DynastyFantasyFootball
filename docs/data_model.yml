@@ -1659,7 +1659,7 @@ tables:
       One row per player and NFL season, the 15 most recent full seasons plus
       the current one (2011 to 2026 in 2026; 02i, #473 brief 4b; ADR-0023).
       season is the NFL season (2026 is the league's
-      2026-2027). games is the regular-season games: with a snap from 2012 on
+      2026-2027). games is the regular-season games: with a snap from 2013 on
       (load_snap_counts), a stats row before it, and the stats-row count where
       a player-season has no mapped snap game. position is the league
       position, QB, RB, WR, TE, DL, LB or DB: the first position Fantrax lists
