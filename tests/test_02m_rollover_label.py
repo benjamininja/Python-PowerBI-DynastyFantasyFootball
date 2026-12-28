@@ -40,7 +40,8 @@ def roster(*rows, season=SEASON):
     return pd.DataFrame({
         "season": [season] * len(rows), "team_key": [r[0] for r in rows],
         "scorer_id": [r[1] for r in rows], "gsis_id": [f"g-{r[1]}" for r in rows],
-        "contract_id": [r[2] for r in rows], "contract_value": [float(r[3]) for r in rows]})
+        "contract_id": [r[2] for r in rows], "contract_value": [float(r[3]) for r in rows],
+        "roster_captured_at": pd.Series([NOW] * len(rows), dtype=STAMP)})
 
 
 def ledger(*moves):
@@ -421,6 +422,28 @@ class TestACopyRelabelledEarly:
             (before["contract_was"].tolist(), before["salary_was"].tolist())
         pd.testing.assert_frame_equal(build(after, stored=during, **full), build(after, stored=before, **full))
 
+    @pytest.mark.parametrize("gap", ["choices", "window", "ledger", "eligibility"])
+    def test_an_input_that_cannot_be_read_for_one_run_before_the_relabel_costs_nothing(self, gap):
+        kept = choices(("T1", "a", "keep"))
+        first = roster(("T1", "a", "FA", 2_000_000), ("T1", "b", "FA", 2_000_000),
+                       ("T1", "c", "Minor", 1_000_000))
+        after = roster(("T1", "a", "X", 7_500_000), ("T1", "b", "X", 2_000_000), ("T1", "c", "2nd", 1_000_000))
+        full = dict(made=kept, price=prices(a=7_500_000), elig=eligible("c"), led=on_team(("T1", "b")))
+        broken = dict(full)
+        if gap == "choices":
+            broken["made"] = no_choices()
+        elif gap == "window":
+            broken["win"] = window().iloc[0:0]
+        elif gap == "ledger":
+            broken["led"] = ledger()
+        else:
+            broken["elig"] = NO_LIST
+        before = build(first, **full)
+        during = build(first, stored=before, **broken)
+        assert (during["contract_was"].tolist(), during["salary_was"].tolist()) == \
+            (before["contract_was"].tolist(), before["salary_was"].tolist())
+        pd.testing.assert_frame_equal(build(after, stored=during, **full), build(after, stored=before, **full))
+
     def test_a_kept_copy_on_first_says_expected_x_and_on_the_day_of_x_says_done(self):
         kept = choices(("T1", "a", "keep"))
         before = build(roster(("T1", "a", "FA", 2_000_000)), made=kept, price=prices(a=7_500_000))
@@ -642,6 +665,21 @@ class TestTheStep:
         assert "other label" in out and "'other label': 1" in out
         for secret in ("g-a", "T1", "1000000", "6000000"):
             assert secret not in out
+
+    def test_a_roster_that_is_only_a_replay_writes_nothing_and_the_stored_rows_stay(self, monkeypatch, capsys):
+        rows = roster(("T1", "c", "2nd", 4_000_000)).assign(roster_captured_at=pd.NaT)
+        stored = pd.DataFrame({"season_id": [SEASON], "team_key": ["T1"], "scorer_id": ["c"],
+                               "contract_was": ["1st"], "salary_was": [4_000_000.0]})
+        s = store_of(monkeypatch, rows, fact_rollover_label=stored)
+        assert step.main() == 0
+        assert s.writes == []
+        assert "replay" in capsys.readouterr().out
+        pd.testing.assert_frame_equal(s.tables["fact_rollover_label"], stored)
+
+    def test_a_roster_with_a_read_time_writes_as_before(self, monkeypatch):
+        s = store_of(monkeypatch, roster(("T1", "c", "2nd", 4_000_000)))
+        assert step.main() == 0
+        assert s.writes == [("fact_rollover_label", 1)]
 
     def test_a_roster_of_2027_28_leaves_the_table_alone(self, monkeypatch, capsys):
         s = store_of(monkeypatch, roster(("T1", "a", "1st", 1), season="2027-2028"))
