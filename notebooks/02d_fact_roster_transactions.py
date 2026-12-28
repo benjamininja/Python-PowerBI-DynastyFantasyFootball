@@ -1065,7 +1065,8 @@ def stint_end(departs: dict, team_key, scorer_id, joined=None, after=None):
     hold the copy before, and that drop ends the claim's stint."""
     return next((left for left in departs.get((team_key, scorer_id), ())
                  if joined is None or left.at > joined
-                 or (after is not None and left.at == joined and left.pos > after)), None)
+                 or (after is not None and left.pos is not None
+                     and left.at == joined and left.pos > after)), None)
 
 
 def index_draft_salaries(adp: pd.DataFrame, season: int) -> dict:
