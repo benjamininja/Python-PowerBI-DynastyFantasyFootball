@@ -94,8 +94,10 @@ free agent never acquired that way stays on `FA`, even when eligible. The stage
 before `1st`: off the 3-year clock, and dropping the player costs 0% (as a
 `1st` the 50% penalty applies). The player moves to `1st` in the Scoring Period
 after they pass 20 games (game 21), with the same salary, and that season is
-year 1. A full season unrostered in free agency resets the contract (bylaws
-section 12.5).
+year 1. A player on no roster in a Conference when a new season starts on
+March 1 is a plain free agent there, and the contract resets, a dropped Minor
+included (owner's ruling, 2026-12-26). Inside one season a drop keeps the
+contract.
 _Avoid_: Minors (that's the slot), stash, minor-league contract
 
 **Roster Move**:

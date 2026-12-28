@@ -1410,6 +1410,124 @@ class TestTransactionLegs:
         assert money.empty
 
 
+class TestMarchFirstReset:
+    """#553, Ben's ruling of 2026-12-26: a player on no roster in a Conference
+    when a season starts on March 1 is a plain free agent there, whatever his
+    contract was, a dropped Minor included. Inside one season a drop keeps the
+    contract (bylaws 5.4 and 12.5). A season runs March 1 to the end of
+    February, so `resolve_legs` carries a contract to a claim only from the same
+    season. No Roster State row covers a claim here: the default decides."""
+
+    ELIG = eligibility({"2026-09-17": ["p1"]})     # p1 eligible, p2 not
+    DECEMBER, JANUARY = pd.Timestamp("2026-12-10"), pd.Timestamp("2027-01-20")
+    FEBRUARY, MARCH = pd.Timestamp("2027-02-20"), pd.Timestamp("2027-03-10")
+    APRIL, MAY = pd.Timestamp("2027-04-12"), pd.Timestamp("2027-05-18")
+
+    def test_a_first_dropped_in_december_and_claimed_after_march_1_is_fa_at_the_minimum(self):
+        startup = base(("A02", 2, "1st", 9_000_000))
+        legs = [leg(rt.DROP_EVENT, "p2", "A02", when=self.DECEMBER, period=14, txn="tx1"),
+                leg(rt.CLAIM_EVENT, "p2", "A01", when=self.MARCH, period=1, txn="tx2")]
+        out = resolve(legs, source(elig=self.ELIG), startup)
+        assert out["contract_id"].tolist() == ["1st", "FA"]
+        assert out["season_id"].tolist() == [SEASON, NEXT_SEASON]
+        claim = out.iloc[1]
+        assert (claim["contract_year"], claim["contract_value"]) == (1.0, MINIMUM)
+
+    def test_an_eligible_minor_dropped_in_december_and_claimed_after_march_1_is_fa(self):
+        startup = base(("A02", 1, "Minor", 9_000_000))
+        legs = [leg(rt.DROP_EVENT, "p1", "A02", when=self.DECEMBER, period=14, txn="tx1"),
+                leg(rt.CLAIM_EVENT, "p1", "A01", when=self.MARCH, period=1, txn="tx2")]
+        out = resolve(legs, source(elig=self.ELIG), startup)
+        assert out["contract_id"].tolist() == ["Minor", "FA"]
+        assert out["contract_value"].tolist() == [9_000_000, MINIMUM]
+
+    def test_a_first_dropped_after_period_17_and_claimed_before_march_1_keeps_its_contract(self):
+        startup = base(("A02", 2, "1st", 9_000_000))
+        legs = [leg(rt.DROP_EVENT, "p2", "A02", when=self.JANUARY, period=17, txn="tx1"),
+                leg(rt.CLAIM_EVENT, "p2", "A01", when=self.FEBRUARY, period=17, txn="tx2")]
+        out = resolve(legs, source(elig=self.ELIG), startup)
+        assert out["season_id"].tolist() == [SEASON, SEASON]
+        assert out["contract_id"].tolist() == ["1st", "1st"]
+        assert out["contract_value"].tolist() == [9_000_000, 9_000_000]
+
+    def test_a_copy_held_over_march_1_dropped_in_april_and_claimed_in_may_keeps_its_contract(self):
+        startup = base(("A02", 2, "1st", 9_000_000))
+        legs = [leg(rt.DROP_EVENT, "p2", "A02", when=self.APRIL, period=1, txn="tx1"),
+                leg(rt.CLAIM_EVENT, "p2", "A01", when=self.MAY, period=1, txn="tx2")]
+        out = resolve(legs, source(elig=self.ELIG), startup)
+        assert out["season_id"].tolist() == [NEXT_SEASON, NEXT_SEASON]
+        assert out["contract_id"].tolist() == ["1st", "1st"]
+        assert out["contract_value"].tolist() == [9_000_000, 9_000_000]
+
+
+class TestClaimAndDropInOneMinute:
+    """#979: one team that claims and drops the same player inside one minute.
+    The drop goes first when the team held the copy before (it frees the spot a
+    reclaim fills) and last when it did not, so the drop finds the claim's
+    stint and the claim does not stay open."""
+
+    ELIG = eligibility({"2026-09-17": ["p1"]})
+    SECOND = pd.Timestamp("2026-09-25 09:30")
+
+    def pair(self, team="A01", when=None):
+        when = self.SECOND if when is None else when
+        return [leg(rt.CLAIM_EVENT, "p2", team, when=when, txn="tx1"),
+                leg(rt.DROP_EVENT, "p2", team, when=when, txn="tx2")]
+
+    def test_a_team_that_did_not_hold_the_copy_claims_it_before_it_drops_it(self):
+        assert [l["kind"] for l in rt.sort_legs(self.pair())] == ["claim", "drop"]
+        assert [l["kind"] for l in rt.sort_legs(list(reversed(self.pair())))] == ["claim", "drop"]
+
+    def test_a_team_that_held_the_copy_drops_it_before_it_claims_it_back(self):
+        held = {("A01", "p2")}
+        assert [l["kind"] for l in rt.sort_legs(self.pair(), held)] == ["drop", "claim"]
+
+    def test_a_team_that_picked_up_the_copy_earlier_held_it(self):
+        earlier = leg(rt.CLAIM_EVENT, "p2", "A01", when=pd.Timestamp("2026-09-24"), txn="tx0")
+        order = [(l["kind"], l["transaction_id"]) for l in rt.sort_legs([earlier] + self.pair())]
+        assert order == [("claim", "tx0"), ("drop", "tx2"), ("claim", "tx1")]
+
+    def test_a_team_that_traded_the_copy_away_no_longer_holds_it(self):
+        away = leg(rt.TRADE_IN, "p2", "A02", team_from="A01", when=pd.Timestamp("2026-09-24"),
+                   txn="tx0")
+        order = [l["kind"] for l in rt.sort_legs([away] + self.pair(), {("A01", "p2")})]
+        assert order == ["trade", "claim", "drop"]
+
+    def test_another_team_s_pair_or_a_pair_of_two_players_keeps_the_kind_order(self):
+        other = [leg(rt.CLAIM_EVENT, "p1", "A02", when=self.SECOND, txn="tx3"),
+                 leg(rt.DROP_EVENT, "p2", "A02", when=self.SECOND, txn="tx4")]
+        assert [l["kind"] for l in rt.sort_legs(other)] == ["drop", "claim"]
+
+    def test_the_claim_and_drop_of_one_minute_leave_no_stint_open(self):
+        out = resolve(self.pair(), source(elig=self.ELIG))
+        assert out["event_type"].tolist() == ["claim", "drop"]
+        assert out["event_seq"].is_monotonic_increasing
+        assert out["contract_source"].tolist()[1] != rt.NO_STINT
+        assert out["contract_id"].tolist() == ["FA", "FA"]
+
+    def test_the_claim_s_stint_ends_at_the_drop_of_the_same_instant(self):
+        at = self.SECOND
+        departs = rt.departures(rt.sort_legs(self.pair()))      # claim at 0, drop at 1
+        assert rt.stint_end(departs, "A01", "p2", at, after=0) == rt.Left(at, MOVE_PERIOD)
+        assert rt.stint_end(departs, "A01", "p2", at, after=1) is None
+        assert rt.stint_end(departs, "A01", "p2", at) is None
+
+    def test_a_reclaim_in_one_minute_still_ends_the_old_stint_at_its_drop(self):
+        startup = base(("A01", 2, "1st", 9_000_000))
+        out = resolve(self.pair(), source(elig=self.ELIG), startup)
+        assert out["event_type"].tolist() == ["drop", "claim"]
+        assert out["contract_id"].tolist() == ["1st", "1st"]
+        assert out["contract_source"].tolist()[0] != rt.NO_STINT
+
+    def test_the_claim_prices_off_the_roster_that_shows_it_before_its_drop(self):
+        # A roster read in period 4 shows the copy on A01: the claim's stint
+        # ends at its same-minute drop, so that roster is outside it.
+        src = source(state(("A01", "p2", 4, "1st", 8_000_000)), self.ELIG)
+        rows, _, _, _, priced = resolve_all(self.pair(), src)
+        assert priced == []
+        assert rows[0]["contract_value"] == MINIMUM
+
+
 class TestClaimMethod:
     """#68: a row keeps its leg's claim_method and claim_bid; neither changes
     its contract or its salary."""
