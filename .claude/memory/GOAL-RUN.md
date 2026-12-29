@@ -41,10 +41,11 @@ wins, except that it never loosens a line under that skill's "Never".
   `gh pr view <n> --json mergeStateStatus,statusCheckRollup`. The manager
   makes no local full test run for a merge;
 - the `checks` job is one of those checks (#695). It runs
-  `check_data_model.py` and `--check`, `check_sources.py --check` and
-  `run_pipeline.py --check-only`, so the manager runs none of them by
-  hand. `--check-only` fails on a Gate failure only; Review findings are
-  listed in the job's log and never fail it;
+  `check_data_model.py` and `--check`, `check_sources.py --check`,
+  `run_pipeline.py --check-only` and `tests/test_public_texts.py`, so
+  the manager runs none of them by hand. `--check-only` fails on a Gate
+  failure only; Review findings are listed in the job's log and never fail
+  it;
 - for a code PR, no blocking finding the manager upheld is still open.
   **One reviewer reads it, by this test on the changed paths** (owner,
   2026-11-29, #805): where every changed path, tests aside, is on one
@@ -204,7 +205,8 @@ Three managers run side by side, on one role text
 - **A file of another lane:** a PR changes it only where the ticket or its
   brief names it. A line or two there needs no split of the ticket. A PR
   that makes a note in `docs/reference/` untrue corrects it, whatever its
-  lane.
+  lane. Two open PRs never change the same file across lanes, a generated
+  file included: the manager who is second waits.
 - **Work in the wrong lane,** a request the owner makes in a manager's
   chat included: the manager sends the planner one line with the link
   and takes its next ticket. The planner moves the label or files the
@@ -221,9 +223,10 @@ Three managers run side by side, on one role text
   the planner while the etl lane has no manager.
 - **`scripts/run_pipeline.py` has one builder at a time.**
 - **The merge wait** is the shared one, with no line to the other managers
-  before or after a merge. The manager reads `main`'s head and its `tests`
-  run as the last call before the merge; a merge of another lane that lands
-  in those seconds is no breach, and the next report names it.
+  before or after a merge. Only dff-docs-manager gets one after it, for its
+  pull. The manager reads `main`'s head and its `tests` run as the last call
+  before the merge; a merge of another lane that lands in those seconds is
+  no breach, and the next report names it.
 - **A closeout waits for no pull:** `git fetch origin` brings the merged
   commit, and then a manager closes out the builders it dispatched.
 - **The docs manager alone** writes the owner's queue (until tools
