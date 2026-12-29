@@ -129,8 +129,18 @@ class Backend:
 @pytest.fixture()
 def tab(browser, request):
     """A fresh browser context with the fake backend, and every request it makes. The overview file
-    is the made-up one; a test that changes it routes its own over this one."""
+    is the made-up one; a test that changes it routes its own over this one. Every page the context
+    opens starts on the fixed clock NOW, so no test depends on the day it runs; a test that needs
+    another time sets its own."""
     context = browser.new_context(timezone_id=getattr(request, "param", None))
+    open_plain = context.new_page
+
+    def open_on_the_clock():
+        page = open_plain()
+        page.clock.set_fixed_time(NOW)
+        return page
+
+    context.new_page = open_on_the_clock
     trace_dir = os.environ.get("BROWSER_TRACE_DIR")
     if trace_dir:
         context.tracing.start(screenshots=True, snapshots=True)
@@ -336,14 +346,14 @@ def test_a_lost_session_with_no_sign_in_in_progress_shows_the_plain_sign_in(tab,
     context, _, _ = tab
     context.route(f"{BACKEND}/auth/v1/token**", lambda route: route.abort("connectionrefused"))
     expired = _session("owner")
-    expired["expires_at"] = int(time.time()) - 3600
+    expired["expires_at"] = NOW_EPOCH - 3600
     stored = json.dumps(json.dumps(expired))
     page = context.new_page()
     page.add_init_script(script=(
         "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
         " sessionStorage.setItem('seeded', '1');"
         f" sessionStorage.setItem({json.dumps(STORAGE_KEY)}, {stored}); }}"))
-    page.clock.install()
+    page.clock.install(time=NOW)
     page.goto(site)
     for _ in range(12):
         if page.locator(SIGNED_OUT).is_visible():
@@ -648,6 +658,26 @@ def test_a_rank_in_the_top_third_is_bold_and_tinted_by_its_side_and_by_top_third
     assert page.locator('tr[data-team="T4"] td[data-position="RB"]').evaluate(paint)[0] != "rgb(38, 54, 95)"
 
 
+def test_every_shaded_rank_stands_under_its_own_heading_in_a_row_with_several(tab, site):
+    page = open_page(tab, site)
+    got = page.evaluate("""() => {
+      const heads = Object.fromEntries([...document.querySelectorAll('#league-table thead th')]
+        .map((th) => [th.dataset.key, th.getBoundingClientRect().left]));
+      const out = [];
+      for (const tr of document.querySelectorAll('#league-table tbody tr')) {
+        const shaded = [...tr.querySelectorAll('td.rank.top')];
+        for (const td of shaded) {
+          out.push({team: tr.dataset.team, shaded: shaded.length, position: td.dataset.position,
+                    display: getComputedStyle(td).display,
+                    off: td.getBoundingClientRect().left - heads['pos:' + td.dataset.position]});
+        }
+      }
+      return out;
+    }""")
+    assert max(g["shaded"] for g in got) >= 3
+    assert all(g["display"] == "table-cell" and abs(g["off"]) < 1 for g in got), [g for g in got if abs(g["off"]) >= 1]
+
+
 def test_a_position_with_no_values_shows_a_dash_and_no_tint(tab, site):
     page = open_page(tab, site)
     cell = page.locator('tr[data-team="T6"] td[data-position="TE"]')
@@ -759,6 +789,49 @@ def test_at_390_pixels_nothing_scrolls_sideways_and_every_button_is_44_pixels_hi
     assert page.locator("#league-table td.team").first.evaluate("(e) => getComputedStyle(e).position") == "sticky"
     page.click("#columns summary")
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_the_dates_and_the_table_show_while_the_roles_are_still_being_read(tab, site, people):
+    context, _, _ = tab
+    context.route(f"{BACKEND}/rest/v1/**", lambda route: None)
+    page = context.new_page()
+    _seed(page, "owner_t3")
+    page.goto(site)
+    page.locator("#coming-list li").first.wait_for()
+    page.locator("#league-table tbody tr").first.wait_for()
+    assert page.locator("#loading").is_visible()
+    assert page.locator("#signed-out").is_hidden() and page.locator("#signed-in").is_hidden()
+
+
+def test_a_click_on_the_players_filter_keeps_the_message_of_a_sign_in_that_did_not_finish(tab, site):
+    context, _, _ = tab
+    page = context.new_page()
+    page.goto(f"{site}?code=made-up-code")
+    page.wait_for_selector(SIGNED_OUT)
+    assert "did not finish" in page.locator("#signin-error").text_content()
+    page.locator("#league-table tbody tr").first.wait_for()
+    page.click("#set-all")
+    assert page.locator("#signed-out").is_visible()
+    assert "did not finish" in page.locator("#signin-error").text_content()
+
+
+def test_a_click_on_the_players_filter_keeps_the_line_of_a_library_that_did_not_load(tab, site):
+    context, _, _ = tab
+    context.route(CDN_BUILD, lambda route: route.abort())
+    page = context.new_page()
+    page.goto(site)
+    line = "The sign-in library did not load. Reload the page to try again."
+    page.locator("#loading p", has_text=line).wait_for()
+    page.locator("#league-table tbody tr").first.wait_for()
+    page.click("#set-all")
+    assert page.locator("#loading p").text_content() == line
+    assert page.locator("#signed-out").is_hidden() and page.locator("#signed-in").is_hidden()
+
+
+def test_a_cap_room_that_rounds_to_nothing_reads_with_no_minus_sign(tab, site):
+    teams = [{**t, "cap_room": -30_000} if t["team_key"] == "T6" else t for t in OVERVIEW["teams"]]
+    got = {r["team"]: r["cells"][0] for r in rows(open_page(tab, site, file=variant(teams=teams)))}
+    assert got["T6"] == "$0.0M"
 
 
 def test_the_page_keeps_nothing_between_visits_and_writes_nothing_to_the_backend(tab, site, people):

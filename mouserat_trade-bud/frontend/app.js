@@ -42,6 +42,8 @@ const el = (id) => document.getElementById(id);
 const state = {
   read: { session: null, failed: false, teams: [], roles: [], callbackError: null },
   file: null,
+  readDone: false,
+  fileDone: false,
   conference: null,
   set: "contract",
   sort: { key: "team", dir: "asc" },
@@ -96,7 +98,7 @@ function money(value) {
     return NOT_AVAILABLE;
   }
   const millions = (Math.abs(Number(value)) / 1000000).toFixed(1);
-  return `${Number(value) < 0 ? "-" : ""}$${millions}M`;
+  return `${Number(value) < 0 && Number(millions) !== 0 ? "-" : ""}$${millions}M`;
 }
 
 function plainDay(text) {
@@ -297,6 +299,9 @@ function lineNode(line) {
 }
 
 function paintComing() {
+  if (!state.fileDone) {
+    return;
+  }
   const list = el("coming-list");
   list.replaceChildren();
   el("coming-loading").hidden = true;
@@ -417,6 +422,9 @@ function teamItem(team) {
 }
 
 function paintReader() {
+  if (!state.readDone) {
+    return;
+  }
   const read = state.read;
   if (!read.session) {
     renderSignedOut(read.callbackError);
@@ -647,7 +655,9 @@ function setPlayers(chosen) {
   state.set = chosen;
   paintControls();
   paintRows();
-  paintReader();
+  if (state.read.session) {
+    paintReader();
+  }
 }
 
 function buildLeague() {
@@ -664,17 +674,26 @@ function buildLeague() {
   paintRows();
 }
 
-function paintAll() {
-  paintReader();
+function fileArrived(file) {
+  state.file = file;
+  state.fileDone = true;
   paintComing();
   buildLeague();
+  paintReader();
+}
+
+function rolesArrived(read) {
+  state.read = read;
+  state.readDone = true;
+  paintReader();
+  paintComing();
+  if (state.file !== null) {
+    paintRows();
+  }
 }
 
 async function load() {
-  const [read, file] = await Promise.all([Desk.read(), readOverview()]);
-  state.read = read;
-  state.file = file;
-  paintAll();
+  await Promise.all([readOverview().then(fileArrived), Desk.read().then(rolesArrived)]);
 }
 
 document.addEventListener("desk:signin-failed", () => renderSignedOut("start_failed"));
@@ -700,6 +719,7 @@ if (Desk.client) {
   el("loading").querySelector("p").textContent = "The sign-in library did not load. Reload the page to try again.";
   readOverview().then((file) => {
     state.file = file;
+    state.fileDone = true;
     paintComing();
     buildLeague();
   });

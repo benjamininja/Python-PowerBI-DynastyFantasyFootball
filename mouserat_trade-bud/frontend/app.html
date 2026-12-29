@@ -9,8 +9,8 @@
 <title>GM Desk</title>
 <link rel="stylesheet" href="desk.css">
 <style>
-  .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; align-items: start; }
-  @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 1fr) 360px; } }
+  .coming-and-reader { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; align-items: start; }
+  @media (min-width: 900px) { .coming-and-reader { grid-template-columns: minmax(0, 1fr) 360px; } }
   .coming { margin: 0; padding: 0; }
   .coming li { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
   .coming li:first-child { border-top: none; padding-top: 0; }
@@ -40,7 +40,7 @@
 <body>
 <header id="desk-head" data-page="app.html" data-callback="yes"></header>
 <main>
-  <div class="top">
+  <div class="coming-and-reader">
     <section class="panel" id="coming-panel">
       <h1>Coming up</h1>
       <p class="muted" id="coming-loading">Loading…</p>
