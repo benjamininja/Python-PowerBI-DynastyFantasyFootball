@@ -6,24 +6,23 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-29, 13:23 UTC, by session `ca7231aa-916e-47fa-a044-2ac6ed1c0032`, **prepared at 300K tokens**, ready for its reset. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 included. It has not compacted since its clear. No question to Ben is open in the chat. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Current block: 78 lines and 13461 bytes. Worktrees of this lane: the state worktree and the builder's under In flight.
+**Saved:** 2026-12-29, 13:25 UTC, by session `ca7231aa-916e-47fa-a044-2ac6ed1c0032`, **prepared at 300K tokens**, ready for its reset. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 included. It has not compacted since its clear. No question to Ben is open in the chat. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Current block: 78 lines and 13035 bytes. Worktrees of this lane: the state worktree and the builder's under In flight.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#999 PR 2 = PR #1136, the overview as GM Desk's front page: Green at `b686297`** (re-proof: PR #1136 issuecomment-8186927962) and waits for Ben's word, by the queue entry under Waiting. **The first step after a reset: serve the local preview on port 8510 again,** by the recipe of #999 issuecomment-8186958132, since a clear by tool stops it and the entry sends Ben to it. On his yes: record it on the PR; read Green and `main`'s `tests` run again; merge at that head without `--delete-branch`; one line to dff-docs-manager for its pull and the entry's removal; close out the builder; open the live page once; close #999 by hand; one line to dff-planner with #1137 and #1126. On a comment: bring it to the builder.
-2. **#1126**, what the banner says when the sign-in could not be checked, and three texts: low, heavy, after #999 PR 2 and before #1107 (order: #884 issuecomment-8165179531). dff-planner reads its brief again after PR 2. Its merge needs Ben's word (`CLAUDE.md` and the site).
-3. **#964, one look by Ben.** The live figures match `fact_rollover_label` row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it. His look also shows the new banner behind the real sign-in, which nobody has seen yet.
-4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
-5. **The next pages, no go yet:** #1107, the page per team (high), and #1108, Trade-Bud as a page of GM Desk (medium), both after #1126; #1112, the Calendar page (medium), after #1108 and #1111 (etl lane). dff-planner writes the briefs of #1107 and #1108 and then asks Ben.
-6. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
+1. **#999 PR 2 = PR #1136, the overview as GM Desk's front page: Green at `b686297`** (re-proof: PR #1136 issuecomment-8186927962) and waits for Ben's word, by the queue entry under Waiting. **The first step after a reset: serve the local preview on port 8510 again,** by the recipe of #999 issuecomment-8186958132, since a clear by tool stops it and the entry sends Ben to it. On his yes: record it on the PR; read Green and `main`'s `tests` run again; merge at that head without `--delete-branch`; one line to dff-docs-manager for its pull and the entry's removal; close out the builder; open the live page once; close #999 by hand; one line to dff-planner, who then reads the brief of #1126. On a comment: bring it to the builder.
+2. **#1126**, one builder and one PR, tier low, no go needed; it took in the follow-up of PR #1136 (#1137, closed; the `expiring` moves get no line this season: #1137 issuecomment-8186956330). Heavy as its brief says. After PR #1136 has merged and one line to dff-planner, dff-planner reads the brief once against `main` and moves the card to Ready; then it is dispatched, before #1107. Its merge needs Ben's word (the site).
+3. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which is free since #964 is closed (#964 issuecomment-8186987175); dff-etl-manager was told on 2026-12-29.
+4. **The next pages, no go yet:** #1107, the page per team (high), and #1108, Trade-Bud as a page of GM Desk (medium), both after #1126; #1112, the Calendar page (medium), after #1108 and #1111 (etl lane). dff-planner writes the briefs of #1107 and #1108 and then asks Ben.
+5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** two entries with this session's id on their `Session:` line, neither answered yet (read 2026-12-29, 13:23 UTC): the Decision "Publish the league overview as GM Desk's front page?" (#999, PR #1136 at `b686297`), and the Action "Look once at the published decisions on the live Contracts page" (#964).
-- **On the planner:** the tier of #1137, the follow-up of PR #1136, with a question on the `expiring` moves (not told yet by a message of its own: the prepared line names it); the second read of #1126's brief after PR #1136, and the briefs of #1107 and #1108.
-- **On the etl lane:** #965 comes after #964 is live, and #966 of this lane after #965. #1057, the live test of the review queue page, is over and closed (#1057 issuecomment-8159325571).
+- **On Ben:** the Decision "Publish the league overview as GM Desk's front page?" (#999, PR #1136 at `b686297`), in the queue with this session's id on its `Session:` line, no answer yet (read 2026-12-29, 13:25 UTC). The Action on #964 is done and recorded; dff-docs-manager takes it out.
+- **On the planner:** the read of #1126's brief after PR #1136 has merged, and the briefs of #1107 and #1108.
+- **On the etl lane:** #965, before #966 of this lane.
 - **`main`** stands at `092966c` (PR #1134, docs), and its `tests` run is green (read 2026-12-29, 13:05 UTC). No merge of this lane before `main`'s newest run is green.
 
 ### In flight
@@ -63,6 +62,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-29, by the pane: the live Contracts page shows the published decisions; #964 is closed (#964 issuecomment-8186987175).
 - Ben, 2026-12-28, by the pane: he has seen the pages, and his word for the merge and closeout of PR #1123 at `f7f846d` (PR #1123 issuecomment-8165049921), done, live as `d79ec55`.
 - Ben, 2026-12-28, by the pane: his go for #1065 with the words of the four buttons (#1065 issuecomment-8159297793), and for #999 PR 2 after it (#999 issuecomment-8159298491).
 - Ben, 2026-12-28: his word for the merge and closeout of PR #1097 at `7708773` (PR #1097 issuecomment-8150988455), done, live as `9f04f01` (#964 issuecomment-8151078375).
