@@ -1,22 +1,15 @@
-"""The commissioners' contract lists, as an xlsx and as table lines (#545).
+"""The commissioners' contract lists, as table lines (#545).
 
-One formatter for both outputs, built only from the published
-`fact_contract_move` snapshot and `dim_fantasy_teams` (for the team name). No
-`discord` import and no ETL import: the bot's deploy root cannot reach
-`notebooks/`, and the post step of PR 3 imports this module too.
+Built only from the published `fact_contract_move` snapshot and
+`dim_fantasy_teams` (for the team name). No `discord` import and no ETL import:
+the bot's deploy root cannot reach `notebooks/`.
 """
 
 from __future__ import annotations
 
-import math
 from datetime import date
-from io import BytesIO
 
 import pandas as pd
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font
-from openpyxl.utils import get_column_letter
-from openpyxl.worksheet.table import Table, TableStyleInfo
 
 LIST_LABELS = {"minor-to-1st": "Minor → 1st", "expiring": "Expiring", "decision": "Decision"}
 LISTS = tuple(LIST_LABELS)
@@ -25,18 +18,6 @@ _LIST_NOUNS = {
     "expiring": "Expiring contracts",
     "decision": "Decision-table contracts",
 }
-
-CONFERENCES = ("A", "B")
-OTHER_TAB = "Unassigned"
-
-XLSX_COLUMNS = [
-    ("Team", "team"), ("Division", "division"), ("Player", "player_name"), ("Pos", "position"),
-    ("NFL Team", "nfl_team"), ("List", "list_label"), ("Contract now", "contract_now"),
-    ("Move to", "move_to"), ("Why", "reason"), ("NFL games", "nfl_games"),
-    ("Roster slot", "roster_slot"), ("Salary", "salary"), ("Status", "status"),
-]
-_NUMBER_FORMATS = {"nfl_games": "0", "salary": "$#,##0"}
-_MAX_COL_WIDTH = 60
 
 TABLE_COLUMNS = [
     ("Team", "team", 12), ("Player", "player_name", 18), ("Pos", "position", 3),
@@ -49,15 +30,6 @@ _FENCE = len("```\n") + len("\n```")
 def text(value: object) -> str:
     """A cell as text: a missing value (NaN, NA, None) is blank, never 'nan'."""
     return "" if value is None or pd.isna(value) else str(value)
-
-
-def number(value: object) -> int | float | None:
-    if value is None or pd.isna(value):
-        return None
-    out = float(value)
-    if not math.isfinite(out):
-        return None
-    return int(out) if out.is_integer() else out
 
 
 def prepare(lists: pd.DataFrame, teams: pd.DataFrame, list_name: str | None = None,
@@ -96,57 +68,6 @@ def status_summary(rows: pd.DataFrame) -> str:
     """`Due now 3 · Due within 7 days 9`, from the status values in the rows."""
     counts = rows["status"].map(text).value_counts()
     return " · ".join(f"{status} {n}" for status, n in counts.items() if status)
-
-
-def _tabs(rows: pd.DataFrame) -> list[tuple[str, pd.DataFrame]]:
-    tabs = [(f"Conference {c}", rows[rows["conference"] == c]) for c in CONFERENCES]
-    rest = rows[~rows["conference"].isin(CONFERENCES)]
-    if len(rest):
-        tabs.append((OTHER_TAB, rest))
-    return tabs
-
-
-def _cell(row: pd.Series, source: str) -> object:
-    value = row[source]
-    return number(value) if source in _NUMBER_FORMATS else text(value)
-
-
-def _write_tab(ws, rows: pd.DataFrame, table_name: str) -> None:
-    headers = [header for header, _ in XLSX_COLUMNS]
-    ws.append(headers)
-    for _, row in rows.iterrows():
-        ws.append([_cell(row, source) for _, source in XLSX_COLUMNS])
-    last_col, last_row = get_column_letter(len(headers)), len(rows) + 1
-    for cell in ws[1]:
-        cell.font = Font(bold=True)
-    for i, (_, source) in enumerate(XLSX_COLUMNS, start=1):
-        width = max(len(str(c.value)) for c in ws[get_column_letter(i)] if c.value is not None)
-        ws.column_dimensions[get_column_letter(i)].width = min(width + 2, _MAX_COL_WIDTH)
-        if source in _NUMBER_FORMATS:
-            for c in ws[get_column_letter(i)][1:]:
-                c.number_format = _NUMBER_FORMATS[source]
-                c.alignment = Alignment(horizontal="right")
-    ws.freeze_panes = "A2"
-    if len(rows):
-        table = Table(displayName=table_name, ref=f"A1:{last_col}{last_row}")
-        table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
-        ws.add_table(table)
-    else:
-        ws.auto_filter.ref = f"A1:{last_col}1"
-
-
-def xlsx_bytes(rows: pd.DataFrame) -> bytes:
-    """One tab per conference (A, B), each an Excel table with filters, one row
-    per roster copy. A tab with no rows holds its header only, since Excel
-    rejects a table with no data row. Rows of a team in neither conference are
-    never dropped: they get a third tab."""
-    book = Workbook()
-    book.remove(book.active)
-    for name, part in _tabs(rows):
-        _write_tab(book.create_sheet(name), part, name.replace(" ", ""))
-    out = BytesIO()
-    book.save(out)
-    return out.getvalue()
 
 
 def table_chunks(rows: pd.DataFrame) -> list[list[str]]:

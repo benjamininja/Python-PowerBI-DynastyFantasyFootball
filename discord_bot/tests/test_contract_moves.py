@@ -9,7 +9,6 @@ import asyncio
 import inspect
 import sys
 from datetime import date
-from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -19,7 +18,6 @@ import pandas as pd
 import pytest
 from discord.ext import commands
 from discord.ext.commands.view import StringView
-from openpyxl import load_workbook
 
 _BOT_DIR = Path(__file__).resolve().parent.parent
 _DATA = _BOT_DIR.parent / "data"
@@ -28,7 +26,7 @@ sys.path.insert(0, str(_BOT_DIR))
 import contract_cmd  # noqa: E402
 import contract_moves as cm  # noqa: E402
 from config import Config  # noqa: E402
-from delivery import CommandError, FileReply, ShareView, respond_with_embeds  # noqa: E402
+from delivery import CommandError, ShareView, respond_with_embeds  # noqa: E402
 
 CFG = Config(
     discord_bot_token="x", discord_guild_id=1, github_pat="x",
@@ -39,9 +37,6 @@ TEAMS = pd.DataFrame({
     "team_key": ["A01", "A02", "B01"],
     "team_name": ["Alpha", "Apex", "Bravo"],
 })
-
-HEADERS = ["Team", "Division", "Player", "Pos", "NFL Team", "List", "Contract now",
-           "Move to", "Why", "NFL games", "Roster slot", "Salary", "Status"]
 
 
 def _row(list_name: str, conference: str, team_key: str, player: str, **kw) -> dict:
@@ -81,10 +76,6 @@ def _patch(monkeypatch, moves: pd.DataFrame = MOVES, teams: pd.DataFrame = TEAMS
     monkeypatch.setattr(contract_cmd, "fetch_parquet", fetch)
 
 
-def _book(reply: FileReply):
-    return load_workbook(BytesIO(reply.data))
-
-
 def _fields(embeds) -> str:
     return "\n".join(f.value for e in embeds for f in e.fields)
 
@@ -96,82 +87,6 @@ def _check_limits(embeds) -> None:
         assert len(e.fields) <= 25
         for f in e.fields:
             assert len(f.value) <= 1024
-
-
-class TestXlsx:
-    def test_one_tab_per_conference_each_an_excel_table_with_filters(self, monkeypatch):
-        _patch(monkeypatch)
-        book = _book(contract_cmd.build_xlsx_reply(CFG, "decision"))
-        assert book.sheetnames == ["Conference A", "Conference B"]
-        for ws in book.worksheets:
-            assert len(ws.tables) == 1
-            table = next(iter(ws.tables.values()))
-            assert table.autoFilter is not None
-            assert table.ref.startswith("A1:M")
-
-    def test_columns_are_in_the_tickets_order(self, monkeypatch):
-        _patch(monkeypatch)
-        book = _book(contract_cmd.build_xlsx_reply(CFG, "decision"))
-        for ws in book.worksheets:
-            assert [c.value for c in ws[1]] == HEADERS
-
-    def test_one_row_per_copy_by_conference_in_team_then_player_order(self, monkeypatch):
-        _patch(monkeypatch)
-        book = _book(contract_cmd.build_xlsx_reply(CFG, "decision"))
-        a, b = book["Conference A"], book["Conference B"]
-        assert [r[2].value for r in a.iter_rows(min_row=2)] == ["Amy Ant", "Zed Zee", "Cal Cox"]
-        assert [r[0].value for r in a.iter_rows(min_row=2)] == ["Alpha", "Alpha", "Apex"]
-        assert [r[2].value for r in b.iter_rows(min_row=2)] == ["Bob Bee"]
-
-    def test_cells_hold_the_published_values(self, monkeypatch):
-        _patch(monkeypatch)
-        ws = _book(contract_cmd.build_xlsx_reply(CFG, "minor-to-1st"))["Conference A"]
-        values = [c.value for c in ws[2]]
-        assert values[HEADERS.index("List")] == "Minor → 1st"
-        assert values[HEADERS.index("Contract now")] == "Minor"
-        assert values[HEADERS.index("Move to")] == "1st"
-        assert values[HEADERS.index("NFL games")] == 40
-        assert values[HEADERS.index("Salary")] == 1_500_000
-        assert ws.cell(row=2, column=HEADERS.index("Salary") + 1).number_format == "$#,##0"
-
-    def test_missing_cells_are_blank_never_nan(self, monkeypatch):
-        gappy = _moves([_row("decision", "A", "A01", "Gap Guy", position=None, nfl_team=None,
-                             move_to=None, reason=float("nan"), nfl_games=None, salary=float("nan"))])
-        _patch(monkeypatch, gappy)
-        ws = _book(contract_cmd.build_xlsx_reply(CFG, "decision"))["Conference A"]
-        for header in ("Pos", "NFL Team", "Move to", "Why", "NFL games", "Salary"):
-            assert ws.cell(row=2, column=HEADERS.index(header) + 1).value in (None, "")
-
-    def test_an_infinite_number_is_blank_like_a_missing_one(self, monkeypatch):
-        odd = _moves([_row("decision", "A", "A01", "Inf Ivy", salary=float("inf"), nfl_games=3)])
-        _patch(monkeypatch, odd)
-        ws = _book(contract_cmd.build_xlsx_reply(CFG, "decision"))["Conference A"]
-        assert ws.cell(row=2, column=HEADERS.index("Salary") + 1).value is None
-        assert ws.cell(row=2, column=HEADERS.index("NFL games") + 1).value == 3
-        assert cm.number(float("-inf")) is None
-
-    def test_a_conference_with_no_rows_keeps_its_tab_with_a_header(self, monkeypatch):
-        only_a = MOVES[MOVES["conference"] == "A"]
-        _patch(monkeypatch, only_a)
-        book = _book(contract_cmd.build_xlsx_reply(CFG, "decision"))
-        assert book.sheetnames == ["Conference A", "Conference B"]
-        assert [c.value for c in book["Conference B"][1]] == HEADERS
-        assert book["Conference B"].max_row == 1
-
-    def test_a_team_in_neither_conference_is_not_dropped(self, monkeypatch):
-        odd = _moves([_row("decision", "A", "A01", "Amy Ant"),
-                      _row("decision", None, "A02", "Lost Lou")])
-        _patch(monkeypatch, odd)
-        book = _book(contract_cmd.build_xlsx_reply(CFG, "decision"))
-        assert book.sheetnames == ["Conference A", "Conference B", "Unassigned"]
-        assert book["Unassigned"]["C2"].value == "Lost Lou"
-
-    def test_the_reply_is_a_file_with_a_short_line(self, monkeypatch):
-        _patch(monkeypatch)
-        reply = contract_cmd.build_xlsx_reply(CFG, "decision")
-        assert reply.filename == "contract-moves-decision.xlsx"
-        assert reply.content.startswith("Contract moves — Decision: 4 rows.")
-        assert "Due now 3" in reply.content and "Due within 7 days 1" in reply.content
 
 
 class TestTable:
@@ -208,12 +123,6 @@ class TestTable:
             assert "Zed Zee" in body and "Amy Ant" in body
             assert "Cal Cox" not in body and "Bob Bee" not in body
             assert embeds[0].title == "Contract moves — Decision (2) · Alpha"
-
-    def test_the_team_filter_applies_to_the_xlsx_too(self, monkeypatch):
-        _patch(monkeypatch)
-        book = _book(contract_cmd.build_xlsx_reply(CFG, "decision", "bravo"))
-        assert [r[2].value for r in book["Conference B"].iter_rows(min_row=2)] == ["Bob Bee"]
-        assert book["Conference A"].max_row == 1
 
     def test_an_unknown_team_is_a_user_facing_error(self, monkeypatch):
         _patch(monkeypatch)
@@ -263,10 +172,9 @@ class TestTable:
 class TestEmptyList:
     def test_an_empty_list_says_nothing_is_due(self, monkeypatch):
         _patch(monkeypatch, MOVES[MOVES["list_name"] != "expiring"])
-        for build in (contract_cmd.build_table_embeds, contract_cmd.build_xlsx_reply):
-            with pytest.raises(CommandError) as err:
-                build(CFG, "expiring")
-            assert str(err.value) == "Nothing due on the Expiring list."
+        with pytest.raises(CommandError) as err:
+            contract_cmd.build_table_embeds(CFG, "expiring")
+        assert str(err.value) == "Nothing due on the Expiring list."
 
     def test_a_published_table_with_no_rows_is_an_empty_list(self, monkeypatch):
         _patch(monkeypatch, MOVES.iloc[0:0])
@@ -302,60 +210,53 @@ def _run(ctx: FakeCtx, share: bool, build, *args) -> None:
 
 
 class TestPrivacy:
-    def test_a_slash_xlsx_is_ephemeral_with_a_share_button(self, monkeypatch):
-        _patch(monkeypatch)
-        ctx = FakeCtx()
-        _run(ctx, False, contract_cmd.build_reply, CFG, "decision", "xlsx", None)
-        ctx.defer.assert_awaited_once_with(ephemeral=True)
-        (content,), kwargs = ctx.send.await_args
-        assert kwargs["ephemeral"] is True
-        assert isinstance(kwargs["file"], discord.File)
-        assert kwargs["file"].filename == "contract-moves-decision.xlsx"
-        assert isinstance(kwargs["view"], ShareView)
-        assert content.startswith("Contract moves — Decision")
-
     def test_a_slash_table_is_ephemeral_with_a_share_button(self, monkeypatch):
         _patch(monkeypatch)
         ctx = FakeCtx()
-        _run(ctx, False, contract_cmd.build_reply, CFG, "decision", "table", None)
+        _run(ctx, False, contract_cmd.build_table_embeds, CFG, "decision", None)
         ctx.defer.assert_awaited_once_with(ephemeral=True)
         assert all(c.kwargs["ephemeral"] is True for c in ctx.send.await_args_list)
         assert isinstance(ctx.send.await_args_list[-1].kwargs["view"], ShareView)
 
     def test_share_true_posts_in_the_channel(self, monkeypatch):
         _patch(monkeypatch)
-        for fmt in ("xlsx", "table"):
-            ctx = FakeCtx()
-            _run(ctx, True, contract_cmd.build_reply, CFG, "decision", fmt, None)
-            ctx.defer.assert_awaited_once_with(ephemeral=False)
-            ctx.send.assert_awaited()
-            assert all("ephemeral" not in c.kwargs for c in ctx.send.await_args_list)
-            ctx.author.send.assert_not_awaited()
+        ctx = FakeCtx()
+        _run(ctx, True, contract_cmd.build_table_embeds, CFG, "decision", None)
+        ctx.defer.assert_awaited_once_with(ephemeral=False)
+        ctx.send.assert_awaited()
+        assert all("ephemeral" not in c.kwargs for c in ctx.send.await_args_list)
+        ctx.author.send.assert_not_awaited()
 
     def test_a_prefix_command_in_a_public_channel_dms_the_requester(self, monkeypatch):
         _patch(monkeypatch)
-        for fmt in ("xlsx", "table"):
-            ctx = FakeCtx(slash=False)
-            _run(ctx, False, contract_cmd.build_reply, CFG, "decision", fmt, None)
-            ctx.author.send.assert_awaited()
-            ctx.send.assert_not_awaited()
-            ctx.message.add_reaction.assert_awaited_once_with("📬")
+        ctx = FakeCtx(slash=False)
+        _run(ctx, False, contract_cmd.build_table_embeds, CFG, "decision", None)
+        ctx.author.send.assert_awaited()
+        ctx.send.assert_not_awaited()
+        ctx.message.add_reaction.assert_awaited_once_with("📬")
+
+    def test_a_prefix_command_in_a_direct_message_replies_in_place(self, monkeypatch):
+        _patch(monkeypatch)
+        ctx = FakeCtx(slash=False, guild=False)
+        _run(ctx, False, contract_cmd.build_table_embeds, CFG, "decision", None)
+        ctx.send.assert_awaited()
+        ctx.author.send.assert_not_awaited()
 
     def test_closed_dms_get_the_redirect_and_no_data(self, monkeypatch):
         _patch(monkeypatch)
         ctx = FakeCtx(slash=False)
         ctx.author.send.side_effect = discord.Forbidden(SimpleNamespace(status=403, reason=""), "closed")
-        _run(ctx, False, contract_cmd.build_reply, CFG, "decision", "xlsx", None)
+        _run(ctx, False, contract_cmd.build_table_embeds, CFG, "decision", None)
         ctx.reply.assert_awaited_once()
         assert "Zed Zee" not in str(ctx.reply.await_args)
         ctx.send.assert_not_awaited()
 
-    def test_the_share_button_reposts_the_file_with_an_attribution(self, monkeypatch):
+    def test_the_share_button_reposts_the_table_with_an_attribution(self, monkeypatch):
         _patch(monkeypatch)
-        reply = contract_cmd.build_xlsx_reply(CFG, "decision")
+        embeds = contract_cmd.build_table_embeds(CFG, "decision")
 
         async def click() -> AsyncMock:
-            view = ShareView([], 7, file=reply)
+            view = ShareView(embeds, 7)
             channel = SimpleNamespace(send=AsyncMock())
             interaction = SimpleNamespace(
                 channel=channel, user=SimpleNamespace(id=7, mention="<@7>"),
@@ -367,12 +268,12 @@ class TestPrivacy:
         send = asyncio.run(click())
         kwargs = send.await_args.kwargs
         assert kwargs["content"].startswith("📢 Shared by <@7>")
-        assert kwargs["file"].filename == "contract-moves-decision.xlsx"
+        assert kwargs["embed"] is embeds[0]
 
     def test_an_empty_list_reply_is_private_text(self, monkeypatch):
         _patch(monkeypatch, MOVES[MOVES["list_name"] != "expiring"])
         ctx = FakeCtx()
-        _run(ctx, False, contract_cmd.build_reply, CFG, "expiring", "xlsx", None)
+        _run(ctx, False, contract_cmd.build_table_embeds, CFG, "expiring", None)
         ctx.send.assert_awaited_once_with("Nothing due on the Expiring list.", ephemeral=True)
 
     def test_a_failed_fetch_gives_the_generic_message_not_a_trace(self, monkeypatch):
@@ -380,13 +281,13 @@ class TestPrivacy:
             raise RuntimeError("secret detail")
         monkeypatch.setattr(contract_cmd, "fetch_parquet", boom)
         ctx = FakeCtx()
-        _run(ctx, False, contract_cmd.build_reply, CFG, "decision", "xlsx", None)
+        _run(ctx, False, contract_cmd.build_table_embeds, CFG, "decision", None)
         assert "secret detail" not in str(ctx.send.await_args)
         assert "Couldn't reach the data" in ctx.send.await_args.args[0]
 
 
 class TestCommand:
-    def test_the_slash_command_has_the_three_options_and_share(self):
+    def test_the_slash_command_has_the_list_team_and_share_options(self):
         async def build():
             bot = commands.Bot(command_prefix="!", intents=discord.Intents.default())
             await contract_cmd.setup_contract_moves(bot, CFG)
@@ -394,13 +295,12 @@ class TestCommand:
 
         command = asyncio.run(build())
         options = {p.display_name: p for p in command.parameters}
-        assert list(options) == ["list", "format", "team", "share"]
+        assert list(options) == ["list", "team", "share"]
         assert [c.value for c in options["list"].choices] == ["minor-to-1st", "expiring", "decision"]
-        assert [c.value for c in options["format"].choices] == ["xlsx", "table"]
         assert options["list"].required and not options["team"].required
         assert options["share"].default is False
 
-    def test_a_prefix_call_with_a_team_and_no_format_gets_the_usage_reply(self):
+    def test_a_prefix_call_with_a_team_reads_the_team(self):
         import bot
 
         async def drive():
@@ -411,18 +311,12 @@ class TestCommand:
                 message=MagicMock(), bot=league_bot, view=StringView("expiring ALP"),
                 prefix="!", command=command, invoked_with="contract-moves",
             )
-            with pytest.raises(commands.UserInputError) as raised:
-                await command.prepare(ctx)
-            reply = FakeCtx(slash=False)
-            reply.command, reply.prefix = command, "!"
-            await league_bot.on_command_error(reply, raised.value)
-            return reply
+            await command.prepare(ctx)
+            return ctx
 
-        reply = asyncio.run(drive())
-        reply.author.send.assert_awaited_once()
-        text = reply.author.send.await_args.args[0]
-        assert text.startswith("Usage: `!contract-moves ")
-        assert "xlsx" in text and "table" in text and "ALP" not in text
+        ctx = asyncio.run(drive())
+        assert ctx.args[-1] == "expiring"
+        assert ctx.kwargs["team"] == "ALP"
 
     def test_the_bots_setup_hook_calls_the_setup(self):
         import bot
@@ -431,7 +325,7 @@ class TestCommand:
 
 
 @pytest.mark.skipif(not (_DATA / "fact_contract_move.parquet").exists(), reason="snapshot not present")
-def test_the_published_snapshot_renders_in_both_formats(monkeypatch):
+def test_the_published_snapshot_renders_as_a_table(monkeypatch):
     def fetch(path: str, _cfg: Config) -> pd.DataFrame:
         return pd.read_parquet(_DATA / Path(path).name)
     monkeypatch.setattr(contract_cmd, "fetch_parquet", fetch)
@@ -445,6 +339,3 @@ def test_the_published_snapshot_renders_in_both_formats(monkeypatch):
         embeds = contract_cmd.build_table_embeds(CFG, list_name)
         _check_limits(embeds)
         assert f"({want})" in embeds[0].title
-        book = _book(contract_cmd.build_xlsx_reply(CFG, list_name))
-        assert book.sheetnames == ["Conference A", "Conference B"]
-        assert sum(ws.max_row - 1 for ws in book.worksheets) == want
