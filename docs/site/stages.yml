@@ -57,6 +57,7 @@ stages:
     steps:
       - {name: 01h_dim_scoring_category, summary: "Refreshes the list of scoring categories and the NFL stats each one counts."}
       - {name: 02i_nflverse_scored_history, summary: "Scores each player's past seasons with the league's scoring rules."}
+      - {name: 04q_period_points, summary: "Works out each player's points for each scoring period from NFL stats and counts how close they come to the league's team scores. It publishes nothing."}
 
   - id: fantrax_pulls
     name: Fantrax pulls

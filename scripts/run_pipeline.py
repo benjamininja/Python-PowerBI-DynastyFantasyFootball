@@ -332,6 +332,15 @@ def build_steps(profile: str | None) -> list[dict]:
         # that step is retired (#760), and a step that needs it never runs.
         {"name": "02i_nflverse_scored_history", "cmd": _script("02i_nflverse_scored_history.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["01e_dim_nfl_players", "04p_league_info", "01h_dim_scoring_category"], "chain": "baseline", "group": "pre_season"},
+        # A shadow (#522): our points per Scoring Period from nflverse against
+        # Fantrax's team scores, printed as `[shadow]` count lines (kept by
+        # run_steps for the notice). It writes no table and signs in nowhere.
+        # It sits in the baseline Chain, which holds only the scored history,
+        # so its timeout can never hold what owners read. No need: a step that
+        # is skipped holds its Chain. It runs after 04r, 04m, 01h and 02i and
+        # reads the files they leave, which are whole or absent, never partial.
+        {"name": "04q_period_points", "cmd": _script("04q_period_points.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "baseline", "group": "pre_season"},
         {"name": "04a_scrape", "cmd": _script("04a_fantrax_weekly_scrape.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "regular_season"},
         # Logged-in transaction history (04a's session, like 04v): the raw
