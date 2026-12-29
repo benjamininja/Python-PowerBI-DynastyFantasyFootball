@@ -190,7 +190,8 @@ class TestReplyPosition:
         assert got["code"].tolist()[0] == pp.NO_ROW and pd.isna(got["code"].tolist()[1])
         assert got["has_reply"].tolist() == [True, False]
 
-    @pytest.mark.parametrize("raw, want", [("DB", "DB"), (" WR,TE ", "WR,TE"), ("", None), (None, None),
+    @pytest.mark.parametrize("raw, want", [("DB", "DB"), (" WR,TE ", "WR,TE"), ("", "(empty)"),
+                                           (None, "(empty)"), (7, "(empty)"),
                                            ("@everyone hello", "(other)"), ("x" * 30, "(other)")])
     def test_a_code_with_free_text_never_reaches_a_line(self, raw, want):
         assert pp.clean_code(raw) == want
@@ -199,6 +200,21 @@ class TestReplyPosition:
         (tmp_path / "fantrax_public_rosters_2026_p01.json").write_text(json.dumps(reply(season="2025-2026")))
         (tmp_path / "fantrax_public_rosters_2026_p02.json").write_text(json.dumps(reply(period=5)))
         assert pp.read_replies(tmp_path, 2026, [1, 2, 3], TEAMS, SEASON).empty
+
+    def test_a_reply_with_no_period_is_left_out_and_a_period_echoed_as_text_is_read(self, tmp_path):
+        no_period = reply()
+        del no_period["period"]
+        (tmp_path / "fantrax_public_rosters_2026_p01.json").write_text(json.dumps(no_period))
+        (tmp_path / "fantrax_public_rosters_2026_p02.json").write_text(json.dumps(reply(period="2")))
+        got = pp.read_replies(tmp_path, 2026, [1, 2], TEAMS, SEASON)
+        assert set(got["period"]) == {2}
+
+    def test_a_starter_whose_reply_row_has_no_code_is_not_counted_as_having_no_row(self):
+        starters = pd.DataFrame({"period": [1, 1], "team_key": ["T1", "T1"], "scorer_id": ["s1", "s2"],
+                                 "gsis_id": ["g1", "g2"]})
+        replies = pd.DataFrame({"period": [1], "team_key": ["T1"], "scorer_id": ["s1"], "code": ["(empty)"]})
+        got = pp.attach_reply(starters, replies, LOOKUP)
+        assert got["code"].tolist() == ["(empty)", pp.NO_ROW]
 
 
 class TestStarters:
@@ -214,6 +230,51 @@ class TestStarters:
         assert got["g1"] == "RB" and got["g2"] == "DB" and pd.isna(got["g3"])
 
 
+class TestOwnPositionUnknown:
+    """F1 of PR #1153: a Starter with no known own position is no difference."""
+
+    def starters(self, reply_pos):
+        return pd.DataFrame({"period": [1, 1], "team_key": ["T1", "T1"], "scorer_id": ["s1", "s9"],
+                             "gsis_id": ["g1", None], "reply_pos": reply_pos, "has_reply": True,
+                             "code": ["QB", "QB"]})
+
+    def test_a_starter_with_no_known_position_is_counted_apart_and_not_as_differing(self):
+        starters = self.starters(["QB", "QB"])
+        own = pd.Series(["QB", None], dtype="object")
+        got = pp.starter_points(starters, pd.Series(dtype="float64"), pd.Series(dtype="float64"), own)
+        assert got["differs"].tolist() == [False, False]
+        assert got["own_unknown"].tolist() == [False, True]
+
+    def test_a_real_difference_is_still_counted(self):
+        starters = self.starters(["LB", "QB"])
+        own = pd.Series(["DB", None], dtype="object")
+        got = pp.starter_points(starters, pd.Series(dtype="float64"), pd.Series(dtype="float64"), own)
+        assert got["differs"].tolist() == [True, False]
+        assert got["own_unknown"].tolist() == [False, True]
+
+    def test_an_unmapped_code_is_neither(self):
+        starters = self.starters([None, None])
+        own = pd.Series(["QB", None], dtype="object")
+        got = pp.starter_points(starters, pd.Series(dtype="float64"), pd.Series(dtype="float64"), own)
+        assert not got["differs"].any() and not got["own_unknown"].any()
+
+    def test_the_line_counts_a_starter_with_no_gsis_id_and_a_reply_row_apart(self, world):
+        tmp, raw = world
+        body = reply()
+        body["rosters"]["t2"]["rosterItems"].append({"id": "s9", "position": "QB", "status": "ACTIVE"})
+        (raw / "fantrax_public_rosters_2026_p01.json").write_text(json.dumps(body), encoding="utf-8")
+        line = [x for x in lines_of(raw) if "replies read" in x][0]
+        assert "differ from own position 1; own position unknown 1; code not mapped 1;" in line
+
+    def test_the_totals_come_before_the_codes_so_a_cut_never_takes_them(self):
+        codes = [f"CODE{i:02d}" for i in range(40)]
+        starters = pd.DataFrame({"period": 1, "has_reply": True, "code": codes, "reply_pos": [None] * 40,
+                                 "differs": False, "own_unknown": False})
+        line = pp.reply_line(starters)
+        assert len(line) == 200
+        assert "40 Starters; differ from own position 0; own position unknown 0; code not mapped 40;" in line
+
+
 class TestRun:
     def test_the_lines(self, world):
         _, raw = world
@@ -225,8 +286,8 @@ class TestRun:
             "reply position no saved reply; Starters with no gsis_id 0",
             "[shadow] Period Scoring, periods 1: 3 player rows compared, 2 inside the bar, 1 outside "
             "(by position: LB 1); 1 rows with no gsis_id",
-            "[shadow] replies read, periods 1: 4 Starters by code (no row) 1, LB 1, QB 1, ZZ 1; "
-            "differ from own position 1; code not mapped 2",
+            "[shadow] replies read, periods 1: 4 Starters; differ from own position 1; own position unknown 0; "
+            "code not mapped 2; by code (no row) 1, LB 1, QB 1, ZZ 1",
             "[shadow] playoff periods 4 not compared (no Roster State, team score or Period Scoring)"]
 
     def test_the_bench_is_not_summed(self, world):

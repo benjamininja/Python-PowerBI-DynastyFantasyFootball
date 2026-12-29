@@ -68,6 +68,7 @@ EPS = 1e-9
 NO_ROW = "(no row)"
 NO_POSITION = "(none)"
 OTHER_CODE = "(other)"
+EMPTY_CODE = "(empty)"
 CODE_PATTERN = re.compile(r"[A-Za-z0-9,/_-]{1,12}")
 
 
@@ -145,12 +146,13 @@ def position_map(gsis_ids, player_positions: pd.Series, fantrax_pos: pd.Series) 
     return player_positions.reindex(ids).astype("object").fillna(fantrax_pos.reindex(ids).astype("object"))
 
 
-def clean_code(code) -> str | None:
+def clean_code(code) -> str:
     """A reply's `position` code as printed: a short code of letters, digits
     and `, / _ -`, else `(other)`, so a line never carries free text from the
-    reply. Empty or missing stays empty."""
+    reply. An empty or non-text code is `(empty)`, which is not a Starter
+    missing from the reply (`(no row)`)."""
     if not isinstance(code, str) or not code.strip():
-        return None
+        return EMPTY_CODE
     code = code.strip()
     return code if CODE_PATTERN.fullmatch(code) else OTHER_CODE
 
@@ -167,7 +169,11 @@ def read_replies(raw_dir, year: int, periods, teams: pd.DataFrame, season_id: st
         if not path.exists():
             continue
         body = json.loads(path.read_text(encoding="utf-8"))
-        if body.get("season_id") not in (None, season_id) or body.get("period") != period:
+        try:
+            echoed = int(body.get("period"))
+        except (TypeError, ValueError):
+            continue
+        if body.get("season_id") not in (None, season_id) or echoed != int(period):
             continue
         for team_id, roster in (body.get("rosters") or {}).items():
             for item in (roster or {}).get("rosterItems") or []:
@@ -206,8 +212,9 @@ def starter_points(starters: pd.DataFrame, ours: pd.Series, at_reply: pd.Series,
                    own_pos: pd.Series) -> pd.DataFrame:
     """`starters` with `own` (his points at the position `02i` pays him: 0 for
     a Starter with no gsis_id or no points), `reply` (at the reply position
-    where it is mapped, else `own`) and `differs` (the reply position is
-    mapped and is not his own)."""
+    where it is mapped, else `own`), `differs` (the reply position is mapped
+    and is not his own known position) and `own_unknown` (it is mapped and he
+    has no known own position, so there is nothing to differ from)."""
     out = starters.copy()
     by_player = pd.MultiIndex.from_arrays([out["gsis_id"], out["period"]])
     out["own"] = ours.reindex(by_player).fillna(0.0).to_numpy()
@@ -215,7 +222,9 @@ def starter_points(starters: pd.DataFrame, ours: pd.Series, at_reply: pd.Series,
     by_slot = pd.MultiIndex.from_arrays([out["gsis_id"], out["period"], out["reply_pos"]])
     paid = at_reply.reindex(by_slot).fillna(0.0).to_numpy()
     out["reply"] = pd.Series(paid, index=out.index).where(mapped, out["own"])
-    out["differs"] = mapped & (out["reply_pos"] != own_pos.reindex(out.index))
+    own = own_pos.reindex(out.index)
+    out["own_unknown"] = mapped & own.isna()
+    out["differs"] = mapped & own.notna() & (out["reply_pos"] != own)
     return out
 
 
@@ -238,17 +247,19 @@ def team_lines(starters: pd.DataFrame, matchup: pd.DataFrame, season_id: str) ->
 
 
 def reply_line(starters: pd.DataFrame) -> str:
-    """Starters per reply position code in the periods with a saved reply, how
-    many of them are paid at a position other than their own, and how many
-    codes did not map."""
+    """The Starters of the periods with a saved reply: how many differ from
+    their own known position, how many have no known own position, how many
+    codes did not map, and then the Starters per code (last, since the list
+    is open-ended and the line is cut at LINE_MAX)."""
     got = starters[starters["has_reply"]]
     if got.empty:
         return shadow("no roster reply is saved for the periods compared: reply position not compared")
     codes = Counter(got["code"])
     per_code = ", ".join(f"{c} {n}" for c, n in sorted(codes.items()))
-    return shadow(f"replies read, periods {spans(got['period'])}: {len(got)} Starters by code {per_code}; "
+    return shadow(f"replies read, periods {spans(got['period'])}: {len(got)} Starters; "
                   f"differ from own position {int(got['differs'].sum())}; "
-                  f"code not mapped {int(got['reply_pos'].isna().sum())}")
+                  f"own position unknown {int(got['own_unknown'].sum())}; "
+                  f"code not mapped {int(got['reply_pos'].isna().sum())}; by code {per_code}")
 
 
 def scoring_line(scoring: pd.DataFrame, ours: pd.Series, scorer_gsis: pd.Series, own_pos: pd.Series) -> str:
