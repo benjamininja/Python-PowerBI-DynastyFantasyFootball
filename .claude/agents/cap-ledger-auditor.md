@@ -46,8 +46,8 @@ to assume it is not and go looking.
   "works". Not deviations, since each is recorded: Dead Money in `02f`
   (`fact_dead_money`); the live DAX measures in `pbi/` (they must follow the
   slicers); `data_access.carries_next_season` (ADR-0016's #97 amendment,
-  decision 7); and what `CLAUDE.md`, the `mouserat_trade-bud/` section, names
-  for the site's pages. Check that each still gives the rule's answer.
+  decision 7); and what `mouserat_trade-bud/CLAUDE.md` names for the site's
+  pages. Check that each still gives the rule's answer.
 - Check test coverage against ADR-0008: name the missing test, not just
   "needs tests". History justifies this — `capmath.py` once escaped the
   offline smoke suite's monkeypatch entirely and made real network calls

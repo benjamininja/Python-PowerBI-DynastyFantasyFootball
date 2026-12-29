@@ -40,7 +40,7 @@ owner says so on it:
 | `supabase/migrations/` | The merge applies it to the live database |
 | `.github/` | A workflow is a gate, and it can read the secrets |
 | `data/*.parquet` | The published snapshot. The pipeline's data PR writes it; a PR by hand carries only the file of a new table or of a dropped column, each made by a script ("How a schema change reaches the project", below), or of a manual-only table (one with no `chain:` in `docs/data_model.yml`) |
-| `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `.claude/` | Rule text, and the owner's agent set-up |
+| `CLAUDE.md` in any folder, `CONTRIBUTING.md`, `LICENSE`, `.claude/` | Rule text, and the owner's agent set-up |
 
 This is a written rule; the ruleset does not enforce it.
 
@@ -117,10 +117,10 @@ the six checks it waits for (named below), and merges that PR itself. Nothing is
 `main`, no ruleset or repository setting is changed and nothing is bypassed.
 This is deliberate and narrowly scoped: the orchestrator stages only the
 tracked parquet of the Chains that passed their steps and Gate checks (ADR-0008
-amendment, #115), restores a held Chain's parquet from `HEAD`, verifies every
-staged path matches `data/*.parquet` (aborts otherwise) and skips the commit
-entirely when nothing changed. One id-only exception (ADR-0008 amendment,
-#639): the `gsis_id` re-key belongs to the `nflverse` Chain and is all or
+amendment, #115), restores a held Chain's parquet from `HEAD`, verifies that
+every staged path is the file of a table this run publishes (aborts otherwise)
+and skips the commit entirely when nothing changed. One id-only exception
+(ADR-0008 amendment, #639): the `gsis_id` re-key belongs to the `nflverse` Chain and is all or
 nothing, so a table of a Chain that did not run or was held, put back to its
 published rows with only its id columns moved to the newest id, is staged with
 the `nflverse` Chain's link row, or neither is. It then commits to a new branch

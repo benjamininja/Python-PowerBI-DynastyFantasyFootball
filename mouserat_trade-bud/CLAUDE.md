@@ -4,13 +4,14 @@ Dynasty trade-diagnostic app, published to GitHub Pages as **fully static
 JSON with no backend** ([ADR-0012](../docs/adr/0012-static-export-for-trade-bud.md),
 [subfolder README](README.md)). The FastAPI app under
 `backend/` is a **local dev server only** — production has no server, no
-database, no secrets. The owners' app is the one exception
-(`frontend/app.html` and `app.js`;
+database, no secrets. The owners' app, GM Desk, is the one exception
+(`app.html`, `contracts.html` and `review.html` in `frontend/`;
 [ADR-0025](../docs/adr/0025-owner-write-path-contract-choices.md),
-[ADR-0026](../docs/adr/0026-app-roles-commissioner-actions-and-phases.md)): a
-signed-in page that reads and writes the `app` schema through the Supabase
-Data API, holding the publishable key and no other. Production still has no
-server of its own and no secret.
+[ADR-0026](../docs/adr/0026-app-roles-commissioner-actions-and-phases.md)):
+its pages reach the `app` schema through the Supabase Data API, holding the
+publishable key and no other. `app.html` is open to everyone and writes
+nothing; `contracts.html` and `review.html` need a sign-in, and they write.
+Production still has no server of its own and no secret.
 
 - **One source of truth**: `export_static.py` precomputes every GET endpoint by
   **calling the router functions directly**. Never reimplement endpoint logic
@@ -33,16 +34,17 @@ server of its own and no secret.
 - **The trade-bud page is one dependency-free `trade.html`** — no framework,
   no build step, and all its data calls go through `api(path)`, apart from
   `init()`'s read of `meta.json`. Keep both properties.
-- **The app's pages** (`app.html`, `app.js`) sign a person in with Discord
-  through Supabase Auth and keep the session for the tab only. They load one
-  pinned `supabase-js` build with an integrity hash, their content security
-  policy names the one backend, every value is written as text, and they read
-  no Discord id. Row-level security is the boundary, never the page.
-  `tests/test_app_page.py` holds these. GM Desk's Contracts page
-  (`contracts.html`, `contracts.js`, #868, `tests/test_contracts_page.py`), holds the
-  same, takes its rosters, prices and cap figures from `routers/contracts.py` through
-  `data/contracts.json`, and leaves the sign-in to `app.html`. `app.html` is the
-  site's front page; `index.html` only sends the visitor on to it.
+- **The app's pages** share one script: `desk.js` alone holds the banner, the
+  sign-in with Discord through Supabase Auth, the session (kept for the tab
+  only) and the one client. The pages load one pinned `supabase-js` build with
+  an integrity hash, their content security policy names the one backend, every
+  value is written as text, and they read no Discord id. Row-level security is
+  the boundary, never the page. `tests/test_desk_banner.py`,
+  `tests/test_app_page.py`, `tests/test_contracts_page.py` and
+  `tests/test_review_page.py` hold these. `app.html` is the site's front page,
+  and a sign-in made on any page comes back to it; `index.html` only sends the
+  visitor on to it. The Contracts page (#868) takes its rosters, prices and cap
+  figures from `routers/contracts.py` through `data/contracts.json`.
 - **CI installs `docs/site/requirements.lock`, which is made from
   `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
   `backend/requirements.txt` must still cover the whole
