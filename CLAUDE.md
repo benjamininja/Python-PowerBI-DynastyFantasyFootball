@@ -121,7 +121,7 @@ the parquet alone.
   and `docs/data_model.yml`, not in a skill. No session loads
   `fantasy-football-python`: it has left the catalog, and a copy that is
   still installed is out of date. `discord-bot-github-fetch` is the bot's source of truth (see
-  `discord_bot/` below). `grill-me` stress-tests a data-model design before
+  `discord_bot/CLAUDE.md`). `grill-me` stress-tests a data-model design before
   any build.
 - **Code review at re-proof**: the shared `pr-code-reviewer` (from tools)
   reviews a builder's code PR against the `mrp-dff-code-review` skill
@@ -152,144 +152,17 @@ the parquet alone.
   `api_key.txt`. Bot/scraper code does no destructive or write-side calls to
   external services beyond what's specified.
 
-## `pbi/` — Power BI / TMDL standards
+## Rules of a folder
 
-PBIP project at `pbi/mouserat2/` (TMDL semantic model + PBIR report),
-git-tracked source-control format — edit in place, user reviews the diff
-(not a live Fabric model). Legacy `pbi/Mouserat2.pbix` is separate/untracked
-in commits unless asked.
+- [notebooks/CLAUDE.md](notebooks/CLAUDE.md) — Python / ETL standards
+  (`notebooks/` and `scripts/`)
+- [scripts/CLAUDE.md](scripts/CLAUDE.md) — says to read the file above
+- [pbi/CLAUDE.md](pbi/CLAUDE.md) — Power BI / TMDL standards
+- [discord_bot/CLAUDE.md](discord_bot/CLAUDE.md) — bot standards
+- [mouserat_trade-bud/CLAUDE.md](mouserat_trade-bud/CLAUDE.md) — trade tool
+  standards
 
-- **Naming**: tables `Fact_`/`Dim_` PascalCase; columns PascalCase. True
-  initialisms UPPERCASE (NFL, ADP, GSIS, ID, UID); non-initialism shorthand is
-  Title-case (`Ovr`, not `OVR`). **`sourceColumn` stays snake_case** — it maps
-  to the parquet column; Power Query M is untouched. Relationships:
-  `{FromTable}_to_{ToTable}_via_{Key}`.
-- **Rename cascade**: a column/table rename touches table decl +
-  `partition`/`sortByColumn`, DAX `Table[col]` refs, `relationships.tmdl`
-  (`fromColumn`/`toColumn` + relationship names), `cultures/en-US.tmdl`
-  (`ConceptualEntity`/`ConceptualProperty` + `"Table.col"` keys), and the
-  report (`Entity`/`Property`/`nativeQueryRef`/`queryRef`). Build the
-  `sourceColumn`→decl map first; never touch `File.Contents(...parquet)`
-  paths or PQ source-column refs. Then check that each DAX, relationship and
-  report reference still resolves: `tests/test_pbi_measure_refs.py` covers
-  measures only.
-- **Prep-for-AI gates**: every visible table/column/measure gets `///`
-  description (≤200 chars, no filler) + matching `Synonyms` /
-  `SynonymCollection` annotations (3–7 terms, identical in both). Hidden
-  objects get `///` only, no synonyms. Never add phantom annotations
-  (`Copilot_*`, `FDA_*`, `AI_*`) not already present.
-- **Fidelity**: preserve `lineageTag`/`sourceLineageTag` verbatim and all
-  non-AI annotations (`SummarizationSetBy`, `PBI_FormatHint`,
-  `changedProperty`, `sortByColumn`) on every edit.
-- **Power BI Desktop may be open and autosaving**: unrelated `pbi/` churn
-  (`en-US.tmdl`, `visual.json`, `diagramLayout.json`, `Dim_*.tmdl`) can appear
-  mid-session. Never `git add -A`; check `git diff --cached --stat` is
-  feature-only before a commit. Before trusting an earlier read of a TMDL
-  file, check its mtime (`ls -la --time-style=full-iso <file>`); if it changed
-  without an edit of yours, stop and ask whether Desktop is open.
-- **Dynasty model (post 2026-06-12)**: `fact_dynasty_ranking_metrics` is the
-  only dynasty fact, with its own `GSISID` → `Dim_NFLPlayers` relationship.
-  `MetricNum` and rank columns default `summarizeBy: average` (sums of ranks
-  are meaningless). Source attribution lives on `Dim_DynastyMetric.SourceName`
-  (one source per `MetricKey`), not on the fact.
-- **Measures**: dynasty `_Measures` use latest-snapshot + average-across-format,
-  filtered on the stable `MetricKey` (not the user-editable `MetricLabel`).
-  `(total)` subtotal-correct variants live in `Dynasty Rankings - extra`. Raw
-  `MetricNum` for trend visuals (latest-snapshot measures collapse history).
-
-## `discord_bot/` — bot standards
-
-Source of truth: the `discord-bot-github-fetch` skill
-(`~/.claude/skills/discord-bot-github-fetch/`) — keep it in sync with any
-architecture change here.
-
-- **Commands**: `@commands.hybrid_command` (slash + prefix from one
-  definition). Slash needs no privileged intent; prefix needs Message Content
-  intent ON.
-- **Data access**: `github_fetch.py` — authenticated GitHub Contents API
-  (PAT scoped **Contents: Read-only, this repo only**), TTL-cached. The bot
-  performs **no writes** to GitHub, ever. Don't add a second ad-hoc fetch path
-  — extend `github_fetch.py`.
-- **Privacy-by-default**: replies are ephemeral unless the user opts in via
-  the `share:true` slash option or the `ShareView` "Post publicly" button.
-  Prefix commands in a public channel DM the requester instead (📬 react;
-  redirect if DMs closed). Routing goes through `_deliver_embeds`/
-  `_deliver_text` — reuse, don't fork new delivery paths.
-- **Embed limits**: build against `len(discord.Embed)` (Discord's own
-  accounting of title+fields+footer vs the 6000-char total cap) and
-  `_MAX_FIELDS_PER_EMBED`/`_MAX_FIELD_VALUE`, not a hand-summed estimate.
-  Render with `pd.isna`-aware formatting — pandas `NaN`/`pd.NA` break naive
-  `x or ""` / `int(x)`.
-- **Failure modes**: fail fast at startup on `LoginFailure` /
-  `PrivilegedIntentsRequired` (`SystemExit(1)` in `main`) and slash-sync
-  `Forbidden` (in `setup_hook`, not the whole gateway). Runtime errors during
-  a command: generic user-facing message + `log.exception` server-side —
-  never leak stack traces or data into the reply.
-- **Deploy**: the bot is offline since December 2026; it ran only on the
-  owner's PC, Railway is the planned host and not a current one, and a merge to
-  `main` puts no bot change live. The planned deploy: Railway,
-  `rootDirectory: discord_bot`, secrets as service
-  variables (never baked into image/repo). `railway.json` is the **single**
-  start-command source — no `Procfile` (Railway silently prefers it and will
-  override `railway.json`). Bounded restarts (`ON_FAILURE`,
-  `restartPolicyMaxRetries: 5`).
-
-## `mouserat_trade-bud/` — trade tool standards
-
-Dynasty trade-diagnostic app, published to GitHub Pages as **fully static
-JSON with no backend** ([ADR-0012](docs/adr/0012-static-export-for-trade-bud.md),
-[subfolder README](mouserat_trade-bud/README.md)). The FastAPI app under
-`backend/` is a **local dev server only** — production has no server, no
-database, no secrets. The owners' app is the one exception
-(`frontend/app.html` and `app.js`;
-[ADR-0025](docs/adr/0025-owner-write-path-contract-choices.md),
-[ADR-0026](docs/adr/0026-app-roles-commissioner-actions-and-phases.md)): a
-signed-in page that reads and writes the `app` schema through the Supabase
-Data API, holding the publishable key and no other. Production still has no
-server of its own and no secret.
-
-- **One source of truth**: `export_static.py` precomputes every GET endpoint by
-  **calling the router functions directly**. Never reimplement endpoint logic
-  in the exporter or in JS — `positional_strength.py`, `profiles.py`,
-  `pick_value.py`, `pareto.py` and `routers/*.py` own every number. Three
-  deliberate exceptions, each because its input is live:
-  `evaluateTradeLocal()`, ~6 lines mirroring `pareto.evaluate_trade`'s
-  summation; the trade page's two `whatIf...` cap room functions (ADR-0016's
-  #97 amendment, decision 7); and `contracts.js`, which takes the prices of the
-  free agents an owner keeps off next season's published `cap_room`. Valuation
-  stays in Python.
-- **Generated JSON must be browser-valid**: sanitize non-finite floats to
-  `null` and dump with `allow_nan=False`. `json.dumps` writes a bare `NaN`
-  literal that `JSON.parse` rejects *wholesale*, and Python's `json.load`
-  accepts it — so validate the way the real consumer parses, not with a
-  load sweep.
-- **The exporter's `lru_cache` memoization stays in the exporter.** Moving it
-  into `data_access.py` would make the long-lived dev server serve stale data
-  after a pipeline run.
-- **The trade-bud page is one dependency-free `trade.html`** — no framework,
-  no build step, and all its data calls go through `api(path)`, apart from
-  `init()`'s read of `meta.json`. Keep both properties.
-- **The app's pages** (`app.html`, `app.js`) sign a person in with Discord
-  through Supabase Auth and keep the session for the tab only. They load one
-  pinned `supabase-js` build with an integrity hash, their content security
-  policy names the one backend, every value is written as text, and they read
-  no Discord id. Row-level security is the boundary, never the page.
-  `tests/test_app_page.py` holds these. GM Desk's Contracts page
-  (`contracts.html`, `contracts.js`, #868, `tests/test_contracts_page.py`), holds the
-  same, takes its rosters, prices and cap figures from `routers/contracts.py` through
-  `data/contracts.json`, and leaves the sign-in to `app.html`. `app.html` is the
-  site's front page; `index.html` only sends the visitor on to it.
-- **CI installs `docs/site/requirements.lock`, which is made from
-  `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
-  `backend/requirements.txt` must still cover the whole
-  import chain of the backend, which imports nothing from `discord_bot/` (it
-  reads the published cap tables). The local `.venv` also has the root
-  `requirements.txt`, so a gap here runs fine locally and fails only in CI.
-  Test dependency changes in a clean venv, not against `.venv`.
-- **Build output `_site/` is gitignored, never committed** — the site rebuilds
-  from parquet on every deploy so it cannot drift from `data/`.
-- Serve locally over HTTP (`python -m http.server --directory ... 8500`);
-  `file://` breaks the relative `data/` fetches.
+Read it before you change a file there.
 
 ## `workspace/`, `skills/`, `archive/`
 
