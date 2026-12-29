@@ -9,14 +9,17 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 16:42Z, session 37fc783f-af1d-4396-8c5b-c80725abd9d6, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Only facts are corrected here: the prep of the evening, its look back and its accuracy pass are still owed.** The restart of 15:29Z cleared this chat, but no start line came: it answered 11 messages without its role until Ben wrote at 16:40Z (tools #427). No compact. At a start, do not list the pane's `start-lines` folder, and give a long brief to a subagent. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 113 lines, about 17664 bytes.
+**Saved:** 2026-12-29, 16:48Z, session 37fc783f-af1d-4396-8c5b-c80725abd9d6, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, for the end of the day** (relaxed). No compact. **The accuracy pass is made:** every ticket and PR named here by `state_refs.py`, every linked comment by its first line, the cards of Ready, the queue, and the three managers' state files. Not checked: the goes and briefs were not read again in full, and no row of the database was read. The restart of 15:29Z cleared this chat and no start line came (tools #627, #427). At a start, do not list the pane's `start-lines` folder, and give a long brief to a subagent. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 116 lines, about 17897 bytes.
 
 ### Next (in order)
 
-0. **The end of the day of 2026-12-29, by Ben's word (about 15:08Z).** His words and this planner's proposal: #884 issuecomment-8190082783, which is the answer when the Tools planner asks. **No new work:** no dispatch, no new PR of this planner's. **All three managers are prepared,** with nothing in hand: etl `14d9022`, app `86de996`, docs `09aed8c`. Their resets are the morning's. PR #1152 (`a5faf16`, closed #592) and PR #1153 (`ab353ee`) are merged; `main`'s tests are green at `ab353ee`. **Left today, in this order:**
+0. **The morning of 2026-12-30** (first pieces per lane: #884 issuecomment-8190439731). `main` is at `ab353ee`, its tests green. The look back is made: each answer of Ben's of 2026-12-29 is on its ticket.
+   - **Reset etl (`14d9022`) and app (`7351aec`),** both prepared with work. **Docs (`09aed8c`) stays closed** until #1148's PR needs its review.
+   - **etl:** the Daily Run of 2026-12-30 for #1125, #522's counts, #965 and #592; then #1135 (card in Ready); then #394's PR 2, with nothing in front of it on `run_pipeline.py`. **This planner first** reads its brief against `ab353ee` and its Order again (#394 issuecomment-8166630660), then moves its card from Backlog to Ready.
+   - **app:** #1154 (low; Ben has answered; card in Ready), then #1107's PR 1 (card in Ready), then #1155 (low), then PR 2.
+   - **This planner:** **#1148**, its PR for `CLAUDE.md`, `PLAN.md` and ADR-0001 (Ben's yes: issuecomment-8189705524); then **#1149** (g3).
    - **Ben's three looks** at the Discord sign-in (Waiting): what he saw goes on #1155; a look that goes wrong becomes a ticket.
-   - **The look back** (`day.md`, step 6): Ben's answers of the day are on #1108, #1143, #1147, #1148, #1149, tools #628 and #884. Then this planner's own prep, last, with the accuracy pass, and one message to Ben: what finished, what waits on him, the first piece of each lane.
-   - **The morning, per lane:** #884 issuecomment-8190439731. app: #1154 (low; Ben has answered; card in Ready), then #1107's PR 1, then #1155 (low), then PR 2. etl: the Daily Run of 2026-12-30 for #1125, #965 and #522's counts; a fresh builder takes `main` into PR #1100; then #1135 (card in Ready), then #394's PR 2 (nothing in front of it now: its card to Ready). This planner: **#1148**, its PR for `CLAUDE.md`, `PLAN.md` and ADR-0001 (Ben's yes: issuecomment-8189705524); then **#1149** (g3).
+   - **Saved files that go stale:** the Tools planner's research of the morning (tools #427); this side's case is there (issuecomment-8192668680).
    - **#1108** waits for #1107 and **#1139** (low, brief in its body; read again when #1107 is closed). Its own brief comes then (packet: issuecomment-8187032655), then his go.
    - **#1147** (medium, etl) is cut in two PRs, in its body: the record, then the use. Brief 1 and Ben's go by mid January; on `main` by 2027-02-28.
 1. **This planner, first:**
@@ -44,12 +47,13 @@ diff shows what moved and what was decided. The rules are in the
    g. **#1133** (the sign-in lines of the rule text) waits for #996.
    g2. **The builders' settings file** gains three read-only Microsoft Learn tools (Ben's yes: #564 issuecomment-8188329561). Ben writes the file: put the exact text in his queue with the next change it needs, or before the first brief that asks for `/microsoft-docs`.
    g3. **#1149,** the Discord bot's skill moves into this repository (from the Tools planner; Ben: "Move it"). Its four files are read: nothing private, but out of date against `main` (table in its body). Ben chose the short form (its issuecomment-8189772706). One PR of this planner's, after #1148's.
+   g4. **The end of a lane** (#884 issuecomment-8185980538, from dff-docs-manager): who takes its open items. The text is proposed there, for the next change of "Lanes" in `GOAL-RUN.md`.
    h. **#551:** briefs 3, 4 (lines: issuecomment-8124975929) and 5 have their go and their turn.
    i. **After #879:** the leave-shadow decision for Ben, once a new shadow load shows the ledger's gone 13 at 0 or explained (#770 issuecomment-7243792330), the cap-ledger-auditor first; F4 of PR #928 goes with it (advice: no).
-   j. **PR #865** (draft, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for the merge word at its head. #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line.
+   j. **PR #865** (draft, Refs #673; it takes `main` in first, for the root `CLAUDE.md`): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for the merge word at its head. #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line.
    k. **One view for Ben** of what is in work and held (#918). Ben uses By Milestone and the Milestones page. Left to settle by button once he has seen #981's age line in a weekly digest: is that enough, or does he want a page?
    l. **The source checks:** #463, one run over five sites (its body; no go; after #491; built by 2027-04-15, Ben's run in May 2027).
-5. **Not ready for Ben:** the approval pattern for hand-run workflows (#746 issuecomment-7244391153); the draft advisory's new day, after tools #295 (#564 issuecomment-7239843007). A new detail of an open gap goes in the tools repository's second draft advisory; the first is full (#564 issuecomment-7260528321).
+5. **Not ready for Ben:** the approval pattern for hand-run workflows (#746 issuecomment-7244391153); the draft advisory's new day (#564 issuecomment-7239843007): due now, since tools #295, #213 and #200 closed on 2026-12-29. Ask the Tools planner whether a fix is left, then Ben for the day. A new detail of an open gap goes in the tools repository's second draft advisory; the first is full (#564 issuecomment-7260528321).
 
 ### Lane board
 
@@ -65,11 +69,11 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 58736e84-04af-4532-a193-a52d7edce666`. No decision. Actions: "Three looks at the Discord sign-in that only Ben can make: about ten minutes" (#1155); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: 37fc783f-af1d-4396-8c5b-c80725abd9d6`. No decision. Actions: "Three looks at the Discord sign-in that only Ben can make: about ten minutes" (#1155); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 
 **On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j).
 
-**On others.** The Tools planner takes this planner's three answers (tools #212 issuecomment-8094400203, #486 issuecomment-8094400570, PR #480 issuecomment-8094400878) to Ben.
+**On others.** SpunkyLlama: does Fantrax keep the team ids at a renewal (`hod-decision-engine` issue 5; dff-docs-manager looks for the reply, for #1147); PR #865 (4j).
 
 ### Peers
 
@@ -80,7 +84,6 @@ Send to the `local_...` id; a clear keeps it.
 - dff-app-manager: local_ea34bdb7-4f5c-4dca-bdd1-8291d74466dc.
 - tools-planner: local_067af4c2-4976-499b-9490-ff0135bdfd03.
 - tools-builder-manager: local_16fb63ef-dbeb-445a-8e53-894900befbd4.
-- tools-owner-queue-manager: local_cebbdac0-e37f-4974-91ef-046c7178ad30.
 - tools-docs-manager: local_44738773-607b-4ac2-8ec2-96d91af60650.
 - dugout-standard-planner: local_c7832ab2-0100-4f84-8ce1-b1984368d05a.
 - personal-assistant: local_28031f8d-7a44-45fd-be03-942abadaed2a.
@@ -112,7 +115,7 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
-- 2026-12-29, Ben: at a relaxed end, a saved session keeps its state file true while messages still come in; the rule text is the Tools planner's, in the morning (tools #427 issuecomment-8192611621).
+- 2026-12-29, Ben: every session saved for the evening, managers too, corrects and pushes its state file when a message changes a fact (tools #427 issuecomment-8192695097); the rule text is the Tools planner's.
 - 2026-12-29, Ben: the link back to the three leagues is a small line above the logo, "← All leagues" (#1154 issuecomment-8190499754); three sign-in sentences change, and he makes three looks (#1143 issuecomment-8190499054, #1155).
 - 2026-12-29, Ben: a chat works on after the app's compact until 300K (tools #628); the yes to #1148's plan (its issuecomment-8189705524); the short form for #1149; a team's key and who records its name (#1147 issuecomment-8189596323).
 - 2026-12-29, Ben: Trade-Bud's percentage is counted from the smaller side (#1108 issuecomment-8189051832).
@@ -135,7 +138,7 @@ Send to the `local_...` id; a clear keeps it.
 - **A hold says what breaks without it** (Ben, 2026-12-24; #633 issuecomment-8046350916). A date or a "waits for" with no named harm is not written.
 - Advisory detail goes on no public ticket, state file or commit message while the advisory is a draft; the public record is a pointer.
 - A new worktree needs a light environment before its first commit, or the PII hook fails: `<main checkout>/.venv/Scripts/python.exe -m venv --without-pip .venv`, then the one-line `.pth` file of the root `preferences-detail.md`, or `check-sources` fails too.
-- A merged branch behind its PR's head goes by `closeout.py`; a typed delete is refused until tools #215. The git guard reads a command's text, so a push goes in a call of its own that does not hold the word main, and a search for text that looks like a git command goes through the search tool.
+- A merged branch behind its PR's head goes by `closeout.py`; a typed delete is refused, and stays so (tools #215). The git guard reads a command's text, so a push goes in a call of its own that does not hold the word main, and a search for text that looks like a git command goes through the search tool.
 - A body file for GitHub is LF. A command written for Ben is run against the real files first.
 - The run tests of `scripts/run_pipeline.py` need a git repository with a commit: the gsis put-back reads git's `HEAD`.
 - 2027-28 starts on 2027-03-01.
