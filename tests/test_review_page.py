@@ -171,3 +171,10 @@ def test_it_is_named_gm_desk_and_credits_its_sources():
     assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
     assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
     assert "/docs/DATA-USE.md" in footer
+
+
+def test_a_session_that_could_not_be_checked_shows_the_read_error_and_does_not_leave_the_page():
+    load = JS[JS.index("async function load()"):]
+    load = load[:load.index("\n}\n")]
+    assert re.search(r'if \(desk\.sessionFailed\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert load.index("if (desk.sessionFailed)") < load.index("window.location.replace(Desk.SHELL_URL)")

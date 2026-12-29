@@ -14,6 +14,7 @@ const MAX_LINES = 6;
 const LAST_DAYS_COUNTED = 20;
 const NOT_AVAILABLE = "Not available";
 const NO_VALUE = "–";
+const LOADING = "Loading…";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MS_PER_DAY = 86400000;
 const ALL_LEAGUES = "*";
@@ -444,8 +445,12 @@ function paintReader() {
     body.appendChild(node("h2", "Your teams"));
     const list = node("ul");
     list.id = "teams-list";
-    for (const team of read.teams) {
-      list.appendChild(teamItem(team));
+    if (state.fileDone) {
+      for (const team of read.teams) {
+        list.appendChild(teamItem(team));
+      }
+    } else {
+      list.appendChild(node("li", LOADING));
     }
     body.appendChild(list);
   }
@@ -696,7 +701,10 @@ async function load() {
   await Promise.all([readOverview().then(fileArrived), Desk.read().then(rolesArrived)]);
 }
 
-document.addEventListener("desk:signin-failed", () => renderSignedOut("start_failed"));
+document.addEventListener("desk:signin-failed", () => {
+  state.read.callbackError = "start_failed";
+  paintReader();
+});
 
 el("set-contract").addEventListener("click", () => setPlayers("contract"));
 el("set-all").addEventListener("click", () => setPlayers("all"));

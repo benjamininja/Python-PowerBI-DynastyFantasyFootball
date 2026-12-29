@@ -342,7 +342,7 @@ def test_an_unverified_discord_email_is_told_to_verify_and_the_address_is_cleane
     assert urlparse(page.url).query == ""
 
 
-def test_a_lost_session_with_no_sign_in_in_progress_shows_the_plain_sign_in(tab, site):
+def test_a_session_that_could_not_be_checked_with_no_sign_in_in_progress_shows_the_visitors_page_and_the_banners_words(tab, site):
     context, _, _ = tab
     context.route(f"{BACKEND}/auth/v1/token**", lambda route: route.abort("connectionrefused"))
     expired = _session("owner")
@@ -362,6 +362,10 @@ def test_a_lost_session_with_no_sign_in_in_progress_shows_the_plain_sign_in(tab,
     page.wait_for_selector(SIGNED_OUT)
     assert page.locator("#signin-error").is_hidden()
     assert page.locator("#signed-in").is_hidden()
+    side = page.locator(".desk-side")
+    side.get_by_text("Your sign-in could not be checked. Reload the page.").wait_for()
+    assert page.locator("#sign-out").text_content() == "Sign out"
+    assert page.locator("#sign-in").count() == 0
 
 
 def test_a_library_that_does_not_load_says_so_and_the_banner_still_shows_the_tabs_open_to_everyone(tab, site):
@@ -387,6 +391,8 @@ def test_roles_that_cannot_be_read_say_so_and_the_banner_says_only_signed_in(tab
     page.locator("#read-error:not([hidden])").wait_for()
     assert page.locator("#read-error").text_content() == "Your roles could not be read. Try again later."
     assert page.locator("#reader-body").inner_text() == "Your roles could not be read. Try again later."
+    page.locator("#league-table tbody tr").first.wait_for()
+    page.locator("#coming-list li").first.wait_for()
     assert page.locator("#league").is_visible() and page.locator("#coming-list").is_visible()
     assert page.locator("#who").text_content() == "Signed in"
     assert page.locator(".desk-tab-name").all_text_contents() == ["Overview", "Trade-Bud"]
@@ -758,6 +764,42 @@ def test_loading_shows_until_the_file_is_read(tab, site):
     page.locator("#coming-loading").wait_for()
     assert page.locator("#coming-loading").text_content() == "Loading…"
     assert page.locator("#league").is_hidden()
+
+
+def test_an_owners_team_list_says_loading_until_the_file_is_read_and_shows_no_key_and_no_cap_room(tab, site, people):
+    context, _, _ = tab
+    held = []
+    context.route("**/data/overview.json", lambda route: held.append(route))
+    page = context.new_page()
+    page.clock.set_fixed_time(NOW)
+    _seed(page, "owner_t3")
+    page.goto(site)
+    page.locator("#teams-list").wait_for()
+    items = page.locator("#teams-list li")
+    assert items.all_text_contents() == ["Loading…"]
+    assert page.locator("#teams-list a").count() == 0
+    assert "T3" not in page.locator("#reader-body").inner_text() and "Cap room" not in page.locator("#reader-body").inner_text()
+    held[0].fulfill(status=200, json=OVERVIEW)
+    page.locator("#teams-list .team-room").wait_for()
+    assert page.locator("#teams-list li").count() == 1
+    assert page.locator("#teams-list a").get_attribute("href") == "contracts.html#T3"
+    assert "Loading" not in page.locator("#reader-body").inner_text()
+
+
+def test_the_message_of_a_sign_in_that_did_not_finish_stays_when_the_file_arrives_after_it(tab, site):
+    context, _, _ = tab
+    held = []
+    context.route("**/data/overview.json", lambda route: held.append(route))
+    page = context.new_page()
+    page.clock.set_fixed_time(NOW)
+    page.goto(site)
+    page.wait_for_selector(SIGNED_OUT)
+    page.evaluate("document.dispatchEvent(new CustomEvent('desk:signin-failed'))")
+    assert page.locator("#signin-error").text_content() == "The sign-in did not finish. Try again."
+    held[0].fulfill(status=200, json=OVERVIEW)
+    page.locator("#league-table tbody tr").first.wait_for()
+    assert page.locator("#signin-error").is_visible()
+    assert page.locator("#signin-error").text_content() == "The sign-in did not finish. Try again."
 
 
 def test_a_failed_read_of_the_file_says_so_and_the_panel_of_the_reader_still_works(tab, site, people):

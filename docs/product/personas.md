@@ -66,7 +66,7 @@ person may own more than one team
 ### What they do today
 
 - **Sign in with Discord** and open the pages their roles allow
-  ([`app.html`](../../mouserat_trade-bud/frontend/app.html)). Built.
+  ([`desk.js`](../../mouserat_trade-bud/frontend/desk.js)). Built.
 - **Read the league at a glance** on the front page: what is coming up in the
   league, worded for an owner ("Set your lineup for week N", "Keep or let go your
   free agent pickups"), their own teams with each cap room, and every team's cap
@@ -189,13 +189,13 @@ owner too, and holds no edge over other owners
   commissioner also owns. Built.
 - **On the review-queue page,** a commissioner of the football league opens
   "Review queue" from the GM Desk banner
-  ([`app.js`](../../mouserat_trade-bud/frontend/app.js);
+  ([`desk.js`](../../mouserat_trade-bud/frontend/desk.js);
   [`review.html`](../../mouserat_trade-bud/frontend/review.html)). The page lists
   the open rows of three queues: new rookie names, Fantrax players and dynasty
   ranking players. Each row shows the new name, the best candidate and its
-  score. Same player, New player and Not sure save with one click; Same player
-  can't be pressed on a row with no guess. Pick another opens a search by name,
-  and a click on a player found there saves. The page also lists the
+  score. "Same player", "Different player: he is new" and "Not sure" save with one
+  click; "Same player" can't be pressed on a row with no guess. "Different player:
+  pick him" opens a search by name, and a click on a player found there saves. The page also lists the
   open review findings, read only. A decision is stored at the next daily run;
   until then the commissioner may undo their own
   ([`review.js`](../../mouserat_trade-bud/frontend/review.js);
@@ -221,7 +221,7 @@ owner too, and holds no edge over other owners
   [ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 10 point 1).
   Built: database and page. The page lets in a commissioner of the football
   league and an app admin, and no one else
-  ([`review.js`](../../mouserat_trade-bud/frontend/review.js), `isResolver`).
+  ([`desk.js`](../../mouserat_trade-bud/frontend/desk.js), `mayReview`).
 - Enter or change a team's choices through an action while the window is `open`
   or `passed`: one team, one season, one reason from a list, one note that may
   not be empty
@@ -298,10 +298,10 @@ decision 2, amended 2026-11-26).
 - **Settle review-queue rows on the review-queue page,** opened from "Review
   queue" in the GM Desk banner
   ([`review.html`](../../mouserat_trade-bud/frontend/review.html);
-  [`app.js`](../../mouserat_trade-bud/frontend/app.js);
+  [`desk.js`](../../mouserat_trade-bud/frontend/desk.js);
   [#788](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/788)).
-  The steps are the commissioner's: Same player, Pick another, New player or
-  Not sure on each open row. An app admin may also undo any decision, and a
+  The steps are the commissioner's: "Same player", "Different player: pick him",
+  "Different player: he is new" or "Not sure" on each open row. An app admin may also undo any decision, and a
   row marked Not sure stays open for the app admin
   ([`review.js`](../../mouserat_trade-bud/frontend/review.js)). Built.
 - **The masked view-as is not built.** The database half
@@ -319,7 +319,7 @@ decision 2, amended 2026-11-26).
   ([ADR-0025](../adr/0025-owner-write-path-contract-choices.md) decision 6, amended 2026-11-29;
   [ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 10 point 1).
   Built: database and page, which lets in an app admin
-  ([`review.js`](../../mouserat_trade-bud/frontend/review.js), `isResolver`).
+  ([`desk.js`](../../mouserat_trade-bud/frontend/desk.js), `mayReview`).
 - Read a masked view of a team: how many identities are linked, how many have
   signed in, each window's state and how many choice rows exist
   ([ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 3). Decided; not built.

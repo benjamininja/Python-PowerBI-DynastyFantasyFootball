@@ -158,7 +158,9 @@ def test_both_sign_in_errors_and_the_library_line_are_the_pages_words():
     assert "Discord has not verified your email. Follow the link in the verification email, then sign in again." in JS
     assert "The sign-in did not finish. Try again." in JS
     assert "The sign-in library did not load. Reload the page to try again." in JS
-    assert 'document.addEventListener("desk:signin-failed", () => renderSignedOut("start_failed"));' in JS
+    listener = JS[JS.index('document.addEventListener("desk:signin-failed"'):]
+    listener = listener[:listener.index("\n});")]
+    assert 'state.read.callbackError = "start_failed";' in listener and "paintReader();" in listener
     assert 'new CustomEvent("desk:signin-failed")' in DESK
 
 
