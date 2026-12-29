@@ -165,12 +165,9 @@ label + the season calendar). It runs, in dependency order:
 then the Close Day steps `03b → 03d → 04c → 04h`,
 surfaces review-queue row counts, commits refreshed
 `data/*.parquet` (allowlisted data-only commit — see CONTRIBUTING.md), and
-notifies via Discord webhook (`DISCORD_WEBHOOK_URL` in `.env`, optional). After a
-good run that landed its data, it also posts the commissioners' contract lists
-(xlsx plus a counts-only message) to the admin webhook named by the environment
-variable `DISCORD_WEBHOOK_URL_ADMIN` (the environment, else the repo `.env` under
-that exact name, as for `DISCORD_WEBHOOK_URL`; unset logs a skip), and only when a row is new by (list, conference, team, player,
-status) against the list the previous good run published (#545).
+notifies via Discord webhook (`DISCORD_WEBHOOK_URL` in `.env`, optional). It
+posts no contract lists: step `02k` builds `fact_contract_move`, and the bot's
+`/contract-moves` shows it (#965).
 
 - Entry point: `.\run_weekly.ps1` (console log →
   `data\outputs\pipeline_runs\`); register the Windows scheduled task
