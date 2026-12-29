@@ -10,7 +10,7 @@
   const LOGO_ALT = "Mr. PigSkin's DEAD MONEY";
   const FOOTBALL = "football";
   const TABS = [
-    { page: "app.html", name: "Overview", line: "What GM Desk holds", open: () => true },
+    { page: "app.html", name: "Overview", line: "The league at a glance", open: () => true },
     { page: "contracts.html", name: "Contracts", line: "Rosters and contracts", open: (read) => read.teams.length > 0 },
     { page: "trade.html", name: "Trade-Bud", line: "What a trade changes", open: () => true },
     { page: "review.html", name: "Review queue", line: "Player matches to settle", open: (read) => mayReview(read.roles) },

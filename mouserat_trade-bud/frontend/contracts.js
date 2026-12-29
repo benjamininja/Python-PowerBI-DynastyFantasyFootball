@@ -1384,6 +1384,15 @@ function fillPicker(teams) {
   picker.value = MINE;
 }
 
+function decodeHash(hash) {
+  try {
+    const text = decodeURIComponent(String(hash).replace(/^#/, ""));
+    return text === "" ? null : text;
+  } catch (failure) {
+    return null;
+  }
+}
+
 async function load() {
   show("loading");
   try {
@@ -1440,6 +1449,11 @@ async function load() {
     state.notes = new Map();
     state.shareNotes = new Map();
     fillPicker(file.teams);
+    const named = decodeHash(window.location.hash);
+    if (named !== null && file.teams.some((team) => team.team_key === named)) {
+      state.view = named;
+      el("picker").value = named;
+    }
     ensureSearch();
     el("search").value = "";
     render();

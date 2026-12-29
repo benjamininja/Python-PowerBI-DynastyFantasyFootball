@@ -54,3 +54,14 @@ select, input[type="search"], input[type="text"] {
 .desk-tab[aria-current="page"] { background: var(--panel); border-bottom-color: var(--main); }
 .desk-tab-name { font-weight: 700; }
 .desk-tab-line { color: var(--muted); font-size: 13px; }
+
+.table-frame { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+.league-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.league-table th, .league-table td { padding: 4px 8px; text-align: right; border-top: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+.league-table thead th { border-top: none; color: var(--muted); font-weight: 600; }
+.league-table th button { border-color: transparent; padding: 4px 8px; white-space: nowrap; }
+.league-table th.team, .league-table td.team { position: sticky; left: 0; z-index: 1; text-align: left; background: var(--panel); min-width: 160px; }
+.league-table td.team .extremes { font-size: 12px; font-weight: 400; }
+.league-table td.rank.top { font-weight: 700; }
+.league-table td.rank.top.offense { background: #4a3c1a; }
+.league-table td.rank.top.defense { background: #26365f; }

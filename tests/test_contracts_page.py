@@ -49,7 +49,7 @@ def _block(name, js):
 def test_the_policy_is_the_shells_but_for_its_own_origin_for_the_static_file():
     csp, shell = _csp(HTML), _csp(SHELL_HTML)
     assert {k: v for k, v in csp.items() if k != "connect-src"} == {k: v for k, v in shell.items() if k != "connect-src"}
-    assert shell["connect-src"] == [BACKEND]
+    assert shell["connect-src"] == csp["connect-src"] == ["'self'", BACKEND]
     assert csp["default-src"] == ["'none'"]
     assert csp["connect-src"] == ["'self'", BACKEND]
     assert csp["script-src"] == ["'self'", CDN_BUILD]

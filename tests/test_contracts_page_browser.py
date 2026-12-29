@@ -98,7 +98,7 @@ def tab(browser, site, request):
     context.on("request", lambda r: requested.append(r.url))
 
     def open_page(person, window_rows=None, choices=(), sharing=(), fail=(), file_status=200, get_session=None,
-                  file=None, refuse=False, unseen=(), refuse_tables=(), hold=(), unseen_sharing=()):
+                  file=None, refuse=False, unseen=(), refuse_tables=(), hold=(), unseen_sharing=(), fragment=""):
         backend = FakeBackend(person, windows() if window_rows is None else window_rows, choices, sharing, fail,
                               refuse, unseen, refuse_tables, hold, unseen_sharing)
         context.route(f"{BACKEND}/**", backend.handle)
@@ -112,7 +112,7 @@ def tab(browser, site, request):
             "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
             " sessionStorage.setItem('seeded', '1');"
             f" sessionStorage.setItem({json.dumps(STORAGE_KEY)}, {stored}); }}"))
-        page.goto(site + "contracts.html")
+        page.goto(site + "contracts.html" + fragment)
         page.locator(SETTLED).first.wait_for()
         return page, backend
 
@@ -181,6 +181,22 @@ def window_text(page):
 def pick(page, team):
     page.select_option("#picker", team)
     page.locator(f'.team-overview[data-team="{team}"]').wait_for()
+
+
+def test_the_address_names_the_team_the_page_opens_on_when_the_file_holds_it_and_my_teams_otherwise(tab, site):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", fragment="#T3")
+    assert page.input_value("#picker") == "T3"
+    pick_ready = page.locator('.team-overview[data-team="T3"]')
+    pick_ready.wait_for()
+    assert page.locator("#overview .block").count() == 0
+    unknown, _ = open_page("owner", fragment="#NOT-A-TEAM")
+    assert unknown.input_value("#picker") == "mine"
+    assert unknown.locator("#overview .block").count() >= 1
+    broken, _ = open_page("owner", fragment="#%E0%A4%A")
+    assert broken.input_value("#picker") == "mine"
+    plain, _ = open_page("owner")
+    assert plain.input_value("#picker") == "mine"
 
 
 def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards(tab, site):
