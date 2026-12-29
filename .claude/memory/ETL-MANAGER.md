@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-29, 14:57 UTC, session `7054ec3d-437c-4c0d-b397-1e7733eda720`, the lane's forty-third, started by dff-planner's reset (its app id was compared with Peers). **At work, not prepared.** No compact since the last clear. The last accuracy pass was made on 2026-12-28 at 22:44 UTC; not checked then: the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `7ca234e` (PR #1146); its `tests` run is green.
+**Saved:** 2026-12-29, 15:09 UTC, session `7054ec3d-437c-4c0d-b397-1e7733eda720`, the lane's forty-third, started by dff-planner's reset (its app id was compared with Peers). **At work, not prepared.** No compact since the last clear. The last accuracy pass was made on 2026-12-28 at 22:44 UTC; not checked then: the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `bcbd150` (PR #1145, app lane); its `tests` run was not read here.
 
 ### Next (in order)
 
@@ -18,7 +18,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 **#965 is closed** by PR #1146 (`7ca234e`, 2026-12-29); its builder is closed out. Left: read in the next scheduled Daily Run that no contract-moves line is in the log (the step name `02k_contract_moves` stays), and post it there (#965 issuecomment-8189217908).
 
-**Second: #592** (low, not heavy): **dispatched on 2026-12-29** (#592 issuecomment-8189461289). It holds the turn on `docs/data_model.yml`. Next: its PR, the review (that file puts the supabase-auditor's rules in the packet, and the ticket asks for the cap-ledger-auditor's), a build of the lists that gives the same rows, the re-proof, then Ben's word. It changes `notebooks/etl_helpers.py`, as PR #1100 does: whichever is second takes `main` in. On `main` before 2027-03-01.
+**Second: #592** (low, not heavy): **dispatched on 2026-12-29** (#592 issuecomment-8189461289). It holds the turn on `docs/data_model.yml`. **PR #1152 is open** (`75a621f`); its builder was asked for one text fix (the xlsx leaves the readers in three texts, since PR #1151 of the app lane ends it), so the review starts at the next head. The builder could not make the same-rows comparison: the manager runs `notebooks/02k_fact_contract_move.py` in its worktree on the day of a Daily Run, compares the table with the published one and restores it. Next: the review (that file puts the supabase-auditor's rules in the packet, and the ticket asks for the cap-ledger-auditor's), a build of the lists that gives the same rows, the re-proof, then Ben's word. It changes `notebooks/etl_helpers.py`, as PR #1100 does: whichever is second takes `main` in. On `main` before 2027-03-01.
 
 **Third: #522** (medium; Ben's go: #522 issuecomment-8187837390, read in dff-planner's chat): **dispatched on 2026-12-29,** at the second start; the first was stopped for a blocker that dff-planner has taken back (#522 issuecomment-8189549775). It holds the turn on `scripts/run_pipeline.py`; if it can't be Green by 2027-01-06, it goes right after #1109. At its PR the manager runs `notebooks/04q_period_points.py` in the worktree, posts the lines on the ticket and sends the builder the link. Then the review, the re-proof and Ben's word. If the Daily Run of 2026-12-30 shows a fault in `02i`, its fix goes first and this branch takes `main` in. The ticket stays open until a scheduled run has printed the lines.
 
@@ -64,7 +64,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 - `e592-choice-window`: running since 2026-12-29 (session `115702c1-eb07-423d-8e89-995c059b9434`, low, not heavy), for #592.
 - `e522-period-points`: running since 2026-12-29 (session `d5a1c2b7-d8d5-401f-a0cc-7036125d18d1`, medium, not heavy), for #522.
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- Open PR of this lane: #1100. `e1125-baseline-chain` is closed out.
+- Open PRs of this lane: #1152 and #1100. `e1125-baseline-chain` is closed out.
 
 ### Peers
 
