@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-29, 12:27 UTC, by session `ca7231aa-916e-47fa-a044-2ac6ed1c0032`, **at work, not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 included. It has not compacted since its clear. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Worktrees of this lane: the state worktree and the builder's under In flight.
+**Saved:** 2026-12-29, 12:47 UTC, by session `ca7231aa-916e-47fa-a044-2ac6ed1c0032`, **at work, not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 included. It has not compacted since its clear. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Worktrees of this lane: the state worktree and the builder's under In flight.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -28,7 +28,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- **`a999-overview-page`**, short id `87a9d238`, session `87a9d238-ff94-4ac3-b1ec-f62dc8eec174`, ticket #999 PR 2, medium, heavy, branch `worktree-a999-overview-page` from `47c87ae`. No PR yet. An idle notice is subscribed. No background command runs.
+- **`a999-overview-page`**, ticket #999 PR 2, medium, heavy, branch `worktree-a999-overview-page` at `4633294`: the first builder ended at its 300K save and is stopped (state-back #999 issuecomment-8185935741). A fresh one waits for the heavy slot (#999 issuecomment-8185967013): same name, `-Heavy -NoSetup -Ticket 999`, the prompt is the brief, the links and the state-back. One background command waits for two free dry runs. No PR yet.
 
 ### Peers
 
