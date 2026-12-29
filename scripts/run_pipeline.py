@@ -323,6 +323,17 @@ def build_steps(profile: str | None) -> list[dict]:
         # writes the table the minor_drift check compares with 04v's.
         {"name": "02j_minor_eligibility", "cmd": _script("02j_nflverse_minor_eligibility.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["01e_dim_nfl_players", "04p_league_info"], "chain": "nflverse", "group": "pre_season"},
+        # The MouseRatPresents Baseline (#1125, ADR-0023), a Chain of its own so a
+        # drift failure holds these three tables and no other. 01h seeds the
+        # Scoring Category map every run, so a changed line of the notebook
+        # reaches the database with the next run; it reads 04p's rules table.
+        {"name": "01h_dim_scoring_category", "cmd": _nbconvert("01h_dim_scoring_category.ipynb"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04p_league_info"], "chain": "baseline", "group": "pre_season"},
+        # Fifteen seasons of nflverse counts scored with the league's rules (no
+        # login). It reads 01e's players, 04p's rules and 01h's map. Not 04z:
+        # that step is retired (#760), and a step that needs it never runs.
+        {"name": "02i_nflverse_scored_history", "cmd": _script("02i_nflverse_scored_history.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["01e_dim_nfl_players", "04p_league_info", "01h_dim_scoring_category"], "chain": "baseline", "group": "pre_season"},
         {"name": "04a_scrape", "cmd": _script("04a_fantrax_weekly_scrape.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "regular_season"},
         # Logged-in transaction history (04a's session, like 04v): the raw
