@@ -6,29 +6,29 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-29, 15:10 UTC, by session `47065d7f-20bd-4920-83c6-7be52b0005d2`, at work, not prepared. dff-planner reset this chat at about 14:52 UTC; Ben typed `session-dispatch` in it on 2026-12-28, and the word carried over (the sender's id is the planner's in Peers, and the whole skill file was read). It has not compacted since its clear. No question to Ben is open in the chat. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Worktrees of this lane: the state worktree and `a966-moves-table-only`.
+**Saved:** 2026-12-29, 15:16 UTC, by session `47065d7f-20bd-4920-83c6-7be52b0005d2`, past 300K tokens; **not prepared yet:** PR #1151 is still to be merged and its builder closed out (Next, 1), which waits for one background run. Ben ended the day through dff-planner at about 15:10 UTC: no new work starts. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's reset of 2026-12-29, about 14:52 UTC. It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was made on 2026-12-29 at 15:11 UTC, with `state_refs.py`: every ticket under Next and Waiting was read on GitHub; the older comment links were not opened again. Worktrees of this lane: the state worktree and `a966-moves-table-only`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#966, PR #1151** at `a232fba` (four files, all under `discord_bot/`): CI is green, and one review pass at low was started on 2026-12-29 as a subagent of this session. Next: post its findings and the ruling, then the re-proof; with no blocking finding it merges on Green alone, once `main`'s run (2) is green. Then the closeout of `a966-moves-table-only`. `storage-pg` is skipped for `discord_bot/` by the table of checks.
-2. **`main`'s newest `tests` run** is read before this lane's next merge: run 52547738724 at `bcbd150` was going at this save.
-3. **#1126 is done:** PR #1145 is merged as `bcbd150` on Ben's word (PR #1145 issuecomment-8189766101), its builder is closed out, and the live pages were opened as a visitor: front page, trade page and the review page's way back are right, with no console error.
-4. **#1107, the page per team (high), has Ben's go for all three PRs** (#1107 issuecomment-8186806740), on the medium briefs of issuecomment-8186702043, one after the other. dff-planner was asked on 2026-12-29 for its second read of the briefs against `main`; when it stands on the ticket and the card is in Ready, the first is dispatched. Ben sees each PR in the local preview before its merge question. Then, **no go yet:** #1108, Trade-Bud as a page of GM Desk (medium), after #1107 and #1139, the front page's three settings, which comes after #1107; Ben parked its percentage line, which is not asked again (#1108 issuecomment-8187130091). #1112, the Calendar page (medium), after #1108 and #1111 (etl lane).
+1. **#966, PR #1151 is Green at `a232fba`** (review: issuecomment-8189900254; re-proof: issuecomment-8189901387) and merges with no word from Ben as soon as run 52547738724 on `main` at `bcbd150` is green; only `storage-pg` was going. Then the closeout of `a966-moves-table-only`.
+2. **#1107, first brief, is the first dispatch of the morning:** dff-planner reads the three briefs on 2026-12-29 and puts the result on the ticket. Before the dispatch the label `waits:planner` is gone and the card is in Ready.
+3. **#1154, a way back from GM Desk to the three-sport front page,** Ben's request of 2026-12-29, which he would like worked on 2026-12-30: with dff-planner for the grill, the tier and its place beside #1107. No go yet.
+4. **#1107, the page per team (high), has Ben's go for all three PRs** (#1107 issuecomment-8186806740), on the medium briefs of issuecomment-8186702043, one after the other. Ben sees each PR in the local preview before its merge question. Then, **no go yet:** #1108, Trade-Bud as a page of GM Desk (medium), after #1107 and #1139, the front page's three settings, which comes after #1107; Ben parked its percentage line, which is not asked again (#1108 issuecomment-8187130091). #1112, the Calendar page (medium), after #1108 and #1111 (etl lane).
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** nothing of this lane. The answered entry on PR #1145 is recorded, and dff-docs-manager takes it out. The overview behind the real sign-in is not seen yet by anybody; no ask stands for it.
-- **On the planner:** the second read of #1107's briefs; #1143's three cases go to Ben through it (#1143 issuecomment-8189579139).
+- **On Ben:** nothing of this lane. The overview behind the real sign-in is not seen yet by anybody; no ask stands for it.
+- **On the planner:** the read of #1107's briefs, and #1143's three cases, which it takes to Ben (#1143 issuecomment-8189881195); both carry `waits:planner`. The plan of #1154.
 - **On the etl lane:** #1111, before #1112 of this lane.
 - **`main`** stands at `bcbd150` (PR #1145); no merge of this lane before its newest run is green.
 
 ### In flight
 
-- **`a966-moves-table-only`**, #966, PR #1151, tier low, not heavy, session `37367bde-8f33-4e8b-b4ae-f38fbcdb1262`: it has reported green and waits for the review.
-- **Closed out on 2026-12-29:** `a1126-desk-states`, and `a1143-signin-research`; its four comments are read, there was no private file, and the note on the web tool is on #564 (issuecomment-8189579117).
+- **`a966-moves-table-only`**, #966, branch `worktree-a966-moves-table-only`, PR #1151 at `a232fba`, tier low, session `37367bde-8f33-4e8b-b4ae-f38fbcdb1262`: done and idle. It waits for the merge.
+- **Closed out on 2026-12-29:** `a1126-desk-states`, and `a1143-signin-research` (its read: #1143 issuecomment-8189579139).
 
 ### Peers
 
@@ -64,6 +64,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-29, in this chat: GM Desk gets a way back to the portal (#1154, with his words).
 - Ben, 2026-12-29, by the pane: his word for the merge and closeout of PR #1145 at `2cc9174` (PR #1145 issuecomment-8189766101), done, as `bcbd150`; #1126 is closed.
 - Ben, 2026-12-29, by the pane: his go for the research on the Discord sign-in (#1143 issuecomment-8188971450); the answer was read in the source session.
 - Ben, 2026-12-29, by button in dff-planner's chat: his go for all three PRs of #1107 (#1107 issuecomment-8186806740).
