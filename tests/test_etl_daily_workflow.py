@@ -91,7 +91,7 @@ def test_run_step_env_and_command():
     run = next(s for s in _job(_load())["steps"] if s.get("run") == "bash scripts/run_daily.sh")
     env = run["env"]
     assert env["ETL_STORAGE"] == "${{ vars.ETL_STORAGE }}"
-    for name in ("SUPABASE_DB_URL", "DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_URL_ADMIN"):
+    for name in ("SUPABASE_DB_URL", "DISCORD_WEBHOOK_URL"):
         assert env[name] == "${{ secrets." + name + " }}"
     assert env["GH_TOKEN"] == "${{ steps.app-token.outputs.token }}"
 

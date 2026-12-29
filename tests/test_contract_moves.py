@@ -536,40 +536,6 @@ class TestEmptyAndShape:
         assert out["player_name"].tolist() == ["s5"]
 
 
-class TestChangeKey:
-    def test_the_key_is_list_conference_team_player_status(self):
-        out = build([copy("s5", "FA")])
-        assert cm.change_keys(out) == {("decision", "A", "t1", "s5", cm.DUE_SOON)}
-
-    def test_a_first_run_is_all_new(self):
-        out = build([copy("s5", "FA"), copy("s4", "2nd")])
-        assert len(cm.new_keys(out, cm.empty())) == 2
-
-    def test_a_fix_alone_adds_no_new_key(self):
-        before = build([copy("s5", "FA"), copy("s4", "2nd")])
-        after = build([copy("s5", "FA")])
-        assert cm.new_keys(after, before) == set()
-
-    def test_a_status_change_is_a_new_key(self):
-        soon = build([copy("s1", "X")], day=date(2026, 12, 30))
-        now = build([copy("s1", "X")], day=date(2027, 1, 5))
-        assert cm.new_keys(now, soon) == {("expiring", "A", "t1", "s1", cm.DUE_NOW)}
-
-    def test_decision_rows_leaving_at_the_deadline_add_no_new_key(self):
-        soon = build([copy("s5", "FA")], day=RESIGN)
-        after = build([copy("s5", "FA")], day=date(2026, 11, 20))
-        assert after.empty and cm.new_keys(after, soon) == set()
-
-    def test_a_player_new_on_the_list_is_a_new_key(self):
-        before = build([copy("s5", "FA")])
-        after = build([copy("s5", "FA"), copy("s4", "2nd")])
-        assert len(cm.new_keys(after, before)) == 1
-
-    def test_an_empty_list_has_no_keys(self):
-        assert cm.change_keys(cm.empty()) == set()
-        assert cm.new_keys(cm.empty(), build([copy("s5", "FA")])) == set()
-
-
 class TestReviewCheck:
     def run(self, rows, fx, nv=(), ledger=()):
         import etl_checks

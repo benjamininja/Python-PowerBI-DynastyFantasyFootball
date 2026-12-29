@@ -32,7 +32,6 @@ COLUMNS = ["list_name", "conference", "division", "team_key", "scorer_id", "gsis
            "nfl_games", "roster_slot", "salary", "status"]
 DTYPES = {"nfl_games": "Int64", "salary": "float64"}
 KEY = ["list_name", "team_key", "scorer_id"]
-CHANGE_KEY = ["list_name", "conference", "team_key", "scorer_id", "status"]
 
 
 def empty() -> pd.DataFrame:
@@ -318,17 +317,3 @@ def build_lists(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame
         out = empty()
     out.attrs["ledger_behind"] = minor.attrs["ledger_behind"]
     return out
-
-
-def change_keys(lists: pd.DataFrame) -> set[tuple]:
-    """The rows a post is about: (list, conference, team, player, status)."""
-    if lists.empty:
-        return set()
-    return set(map(tuple, lists[CHANGE_KEY].astype(str).to_numpy()))
-
-
-def new_keys(current: pd.DataFrame, previous: pd.DataFrame) -> set[tuple]:
-    """Keys in `current` and not in `previous`. A commissioner's fix only removes
-    a key; a copy moving from due within 7 days to due now changes its status,
-    so it is a new key."""
-    return change_keys(current) - change_keys(previous)
