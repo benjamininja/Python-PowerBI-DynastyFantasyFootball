@@ -246,10 +246,33 @@ class TestBaselineSteps:
                               ("01h_dim_scoring_category", "02i_nflverse_scored_history")):
             assert names.index(after) < names.index(before)
 
-    def test_the_chain_is_these_two_steps_and_these_three_tables(self):
+    def test_the_chain_is_these_three_steps_and_these_three_tables(self):
         assert {s["name"] for s in self.STEPS if s["chain"] == "baseline"} == {
-            "01h_dim_scoring_category", "02i_nflverse_scored_history"}
+            "01h_dim_scoring_category", "02i_nflverse_scored_history", "04q_period_points"}
         assert ec.chain_tables(ec.load_registry())["baseline"] == sorted(self.TABLES)
+
+    def test_04q_is_a_shadow_in_the_baseline_chain_with_no_need_after_what_it_reads(self):
+        step = self._step("04q_period_points")
+        assert (step["chain"], step["needs"]) == ("baseline", [])
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert step["cadence"] == "daily"
+        assert step["cmd"][-1].endswith("04q_period_points.py")
+        names = [s["name"] for s in self.STEPS]
+        for before in ("04r_roster_state", "04m_matchup_scores", "01h_dim_scoring_category",
+                       "02i_nflverse_scored_history"):
+            assert names.index(before) < names.index("04q_period_points")
+
+    def test_a_failure_of_04q_holds_the_scored_history_alone(self):
+        reg = ec.load_registry()
+        chains = ec.chain_tables(reg)
+        results = [_r(s["name"], "failed" if s["name"] == "04q_period_points" else "ok") for s in self.STEPS]
+        plan = rp.plan_publish(self.STEPS, results, [], chains)
+        assert list(plan["failed"]) == ["baseline"]
+        assert sorted(plan["restore"]) == sorted(self.TABLES)
+        assert set(plan["publish"]) == {t for c, ts in chains.items() if c != "baseline" for t in ts}
+
+    def test_a_skipped_04q_never_holds_another_chain(self):
+        assert not any("04q_period_points" in s["needs"] for s in self.STEPS)
 
     def test_a_failure_of_02i_holds_the_three_tables_and_no_other_chain(self):
         reg = ec.load_registry()
