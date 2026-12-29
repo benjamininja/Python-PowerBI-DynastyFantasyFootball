@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 12:32Z, session 2e861b83-40c9-496d-9cdd-55a5d205b602, started by Ben in the morning. Not compacted. Not prepared: the day is open. No activity of anybody stood on GitHub between the evening's save and the morning's start. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-29, 12:27Z, session 2e861b83-40c9-496d-9cdd-55a5d205b602, started by Ben in the morning. Not compacted. Not prepared: the day is open. No activity of anybody stood on GitHub between the evening's save and the morning's start. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again).
 
 ### Next (in order)
 
