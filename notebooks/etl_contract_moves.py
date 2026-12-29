@@ -1,7 +1,7 @@
 """The commissioners' contract lists (#545): Minor to 1st, Expiring and the
 re-sign Decision table. One builder per list over the current Roster State
 (`fact_fantasy_teams`), shared by the Review check `minor_contract`, the
-`02k` step that publishes `fact_contract_move`, the xlsx, GM Desk (the Contracts
+`02k` step that publishes `fact_contract_move`, GM Desk (the Contracts
 page and the front page) and the bot's `/contract-moves`. Pure functions:
 tables in, a frame out."""
 from __future__ import annotations

@@ -4,7 +4,7 @@
 # **Purpose:** `fact_contract_move` (#545), the three lists the commissioners
 # work from by hand in Fantrax: Minor to 1st (both directions), Expiring, and the
 # re-sign Decision table. The rules and the status windows are
-# `etl_contract_moves`'s; the Review check `minor_contract`, the xlsx, GM Desk
+# `etl_contract_moves`'s; the Review check `minor_contract`, GM Desk
 # (the Contracts page and the front page) and the bot's `/contract-moves` read
 # the same rows.
 #

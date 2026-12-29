@@ -1573,7 +1573,7 @@ tables:
       (due now; no period for the season lists nothing). nfl_games is nflverse's count, for
       reference. team_key only; the team's name is joined from
       dim_fantasy_teams when a list is shown. The Review check minor_contract
-      files the Minor to 1st rows that are due now. Read by the xlsx, GM Desk
+      files the Minor to 1st rows that are due now. Read by GM Desk
       (the Contracts page and the front page) and the bot's /contract-moves.
 
   - name: fact_nfl_snap_counts
