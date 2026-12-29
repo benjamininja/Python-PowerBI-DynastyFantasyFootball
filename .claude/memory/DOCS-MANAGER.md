@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-29, 12:47Z, session `557721e2-ac3b-437f-a839-00342a4e9d0a`. Not prepared: at work. dff-planner reset this chat on 2026-12-29 (the sender's app id is the one in Peers); Ben typed `session-dispatch` in it on 2026-12-28, and the word carries over. Not compacted since the last clear. The last accuracy pass: 2026-12-28, 22:39Z.
+**Saved:** 2026-12-29, 12:48Z, session `557721e2-ac3b-437f-a839-00342a4e9d0a`. Not prepared: at work. dff-planner reset this chat on 2026-12-29 (the sender's app id is the one in Peers); Ben typed `session-dispatch` in it on 2026-12-28, and the word carries over. Not compacted since the last clear. The last accuracy pass: 2026-12-28, 22:39Z.
 
 ### Next (in order)
 
@@ -82,17 +82,17 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    Every read asked for so far is answered, and none other is asked for now.
 4. **The bylaws draft (#864)** holds all of Ben's answers: only 7 (#560), 14 (the theme), 15 and 16 (#1113) are left in part A (issuecomment-8126832893, edited 2026-12-28, 20:40Z). Also open: Fantrax's price for 2027-28, the hours of the night in 8.1, and part C, by 2027-03-01. This manager puts each answer, and the confirmed values of #1113, into the draft once it stands on the ticket. Nothing to do until then.
-5. **#895** (tier medium): rewritten by dff-planner on 2026-12-29, no longer behind PR #865, blocked by #633 alone. Ben's go is asked in the queue; dispatch only after PR #1134 has merged, and read the weekly usage first. Builder prefix `d`, `venv: light`, not heavy.
+5. **#895** (tier medium): rewritten by dff-planner on 2026-12-29, no longer behind PR #865, blocked by #633 alone. Ben's go stands (issuecomment-8185819926), and dff-planner lets this manager move the card to Ready. After PR #1134 has merged: card to Ready, read the weekly usage, dispatch the brief in the body. No second ask. Builder prefix `d`, `venv: light`, not heavy.
 6. **#1133** (tier none, this manager writes it itself): the Fantrax sign-in lines of `GOAL-RUN.md` and `CLAUDE.md`, blocked by #996 (etl). Ben's question on the plain Never line goes with its merge word.
 7. **#1131** is parked on Ben's word (`held`, issuecomment-8185703449): nothing to do. #237 has no open box. Ben was given the text to send his partner for PR #865 on 2026-12-27; no reply stands on that PR yet. The order of all work: #884 issuecomment-8046088876, issuecomment-8070080540 and issuecomment-8120512475.
 
 ### Waiting
 
-- **On Ben:** two Decisions in the queue, both `Session:` 557721e2-ac3b-437f-a839-00342a4e9d0a: "Merge the correction of the managers' rule text? (PR #1134)" (#633) and "Start a builder for #895: the folder rules of CLAUDE.md move into their folders?" (#895).
+- **On Ben:** one Decision in the queue, `Session:` 557721e2-ac3b-437f-a839-00342a4e9d0a: "Merge the correction of the managers' rule text? (PR #1134)" (#633).
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
 - **An entry of dff-app-manager,** checked before it went in: the Action "Look once at the published decisions on the live Contracts page" (#964), `Session:` ca7231aa-916e-47fa-a044-2ac6ed1c0032. It leaves once Ben has ticked it and its manager has recorded it.
 - **dff-planner's entries in the queue file,** all with `Session:` 2e861b83-40c9-496d-9cdd-55a5d205b602: three Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
-- **On dff-planner:** F2 and F4 of the review of PR #1134 (issuecomment-8185922244); neither holds the merge. Its answers to the four points stand in #918 issuecomment-8166712218.
+- **On dff-planner:** F2 (#895 issuecomment-8185980544) and F4 (#884 issuecomment-8185980538) of the review of PR #1134; neither holds the merge. Its answers to the four points stand in #918 issuecomment-8166712218.
 
 ### In flight
 
