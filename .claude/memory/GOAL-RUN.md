@@ -34,7 +34,7 @@ wins, except that it never loosens a line under that skill's "Never".
 |---|---|
 | Plan gate | A ticket with a build tier (haiku, low, medium or high) whose design is already in an ADR or a closed grilling ticket: post the plan as a comment on the ticket (Outline → Build mode → Rationale), then build; the PR body repeats it. A new design decision parks. |
 | Tracker | The builder posts Resolutions as comments and creates new task tickets (`Tier: unset`). A ticket closes through its PR's closing keyword when the manager merges. The manager closes or edits any other ticket and adds the pointer to the map's Decisions so far. Text goes through `check_pii.py` first. |
-| Windows | One PR per compaction: push the commits and post a state-back comment on the ticket (done, next, open), then compact, at every PR seam and at 125K–150K tokens. |
+| Windows | At every PR seam and at 300K tokens: push the commits and post a state-back comment on the ticket (done, next, open). At 300K the builder then ends, and a fresh one goes on. |
 
 **Green means all of** (owner, 2026-11-25: CI is the proof of the tests):
 - every CI check SUCCESS at the PR's head, and no conflict, on one read of
