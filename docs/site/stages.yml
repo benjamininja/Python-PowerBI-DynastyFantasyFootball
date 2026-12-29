@@ -50,8 +50,8 @@ stages:
     description: >-
       Scores fifteen seasons of NFL stats with this league's own scoring
       rules, so every player has a points history under the rules owners
-      play by. Owners see it as the points behind a player's past seasons.
-      It publishes on its own, so a problem here holds back only these
+      play by. No page shows these points yet; the league's own rankings
+      will be built on them. It publishes on its own, so a problem here holds back only these
       tables.
     tables: [dim_scoring_category, fact_scored_player_season, fact_scored_season_stat]
     steps:

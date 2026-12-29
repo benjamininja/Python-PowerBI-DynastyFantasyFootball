@@ -9,9 +9,9 @@
 # columns `dim_scoring_category` maps to each Scoring Category.
 # `rules_season_id` records which rules scored a row.
 #
-# **No Chain yet; filled from #1125 on.** Both tables are declared and published
-# with no rows. The Daily Run does not start this step until #1125 gives them
-# the `baseline` Chain, which fills them with the window below.
+# **Chain `baseline` (with 01h; #1125).** Both tables are published with no
+# rows until the first Daily Run after that merge fills them with the window
+# below.
 #
 # **`fact_scored_season_stat`**, grain `(gsis_id, season, category_id)`: the
 # count and its points. A row only where the count is not 0; a counted stat

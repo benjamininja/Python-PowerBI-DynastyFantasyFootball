@@ -134,7 +134,10 @@
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
 #                   dim_fantasy_teams alone, #614) | contract_choices (02l,
 #                   fact_contract_choices and dim_choice_window, #962) |
-#                   rollover_label (02m, fact_rollover_label, #559).
+#                   rollover_label (02m, fact_rollover_label, #559) |
+#                   baseline (01h and 02i, dim_scoring_category,
+#                   fact_scored_player_season and fact_scored_season_stat,
+#                   #1125).
 #                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
@@ -609,7 +612,8 @@ tables:
     notes: >
       The transformer table for Scoring Categories (#473 brief 3, ADR-0023
       decision 5), hand-kept like dim_position: one row per Fantrax
-      category_id, seeded by 01h, which reaches main by PR. category_group
+      category_id, seeded by 01h, whose map lines are in the notebook and reach
+      the database with each Daily Run. category_group
       is one of the seven Category Groups, sorted 1 to 7 by
       group_sort_order. category_code, category_name and the Fantrax block
       are read from dim_fantrax_scoring_rule's newest season, never typed.
