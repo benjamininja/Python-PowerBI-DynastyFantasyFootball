@@ -134,7 +134,10 @@
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
 #                   dim_fantasy_teams alone, #614) | contract_choices (02l,
 #                   fact_contract_choices and dim_choice_window, #962) |
-#                   rollover_label (02m, fact_rollover_label, #559).
+#                   rollover_label (02m, fact_rollover_label, #559) |
+#                   baseline (01h and 02i, dim_scoring_category,
+#                   fact_scored_player_season and fact_scored_season_stat,
+#                   #1125).
 #                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
@@ -592,6 +595,7 @@ tables:
     type: dim
     grain: category_id
     pk: [category_id]
+    chain: baseline
     required_keys: [category_id, category_code, category_name, category_group, group_sort_order, unit]
     checks:
       - "category_group IN ('Passing', 'Rushing', 'Receiving', 'Special teams', 'Defense, tackles', 'Defense, big plays', 'Other')"
@@ -608,7 +612,8 @@ tables:
     notes: >
       The transformer table for Scoring Categories (#473 brief 3, ADR-0023
       decision 5), hand-kept like dim_position: one row per Fantrax
-      category_id, seeded by 01h, which reaches main by PR. category_group
+      category_id, seeded by 01h, whose map lines are in the notebook and reach
+      the database with each Daily Run. category_group
       is one of the seven Category Groups, sorted 1 to 7 by
       group_sort_order. category_code, category_name and the Fantrax block
       are read from dim_fantrax_scoring_rule's newest season, never typed.
@@ -618,7 +623,9 @@ tables:
       count, joined by a plus sign; it is null for a count nflverse's season
       file is not known to hold, and the baseline scores such a category 0.
       01h fails on a rules category with no row here. No FK: category_id is
-      one column of the rules table's composite key.
+      one column of the rules table's composite key. Chain baseline (#1125):
+      01h runs every Daily Run, so a changed line of the map reaches the
+      database with the next run.
 
   # ----------------------------------------------------------- resolvers
   - name: dim_fantrax_crosswalk
@@ -1643,6 +1650,7 @@ tables:
     pk: [gsis_id, season]
     fk:
       - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
+    chain: baseline
     checks:
       - "position_source IN ('fantrax', 'nflverse')"
     required_keys: [gsis_id, season, games, position, position_source, rules_season_id]
@@ -1674,8 +1682,9 @@ tables:
       and 6). Each run scores the whole window, the 15 most recent full
       seasons plus the current one, and writes the table whole only when it
       differs from the stored one; a season that leaves the window goes with
-      that write. Not an Update-Set: no freeze, no Drift. No Chain yet: the
-      published file holds no rows, and the Daily Run fills it from #1125 on.
+      that write. Not an Update-Set: no freeze, no Drift. Chain baseline
+      (#1125): the published file holds no rows until the first Daily Run
+      after that merge fills it.
 
   - name: fact_scored_season_stat
     type: fact
@@ -1684,6 +1693,7 @@ tables:
     fk:
       - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
       - { columns: [category_id], to: dim_scoring_category, ref: [category_id] }
+    chain: baseline
     required_keys: [gsis_id, season, category_id, stat_count, points]
     columns:
       - { name: gsis_id, dtype: str, sql_type: text }
@@ -1709,8 +1719,9 @@ tables:
       fact_scored_player_season with the same gsis_id and season (02i asserts
       it; the composite key is not declared). Each run scores the whole window
       and writes the table whole only when it differs from the stored one. Not
-      an Update-Set: no freeze, no Drift. No Chain yet: the published file
-      holds no rows, and the Daily Run fills it from #1125 on.
+      an Update-Set: no freeze, no Drift. Chain baseline (#1125): the
+      published file holds no rows until the first Daily Run after that
+      merge fills it.
 
   - name: fact_rookie_rankings
     type: fact

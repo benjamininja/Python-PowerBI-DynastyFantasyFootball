@@ -213,6 +213,59 @@ class TestMinorEligibilityStep:
         assert ec.load_registry()["fact_nfl_minor_eligibility"]["chain"] == "nflverse"
 
 
+class TestBaselineSteps:
+    """01h and 02i run daily in a Chain of their own (#1125, ADR-0023)."""
+
+    STEPS = rp.build_steps(None)
+    TABLES = ["dim_scoring_category", "fact_scored_player_season", "fact_scored_season_stat"]
+
+    def _step(self, name):
+        return next(s for s in self.STEPS if s["name"] == name)
+
+    def test_01h_follows_the_rules_and_runs_in_all_phases(self):
+        step = self._step("01h_dim_scoring_category")
+        assert (step["chain"], step["needs"]) == ("baseline", ["04p_league_info"])
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert step["cadence"] == "daily"
+        assert step["cmd"][-1].endswith("01h_dim_scoring_category.ipynb")
+
+    def test_02i_needs_the_players_the_rules_and_the_map_not_the_retired_crosswalk(self):
+        step = self._step("02i_nflverse_scored_history")
+        assert step["chain"] == "baseline"
+        assert step["needs"] == ["01e_dim_nfl_players", "04p_league_info", "01h_dim_scoring_category"]
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert step["cmd"][-1].endswith("02i_nflverse_scored_history.py")
+        assert "04z_crosswalk" not in step["needs"]
+        assert "02i_nflverse_scored_history" not in rp.retired_steps(self.STEPS)
+        assert "01h_dim_scoring_category" not in rp.retired_steps(self.STEPS)
+
+    def test_the_list_orders_them_after_what_they_read(self):
+        names = [s["name"] for s in self.STEPS]
+        for after, before in (("04p_league_info", "01h_dim_scoring_category"),
+                              ("01e_dim_nfl_players", "02i_nflverse_scored_history"),
+                              ("01h_dim_scoring_category", "02i_nflverse_scored_history")):
+            assert names.index(after) < names.index(before)
+
+    def test_the_chain_is_these_two_steps_and_these_three_tables(self):
+        assert {s["name"] for s in self.STEPS if s["chain"] == "baseline"} == {
+            "01h_dim_scoring_category", "02i_nflverse_scored_history"}
+        assert ec.chain_tables(ec.load_registry())["baseline"] == sorted(self.TABLES)
+
+    def test_a_failure_of_02i_holds_the_three_tables_and_no_other_chain(self):
+        reg = ec.load_registry()
+        chains = ec.chain_tables(reg)
+        results = [_r(s["name"], "failed" if s["name"] == "02i_nflverse_scored_history" else "ok")
+                   for s in self.STEPS]
+        plan = rp.plan_publish(self.STEPS, results, [], chains)
+        assert list(plan["failed"]) == ["baseline"]
+        assert sorted(plan["restore"]) == sorted(self.TABLES)
+        assert not set(plan["publish"]) & set(self.TABLES)
+        assert "baseline" not in plan["passed"]
+        other = {t for c, ts in chains.items() if c != "baseline" for t in ts}
+        assert set(plan["publish"]) == other
+        assert not other & set(plan["restore"])
+
+
 class TestTeamCapStep:
     """02h publishes the cap table after what it reads, in the core Chain (#97)."""
 
