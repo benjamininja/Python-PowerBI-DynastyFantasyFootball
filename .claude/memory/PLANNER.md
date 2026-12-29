@@ -16,7 +16,7 @@ diff shows what moved and what was decided. The rules are in the
 0. **First, what has moved since:**
    - **#1126's brief** against `main`, once PR #1136 is merged (dff-app-manager sends one line): it is rewritten and took in #1137 (closed). Then its card to Ready.
    - **#1107's three briefs** (issuecomment-8186702043) against `main`, once #1126 is merged: say so on the ticket, card to Ready, one line to dff-app-manager. Ben's go for all three is given (issuecomment-8186806740).
-   - **#1108:** the starting packet (issuecomment-8187032655) holds the cut, what is settled and two questions, both in Ben's queue. On the answer to the percentage: file the line as a low ticket of its own (it shares no file with #1126 or #1107's PR 1). On the answer to the settings: a small ticket for the front page, if he wants it there; then the brief of the page (medium, after #1107's PR 3) and his go.
+   - **#1108:** Ben answered on 2026-12-29 (issuecomment-8187130091). File the small ticket for the front page (the three settings, opening on Balanced; before the league table leaves Trade-Bud), with brief and tier. The percentage in the line is **parked by Ben** until the highly anticipated sections are done: do not ask. The page's brief (packet: issuecomment-8187032655) comes after #1107, then his go.
    - **The text PR** (1c), once #895's PR #1138 is merged. A folder's `CLAUDE.md` does arrive on a Read (issuecomment-8186911355).
 1. **This planner, first:**
    - **#864, the bylaws:** the draft (issuecomment-8126832893) is read and holds every answer of Ben's (issuecomment-8164305769). Left: the theme (14, the commissioners pick), Fantrax's price for 2027-28 (the champion's prize is $510 at a fee of $125), the hours of the night clock, part C. **#1113** waits for the other commissioner's answers, which Ben asks for (his queue): put them in its table.
@@ -32,7 +32,7 @@ diff shows what moved and what was decided. The rules are in the
    a. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i.
    b. **#1004** (medium, after #963) has no go: ask once #963 is near. **#592** (low) needs a go only if it has not started by 2027-01-18.
    c. **A later text PR,** after #394's PR 2: ADR-0008's line on the Chain `future_picks`; the four advisories on ADR-0026 (PR #1114 issuecomment-8160535560); `CONTRIBUTING.md:120-121`, where the staged path is now checked against the tables being published (F3, #1120); the role file's "one question at a time", now rounds of up to four (#1119). Only the first of these needs #394's PR 2: make the PR sooner, right after PR #1138 (#895), with `cap-ledger-auditor.md:49` (the section of `CLAUDE.md` that moves), `CONTRIBUTING.md:43` (`CLAUDE.md` in any folder) and the two untrue lines of the trade-bud section (#895 issuecomment-8186959455).
-2. **The app lane's order:** #999 PR 2, #1126, #1107 PRs 1 to 3 (the line of #1108 beside them), #1108, #1112; #966 after #965.
+2. **The app lane's order:** #999 PR 2, #1126, #1107 PRs 1 to 3, #1108, #1112; #966 after #965.
 3. **#1072** (the hand load settles inferred moves, at the switch) is held for the score of #551; its brief is written when the hold ends.
 4. **The planner's own work, in order:**
    a. **#663 and #664 are split,** each in a database half (`lane:etl`) and a page half (#1024, #1025; `lane:app`), all medium (#663 issuecomment-8098447924, #664 issuecomment-8098611223). All four are held for one go of Ben's, asked once the etl lane's work for 2027-03-01 is on `main`; the planner's ADR-0026 amendment comes with it and names `shared.team_access_facts()` (the text is in #664's body).
@@ -63,7 +63,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: a3e1ed50-6eea-4a5d-85c9-18ae73e91c35`. Decisions (#1108): "Trade-Bud: how is the percentage counted in "My team gets 12.4% more value than it gives"?"; "The league table leaves Trade-Bud: do the ranks for Contending and Future-Focused move to the front page?". Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: a3e1ed50-6eea-4a5d-85c9-18ae73e91c35`. Decision, parked by his comment: "Trade-Bud: how is the percentage counted in "My team gets 12.4% more value than it gives"?" (#1108). Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 
 **On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j).
 
