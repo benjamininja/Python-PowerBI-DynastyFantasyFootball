@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-29, 13:00 UTC, session `020436e9-8d03-43c0-bf8c-6e8978ea98db`, the lane's forty-second, started by dff-planner's reset (its app id was compared with Peers). **At work, not prepared.** No compact since the last clear. The last accuracy pass was made on 2026-12-28 at 22:44 UTC; not checked then: the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `47c87ae`, its `tests` run green.
+**Saved:** 2026-12-29, 13:03 UTC, session `020436e9-8d03-43c0-bf8c-6e8978ea98db`, the lane's forty-second, started by dff-planner's reset (its app id was compared with Peers). **At work, not prepared.** No compact since the last clear. The last accuracy pass was made on 2026-12-28 at 22:44 UTC; not checked then: the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `092966c` (PR #1134), its `tests` run was going at the save.
 
 ### Next (in order)
 
 **Quick, once it has run:** the Daily Run of 2026-12-29, the first with PR #1129 and PR #1121 in it (not started at 12:40 UTC).
 
-**First: #1125** (low, on Ben's go for #1056: PR #1121 issuecomment-8164239857): **dispatched on 2026-12-29** (#1125 issuecomment-8185510189). **PR #1132** has its review: no blocking finding (PR #1132 issuecomment-8185991639). Next: the builder's four text fixes, the re-proof at that head, then Ben's word. The PR says `Refs`, but its first commit says `Closes`: merge with a subject and a body of its own, so that #1125 stays open. F1 of the review is #1135 (tier unset, with dff-planner). It puts 01h and 02i into the Daily Run, in a Chain `baseline`. It starts from the new `main` (#1056 is merged, `47c87ae`), with the turn on `scripts/run_pipeline.py` and on `docs/data_model.yml`. If its PR can't be Green by 2027-01-07, it goes right after #1109. Ben's word merges it, after that day's Daily Run has finished; the ticket stays open until one scheduled run has published the tables (what to read then stands in its body). On `main` by 2027-02-15.
+**First: #1125** (low, on Ben's go for #1056: PR #1121 issuecomment-8164239857): **dispatched on 2026-12-29** (#1125 issuecomment-8185510189). **PR #1132 is Green at `34c58de`** (re-proof: PR #1132 issuecomment-8186242328) **and has Ben's word** for that head: merge after the Daily Run of 2026-12-29 has finished (issuecomment-8186366755). Next: that merge, with a subject and a body of its own, since the first commit says `Closes` and #1125 stays open; then the closeout, and the first run that publishes the tables, read as the ticket's body says. F1 of the review is #1135 (tier unset, with dff-planner). It puts 01h and 02i into the Daily Run, in a Chain `baseline`. It starts from the new `main` (#1056 is merged, `47c87ae`), with the turn on `scripts/run_pipeline.py` and on `docs/data_model.yml`. If its PR can't be Green by 2027-01-07, it goes right after #1109. On `main` by 2027-02-15.
 
 **Second: PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, and Green is read at the new head. The stub line in `tests/test_contract_post.py` is no breach (issuecomment-8161325061). Its leftover advisories are #1109 (low), the first ticket on `scripts/run_pipeline.py` after this PR.
 
@@ -54,7 +54,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### In flight
 
 - A background wait of this session for the end of the Daily Run of 2026-12-29.
-- `e1125-baseline-chain`: on PR #1132, running since 2026-12-29 (session `c2a9e599-55fc-40ad-b0ce-32d74ed1f14f`, low, not heavy), for #1125. It holds the turns on `scripts/run_pipeline.py` and `docs/data_model.yml`. The planner's ruling: no index on `category_id` (#1125 issuecomment-8185400982).
+- `e1125-baseline-chain`: its work on PR #1132 is done; idle, for the closeout after the merge. Started 2026-12-29 (session `c2a9e599-55fc-40ad-b0ce-32d74ed1f14f`, low, not heavy), for #1125. It holds the turns on `scripts/run_pipeline.py` and `docs/data_model.yml`. The planner's ruling: no index on `category_id` (#1125 issuecomment-8185400982).
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
 - Open PRs of this lane: #1132 and #1100. `e1056-scored-seasons` and `e553-march-reset` are closed out.
 
@@ -76,6 +76,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 
 ### Decided since the last merged state PR
 
+- 2026-12-29: Ben, "Merge #1132 (Recommended)" at `34c58de`, once that day's Daily Run has finished (PR #1132 issuecomment-8186366755).
 - 2026-12-28: Ben, "(a) Merge both", PR #1129 at `6d2a822` and PR #1121 at `dc23690` (PR #1129 issuecomment-8166356527): merged (`28019c6`, `47c87ae`).
 - 2026-12-28: dff-planner's ruling, snaps count from 2013 on and 2012 from the stats rows; no number changes (#1056 issuecomment-8165987671).
 - 2026-12-28: Ben, "Merge #1124 (Recommended)" at `db263ec` (PR #1124 issuecomment-8165053403): merged (`11e2db6`).
