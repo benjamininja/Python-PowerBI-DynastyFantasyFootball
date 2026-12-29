@@ -58,7 +58,9 @@ changed lines: most of the bugs below sat one call away from the edit.
 
 ## 4. The repo's rules the reviewer checks against
 
-From `CLAUDE.md`:
+From the root `CLAUDE.md` and the `CLAUDE.md` of the folder a changed file is
+in (`notebooks/`, which holds for `scripts/` too, `pbi/`,
+`mouserat_trade-bud/`, `discord_bot/`):
 
 - **Storage seam:** a table is read and written by name through
   `etl.read_table` / `etl.write_table`, never `read_parquet` /
@@ -92,7 +94,7 @@ From `CLAUDE.md`:
 
 ## 5. Light review: rule and skill text only
 
-A builder PR that changes only `CLAUDE.md`, `CONTRIBUTING.md`,
+A builder PR that changes only a `CLAUDE.md` in any folder, `CONTRIBUTING.md`,
 `.claude/agents/`, `.claude/skills/`, `skills/` or a rule file in
 `.claude/memory/` (`GOAL-RUN.md`, `GOAL-RUN-MERGE.md`,
 `schema-change-checks.md`) gets a light, low-effort review. State-backs
@@ -102,7 +104,7 @@ They come from tools #113's ruleset, its P10 and P2, which are not this
 skill's P2 and P10 in section 3.
 
 - **L1, contradiction:** text that contradicts or quietly loosens another
-  rule file. Compare against `CLAUDE.md`, `GOAL-RUN.md`,
+  rule file. Compare against every `CLAUDE.md`, `GOAL-RUN.md`,
   `GOAL-RUN-MERGE.md`, `schema-change-checks.md`, `CONTRIBUTING.md`,
   `docs/PRINCIPLES.md`, the role files in `.claude/agents/` and the
   `session-rules` skill. A deleted or softened Never or denied-call line

@@ -12,8 +12,9 @@ League details: [README.md](README.md). Branch/PR/commit conventions:
 > global memory, the session roles, `GOAL-RUN.md` and `NEEDS-OWNER.md` are the
 > owner's side; skip them. Follow
 > [CONTRIBUTING.md](CONTRIBUTING.md), "Contributors other than the owner" and
-> "Contributor agreement", and the code standards in this file. Commit under
-> the contributor's own noreply address, never the owner's.
+> "Contributor agreement", and the code standards in this file and in the
+> `CLAUDE.md` of the folder you change. Commit under the contributor's own
+> noreply address, never the owner's.
 
 ## Memory layout
 
@@ -117,10 +118,10 @@ the parquet alone.
   four questions in one pop-up, recommended answer first; a question that
   depends on an open answer waits for the next round) and get explicit
   sign-off before writing code — don't present a fait accompli.
-- **Skills**: The project's data rules stand in this file, `docs/reference/`
-  and `docs/data_model.yml`, not in a skill. No session loads
-  `fantasy-football-python`: it has left the catalog, and a copy that is
-  still installed is out of date. `discord-bot-github-fetch` is the bot's source of truth (see
+- **Skills**: The project's data rules stand in this file, the `CLAUDE.md` of
+  each folder, `docs/reference/` and `docs/data_model.yml`, not in a skill.
+  No session loads `fantasy-football-python`: it has left the catalog, and a
+  copy that is still installed is out of date. `discord-bot-github-fetch` is the bot's source of truth (see
   `discord_bot/CLAUDE.md`). `grill-me` stress-tests a data-model design before
   any build.
 - **Code review at re-proof**: the shared `pr-code-reviewer` (from tools)
@@ -136,7 +137,9 @@ the parquet alone.
   `--delete-branch` (GitHub deletes the branch). One logical change per PR.
   The owner's commits use the GitHub noreply author email
   (`38588919+benjamininja@users.noreply.github.com`) — `user.email` is set to
-  it in the owner's checkout; a contributor uses their own. Commit only when asked. **One codified
+  it in the owner's checkout; a contributor uses their own. Commit only when asked.
+  Never `git add -A`: name the files, and check before each commit that
+  `git diff --cached --stat` lists this change's files only. **One codified
   exception**: `scripts/run_pipeline.py` (the scheduled orchestrator) lands the
   machine-generated published snapshot (`data/*.parquet`) by its own data PR,
   gated by the required checks, which it merges itself — only the passing

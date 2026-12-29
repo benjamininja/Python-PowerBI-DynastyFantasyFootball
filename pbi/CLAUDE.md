@@ -29,10 +29,10 @@ in commits unless asked.
   `changedProperty`, `sortByColumn`) on every edit.
 - **Power BI Desktop may be open and autosaving**: unrelated `pbi/` churn
   (`en-US.tmdl`, `visual.json`, `diagramLayout.json`, `Dim_*.tmdl`) can appear
-  mid-session. Never `git add -A`; check `git diff --cached --stat` is
-  feature-only before a commit. Before trusting an earlier read of a TMDL
-  file, check its mtime (`ls -la --time-style=full-iso <file>`); if it changed
-  without an edit of yours, stop and ask whether Desktop is open.
+  mid-session. Keep it out of the commit (root `CLAUDE.md`, "Git"). Before
+  trusting an earlier read of a TMDL file, check its mtime
+  (`ls -la --time-style=full-iso <file>`); if it changed without an edit of
+  yours, stop and ask whether Desktop is open.
 - **Dynasty model (post 2026-06-12)**: `fact_dynasty_ranking_metrics` is the
   only dynasty fact, with its own `GSISID` → `Dim_NFLPlayers` relationship.
   `MetricNum` and rank columns default `summarizeBy: average` (sums of ranks
