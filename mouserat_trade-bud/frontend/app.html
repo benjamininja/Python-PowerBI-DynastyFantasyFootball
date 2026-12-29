@@ -3,14 +3,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src https://vulbdywraotfodcmlawy.supabase.co; img-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src 'self' https://vulbdywraotfodcmlawy.supabase.co; img-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>GM Desk</title>
 <link rel="stylesheet" href="desk.css">
 <style>
-  .panel { max-width: 640px; }
-  #role-list { list-style: disc; margin: 8px 0 0; padding-left: 20px; }
+  .coming-and-reader { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; align-items: start; }
+  @media (min-width: 900px) { .coming-and-reader { grid-template-columns: minmax(0, 1fr) 360px; } }
+  .coming { margin: 0; padding: 0; }
+  .coming li { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .coming li:first-child { border-top: none; padding-top: 0; }
+  .when { flex: 0 0 96px; }
+  .when .day { display: block; font-weight: 700; }
+  .what { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+  .what p { margin: 0 0 2px; }
+  .mark { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--main); border-radius: 4px; font-size: 12px; color: var(--link); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .links a { display: inline-block; min-height: 24px; }
+  #reader .panel h2 { margin-bottom: 8px; }
+  #can-do, #other-roles, #teams-list { margin: 8px 0 0; padding: 0; }
+  #can-do li, #other-roles li, #teams-list li { padding: 4px 0; }
+  .team-room { margin-left: 8px; color: var(--text2); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; }
+  .controls .note { flex: 1 1 220px; margin: 0; }
+  button[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--on-main); }
+  .terms { margin: 8px 0 0; }
+  .terms dt { font-weight: 600; margin-top: 8px; }
+  .terms dd { margin: 2px 0 0; color: var(--text2); }
+  footer.source-credit { font-size: 12px; color: var(--muted); margin-top: 24px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha256-/anWf4DM5AdPeNY3O7E26Ew0yyNbipHF5ChAaNpt3EI=" crossorigin="anonymous" defer></script>
 <script src="desk.js" defer></script>
@@ -19,29 +40,60 @@
 <body>
 <header id="desk-head" data-page="app.html" data-callback="yes"></header>
 <main>
-  <h1>GM Desk</h1>
+  <div class="coming-and-reader">
+    <section class="panel" id="coming-panel">
+      <h1>Coming up</h1>
+      <p class="muted" id="coming-loading">Loading…</p>
+      <p class="error" id="overview-error" hidden>The overview could not be read. Try again later.</p>
+      <p id="coming-empty" hidden>No date is set yet.</p>
+      <ol class="coming" id="coming-list" hidden></ol>
+    </section>
 
-  <p class="muted">The league's front office for what Fantrax doesn't run: contracts and re-signs, the cap and dead money, and the commissioners' work.</p>
+    <div id="reader">
+      <section class="panel" id="loading">
+        <p class="muted">Loading…</p>
+      </section>
 
-  <section class="panel" id="loading">
-    <p class="muted">Loading…</p>
-  </section>
+      <section class="panel" id="signed-out" hidden>
+        <h2>For league members</h2>
+        <p><strong>Contracts</strong></p>
+        <p>Every roster with its contracts, cap room and Dead Money. Owners keep or let go their pickups there.</p>
+        <p class="muted">The sign-in lasts for this tab only. Closing the tab signs you out.</p>
+        <p class="error" id="signin-error" hidden></p>
+      </section>
 
-  <section class="panel" id="signed-out" hidden>
-    <p>Sign in with your Discord account for your contract choices and your team's cap and dead money.</p>
-    <p class="muted">The sign-in lasts for this tab only. Closing the tab signs you out.</p>
-    <p class="error" id="signin-error" hidden></p>
-  </section>
-
-  <section class="panel" id="signed-in" hidden>
-    <p>You are signed in.</p>
-    <div id="roles" hidden>
-      <p>Your roles:</p>
-      <ul id="role-list"></ul>
+      <section class="panel" id="signed-in" hidden>
+        <div id="reader-body"></div>
+      </section>
     </div>
-    <p id="no-role" hidden>You hold no role in the app.</p>
-    <p class="error" id="read-error" hidden>Your roles could not be read. Try again later.</p>
+  </div>
+
+  <section class="panel" id="league" hidden>
+    <h2>The league, team by team</h2>
+    <p class="muted" id="rank-line"></p>
+    <div class="controls" id="conference-buttons" role="group" aria-label="Teams shown"></div>
+    <div class="controls" role="group" aria-label="Players counted">
+      <button type="button" id="set-contract" aria-pressed="true">Contract players only</button>
+      <button type="button" id="set-all" aria-pressed="false">All players</button>
+      <p class="muted note" id="set-note"></p>
+    </div>
+    <div class="table-frame" id="table-frame" role="region" aria-label="The league, team by team" tabindex="0">
+      <table class="league-table" id="league-table">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <details id="columns">
+      <summary>What the columns mean</summary>
+      <dl class="terms" id="terms"></dl>
+      <p class="muted" id="dates-line"></p>
+    </details>
   </section>
+
+  <footer class="source-credit">
+    Data: <a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0), DraftSharks and DynastySharks, Fantrax.
+    How we use these sites' data: <a href="https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/docs/DATA-USE.md" rel="noopener noreferrer">data-use page</a>.
+  </footer>
 </main>
 </body>
 </html>

@@ -121,6 +121,19 @@ per position the rank, the value, its distance from the median of the league
 (`from_middle`), `count`, `valued_count`, `top_third` (the rows labelled `surplus`) and
 `has_values`. The ranks are those of `league_positional_strength` on the balanced
 setting. Where `has_values` is false the rank, value and distance are null.
+Each team also carries `conference_name`, the season's name of its conference from
+`dim_division` (null where there is none). Two more fields are facts with no sentence,
+which the page words: `coming_up`, a list sorted by time that holds past dates too, and
+`moves_due`. A `coming_up` entry has `kind`, `at`, `week`, `last` and `playoff`. `at` is a
+UTC instant in ISO form, or a plain ISO day where the source holds a day only
+(`season_start`); `week`, `last` and `playoff` are null but for `lineup`. The kinds are
+`lineup` (one per row of `dim_scoring_period` of the roster's season, at `start_at`, `week`
+the period, `last` true on the highest, `playoff` from `is_playoff`), `results` (`end_at`
+of the highest period), `choices_due` and `choices_final` (`deadline_at` and `final_at` of
+the season's `fa_keep` row of `dim_choice_window`) and `season_start` (the next season's
+`season_fantasy_start_date`). A source with no row gives no entry. `moves_due` holds, per
+`list_name` and `move_to` of `fact_contract_move`, the `count` of rows whose `status` is
+`Due now` (the `expiring` rows too, which the page draws no line for).
 
 **Profile** (`profiles.py`):
 

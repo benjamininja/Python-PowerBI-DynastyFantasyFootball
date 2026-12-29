@@ -12,12 +12,16 @@ do, and what the record does not settle. What the tools are is in
   person holds (owner, then commissioner, then app admin), and switching
   narrows what the page shows and grants nothing
   ([ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 1).
-  The shell lists each role held, for example "Commissioner, football"
+  The front page's panel for the reader says what each role held may do, for
+  example "As a commissioner: settle the review queue"
   ([`app.js`](../../mouserat_trade-bud/frontend/app.js)).
 - **A visitor with no sign-in gets no persona.** Such a visitor can open the
-  front page, the sign-in and the trade tool, and nothing else ([`app.html`](../../mouserat_trade-bud/frontend/app.html)).
-  A person who signs in and holds no role "holds no role in the app" and reads
-  only what is shared or public
+  front page, which is the league's overview (the dates and the teams, team by
+  team), the sign-in and the trade tool, and nothing else
+  ([`app.html`](../../mouserat_trade-bud/frontend/app.html);
+  [#999](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/999)).
+  A person who signs in and holds no team and no role reads the overview and the
+  words "You have no team here", and reads only what is shared or public
   ([ADR-0026](../adr/0026-app-roles-commissioner-actions-and-phases.md) decision 1;
   [`app.html`](../../mouserat_trade-bud/frontend/app.html)).
 - **Built, decided, planned.** Each line says which, where it matters. The
@@ -63,6 +67,13 @@ person may own more than one team
 
 - **Sign in with Discord** and open the pages their roles allow
   ([`app.html`](../../mouserat_trade-bud/frontend/app.html)). Built.
+- **Read the league at a glance** on the front page: what is coming up in the
+  league, worded for an owner ("Set your lineup for week N", "Keep or let go your
+  free agent pickups"), their own teams with each cap room, and every team's cap
+  room, age, activity and rank at each position
+  ([`app.js`](../../mouserat_trade-bud/frontend/app.js);
+  [journey](journeys/league-overview.md)). Built. The page shows figures and gives no
+  verdict.
 - **Make and change contract choices,** share a team's choices, and read other
   teams' shared or passed choices, on one page: the Contracts page
   ([`contracts.js`](../../mouserat_trade-bud/frontend/contracts.js))
@@ -170,11 +181,14 @@ owner too, and holds no edge over other owners
 - **On Fantrax, outside the app:** the acts of the bylaws above. A commissioner
   also downloads the league's transaction history by hand, about once a week
   ([DATA-USE.md](../DATA-USE.md) section 3).
-- **In GM Desk:** sign in; the shell lists "Commissioner" and the league
+- **In GM Desk:** sign in; the front page's panel says "As a commissioner: settle the
+  review queue" and, for a commissioner of football, the dates start with one line for
+  each list of contract moves due now, with the words "The commissioners make these
+  moves in Fantrax."
   ([`app.js`](../../mouserat_trade-bud/frontend/app.js)); the owner pages for any team the
   commissioner also owns. Built.
 - **On the review-queue page,** a commissioner of the football league opens
-  "Review queue" from the GM Desk shell
+  "Review queue" from the GM Desk banner
   ([`app.js`](../../mouserat_trade-bud/frontend/app.js);
   [`review.html`](../../mouserat_trade-bud/frontend/review.html)). The page lists
   the open rows of three queues: new rookie names, Fantrax players and dynasty
@@ -278,10 +292,11 @@ decision 2, amended 2026-11-26).
 
 ### What they do today
 
-- **Sign in** and see "App admin, all leagues" among their roles
+- **Sign in** and read "As an app admin: settle the review queue" in the front
+  page's panel
   ([`app.js`](../../mouserat_trade-bud/frontend/app.js)). Built.
 - **Settle review-queue rows on the review-queue page,** opened from "Review
-  queue" in the GM Desk shell
+  queue" in the GM Desk banner
   ([`review.html`](../../mouserat_trade-bud/frontend/review.html);
   [`app.js`](../../mouserat_trade-bud/frontend/app.js);
   [#788](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/788)).

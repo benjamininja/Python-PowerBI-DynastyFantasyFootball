@@ -114,8 +114,8 @@ def test_the_real_sign_in_button_leads_to_the_page_of_links(tab, site):
 def test_a_team_s_link_leads_back_signed_in_and_the_contracts_page_shows_that_team(tab, site):
     page, requested = tab
     sign_in_as(page, site, "Owner of Test Team One")
-    page.locator("#roles:not([hidden])").wait_for()
-    assert page.locator("#role-list li").all_text_contents() == ["Owner of 1 team"]
+    page.locator("#teams-list li").wait_for()
+    assert page.locator("#reader-body h2").all_text_contents() == ["Your teams", "What you can do"]
     assert urlparse(page.url).path == "/app.html" and "code=" not in page.url
     page.goto(site + "/contracts.html")
     page.locator(CONTRACTS_SETTLED).first.wait_for()

@@ -37,16 +37,18 @@ amended 2026-11-29).
 - The person has signed in with Discord and holds the role of a football
   commissioner or of an app admin
   (steps 1 to 3 of [owner-contract-choices.md](owner-contract-choices.md), section 3,
-  take a person as far as the roles list).
+  take a person as far as the panel for the reader).
 - A row is open in one of the three queues. With none, the page says so (step 4).
 - The decision is stored at the next daily run. Until then it can be undone (step 10).
 
 ## 3. Steps
 
-1. **Sign in and read the roles on `app.html`.** A football commissioner sees the
-   role "Commissioner, football", and the banner shows "Signed in as a commissioner"
-   and the tab "Review queue". A commissioner of another league sees no tab. An app
-   admin ("App admin, all leagues") sees it.
+1. **Sign in and read the panel for you on `app.html`.** A football commissioner reads
+   "What you can do" with "As a commissioner: settle the review queue.", and the
+   banner shows "Signed in as a commissioner" and the tab "Review queue". A
+   commissioner of another league sees no tab, and the panel names the league with its
+   role and opens nothing of football. An app admin reads "As an app admin: settle the
+   review queue." and sees the tab.
    Test: `AB`
    `test_each_person_signed_in_sees_their_own_roles_and_nothing_more` (commissioner
    and app admin),
@@ -57,7 +59,7 @@ amended 2026-11-29).
 2. **Click the tab "Review queue".** The page
    [`review.html`](../../../mouserat_trade-bud/frontend/review.html) opens with the
    banner (the tab is marked as the current page) and the heading "The review
-   queue". The old line "Back to GM Desk" is gone: the tab "Overview" leads back.
+   queue". The old line "Back to GM Desk" is gone: the tab "Overview" ("The league at a glance") leads back.
    Test: the page: `RB`
    `test_a_commissioner_of_football_sees_the_counts_the_rows_and_the_findings`; the
    tab, static: `DS`

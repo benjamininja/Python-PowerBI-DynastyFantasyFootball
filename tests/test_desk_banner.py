@@ -136,7 +136,7 @@ def test_the_three_pages_have_the_same_policy_the_scripts_in_order_and_one_empty
     assert policies["contracts"] == policies["review"]
     assert {k: v for k, v in policies["app"].items() if k != "connect-src"} == {
         k: v for k, v in policies["contracts"].items() if k != "connect-src"}
-    assert policies["app"]["connect-src"] == [BACKEND] and policies["contracts"]["connect-src"] == ["'self'", BACKEND]
+    assert policies["app"] == policies["contracts"] and policies["contracts"]["connect-src"] == ["'self'", BACKEND]
     for csp in policies.values():
         assert csp["default-src"] == ["'none'"]
         assert csp["script-src"] == ["'self'", CDN_BUILD]
@@ -163,7 +163,7 @@ def test_the_one_list_of_tabs_names_and_lines_and_who_sees_each():
     block = DESK[DESK.index("const TABS = ["):DESK.index("];", DESK.index("const TABS = [")) + 2]
     rows = re.findall(r'page: "([a-z]+\.html)", name: "([^"]+)", line: "([^"]+)"', block)
     assert rows == [
-        ("app.html", "Overview", "What GM Desk holds"),
+        ("app.html", "Overview", "The league at a glance"),
         ("contracts.html", "Contracts", "Rosters and contracts"),
         ("trade.html", "Trade-Bud", "What a trade changes"),
         ("review.html", "Review queue", "Player matches to settle"),

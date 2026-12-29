@@ -50,9 +50,12 @@ def player(group, age=25.0, value=None, raw=None):
 
 
 def world(teams=("T1", "T2", "T3"), players=None, roster=None, ledger=(), trades=(), no_next_cap=(),
-          rank_rows=None, roster_times=None):
+          rank_rows=None, roster_times=None, periods=(), windows=(), divisions=(), moves=(), seasons=None):
     """The tables a backend call reads. roster: [(team, gsis, contract_id)]; ledger:
-    [(season_id, event_type, team_key, claim_method)]; trades: [(transaction_id, from, to, pieces, day)]."""
+    [(season_id, event_type, team_key, claim_method)]; trades: [(transaction_id, from, to, pieces, day)];
+    periods: [(season_id, period, start_at, end_at, is_playoff)]; windows: [(season_id, choice_kind,
+    deadline_at, final_at)]; divisions: [(season_id, conference, division_name)]; moves: [(list_name,
+    move_to, status)]; seasons: dim_season's rows when a test needs a different calendar."""
     players = players or {}
     roster = roster or [(teams[0], "unknown", "1st")]  # a roster always has rows, and so a season
     n = len(roster)
@@ -89,10 +92,20 @@ def world(teams=("T1", "T2", "T3"), players=None, roster=None, ledger=(), trades
         "fact_team_cap": pd.DataFrame(
             cap_rows, columns=["team_key", "season_id", "is_current_season", "charged_salary", "ir_salary",
                                "minors_salary", "dead_money", "cap_room"]),
-        "dim_season": pd.DataFrame({
+        "dim_season": seasons if seasons is not None else pd.DataFrame({
             "season_id": [OLDER, SEASON, NEXT], "season_start_year": [2025, 2026, 2027],
             "season_fantasy_start_date": pd.to_datetime(["2025-03-01", "2026-03-01", "2027-03-01"]),
             "season_fantasy_end_date": pd.to_datetime(["2026-02-28", "2027-02-28", "2028-02-29"])}),
+        "dim_scoring_period": pd.DataFrame(
+            list(periods), columns=["season_id", "period", "start_at", "end_at", "is_playoff"]).assign(
+                start_at=lambda f: pd.to_datetime(f["start_at"], utc=True),
+                end_at=lambda f: pd.to_datetime(f["end_at"], utc=True)),
+        "dim_choice_window": pd.DataFrame(
+            list(windows), columns=["season_id", "choice_kind", "deadline_at", "final_at"]).assign(
+                deadline_at=lambda f: pd.to_datetime(f["deadline_at"], utc=True),
+                final_at=lambda f: pd.to_datetime(f["final_at"], utc=True)),
+        "dim_division": pd.DataFrame(list(divisions), columns=["season_id", "conference", "division_name"]),
+        "fact_contract_move": pd.DataFrame(list(moves), columns=["list_name", "move_to", "status"]),
         "fact_trade_log": pd.DataFrame(
             legs, columns=["transaction_id", "asset_id", "team_key_from", "team_key_to", "event_date"]),
         "fact_roster_transactions": pd.DataFrame(
@@ -539,3 +552,140 @@ def test_the_profile_and_the_file_give_the_same_age_on_contract_and_the_same_cou
         assert (p["trade_pieces_out"], p["trade_pieces_in"]) == (team["pieces_out"], team["pieces_in"])
         assert (p["waiver_count"], p["free_agent_count"]) == (team["waiver_moves"], team["free_agent_moves"])
     assert team_row(out, "T3")["sets"]["all"]["age"] != team_row(out, "T3")["sets"]["contract"]["age"]
+
+
+# --- the dates, the conference names and the moves due (#999, PR 2) ---------------------------------
+
+PERIODS = [
+    (SEASON, 2, "2026-09-17T00:00:00Z", "2026-09-24T00:00:00Z", False),
+    (SEASON, 1, "2026-09-10T00:00:00Z", "2026-09-17T00:00:00Z", False),
+    (SEASON, 3, "2026-09-24T00:00:00Z", "2026-10-01T00:00:00Z", True),
+    (OLDER, 9, "2020-01-01T00:00:00Z", "2020-01-08T00:00:00Z", True),
+]
+WINDOWS = [
+    (SEASON, "fa_keep", "2026-12-31T04:59:00Z", "2027-01-03T04:59:00Z"),
+    (SEASON, "resign", "2026-06-01T04:59:00Z", "2026-06-02T04:59:00Z"),
+    (OLDER, "fa_keep", "2020-01-01T04:59:00Z", "2020-01-02T04:59:00Z"),
+]
+
+
+def coming(out, kind=None):
+    return [c for c in out["coming_up"] if kind is None or c["kind"] == kind]
+
+
+def dated(monkeypatch, **kw):
+    run(monkeypatch, teams=("T1", "T2"), players=DUAL, roster=DUAL_ROSTER[:1],
+        **{"periods": PERIODS, "windows": WINDOWS, **kw})
+    return overview.overview()
+
+
+def test_every_kind_of_coming_up_has_its_instant_or_its_day(monkeypatch):
+    out = dated(monkeypatch)
+    assert {c["kind"] for c in out["coming_up"]} == {"lineup", "results", "choices_due", "choices_final", "season_start"}
+    assert [(c["week"], c["at"]) for c in coming(out, "lineup")] == [
+        (1, "2026-09-10T00:00:00+00:00"), (2, "2026-09-17T00:00:00+00:00"), (3, "2026-09-24T00:00:00+00:00")]
+    assert [c["at"] for c in coming(out, "results")] == ["2026-10-01T00:00:00+00:00"]
+    assert [c["at"] for c in coming(out, "choices_due")] == ["2026-12-31T04:59:00+00:00"]
+    assert [c["at"] for c in coming(out, "choices_final")] == ["2027-01-03T04:59:00+00:00"]
+    assert [c["at"] for c in coming(out, "season_start")] == ["2027-03-01"]
+
+
+def test_a_fact_holds_the_other_three_fields_only_where_they_mean_something(monkeypatch):
+    out = dated(monkeypatch)
+    for c in coming(out):
+        assert set(c) == {"kind", "at", "week", "last", "playoff"}
+        if c["kind"] != "lineup":
+            assert (c["week"], c["last"], c["playoff"]) == (None, None, None)
+    assert [(c["week"], c["last"], c["playoff"]) for c in coming(out, "lineup")] == [
+        (1, False, False), (2, False, False), (3, True, True)]
+
+
+def test_only_the_roster_season_gives_periods_and_the_fa_keep_window(monkeypatch):
+    out = dated(monkeypatch)
+    assert len(coming(out, "lineup")) == 3 and len(coming(out, "choices_due")) == 1
+    assert all(not c["at"].startswith("2020") for c in coming(out))
+
+
+def test_the_list_is_sorted_by_time_and_holds_the_dates_that_have_passed(monkeypatch):
+    out = dated(monkeypatch, periods=[(SEASON, 1, "2001-01-01T00:00:00Z", "2001-01-08T00:00:00Z", False)])
+    instants = [pd.Timestamp(c["at"], tz="UTC") for c in out["coming_up"]]
+    assert instants == sorted(instants)
+    assert coming(out)[0]["at"] == "2001-01-01T00:00:00+00:00"
+    assert [c["kind"] for c in coming(out)] == ["lineup", "results", "choices_due", "choices_final", "season_start"]
+
+
+def test_the_last_period_is_the_highest_not_the_last_row_and_results_end_with_it(monkeypatch):
+    out = dated(monkeypatch)
+    assert [c["week"] for c in coming(out, "lineup") if c["last"]] == [3]
+    assert coming(out, "results")[0]["at"] == "2026-10-01T00:00:00+00:00"
+
+
+def test_a_source_with_no_row_gives_no_entry(monkeypatch):
+    out = dated(monkeypatch, periods=[], windows=[(SEASON, "resign", "2026-06-01T04:59:00Z", "2026-06-02T04:59:00Z")])
+    assert [c["kind"] for c in out["coming_up"]] == ["season_start"]
+    assert dated(monkeypatch, periods=[], windows=[])["coming_up"][0]["kind"] == "season_start"
+
+
+def test_a_window_with_a_missing_instant_gives_no_entry(monkeypatch):
+    out = dated(monkeypatch, windows=[(SEASON, "fa_keep", None, "2027-01-03T04:59:00Z")])
+    assert coming(out, "choices_due") == []
+    assert [c["at"] for c in coming(out, "choices_final")] == ["2027-01-03T04:59:00+00:00"]
+
+
+def test_a_season_with_no_next_one_gives_no_season_start(monkeypatch):
+    seasons = pd.DataFrame({"season_id": [OLDER, SEASON], "season_start_year": [2025, 2026],
+                            "season_fantasy_start_date": pd.to_datetime(["2025-03-01", "2026-03-01"]),
+                            "season_fantasy_end_date": pd.to_datetime(["2026-02-28", "2027-02-28"])})
+    out = dated(monkeypatch, seasons=seasons)
+    assert out["next_season_id"] is None and coming(out, "season_start") == []
+    assert len(coming(out)) == 6
+
+
+def test_a_next_season_with_no_start_day_gives_no_season_start(monkeypatch):
+    seasons = pd.DataFrame({"season_id": [OLDER, SEASON, NEXT], "season_start_year": [2025, 2026, 2027],
+                            "season_fantasy_start_date": pd.to_datetime(["2025-03-01", "2026-03-01", None]),
+                            "season_fantasy_end_date": pd.to_datetime(["2026-02-28", "2027-02-28", None])})
+    assert coming(dated(monkeypatch, seasons=seasons), "season_start") == []
+
+
+def test_moves_due_counts_the_rows_that_are_due_now_and_only_those(monkeypatch):
+    moves = [("minor-to-1st", "1st", "Due now")] * 3 + [("minor-to-1st", "1st", "Due within 7 days")] * 2 \
+        + [("minor-to-1st", "Minor", "Due now")] + [("expiring", "6th", "Due within 7 days")] * 4
+    out = dated(monkeypatch, moves=moves)
+    assert out["moves_due"] == [
+        {"list_name": "expiring", "move_to": "6th", "count": 0},
+        {"list_name": "minor-to-1st", "move_to": "1st", "count": 3},
+        {"list_name": "minor-to-1st", "move_to": "Minor", "count": 1}]
+
+
+def test_moves_due_is_empty_when_nothing_is_listed(monkeypatch):
+    assert dated(monkeypatch)["moves_due"] == []
+
+
+def test_each_team_carries_the_seasons_name_of_its_conference_or_null(monkeypatch):
+    divisions = [(SEASON, "East", "Name East"), (OLDER, "West", "Old West"), (OLDER, "East", "Old East")]
+    out = dated(monkeypatch, divisions=divisions)
+    assert team_row(out, "T1")["conference_name"] == "Name East"
+    assert team_row(out, "T2")["conference_name"] is None
+    assert team_row(out, "T1")["conference"] == "East"
+
+
+def test_the_conference_name_is_null_where_the_table_holds_no_row(monkeypatch):
+    out = dated(monkeypatch)
+    assert [t["conference_name"] for t in out["teams"]] == [None, None]
+
+
+def test_the_dates_file_is_valid_json_with_no_nan(monkeypatch):
+    out = dated(monkeypatch, moves=[("minor-to-1st", "1st", "Due now")],
+                windows=[(SEASON, "fa_keep", None, None)])
+    text = json.dumps(out, allow_nan=False)
+    assert "NaN" not in text and json.loads(text)["moves_due"][0]["count"] == 1
+
+
+def test_the_fields_of_before_keep_their_names(monkeypatch):
+    out = dated(monkeypatch)
+    assert {"season_id", "next_season_id", "roster_captured_at", "dead_money_as_of", "values_week", "n_teams",
+            "positions", "teams"} <= set(out)
+    assert {"team_key", "team_name", "conference", "division", "cap_room", "cap_room_next", "activity",
+            "activity_score", "pieces_out", "pieces_in", "waiver_moves", "free_agent_moves", "sets"} \
+        <= set(out["teams"][0])
