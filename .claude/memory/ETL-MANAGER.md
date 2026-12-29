@@ -10,17 +10,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Next (in order)
 
-**At the start, quick:** `e592-choice-window`, its PR or its park; and dff-planner's answer on #522 (label `waits:planner`).
+**At the start, quick:** `e592-choice-window`, its PR or its park.
 
 **The Daily Run of 2026-12-29** (52536188441) was green, every Chain published. PR #1129 is proved by it (#553 issuecomment-8188462643), and #988 is closed on it. No dynasty decision was applied, so #1045 and the count for #1040 still wait.
 
-**First: #1125**, open for its proof only. PR #1132 is merged (`55021d0`, 2026-12-29) and its builder closed out. After the next scheduled Daily Run (2026-12-30) read and post there: the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. If a new category or a held `baseline` turns the data PR red: #1135. Then the ticket closes.
+**First: #1125**, open for its proof only. PR #1132 is merged (`55021d0`, 2026-12-29) and its builder closed out. After the next scheduled Daily Run (2026-12-30) read and post there: the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. If a new category or a held `baseline` turns the data PR red: #1135. Then the ticket closes, and dff-planner gets one line, for #522.
 
 **#965 is closed** by PR #1146 (`7ca234e`, 2026-12-29); its builder is closed out. Left: read in the next scheduled Daily Run that no contract-moves line is in the log (the step name `02k_contract_moves` stays), and post it there (#965 issuecomment-8189217908).
 
 **Second: #592** (low, not heavy): **dispatched on 2026-12-29** (#592 issuecomment-8189461289). It holds the turn on `docs/data_model.yml`. Next: its PR, the review (that file puts the supabase-auditor's rules in the packet, and the ticket asks for the cap-ledger-auditor's), a build of the lists that gives the same rows, the re-proof, then Ben's word. It changes `notebooks/etl_helpers.py`, as PR #1100 does: whichever is second takes `main` in. On `main` before 2027-03-01.
 
-**Third: #522** (medium; Ben's go: #522 issuecomment-8187837390, read in dff-planner's chat). Its builder `e522-period-points` was started and stopped on 2026-12-29: dff-planner had set #1125 as its blocker a minute before. dff-planner is asked whether that blocker is meant. When the blocker and the label are gone and the card is in Ready: read all three as the last call before the start, then `dispatch.ps1` with the same name, tier medium, `-Ticket 522` and `-NoSetup` (the worktree stands at `7ca234e` with no commit; look first whether `main` has moved). The prompt is the brief in the ticket's body, with three lines added: the link of Ben's go; the PR says `Part of #522`; #592's files are left alone. It takes the turn on `scripts/run_pipeline.py`; if it can't be Green by 2027-01-06, it goes right after #1109. At its PR the manager runs `notebooks/04q_period_points.py` in the worktree and posts the lines.
+**Third: #522** (medium; Ben's go: #522 issuecomment-8187837390, read in dff-planner's chat). Its builder `e522-period-points` was started and stopped on 2026-12-29: dff-planner had set #1125 as its blocker a minute before. The blocker is meant (the ticket's body): it starts once #1125 is closed on its proof, since the step reads a table that is empty until then. Send dff-planner one line when #1125 is closed; it moves the card. Then, with no blocker, no `waits:` label and the card in Ready: read all three as the last call before the start, then `dispatch.ps1` with the same name, tier medium, `-Ticket 522` and `-NoSetup` (the worktree stands at `7ca234e` with no commit; look first whether `main` has moved). The prompt is the brief in the ticket's body, with three lines added: the link of Ben's go; the PR says `Part of #522`; #592's files are left alone. It takes the turn on `scripts/run_pipeline.py`; if it can't be Green by 2027-01-06, it goes right after #1109. At its PR the manager runs `notebooks/04q_period_points.py` in the worktree and posts the lines.
 
 **PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, and Green is read at the new head. The stub line in `tests/test_contract_post.py` is no breach (issuecomment-8161325061). Its leftover advisories are #1109 (low), the first ticket on `scripts/run_pipeline.py` after this PR.
 
@@ -56,7 +56,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** whether #1125 blocks #522 (`waits:planner`). #1135 (low; on `main` by 2027-02-15) comes right after #1125 and takes no turn on `scripts/run_pipeline.py`.
+- **On dff-planner:** nothing that holds work; it takes the label `waits:planner` off #522, whose question its body answers. #1135 (low; on `main` by 2027-02-15) comes right after #1125 and takes no turn on `scripts/run_pipeline.py`.
 - **Behind other tickets:** #523 waits on #1125, which fills the tables, and on #522. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
