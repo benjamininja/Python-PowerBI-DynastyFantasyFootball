@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-29, 12:48 UTC, by session `ca7231aa-916e-47fa-a044-2ac6ed1c0032`, **at work, not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 included. It has not compacted since its clear. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Worktrees of this lane: the state worktree and the builder's under In flight.
+**Saved:** 2026-12-29, 13:07 UTC, by session `ca7231aa-916e-47fa-a044-2ac6ed1c0032`, **at work, not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 included. It has not compacted since its clear. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Worktrees of this lane: the state worktree and the builder's under In flight.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#999 PR 2, the overview as GM Desk's front page: dispatched 2026-12-29** (#999 issuecomment-8185424277), at medium and heavy, on the brief in the body of #999. Ben's go: #999 issuecomment-8159298491. Next: at the builder's green, the re-proof with the export (28 teams, two conference names, the dates), two review passes since the ticket is high, Ben's look in the local preview, then the merge question by button. After the merge the manager opens the live page once. The PR says Refs #999, so #999 is closed by hand.
+1. **#999 PR 2 = PR #1136, the overview as GM Desk's front page: in its one review round.** Two cold passes and the manager's look are one list (PR #1136 issuecomment-8186491942): F1 blocking (shaded cells leave the table), F2 and F3 lines not met; F4 to F8 advisory. Next: the builder's answer; a fresh reviewer re-checks F1 to F3 at the new head; the re-proof there with a look at the drawn table; Ben's look in the local preview, with the merge question by button (merge, publish and closeout). Then one follow-up ticket, `Tier: unset`, for F8, what stays open of F4 to F7, and the `expiring` moves with no line on the page, and its number to dff-planner. After the merge: open the live page once, and close #999 by hand. Ben's go: #999 issuecomment-8159298491.
 2. **#1126**, what the banner says when the sign-in could not be checked, and three texts: low, heavy, after #999 PR 2 and before #1107 (order: #884 issuecomment-8165179531). dff-planner reads its brief again after PR 2. Its merge needs Ben's word (`CLAUDE.md` and the site).
 3. **#964, one look by Ben.** The live figures match `fact_rollover_label` row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it. His look also shows the new banner behind the real sign-in, which nobody has seen yet.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -24,11 +24,11 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), in the queue with this session's id on its `Session:` line, no answer yet (read 2026-12-29, 12:25 UTC).
 - **On the planner:** the second read of #1126's brief after #999 PR 2, and the briefs of #1107 and #1108.
 - **On the etl lane:** #965 comes after #964 is live, and #966 of this lane after #965. #1057, the live test of the review queue page, is over and closed (#1057 issuecomment-8159325571).
-- **`main`** stands at `47c87ae` (PR #1121, etl lane), and its `tests` run 52400141601 is green (read 2026-12-29, 12:25 UTC). The site's app pages were last changed by `d79ec55`. No merge of this lane before `main`'s newest run is green.
+- **`main`** stands at `092966c` (PR #1134, docs), and its `tests` run is green (read 2026-12-29, 13:05 UTC). No merge of this lane before `main`'s newest run is green.
 
 ### In flight
 
-- **`a999-overview-page`**, short id `e064975b`, session `e064975b-e26a-4718-9fa8-4b4852195825`, ticket #999 PR 2, medium, heavy, branch `worktree-a999-overview-page`: the second builder, which goes on from `4633294` after the first one's 300K save (state-back #999 issuecomment-8185935741, hand-over issuecomment-8185967013). Left: the docs, the security review, `pre_commit`, the PR. An idle notice is subscribed. No background command runs.
+- **`a999-overview-page`**, short id `e064975b`, session `e064975b-e26a-4718-9fa8-4b4852195825`, ticket #999 PR 2, medium, heavy: PR #1136, head `6d165b8` at the review, has the list and answers next. An idle notice is subscribed. One background command serves the local preview on port 8510; it ends with this session.
 
 ### Peers
 
@@ -44,6 +44,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - The merge rules stand in `GOAL-RUN-MERGE.md`, read right before a merge.
 - **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch.
 - **The heavy slot and the memory floor:** at a hold, one background command that ends when the holding builder is idle and the memory is over the floor on two looks; the idle notice of a message can be an old one. A dry run that passes says `an apply run would pass`.
+- **The preview of a page whose figures are not live yet** (#999 PR 2): `preview.py --data` needs a whole export, which this PC cannot make. A script in the scratchpad stubs `fastapi` as `tests/test_trade_bud_overview.py` does, calls the branch's `overview()` on the published tables, and serves `preview.make_server` with `Preview.data` giving that one file and the live site's for the rest. Look at the drawn table: neither review pass saw F1 of PR #1136.
 - **The Contracts page on live figures without a sign-in:** `preview.py`'s window is always open; for the look of 2026-12-28 its fake was given `windows("passed")` from outside, and no file changed. `app.choice_windows` refuses the look-only login.
 - **A signed-in live check** of the app was not possible on 2026-12-26: the pane's trade page tab holds no session. Ben may look at `contracts.html` himself and name changes.
 - **Planner's label:** `waits:planner` exists since 2026-12-26; it goes on the ticket when the lane stands still for the planner.
