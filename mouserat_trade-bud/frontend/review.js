@@ -430,6 +430,10 @@ function render() {
 async function load() {
   show("loading");
   const desk = await Desk.read();
+  if (desk.sessionFailed) {
+    show("read-error");
+    return;
+  }
   if (!desk.session) {
     window.location.replace(Desk.SHELL_URL);
     return;

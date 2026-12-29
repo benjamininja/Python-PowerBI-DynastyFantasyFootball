@@ -209,8 +209,10 @@ All of these are what the page does today.
   Test: `test_app_page_browser.py`
   `test_a_callback_whose_code_cannot_be_exchanged_says_the_sign_in_did_not_finish`
   and `test_an_unverified_discord_email_is_told_to_verify_and_the_address_is_cleaned`.
-  A lost session shows the plain sign-in:
-  `test_a_lost_session_with_no_sign_in_in_progress_shows_the_plain_sign_in`.
+  A stored session that cannot be checked (its token has run out and the refresh
+  call fails) shows the visitor's page, and the banner says "Your sign-in could
+  not be checked. Reload the page." beside Sign out, with no Sign in button:
+  `test_a_session_that_could_not_be_checked_with_no_sign_in_in_progress_shows_the_visitors_page_and_the_banners_words`.
 - **The sign-in library does not load.** "The sign-in library did not load.
   Reload the page to try again." Test: `test_app_page_browser.py`
   `test_a_library_that_does_not_load_says_so_and_the_banner_still_shows_the_tabs_open_to_everyone`.

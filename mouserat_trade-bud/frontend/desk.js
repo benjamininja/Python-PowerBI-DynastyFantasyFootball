@@ -9,6 +9,7 @@
   const LOGO_URL = "logo.webp";
   const LOGO_ALT = "Mr. PigSkin's DEAD MONEY";
   const FOOTBALL = "football";
+  const UNCHECKED = "Your sign-in could not be checked. Reload the page.";
   const TABS = [
     { page: "app.html", name: "Overview", line: "The league at a glance", open: () => true },
     { page: "contracts.html", name: "Contracts", line: "Rosters and contracts", open: (read) => read.teams.length > 0 },
@@ -121,6 +122,17 @@
     if (!client || read === null) {
       return;
     }
+    if (!read.session && read.sessionFailed) {
+      const unchecked = node("span", UNCHECKED, "desk-who");
+      unchecked.id = "unchecked";
+      const leave = node("button", "Sign out");
+      leave.type = "button";
+      leave.id = "sign-out";
+      leave.addEventListener("click", () => signOut(leave));
+      side.appendChild(unchecked);
+      side.appendChild(leave);
+      return;
+    }
     if (!read.session) {
       const button = node("button", "Sign in with Discord", "primary");
       button.type = "button";
@@ -182,7 +194,7 @@
     } catch (failure) {
       error = failure;
     }
-    made.sessionFailed = Boolean(error);
+    made.sessionFailed = Boolean(error) && window.sessionStorage.getItem(STORAGE_KEY) !== null;
     made.session = (data && data.session) || null;
     if (callbackPending) {
       window.history.replaceState(null, "", window.location.pathname);

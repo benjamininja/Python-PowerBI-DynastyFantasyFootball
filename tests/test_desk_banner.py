@@ -254,3 +254,13 @@ def test_the_preview_swaps_the_two_addresses_in_desk_js_and_serves_webp():
 def test_the_page_scripts_find_the_banner_through_the_one_object(name):
     assert "Desk.read()" in JS[name]
     assert not re.search(r"\bclient\s*=\s*window", JS[name])
+
+
+def test_a_session_that_could_not_be_checked_is_told_with_sign_out_and_no_sign_in():
+    assert "Your sign-in could not be checked. Reload the page." in DESK
+    assert "Boolean(error) && window.sessionStorage.getItem(STORAGE_KEY) !== null" in DESK
+    draw = DESK[DESK.index("function drawSide("):]
+    draw = draw[:draw.index("\n  }\n")]
+    unchecked = draw[:draw.index("Sign in with Discord")]
+    assert "read.sessionFailed" in unchecked and 'leave.id = "sign-out"' in unchecked
+    assert "signOut(leave)" in unchecked

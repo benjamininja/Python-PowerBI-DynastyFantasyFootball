@@ -312,3 +312,75 @@ def test_at_390_pixels_no_page_scrolls_sideways_and_every_tab_and_button_is_44_p
         assert small == [], small
     finally:
         context.close()
+
+
+UNCHECKED = "Your sign-in could not be checked. Reload the page."
+
+
+def _open_unchecked(context, site, page_name):
+    """A stored session whose token has run out and a refresh call that is aborted: the library cannot
+    say whether the session still stands. The clock runs the library's retries of the refresh."""
+    backend = Backend("visitor")
+    context.route(f"{BACKEND}/**", backend.handle)
+    context.route(f"{BACKEND}/auth/v1/token**", lambda route: route.abort("connectionrefused"))
+    now = int(time.time())
+    expired = _session("owner")
+    expired["expires_at"] = now - 3600
+    stored = json.dumps(json.dumps(expired))
+    page = context.new_page()
+    page.add_init_script(script=(
+        "if (location.protocol === 'http:' && !sessionStorage.getItem('seeded')) {"
+        " sessionStorage.setItem('seeded', '1');"
+        f" sessionStorage.setItem({json.dumps(STORAGE_KEY)}, {stored}); }}"))
+    page.clock.install(time=now * 1000)
+    page.goto(f"{site}/{page_name}")
+    _run_the_clock_until(page, lambda: page.locator(".desk-side", has_text=UNCHECKED).count() > 0)
+    return page, backend
+
+
+def _run_the_clock_until(page, done):
+    for _ in range(40):
+        if done():
+            return
+        page.clock.run_for(5_000)
+        page.wait_for_timeout(100)
+    assert done()
+
+
+@pytest.mark.parametrize("page_name", PAGES)
+def test_a_session_that_could_not_be_checked_says_so_with_sign_out_and_no_sign_in(tab, site, page_name):
+    page, _ = _open_unchecked(tab, site, page_name)
+    assert page.locator(".desk-side").text_content().strip() == f"{UNCHECKED}Sign out"
+    assert page.locator("#sign-out").text_content() == "Sign out"
+    assert page.locator("#sign-in").count() == 0 and page.locator("#who").count() == 0
+    assert _tab_names(page) == OPEN
+    assert page.url == f"{site}/{page_name}"
+    if page_name == "app.html":
+        page.locator("#signed-out:not([hidden])").wait_for()
+        assert page.locator("#signed-in").is_hidden()
+        assert page.locator("#signin-error").is_hidden()
+    else:
+        page.locator("#read-error:not([hidden])").wait_for()
+        assert page.locator("#content").count() == 0 or page.locator("#content").is_hidden()
+
+
+@pytest.mark.parametrize("page_name", PAGES)
+def test_sign_out_in_that_state_ends_on_the_front_page_with_nothing_stored(tab, site, page_name):
+    page, _ = _open_unchecked(tab, site, page_name)
+    assert page.evaluate(f"sessionStorage.getItem({json.dumps(STORAGE_KEY)})") is not None
+    page.locator("#sign-out").click()
+    _run_the_clock_until(page, lambda: page.url == f"{site}/app.html" and page.locator("#sign-in").count() == 1)
+    assert page.evaluate(f"sessionStorage.getItem({json.dumps(STORAGE_KEY)})") is None
+    assert page.locator("#sign-out").count() == 0
+
+
+@pytest.mark.parametrize("page_name", PAGES)
+def test_a_page_with_nothing_stored_behaves_as_for_a_visitor(tab, site, page_name):
+    backend = Backend("visitor")
+    tab.route(f"{BACKEND}/**", backend.handle)
+    page = tab.new_page()
+    page.goto(f"{site}/{page_name}")
+    page.wait_for_url(f"{site}/app.html")
+    page.wait_for_selector("#sign-in")
+    assert page.locator(".desk-side").text_content().strip() == "Sign in with Discord"
+    assert page.locator("#sign-out").count() == 0 and _tab_names(page) == OPEN
