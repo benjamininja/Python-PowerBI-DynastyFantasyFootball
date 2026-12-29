@@ -65,9 +65,9 @@ def opened_by(rows, extra=()):
     return drops(*own, *extra)
 
 
-def build(rows, fx=(), nv=(), ledger=(), day=DAY, resign=RESIGN, final=FINAL):
+def build(rows, fx=(), nv=(), ledger=(), day=DAY, resign=RESIGN, final=FINAL, fa_keep=RESIGN):
     return cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fantrax(*fx), nflverse(*nv),
-                          opened_by(rows, ledger), day, resign, final)
+                          opened_by(rows, ledger), day, resign, fa_keep, final)
 
 
 def only(out, name):
@@ -119,7 +119,7 @@ class TestGameBoundaries:
         links = pd.DataFrame({"old_gsis_id": ["g1"], "new_gsis_id": ["g9"]})
         out = cm.build_lists(pd.DataFrame([copy("s1", "Minor")]), TEAMS, PLAYERS, fantrax("s1"),
                              nflverse(("g9", 19)), opened_by([copy("s1", "Minor")]), DAY, RESIGN,
-                             FINAL, links)
+                             RESIGN, FINAL, links)
         assert only(out, cm.LIST_MINOR)["status"].tolist() == [cm.DUE_SOON]
         assert only(out, cm.LIST_MINOR)["gsis_id"].tolist() == ["g1"]
 
@@ -129,7 +129,7 @@ class TestGameBoundaries:
         old = fantrax("s5", day="2026-11-05").assign(player_name="Old Name")
         new = fantrax("s5", day="2026-11-12").assign(player_name="New Name")
         out = cm.build_lists(pd.DataFrame([row]), TEAMS, PLAYERS, pd.concat([new, old]), nflverse(),
-                             drops(), DAY, RESIGN, FINAL)
+                             drops(), DAY, RESIGN, RESIGN, FINAL)
         assert out["player_name"].tolist() == ["New Name"]
 
 
@@ -142,7 +142,7 @@ class TestAfterFantraxsLastList:
 
     def lists(self, rows, fx, nv, nv_day=LATER, crosswalk=CROSSWALK, links=None):
         return only(cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fantrax(*fx, day=self.LAST),
-                                   nflverse(*nv, day=nv_day), opened_by(rows), DAY, RESIGN, FINAL,
+                                   nflverse(*nv, day=nv_day), opened_by(rows), DAY, RESIGN, RESIGN, FINAL,
                                    links, crosswalk), cm.LIST_MINOR)
 
     def test_a_copy_past_game_20_by_nflverse_s_count_is_due_now_with_its_source(self):
@@ -219,7 +219,7 @@ class TestAfterFantraxsLastList:
     def two_season_lists(self, rows, fx, nv_2026, nv_2027):
         fx_frame, nv_frame = self.seasons(fx, nv_2026, nv_2027)
         return cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fx_frame, nv_frame,
-                              opened_by(rows), DAY, RESIGN, FINAL, None, CROSSWALK)
+                              opened_by(rows), DAY, RESIGN, RESIGN, FINAL, None, CROSSWALK)
 
     def test_past_20_in_2026_and_2027_names_nflverse_and_fantrax_s_last_list(self):
         out = self.two_season_lists([copy("s1", "Minor")], fx=["s1"], nv_2026=[("g1", 25)],
@@ -247,7 +247,7 @@ class TestAfterFantraxsLastList:
         rows = [copy("s1", "Minor"), copy("s2", "Minor"), copy("s3", "Minor"), copy("s4", "1st")]
         nf = nflverse(("g1", 21), ("g2", 20), ("g3", 25), ("g4", 5), day=self.LATER)
         out = cm.build_lists(pd.DataFrame(rows), TEAMS, PLAYERS, fantrax("s1", "s2", "s4", day=self.LAST),
-                             nf, opened_by(rows), DAY, RESIGN, FINAL, None, CROSSWALK)
+                             nf, opened_by(rows), DAY, RESIGN, RESIGN, FINAL, None, CROSSWALK)
         assert cm.minor_counts(out) == {"past 20 games by nflverse": 1,
                                         "past 20 games by Fantrax's list": 1,
                                         "to Minor": 1, "due within 7 days": 1}
@@ -425,7 +425,7 @@ class TestToMinor:
     def test_the_count_is_zero_for_an_empty_ledger_and_an_empty_roster(self):
         assert build([copy("s1", "FA", method=None)], fx=["s1"]).attrs["ledger_behind"] == 0
         empty = cm.build_lists(pd.DataFrame(columns=list(copy("s1", "FA"))), TEAMS, PLAYERS,
-                               fantrax(), nflverse(), drops(), DAY, RESIGN, FINAL)
+                               fantrax(), nflverse(), drops(), DAY, RESIGN, RESIGN, FINAL)
         assert empty.attrs["ledger_behind"] == 0
 
     def test_an_ineligible_draft_pick_on_first_is_correct(self):
@@ -453,7 +453,7 @@ class TestExpiringAndDecision:
         out = only(build([copy("s5", "FA")]), cm.LIST_DECISION)
         assert out["move_to"].tolist() == ["Keep (X next season), or let go at season's end"]
         assert out["reason"].tolist() == [
-            "FA pickup: keep it by the re-sign deadline, or it returns to the pool at season's end"]
+            "FA pickup: keep it by the keep deadline, or it returns to the pool at season's end"]
 
     def test_a_second_year_row_reads_re_sign_or_keep(self):
         out = only(build([copy("s4", "2nd")]), cm.LIST_DECISION)
@@ -515,7 +515,7 @@ class TestStatusWindows:
 class TestEmptyAndShape:
     def test_an_empty_roster_gives_an_empty_frame_with_every_column(self):
         out = cm.build_lists(pd.DataFrame(columns=list(copy("s1", "FA"))), TEAMS, PLAYERS,
-                             fantrax(), nflverse(), drops(), DAY, RESIGN, FINAL)
+                             fantrax(), nflverse(), drops(), DAY, RESIGN, RESIGN, FINAL)
         assert out.empty and list(out.columns) == cm.COLUMNS
 
     def test_the_columns_are_in_the_published_order_and_typed(self):
@@ -532,7 +532,7 @@ class TestEmptyAndShape:
         row = copy("s5", "FA")
         row["gsis_id"] = None
         out = cm.build_lists(pd.DataFrame([row]), TEAMS, PLAYERS, pd.DataFrame(), nflverse(),
-                             drops(), DAY, RESIGN, FINAL)
+                             drops(), DAY, RESIGN, RESIGN, FINAL)
         assert out["player_name"].tolist() == ["s5"]
 
 
@@ -643,13 +643,50 @@ class TestTheStep:
         mod, mp, etl = step
         frames = {"fact_fantasy_teams": pd.DataFrame([copy("s6", "1st")]), "dim_fantasy_teams": TEAMS,
                   "dim_nfl_players": PLAYERS, "fact_minor_eligibility": fantrax("s9"),
-                  "fact_roster_transactions": drops(), "dim_fantrax_crosswalk": CROSSWALK}
+                  "fact_roster_transactions": drops(), "dim_fantrax_crosswalk": CROSSWALK,
+                  "dim_choice_window": window(), "dim_scoring_period": calendar()}
         mp.setattr(etl, "read_table", lambda name: frames[name])
         mp.setattr(etl, "table_exists", lambda name: False)
         mp.setattr(etl, "league_date", lambda: DAY)
         assert mod.main() == 0
         assert len(mod.writes) == 1 and mod.writes[0][0] == "fact_contract_move"
         assert mod.writes[0][1].empty
+
+    @pytest.mark.parametrize("missing", ["dim_choice_window", "dim_scoring_period"])
+    def test_a_missing_date_table_raises_and_writes_nothing(self, step, missing):
+        mod, mp, etl = step
+        frames = {"fact_fantasy_teams": pd.DataFrame([copy("s5", "FA")]), "dim_fantasy_teams": TEAMS,
+                  "dim_nfl_players": PLAYERS, "fact_minor_eligibility": fantrax("s9"),
+                  "fact_roster_transactions": drops(), "dim_fantrax_crosswalk": CROSSWALK,
+                  "dim_choice_window": window(("2026-2027", "resign", "2026-11-20 03:00")),
+                  "dim_scoring_period": calendar(("2026-2027", 17, "2027-01-07"))}
+
+        def read(name):
+            if name == missing:
+                raise etl.TableNotFound(name)
+            return frames[name]
+        mp.setattr(etl, "read_table", read)
+        mp.setattr(etl, "table_exists", lambda name: False)
+        mp.setattr(etl, "league_date", lambda: DAY)
+        with pytest.raises(RuntimeError, match=f"{missing} is missing"):
+            mod.main()
+        assert mod.writes == []
+
+    def test_the_step_takes_the_dates_from_the_published_tables(self, step):
+        mod, mp, etl = step
+        frames = {"fact_fantasy_teams": pd.DataFrame([copy("s5", "FA"), copy("s4", "2nd")]),
+                  "dim_fantasy_teams": TEAMS, "dim_nfl_players": PLAYERS,
+                  "fact_minor_eligibility": fantrax("s9"), "fact_roster_transactions": drops(),
+                  "dim_fantrax_crosswalk": CROSSWALK,
+                  "dim_choice_window": window(("2026-2027", "resign", "2026-11-20 03:00"),
+                                              ("2026-2027", "fa_keep", "2026-11-27 12:00")),
+                  "dim_scoring_period": calendar(("2026-2027", 17, "2027-01-07"))}
+        mp.setattr(etl, "read_table", lambda name: frames[name])
+        mp.setattr(etl, "table_exists", lambda name: False)
+        mp.setattr(etl, "league_date", lambda: date(2026, 11, 24))
+        assert mod.main() == 0
+        out = mod.writes[0][1]
+        assert out["contract_now"].tolist() == ["FA"] and out["status"].tolist() == [cm.DUE_SOON]
 
 
 class TestTheShrinkFlag:
@@ -659,18 +696,61 @@ class TestTheShrinkFlag:
         assert sorted(flagged) == ["dim_choice_window", "fact_contract_move"]
 
 
-class TestConfig:
-    def test_the_dates_are_league_config_settings(self):
-        import etl_helpers
-        assert etl_helpers.CFG.resign_deadline == "2026-11-19"
-        assert etl_helpers.CFG.trade_deadline == "2026-11-16"
+def window(*rows):
+    """dim_choice_window rows: (season_id, choice_kind, deadline_at as UTC text)."""
+    return pd.DataFrame([{"season_id": s, "choice_kind": k, "deadline_at": pd.Timestamp(d, tz="UTC"),
+                          "final_at": pd.Timestamp(d, tz="UTC") + pd.Timedelta(days=1)}
+                         for s, k, d in rows], columns=["season_id", "choice_kind", "deadline_at", "final_at"])
 
-    def test_the_final_period_matches_the_calendar(self):
-        import etl_helpers
-        path = Path(etl_helpers.DATA) / "dim_scoring_period.parquet"
-        if not path.exists():
-            pytest.skip("no scoring-period snapshot here")
-        periods = pd.read_parquet(path)
-        ends = {pd.Timestamp(g["end_at"].max()).tz_convert("America/New_York").date().isoformat()
-                for _, g in periods.groupby("season_id")}
-        assert etl_helpers.CFG.final_period_end in ends
+
+def calendar(*rows):
+    """dim_scoring_period rows: (season_id, period, end_date)."""
+    return pd.DataFrame([{"season_id": s, "period": p, "end_date": pd.Timestamp(e)} for s, p, e in rows],
+                        columns=["season_id", "period", "end_date"])
+
+
+class TestPublishedDates:
+    SEASON = "2026-2027"
+
+    def test_the_deadline_day_is_the_eastern_day(self):
+        got = cm.choice_days(window((self.SEASON, "resign", "2026-11-20 03:00")), self.SEASON)
+        assert got == {"resign": date(2026, 11, 19)}
+
+    def test_a_kind_with_no_row_is_not_set_and_another_season_does_not_count(self):
+        got = cm.choice_days(window((self.SEASON, "resign", "2026-11-19 12:00"),
+                                    (NEXT, "fa_keep", "2027-11-18 12:00")), self.SEASON)
+        assert set(got) == {"resign"}
+
+    def test_an_empty_window_table_sets_nothing(self):
+        empty_window = pd.DataFrame(columns=["season_id", "choice_kind", "deadline_at", "final_at"])
+        assert cm.choice_days(empty_window, self.SEASON) == {}
+
+    def test_the_two_kinds_open_and_close_on_their_own_days(self):
+        rows = [copy("s4", "2nd"), copy("s5", "FA")]
+        resign, keep = date(2026, 11, 19), date(2026, 11, 26)
+        on = lambda day: only(build(rows, day=day, resign=resign, fa_keep=keep), cm.LIST_DECISION)
+        assert on(date(2026, 11, 14))["contract_now"].tolist() == ["2nd"]
+        assert sorted(on(date(2026, 11, 19))["contract_now"]) == ["2nd", "FA"]
+        assert on(date(2026, 11, 20))["contract_now"].tolist() == ["FA"]
+        assert on(date(2026, 11, 27)).empty
+
+    def test_a_kind_with_no_deadline_lists_nothing_for_that_kind(self):
+        rows = [copy("s4", "2nd"), copy("s5", "FA")]
+        out = only(build(rows, resign=None), cm.LIST_DECISION)
+        assert out["contract_now"].tolist() == ["FA"]
+        assert only(build(rows, fa_keep=None), cm.LIST_DECISION)["contract_now"].tolist() == ["2nd"]
+
+    def test_the_last_day_is_the_end_date_of_the_seasons_last_period(self):
+        periods = calendar((self.SEASON, 1, "2026-09-16"), (self.SEASON, 17, "2027-01-07"),
+                           (self.SEASON, 16, "2026-12-31"), (NEXT, 1, "2027-09-15"))
+        assert cm.season_last_day(periods, self.SEASON) == date(2027, 1, 7)
+
+    def test_a_season_with_no_calendar_row_lists_nothing_as_expiring(self):
+        empty_calendar = pd.DataFrame(columns=["season_id", "period", "end_date"])
+        assert cm.season_last_day(empty_calendar, self.SEASON) is None
+        assert only(build([copy("s1", "X")], day=date(2027, 3, 1), final=None), cm.LIST_EXPIRING).empty
+
+    def test_an_x_copy_of_the_next_season_in_march_is_not_listed(self):
+        last = cm.season_last_day(calendar((NEXT, 1, "2027-09-15"), (NEXT, 17, "2028-01-06")), NEXT)
+        out = build([copy("s1", "X", season=NEXT)], day=date(2027, 3, 1), final=last)
+        assert only(out, cm.LIST_EXPIRING).empty

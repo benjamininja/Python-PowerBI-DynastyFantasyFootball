@@ -1,8 +1,9 @@
 """The commissioners' contract lists (#545): Minor to 1st, Expiring and the
 re-sign Decision table. One builder per list over the current Roster State
 (`fact_fantasy_teams`), shared by the Review check `minor_contract`, the
-`02k` step that publishes `fact_contract_move`, the xlsx, the daily post and
-the bot's `/contract-moves`. Pure functions: tables in, a frame out."""
+`02k` step that publishes `fact_contract_move`, GM Desk (the Contracts
+page and the front page) and the bot's `/contract-moves`. Pure functions:
+tables in, a frame out."""
 from __future__ import annotations
 
 from datetime import date
@@ -264,10 +265,29 @@ def minor_rows(copies: pd.DataFrame, elig: MinorEligibility, teams: pd.DataFrame
     return out
 
 
-def expiring_rows(copies: pd.DataFrame, day: date, final_period_end: date) -> pd.DataFrame:
+def choice_days(window: pd.DataFrame, season_id: str) -> dict:
+    """The season's deadline day of each choice kind (`resign`, `fa_keep`) from
+    `dim_choice_window`: the day of `deadline_at` on the league's Eastern clock.
+    A kind with no row is not in the answer, which means its window is not set."""
+    mine = window[window["season_id"] == season_id].dropna(subset=["deadline_at"])
+    return {r.choice_kind: pd.Timestamp(r.deadline_at).tz_convert("America/New_York").date()
+            for r in mine.itertuples(index=False)}
+
+
+def season_last_day(periods: pd.DataFrame, season_id: str) -> date | None:
+    """The `end_date` of the season's last scoring period in `dim_scoring_period`.
+    None when the calendar holds no period for the season."""
+    mine = periods[periods["season_id"] == season_id].dropna(subset=["period", "end_date"])
+    if mine.empty:
+        return None
+    return pd.Timestamp(mine.loc[mine["period"].idxmax(), "end_date"]).date()
+
+
+def expiring_rows(copies: pd.DataFrame, day: date, final_period_end: date | None) -> pd.DataFrame:
     """Every rostered copy on X, 6th or Tag (bylaws 11.4.1). Rows exist only
-    inside the status window of the season's final period."""
-    status = status_for(day, final_period_end)
+    inside the status window of the season's final period; no final day means
+    nothing is listed."""
+    status = None if final_period_end is None else status_for(day, final_period_end)
     rows = copies[copies["contract_id"].isin(EXPIRING_CONTRACTS)]
     if status is None or rows.empty:
         return empty()
@@ -278,27 +298,34 @@ def expiring_rows(copies: pd.DataFrame, day: date, final_period_end: date) -> pd
     return _shape(rows, LIST_EXPIRING, move_to, reason, status)
 
 
-def decision_rows(copies: pd.DataFrame, day: date, resign_deadline: date) -> pd.DataFrame:
+def decision_rows(copies: pd.DataFrame, day: date, resign_deadline: date | None,
+                  fa_keep_deadline: date | None) -> pd.DataFrame:
     """Every rostered copy on 2nd or FA: the Year-2 re-sign decision (bylaws
-    12.2-12.3) and the FA extension decision (5.2). Rows run from 7 days
-    before the re-sign deadline up to the deadline day, and none after it: a
-    decision past the deadline is locked and shown on the page, never due
-    (#961)."""
-    status = None if day > resign_deadline else status_for(day, resign_deadline)
-    rows = copies[copies["contract_id"].isin(DECISION_CONTRACTS)]
-    if status is None or rows.empty:
+    12.2-12.3, the `resign` deadline) and the FA extension decision (5.2, the
+    `fa_keep` deadline). Rows run from 7 days before a kind's deadline up to
+    the deadline day, and none after it: a decision past the deadline is locked
+    and shown on the page, never due (#961). No deadline for a kind means its
+    window is not set, and it lists nothing."""
+    def status(deadline):
+        return None if deadline is None or day > deadline else status_for(day, deadline)
+    rows = copies[copies["contract_id"].isin(DECISION_CONTRACTS)].copy()
+    rows["_status"] = rows["contract_id"].map(
+        lambda c: status(fa_keep_deadline if c == FA else resign_deadline))
+    rows = rows[rows["_status"].notna()]
+    if rows.empty:
         return empty()
     is_fa = rows["contract_id"] == FA
     move_to = is_fa.map({True: "Keep (X next season), or let go at season's end",
                          False: "Re-sign, or keep to year 3"})
-    reason = is_fa.map({True: "FA pickup: keep it by the re-sign deadline, or it returns to the pool at season's end",
+    reason = is_fa.map({True: "FA pickup: keep it by the keep deadline, or it returns to the pool at season's end",
                         False: "Year-2 contract: re-sign at the re-sign deadline"})
-    return _shape(rows, LIST_DECISION, move_to, reason, status)
+    return _shape(rows, LIST_DECISION, move_to, reason, rows["_status"])
 
 
 def build_lists(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame,
                 fantrax: pd.DataFrame, computed: pd.DataFrame, ledger: pd.DataFrame,
-                day: date, resign_deadline: date, final_period_end: date,
+                day: date, resign_deadline: date | None, fa_keep_deadline: date | None,
+                final_period_end: date | None,
                 links: pd.DataFrame | None = None,
                 crosswalk: pd.DataFrame | None = None) -> pd.DataFrame:
     """The three lists as one frame, sorted. An empty frame is a valid answer.
@@ -309,7 +336,7 @@ def build_lists(roster: pd.DataFrame, teams: pd.DataFrame, players: pd.DataFrame
     copies = roster_copies(roster, teams, players, fantrax, nflverse_games(computed, links), links)
     minor = minor_rows(copies, eligibility(fantrax, computed, crosswalk, links), teams, ledger)
     parts = [p for p in (minor, expiring_rows(copies, day, final_period_end),
-                         decision_rows(copies, day, resign_deadline)) if len(p)]
+                         decision_rows(copies, day, resign_deadline, fa_keep_deadline)) if len(p)]
     if parts:
         out = pd.concat(parts, ignore_index=True).sort_values(
             ["list_name", "conference", "team_key", "player_name"], ignore_index=True)[COLUMNS]
