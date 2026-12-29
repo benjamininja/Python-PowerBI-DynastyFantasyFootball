@@ -14,9 +14,9 @@ diff shows what moved and what was decided. The rules are in the
 ### Next (in order)
 
 0. **First, what has moved since:**
-   - **PR #1144** (PR B of #1140, the ADR texts, `ea3016e`, worktree `p1140-adr-texts`): its document review and Ben's merge question are dff-docs-manager's (#1140 issuecomment-8188140307). A blocking finding is this planner's to answer, once, on the PR. PR #1141 (PR A) is merged (`1acd4e3`). #1140 then stays open for ADR-0008's line.
+   - **PR #1144** (PR B of #1140, the ADR texts, worktree `p1140-adr-texts`): reviewed, both gaps fixed, and **Ben's merge word is given at `afa9aba`** (PR #1144 issuecomment-8188514474), so nothing more is pushed there. dff-docs-manager merges it once `tests` on `main` is green. PR #1141 (PR A) is merged (`1acd4e3`). #1140 then stays open for ADR-0008's line.
    - **#1143,** the research on the edge cases of the Discord sign-in (medium, profile `research`; brief in its body): Ben's go is asked in his queue. On a yes: record it on the ticket, card to Ready (board 2), one line to dff-app-manager. A private finding comes to this planner as one line; it reads the file before the closeout and brings it to Ben.
-   - **#522** has its brief (its body) and **Ben's go** (issuecomment-8187837390): card to Ready once #965 is on `main`, one line to dff-etl-manager then.
+   - **#522** has its brief (its body) and **Ben's go** (issuecomment-8187837390): card to Ready once #965 is on `main` (its PR #1146 is open), one line to dff-etl-manager then. **#592's card** goes from Backlog to Ready at the same time (dff-etl-manager's ask: #592 issuecomment-8188716690).
    - **#1107's three briefs** (issuecomment-8186702043) against `main`, once #1126 is merged: say so on the ticket, card to Ready, one line to dff-app-manager. Ben's go for all three is given (issuecomment-8186806740). Add to brief 1: the panel's text says that its ranks are those of the balanced setting, since #1139 gives the front page two more.
    - **#1108** waits for #1107 and **#1139** (low, brief in its body; read again when #1107 is closed). Its own brief comes then (packet: issuecomment-8187032655), then his go. The percentage in the line is **parked by Ben**: do not ask.
 1. **This planner, first:**
