@@ -6,24 +6,24 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-29, 15:18 UTC, by session `47065d7f-20bd-4920-83c6-7be52b0005d2`, **prepared**, at the end of the day and past 300K tokens. Ben ended the day through dff-planner at about 15:10 UTC: no new work starts. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's reset of 2026-12-29, about 14:52 UTC. It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was made on 2026-12-29 at 15:11 UTC, with `state_refs.py`: every ticket under Next and Waiting was read on GitHub; the older comment links were not opened again. Worktrees of this lane: the state worktree only. Current block: 85 lines and 13857 bytes; the read list was not measured.
+**Saved:** 2026-12-29, 16:47 UTC, by session `47065d7f-20bd-4920-83c6-7be52b0005d2`, **prepared**, at the end of the day and past 300K tokens. Ben ended the day through dff-planner at about 15:10 UTC: no new work starts. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's reset of 2026-12-29, about 14:52 UTC. It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was made on 2026-12-29 at 15:11 UTC, with `state_refs.py`: every ticket under Next and Waiting was read on GitHub; the older comment links were not opened again. The facts that moved after it were corrected at 16:47 UTC, on Ben's word that a saved session keeps its file true (tools #427 issuecomment-8192695097). Worktrees of this lane: the state worktree only. Current block: 87 lines and 14490 bytes; the read list was not measured.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#1107, the page per team (high): brief 1 is the first dispatch of the morning,** at medium. dff-planner read the three briefs against `main` on 2026-12-29 and says that brief 1 may go (#1107 issuecomment-8190055755). The briefs stand in issuecomment-8186702043, edited in place, and Ben's go for all three stands (issuecomment-8186806740); they go one after the other. Before the dispatch: the card is in Ready (see 2), and `main` has a green `tests` run. Ben sees each PR in the local preview before its merge question; for PR 1 that includes the sentence that the values are those of Trade-Bud's balanced setting.
-2. **Board 2:** #1107 is in Ready and #966 in Done (read at 15:17 UTC). `board.py` said `not on board 2` for both a minute earlier, wrongly: such an answer is read a second time before it is believed.
-3. **`main`'s newest `tests` run** is read before this lane's next merge: run 52549926343 at `6aea3e0` (PR #1151, this lane) was going at this save, and so was 52549883362 at `74282c8` (PR #1150, docs lane).
-4. **#1154, a way back from GM Desk to the three-sport front page,** Ben's request of 2026-12-29, which he would like worked on 2026-12-30: with dff-planner for the grill, the tier and its place beside #1107. No go yet. After #1107, **no go yet** either: #1139, the front page's three settings (low); then #1108, Trade-Bud as a page of GM Desk (medium), whose percentage line Ben parked and which is not asked again (#1108 issuecomment-8187130091); then #1112, the Calendar page (medium), which also waits for #1111 (etl lane).
+1. **#1154, GM Desk's link back to the page of the three leagues (low, heavy), is the first dispatch of 2026-12-30.** Ben chose its place and words, "← All leagues" at the top left above the logo (#1154 issuecomment-8190499754). The brief is in the body, the card is in Ready, and a low ticket needs no go (the trial, #746). The site is published by its merge, so that keeps Ben's word.
+2. **#1107, the page per team (high): brief 1 comes right after it,** at medium, since both change `desk.js` and `desk.css` (order: #1107 issuecomment-8190338556). dff-planner read the three briefs against `main` on 2026-12-29 (issuecomment-8190055755). They stand in issuecomment-8186702043, edited in place, and Ben's go for all three stands (issuecomment-8186806740); they go one after the other. The card is in Ready. Ben sees each PR in the local preview before its merge question; for PR 1 that includes the sentence that the values are those of Trade-Bud's balanced setting.
+3. **#1155, three sign-in messages that name the likely cause (low),** after #1107's PR 1. The brief is in its body; what Ben sees in his own looks goes on it.
+4. **After #1107, no go yet:** #1139, the front page's three settings (low); then #1108, Trade-Bud as a page of GM Desk (medium), where the percentage is counted from the smaller side by Ben's answer (#1108 issuecomment-8189051832); then #1112, the Calendar page (medium), which also waits for #1111 (etl lane).
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** nothing of this lane. The overview behind the real sign-in is not seen yet by anybody; no ask stands for it.
-- **On the planner:** #1143's three cases, which it takes to Ben (#1143 issuecomment-8189881195, `waits:planner`), and the plan of #1154.
+- **On Ben:** no question of this lane. An Action by dff-planner asks him for about ten minutes of looks: his own sign-in, the email setting, and our link tapped on a phone (#1143 issuecomment-8190499054). The overview behind the real sign-in is not seen yet by anybody.
+- **On the planner:** nothing.
 - **On the etl lane:** #1111, before #1112 of this lane.
-- **`main`** stands at `6aea3e0` (PR #1151); no merge of this lane before its newest run is green. The site is live at `bcbd150`: PR #1151 changes no page.
+- **`main`** stands at `ab353ee` (PR #1153, etl lane), and its `tests` run 52556410140 is green; it is read again before the next dispatch and the next merge. The last merge of this lane is `6aea3e0` (PR #1151), and its run is green. The last merge that changed a page is `bcbd150`.
 
 ### In flight
 
@@ -42,7 +42,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **The browser tests on this PC:** a folder that an app session makes under `%LOCALAPPDATA%` is the app's private copy, which a builder does not see (#964 issuecomment-8149370134). An install a builder needs runs in the terminal panel, on Ben's word.
 - **Merge:** `main`'s newest `tests` run is read in a call of its own, then the merge in the next, with `--match-head-commit` and **without `--delete-branch`** (tools #389 issuecomment-8035645691). A wait for `main`'s run is one background `gh run watch <id> --exit-status`; `storage-pg` took up to 20 minutes on 2026-12-27. The Pages deploy takes about a minute; `data/meta.json` on the site names its commit.
 - The merge rules stand in `GOAL-RUN-MERGE.md`, read right before a merge.
-- **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch.
+- **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch. An answer `not on board 2` was wrong twice on 2026-12-29: read it a second time.
 - **The heavy slot and the memory floor:** at a hold, one background command that ends when the holding builder is idle and the memory is over the floor on two looks; the idle notice of a message can be an old one. A dry run that passes says `an apply run would pass`.
 - **The preview of a page whose figures are not live yet:** the recipe is #999 issuecomment-8186958132. Look at the drawn table too: neither review pass saw F1 of PR #1136 by reading.
 - **The Contracts page on live figures without a sign-in:** `preview.py`'s window is always open; for the look of 2026-12-28 its fake was given `windows("passed")` from outside, and no file changed. `app.choice_windows` refuses the look-only login.
@@ -64,7 +64,9 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
-- Ben, 2026-12-29, in this chat: GM Desk gets a way back to the portal (#1154, with his words).
+- Ben, 2026-12-29: GM Desk gets a way back to the portal (#1154, with his words), "← All leagues" at the top left above the logo (#1154 issuecomment-8190499754).
+- Ben, 2026-12-29, by the pane: the three sign-in messages are changed in one small ticket, #1155, and #1143 is closed (#1143 issuecomment-8190499054).
+- Ben, 2026-12-29, by the pane: the percentage of a trade is counted from the smaller side (#1108 issuecomment-8189051832).
 - Ben, 2026-12-29, by the pane: his word for the merge and closeout of PR #1145 at `2cc9174` (PR #1145 issuecomment-8189766101), done, as `bcbd150`; #1126 is closed.
 - Ben, 2026-12-29, by the pane: his go for the research on the Discord sign-in (#1143 issuecomment-8188971450); the answer was read in the source session.
 - Ben, 2026-12-29, by button in dff-planner's chat: his go for all three PRs of #1107 (#1107 issuecomment-8186806740).
