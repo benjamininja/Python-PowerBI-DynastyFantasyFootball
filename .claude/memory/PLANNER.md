@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 14:52Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. Not compacted. **At work, not prepared.** Ben pasted the start line at about 14:35Z: the pane's own line had not come after the restart of 14:12Z. All three managers were reset today: etl 14:29Z, docs 14:47Z, app 14:52Z. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 118 lines, about 17970 bytes.
+**Saved:** 2026-12-29, 14:54Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. Not compacted. **At work, not prepared.** Ben pasted the start line at about 14:35Z: the pane's own line had not come after the restart of 14:12Z. All three managers were reset today: etl 14:29Z, docs 14:47Z, app 14:52Z. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 118 lines, about 17970 bytes.
 
 ### Next (in order)
 
@@ -43,6 +43,7 @@ diff shows what moved and what was decided. The rules are in the
    f. **#429, the first hand load,** goes through #1006, on Ben's PC. Three team names need Ben's team id. #551's switch stands on the load. F4 of #879 (should a load survive a held Chain) goes to Ben with the decision of i.
    g. **#1133** (the sign-in lines of the rule text) waits for #996.
    g2. **The builders' settings file** gains three read-only Microsoft Learn tools (Ben's yes: #564 issuecomment-8188329561). Ben writes the file: put the exact text in his queue with the next change it needs, or before the first brief that asks for `/microsoft-docs`.
+   g3. **#1148:** four texts still say to compact at 125K to 150K tokens (from the Tools planner). Ben's yes to the plan is asked in his queue. On a yes: one PR for `CLAUDE.md`, `PLAN.md` and ADR-0001; the row of `GOAL-RUN.md` is dff-docs-manager's.
    h. **#551:** briefs 3, 4 (lines: issuecomment-8124975929) and 5 have their go and their turn.
    i. **After #879:** the leave-shadow decision for Ben, once a new shadow load shows the ledger's gone 13 at 0 or explained (#770 issuecomment-7243792330), the cap-ledger-auditor first; F4 of PR #928 goes with it (advice: no).
    j. **PR #865** (draft, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for the merge word at its head. #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line.
@@ -64,7 +65,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc`. No decision. Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc`. Decision: "May Claude correct four texts that tell a session to compact at 125K to 150K tokens?" (#1148). Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 
 **On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j).
 
