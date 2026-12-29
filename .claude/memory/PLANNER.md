@@ -9,17 +9,19 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 12:39Z, session 2e861b83-40c9-496d-9cdd-55a5d205b602, started by Ben in the morning. Not compacted. Not prepared: the day is open. No activity of anybody stood on GitHub between the evening's save and the morning's start. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again).
+**Saved:** 2026-12-29, 12:40Z, session 2e861b83-40c9-496d-9cdd-55a5d205b602. Not compacted. **Prepared at the size alarm** (301K), during the day: Ben types the two lines. No question is open in the chat and no background run is left. All three managers work; none is prepared. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 115 lines, about 17993 bytes.
 
 ### Next (in order)
 
-0. **The day's start is done** (2026-12-29): dff-etl-manager (first #1125) and dff-app-manager (first #999 PR 2, builder `a999-overview-page`) were reset and work; dff-docs-manager was reset later that morning, on Ben's question why it stood still: first the last PR of #633, freed from #996 (#633 issuecomment-8185730762), then #895 once Ben gives the go. Both waits were holds with no harm, this planner's fault: look at each `waits for` of the docs lane at every check-in. The index notice of #1056 is ruled: no index (#1125 issuecomment-8185400982).
-   - **#1131 is parked** on Ben's word (2026-12-29, its issuecomment-8185703449): no focus on new developers. **The brief of #1107 is this planner's work now** (Ben, by button: Team page first).
+0. **First: the brief of #1107** (Ben, by button, 2026-12-29: Team page first; its issuecomment-8185777121). Start from the packet, its issuecomment-8165522836, section 4: settle with Ben, by button, where an owner of two teams lands, which set of players counts (contract or all), whether All Minor and Expiring stay, and where a move's reason goes. The drawing is the private artifact 5156901e-cfa3-4646-97a0-136a91029880, `project/Team.dc.html` and `project/TeamOpen.dc.html` (read with `read_file`). Then the briefs per PR, then his go.
+   - **Resets are done.** The docs lane stood still on two holds that named no harm, this planner's fault, and Ben asked about it: at every check-in read each wait of a lane that has nothing ready. dff-docs-manager works on #633's last PR now.
+   - **#895:** Ben's go is asked in his queue. On (a): move it to Ready once #633 is closed, and tell dff-docs-manager.
+   - **#1131 is parked** (Ben: no focus on new developers; its issuecomment-8185703449).
 1. **This planner, first:**
    - **#864, the bylaws:** the draft (issuecomment-8126832893) is read and holds every answer of Ben's (issuecomment-8164305769). Left: the theme (14, the commissioners pick), Fantrax's price for 2027-28 (the champion's prize is $510 at a fee of $125), the hours of the night clock, part C. **#1113** waits for the other commissioner's answers, which Ben asks for (his queue): put them in its table.
    - **The Dispersal Draft's offer to the league:** the last day to join is 2027-02-28, and the calendar is not live before that. On 2027-01-08, after the playoffs, put a queue entry with the text to post (two teams of one division; join privately; a new owner chooses; #864 issuecomment-8163295786).
-   - **GM Desk.** #999 PR 2 is in Ready, with Ben's go; he sees it before its merge question. #1126 (low; when the sign-in could not be checked) has its brief and comes right after it: read the brief again then, since PR 2 changes the front page.
-   - **#1107 (the page per team, high): its brief is the next thing to write,** then ask Ben for the go. The drawing (Team page of Ben's private mock-up, GM Desk as one app) and an inventory of today's Contracts page stand on the ticket as a starting packet, with six points to settle: issuecomment-8165522836. Cut it in PRs on medium briefs, as #999 was. The form of Fantrax's two addresses: its issuecomment-8160389205. **#1108** (Trade-Bud, medium) has no brief and no go: write it once #999 PR 2 is on `main`.
+   - **GM Desk.** #999 PR 2 is being built; Ben sees it before its merge question. #1126 (low; when the sign-in could not be checked) has its brief and comes right after it: read the brief again then, since PR 2 changes the front page.
+   - **#1107** (the page per team, high): item 0. **#1108** (Trade-Bud, medium) has no brief and no go: write it once #999 PR 2 is on `main`.
    - **The calendar.** #1111 (database, medium, etl) has its brief and **Ben's go** (issuecomment-8165348121); its turn is after #1125, PR #1100, #1109 and #394 PR 2; on `main` by 2027-04-01. #1112 (page and form, medium, app; after #1111 and #1108; live by 2027-04-15) has no brief and no go.
    - **#1106** (medium, etl; a decision that the run refuses says so on the review page): no go. Its brief after #1045; by 2027-05-01. Ben took the last row back (its issuecomment-8160416484).
    - **#953:** Ben's two starts are in his queue. dff-etl-manager reads the published table after them; #954 waits for the result.
@@ -29,7 +31,7 @@ diff shows what moved and what was decided. The rules are in the
    - **The board** (`tools/board.py` of the central checkout, board 2; `items --limit 1000` gives every card).
    a. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i.
    b. **#1004** (medium, after #963) has no go: ask once #963 is near. **#592** (low) needs a go only if it has not started by 2027-01-18.
-   c. **A later text PR,** after #394's PR 2: ADR-0008's line on the Chain `future_picks`; the four advisories on ADR-0026 (PR #1114 issuecomment-8160535560); `CONTRIBUTING.md:120-121`, where the staged path is now checked against the tables being published (F3, #1120); the role file's "one question at a time", now rounds of up to four (#1119). Nothing else waits for it.
+   c. **A later text PR,** after #394's PR 2: ADR-0008's line on the Chain `future_picks`; the four advisories on ADR-0026 (PR #1114 issuecomment-8160535560); `CONTRIBUTING.md:120-121`, where the staged path is now checked against the tables being published (F3, #1120); the role file's "one question at a time", now rounds of up to four (#1119). Only the first of these needs #394's PR 2: make the PR sooner, right after #895, with `cap-ledger-auditor.md:49` (the section of `CLAUDE.md` that moves) and `CONTRIBUTING.md:43` (`CLAUDE.md` in any folder).
 2. **The app lane's order:** #964 (live; closes once Ben has looked at the page, dff-app-manager's entry in his queue), #999 PR 2, #1126, #1107, #1108, #1112.
 3. **#1072** (the hand load settles inferred moves, at the switch) is held for the score of #551; its brief is written when the hold ends.
 4. **The planner's own work, in order:**
@@ -39,7 +41,7 @@ diff shows what moved and what was decided. The rules are in the
    d. **#116** needs its briefs and a place in the order; its question for Ben (the `ACTIVE` check) is asked once #522 is on `main`. #93 is held until February.
    e. **The shared standard** is in force (tools `docs/work-standard.md`, tools #487). Ready is this planner's column. No `held` comes off a ticket that waits for another one or for its turn on a file until the dispatch rules read those.
    f. **#429, the first hand load,** goes through #1006, on Ben's PC. Three team names need Ben's team id. #551's switch stands on the load. F4 of #879 (should a load survive a held Chain) goes to Ben with the decision of i.
-   g. **#633** closes with the PR that dff-docs-manager makes now (issuecomment-8185730762); its sign-in lines went to #1133, blocked by #996. **#895** (medium, body rewritten 2026-12-29) comes right after it and before #1107; it needs Ben's go. It waits for PR #865 no longer.
+   g. **#633** closes with dff-docs-manager's PR (issuecomment-8185730762); its sign-in lines went to #1133, blocked by #996. **#895** (medium) comes after it and before #1107.
    h. **#551:** briefs 3, 4 (lines: issuecomment-8124975929) and 5 have their go and their turn.
    i. **After #879:** the leave-shadow decision for Ben, once a new shadow load shows the ledger's gone 13 at 0 or explained (#770 issuecomment-7243792330), the cap-ledger-auditor first; F4 of PR #928 goes with it (advice: no).
    j. **PR #865** (draft, Refs #673): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for the merge word at its head. #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line.
@@ -61,7 +63,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 2e861b83-40c9-496d-9cdd-55a5d205b602`. Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: 2e861b83-40c9-496d-9cdd-55a5d205b602`. Decision: "May a builder move the folder rules out of CLAUDE.md into their folders?" (#895). Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 
 **On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j).
 
