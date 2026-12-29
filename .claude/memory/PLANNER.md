@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 13:32Z, session a3e1ed50-6eea-4a5d-85c9-18ae73e91c35. Not compacted. **Prepared at the size alarm** (337K), during the day: Ben types the two lines. No question is open in the chat and no background run is left. dff-app-manager and dff-docs-manager prepared at 13:25Z and are reset in this session's last turn; dff-etl-manager is at work. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 114 lines, about 17914 bytes.
+**Saved:** 2026-12-29, 13:32Z, session a3e1ed50-6eea-4a5d-85c9-18ae73e91c35. Not compacted. **Prepared at the size alarm** (337K), during the day: Ben types the two lines. No question is open in the chat and no background run is left. dff-docs-manager was reset at 13:36Z. **dff-app-manager is prepared (`da9f026`) and not reset:** the app refuses the clear while its command for the preview on port 8510 runs, which Ben needs for PR #1136. Ask it to end that command first. dff-etl-manager is at work. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 114 lines, about 18055 bytes.
 
 ### Next (in order)
 
