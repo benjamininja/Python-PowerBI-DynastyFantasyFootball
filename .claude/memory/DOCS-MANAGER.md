@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-29, 15:05Z, session `8f003331-9254-4e08-a494-c46e896f4183`. **At work,** reset by dff-planner on 2026-12-29 (its app id is the one under Peers). Ben typed `session-dispatch` in this chat on 2026-12-29, and the word carries over that reset. Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass: 2026-12-28, 22:39Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-29, 14:54Z, session `8f003331-9254-4e08-a494-c46e896f4183`. **At work,** reset by dff-planner on 2026-12-29 (its app id is the one under Peers). Ben typed `session-dispatch` in this chat on 2026-12-29, and the word carries over that reset. Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass: 2026-12-28, 22:39Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
