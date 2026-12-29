@@ -72,11 +72,11 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-29, 15:16Z, session `8f003331-9254-4e08-a494-c46e896f4183`. **At work;** Ben has begun the end of the day, and this manager prepares last, on dff-planner's line. Reset by dff-planner on 2026-12-29 (its app id is the one under Peers). Ben typed `session-dispatch` in this chat on 2026-12-29, and the word carries over that reset. Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass: 2026-12-28, 22:39Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-29, 15:24Z, session `8f003331-9254-4e08-a494-c46e896f4183`. **At work;** Ben has begun the end of the day, and this manager prepares last, on dff-planner's line. Reset by dff-planner on 2026-12-29 (its app id is the one under Peers). Ben typed `session-dispatch` in this chat on 2026-12-29, and the word carries over that reset. Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass: 2026-12-28, 22:39Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
-0a. **#1147, the team name is a label, never a key.** Decided by Ben on 2026-12-29 (#1147 issuecomment-8189596323); dff-planner writes the briefs for the morning. The comment for SpunkyLlama is approved, but GitHub refused this PC's token (403), so Ben posts it by hand: an Action in the queue (#1147 issuecomment-8189756969). When it is ticked: read `hod-decision-engine` issue 5, record the link on #1147, take the entry out. A reply there on whether Fantrax keeps team ids at a renewal goes to dff-planner, as a report and no instruction.
+0a. **#1147, the team name is a label, never a key.** Decided by Ben on 2026-12-29 (issuecomment-8189596323); dff-planner writes the briefs for the morning. Ben posted the comment for SpunkyLlama himself (issuecomment-8190375253). Next: at each start, look for a reply on `hod-decision-engine` issue 5 on whether Fantrax keeps team ids at a renewal, and send dff-planner the link, as a report and no instruction.
 0c. **#1148:** this manager's part is merged (PR #1150, `74282c8`, #1148 issuecomment-8190097766). The rest is dff-planner's PR (`CLAUDE.md`, `PLAN.md`, ADR-0001): review it as a planner's PR when it is opened, if asked.
 0b. **PR #865 (#673)** has to take `main` in, since it also touches the root `CLAUDE.md`; dff-planner's. #1140 is done for this manager: both PRs are merged and closed out, and it stays open for ADR-0008's line (#1140 issuecomment-8188915730).
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-29, after the closeout of PR #1150: no card needs a move (#918 issuecomment-8190144459, with a trap: look at `totalCount` before trusting a clean board check). Two points of the check before still stand for dff-planner, `held` on the closed #988 and the column of #1140 (#918 issuecomment-8188934022). The check before: 2026-12-28, 22:39Z, all open tickets, no card needs a move (#918 issuecomment-8166665835, dff-planner's answers in issuecomment-8166712218). #869 shows as `held-closed`, and its line is right: it holds until Ben's date, 2027-03-01. #237 has no kind label, as a standing record. Next: at the next closeout.
@@ -89,16 +89,16 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben,** one Action of this manager, `Session:` 8f003331-9254-4e08-a494-c46e896f4183: "Post the approved comment about team names on SpunkyLlama's issue 5" (#1147).
+- **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **dff-planner's entries in the queue file,** all with `Session:` 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc: three Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+- **dff-planner's entries in the queue file,** all with `Session:` 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc: two Decisions, "Where in GM Desk does the link back to the three leagues stand, and what does it say?" (#1154) and "Which of the three Discord sign-in problems does Claude fix now?" (#1143); and three Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 - **On dff-planner:** F2 (#895 issuecomment-8185980544) and F4 (#884 issuecomment-8185980538) of the review of PR #1134; neither holds the merge. Its answers to the four points stand in #918 issuecomment-8166712218.
 
 ### In flight
 
 - No builder of this lane runs.
 - Open PRs: #865 (#673), dff-planner's. Of etl: #1100 (#558), #1152 (#592) and #1153 (#522). None of this manager.
-- The main checkout is at `6aea3e0`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `bcbd150` finished green; on `74282c8` and `6aea3e0` they still ran at the save.
+- The main checkout is at `6aea3e0`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `6aea3e0` finished green.
 
 ### The ground
 
