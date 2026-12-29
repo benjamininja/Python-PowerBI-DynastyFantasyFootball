@@ -104,6 +104,7 @@ def write_store(data: Path):
     put(data, "dim_scoring_period",
         [{"season_id": SEASON, "period": 1, "start_date": "2026-09-10", "end_date": "2026-09-16",
           "start_at": "2026-09-10", "end_at": "2026-09-16", "is_playoff": False}])
+    put(data, "dim_choice_window", [])
     put(data, "dim_nfl_players", [{"gsis_id": "g1", "display_name": "Made Up", "position": "WR",
                                    "team_abbr": "KC", "entry_year": 2020, "last_season": 2026}])
     put(data, "fact_minor_eligibility", [{"scorer_id": "s1", "player_name": "Alex Drafted",
