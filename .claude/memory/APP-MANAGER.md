@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-28, 22:14 UTC, by session `a9010252-7d70-40f3-aaf2-cce97ada29e3`, **prepared for the end of the day** (Ben's word, relayed by dff-planner), with nothing in flight. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets of the same day. It has not compacted since its clear. No background command is running, and no question to Ben is open in the chat. **Accuracy pass made at 22:14 UTC:** every ticket, PR and linked comment of Next and Waiting read on GitHub, the queue entry read in the main checkout; not checked: the Decided list line by line. Current block: 77 lines and 13107 bytes. Worktrees of this lane: the state worktree alone.
+**Saved:** 2026-12-29, 12:27 UTC, by session `ca7231aa-916e-47fa-a044-2ac6ed1c0032`, **at work, not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 included. It has not compacted since its clear. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Worktrees of this lane: the state worktree and the builder's under In flight.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#999 PR 2, the first step of the morning:** the overview as GM Desk's front page. Not dispatched on 2026-12-28: the heavy slot was held until the day ended. The checks passed then (open, no blocker, no hold, card in Ready, Ben's go in #999 issuecomment-8159298491) and are read again before the start. It goes out as `a999-overview-page` at **medium**, the tier of its own brief, as PR 1 did (`GOAL-RUN.md`, "Stages": the ticket's high does not lift a brief), with `-Heavy -Ticket 999`. The prompt is the brief in the body of #999, word for word, with links to issuecomment-8159298491 (the go) and issuecomment-8150614230 (why the older brief ended). At the start: the lane line on #999 and the card to In Progress. Two review passes, since the ticket is high. Ben sees it in the local preview before the merge question.
+1. **#999 PR 2, the overview as GM Desk's front page: dispatched 2026-12-29** (#999 issuecomment-8185424277), at medium and heavy, on the brief in the body of #999. Ben's go: #999 issuecomment-8159298491. Next: at the builder's green, the re-proof with the export (28 teams, two conference names, the dates), two review passes since the ticket is high, Ben's look in the local preview, then the merge question by button. After the merge the manager opens the live page once. The PR says Refs #999, so #999 is closed by hand.
 2. **#1126**, what the banner says when the sign-in could not be checked, and three texts: low, heavy, after #999 PR 2 and before #1107 (order: #884 issuecomment-8165179531). dff-planner reads its brief again after PR 2. Its merge needs Ben's word (`CLAUDE.md` and the site).
 3. **#964, one look by Ben.** The live figures match `fact_rollover_label` row for row: 30 kept, 63 let go, 54 no choice, 44 not applicable (#964 issuecomment-8158901453). Not seen: the live page behind the real sign-in. When Ben's look agrees, or his numbers match the table of the day that the page names: record it, have the entry removed, close #964 and tell dff-etl-manager, since #965 waits for it. His look also shows the new banner behind the real sign-in, which nobody has seen yet.
 4. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): after #965 (etl lane), which waits until #964 is live.
@@ -21,14 +21,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Waiting
 
-- **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), in the queue with this session's id on its `Session:` line, no answer yet (read 2026-12-28, 22:15 UTC).
+- **On Ben:** the Action "Look once at the published decisions on the live Contracts page" (#964), in the queue with this session's id on its `Session:` line, no answer yet (read 2026-12-29, 12:25 UTC).
 - **On the planner:** the second read of #1126's brief after #999 PR 2, and the briefs of #1107 and #1108.
 - **On the etl lane:** #965 comes after #964 is live, and #966 of this lane after #965. #1057, the live test of the review queue page, is over and closed (#1057 issuecomment-8159325571).
-- **`main`** stands at `020f07a` (PR #1127, docs), and its `tests` run 52394548674 is green (read 22:13 UTC). The site stands at `d79ec55`. No merge of this lane before `main`'s newest run is green.
+- **`main`** stands at `47c87ae` (PR #1121, etl lane), and its `tests` run 52400141601 is green (read 2026-12-29, 12:25 UTC). The site's app pages were last changed by `d79ec55`. No merge of this lane before `main`'s newest run is green.
 
 ### In flight
 
-- Nothing: no builder, no open PR, no background command. The wait for the heavy slot was stopped at the end of the day; its last holder was `a290-coach-answers` (dugout-standard-app).
+- **`a999-overview-page`**, short id `87a9d238`, session `87a9d238-ff94-4ac3-b1ec-f62dc8eec174`, ticket #999 PR 2, medium, heavy, branch `worktree-a999-overview-page` from `47c87ae`. No PR yet. An idle notice is subscribed. No background command runs.
 
 ### Peers
 
