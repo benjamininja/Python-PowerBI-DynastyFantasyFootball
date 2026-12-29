@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-29, 13:21Z, session `557721e2-ac3b-437f-a839-00342a4e9d0a`. Not prepared: at work. dff-planner reset this chat on 2026-12-29 (the sender's app id is the one in Peers); Ben typed `session-dispatch` in it on 2026-12-28, and the word carries over. Not compacted since the last clear. The last accuracy pass: 2026-12-28, 22:39Z.
+**Saved:** 2026-12-29, 13:23Z, session `557721e2-ac3b-437f-a839-00342a4e9d0a`. Not prepared: at work. dff-planner reset this chat on 2026-12-29 (the sender's app id is the one in Peers); Ben typed `session-dispatch` in it on 2026-12-28, and the word carries over. Not compacted since the last clear. The last accuracy pass: 2026-12-28, 22:39Z.
 
 ### Next (in order)
 
@@ -90,7 +90,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **An entry of dff-app-manager,** checked before it went in: the Action "Look once at the published decisions on the live Contracts page" (#964), `Session:` ca7231aa-916e-47fa-a044-2ac6ed1c0032. It leaves once Ben has ticked it and its manager has recorded it.
+- **Two entries of dff-app-manager,** both with `Session:` ca7231aa-916e-47fa-a044-2ac6ed1c0032, checked before they went in: the Decision "Publish the league overview as GM Desk's front page?" (#999, PR #1136 at `b686297`), open; and the Action "Look once at the published decisions on the live Contracts page" (#964), which Ben ticked on 2026-12-29. That one leaves once its manager has recorded the tick on #964 (asked by message).
 - **dff-planner's entries in the queue file,** all with `Session:` 2e861b83-40c9-496d-9cdd-55a5d205b602: three Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 - **On dff-planner:** F2 (#895 issuecomment-8185980544) and F4 (#884 issuecomment-8185980538) of the review of PR #1134; neither holds the merge. Its answers to the four points stand in #918 issuecomment-8166712218.
 
