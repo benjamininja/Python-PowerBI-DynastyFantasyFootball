@@ -9,13 +9,13 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 15:02Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Compacted once by the app, at about 14:57Z:** a fault under the save rule, so saved at once. **Prepared for a clear.** This is not the save at 300K, so it does not restart itself: Ben types the lines. All three managers were reset today (etl 14:29Z, docs 14:47Z, app 14:52Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 117 lines, about 18092 bytes.
+**Saved:** 2026-12-29, 15:02Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Compacted once by the app, at about 14:57Z:** a fault under the save rule, so saved at once. **Prepared for a clear.** This is not the save at 300K, so it does not restart itself: Ben types the lines. All three managers were reset today (etl 14:29Z, docs 14:47Z, app 14:52Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 116 lines, about 18003 bytes.
 
 ### Next (in order)
 
 0. **First, what has moved since:**
    - **#1148, this planner's own PR, first** (Ben's yes: its issuecomment-8189705524): `CLAUDE.md`, `PLAN.md` and a dated amendment of ADR-0001, by points 1 and 2 of its body; one document review, then Ben's merge word. Point 3 is PR #1150, dff-docs-manager's.
-   - **PRs that moved on 2026-12-29:** #1145 (#1126) waits for Ben's merge word; #1151 (#966) and #1152 (#592) are open and not read here. **#522** is at work (go: issuecomment-8187837390).
+   - **PRs that moved on 2026-12-29:** #1145 (#1126) waits for Ben's merge word; #1151 (#966) and #1152 (#592) are not read here. **#522** is at work (go: issuecomment-8187837390).
    - **#1143,** the research on the edge cases of the Discord sign-in (medium, profile `research`; brief in its body): **Ben's go is given** (issuecomment-8188971450), and it is dispatched. The slow Sign out of PR #1145 is one more case for its Part 1 (PR #1145 issuecomment-8189152818). A private finding comes to this planner as one line; it reads the file before the closeout and brings it to Ben.
    - **#1147** is decided (Ben, both by button: issuecomment-8189596323): our own team key stays the key, with one Fantrax team id per team and season beside it; the Daily Run records each name with that id and the date. **This planner now sets tier, lane and milestone and writes the briefs.** Not known: do Fantrax's team ids survive a renewal? It meets #749 (point 3) and #770. The comment for the partner is dff-docs-manager's.
    - **#1107's three briefs** (issuecomment-8186702043) against `main`, once #1126 is merged: say so on the ticket, card to Ready, one line to dff-app-manager. Ben's go for all three is given (issuecomment-8186806740). Add to brief 1: the panel's text says that its ranks are those of the balanced setting, since #1139 gives the front page two more.
@@ -114,7 +114,6 @@ Send to the `local_...` id; a clear keeps it.
 
 - 2026-12-29, Ben: the yes to #1148's plan (its issuecomment-8189705524); a team's key and who records its name (#1147 issuecomment-8189596323).
 - 2026-12-29, Ben: Trade-Bud's percentage is counted from the smaller side (#1108 issuecomment-8189051832).
-- 2026-12-29, Ben: the go for the sign-in research, now (#1143 issuecomment-8188971450).
 - 2026-12-29, Ben: an owner without Discord is no gap, and the scope, order and test of the sign-in research (#1143, its body).
 - 2026-12-29, Ben: the yes to #1140's two PRs of rule text (its issuecomment-8187837976), and the go for #522, which only counts (its issuecomment-8187837390).
 - 2026-12-29, Ben: the three settings go on the front page before the league table leaves Trade-Bud (#1108 issuecomment-8187130091).
