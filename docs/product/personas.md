@@ -96,7 +96,7 @@ person may own more than one team
   ([`discord_bot/README.md`](../../discord_bot/README.md);
   [`contract_cmd.py`](../../discord_bot/contract_cmd.py)). The bot has been offline
   since December 2026
-  ([CLAUDE.md](../../CLAUDE.md), the `discord_bot/` section).
+  ([discord_bot/CLAUDE.md](../../discord_bot/CLAUDE.md)).
 
 ### What they may do
 
@@ -122,7 +122,7 @@ person may own more than one team
 - Read another team's private choice before its deadline, unless the team shares
   it (same decisions).
 - Read a Discord id; no page does
-  ([CLAUDE.md](../../CLAUDE.md), the `mouserat_trade-bud/` section).
+  ([mouserat_trade-bud/CLAUDE.md](../../mouserat_trade-bud/CLAUDE.md)).
 - Be given a verdict or a decision by a tool
   ([PRINCIPLES.md](../PRINCIPLES.md) principles 2 and 5).
 
