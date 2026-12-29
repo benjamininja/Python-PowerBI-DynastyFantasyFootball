@@ -6,31 +6,30 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-29, 14:49 UTC, by session `50fc5125-b756-42af-80b7-10b897cfe0fb`, **prepared at 300K tokens**, ready for its reset. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's resets, the one of 2026-12-29 at 13:33 UTC included. It has not compacted since its clear. No question to Ben is open in the chat. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Current block: 84 lines and 14304 bytes. Worktrees of this lane: the state worktree, `a1126-desk-states` and `a1143-signin-research`.
+**Saved:** 2026-12-29, 15:00 UTC, by session `47065d7f-20bd-4920-83c6-7be52b0005d2`, at work, not prepared. dff-planner reset this chat at about 14:52 UTC; Ben typed `session-dispatch` in it on 2026-12-28, and the word carried over (the sender's id is the planner's in Peers, and the whole skill file was read). It has not compacted since its clear. No question to Ben is open in the chat. The last accuracy pass was made on 2026-12-28 at 22:14 UTC. Worktrees of this lane: the state worktree, `a1126-desk-states` and `a966-moves-table-only`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **`main`'s newest `tests` run** is read before this lane's next merge: run 52544179134 at `7ca234e` (PR #1146, etl lane) was going at this save.
-2. **#1126, PR #1145** at `2cc9174` waits for CI at that head (`tests`, `storage-pg` and `app-browser` were going), then for the re-proof and Ben's word. The review round is over: no blocking finding, F1 is fixed (issuecomment-8189131214); dff-planner's read says no breach and asks for no second one (issuecomment-8189152818); the two text fixes are checked and the pages were looked at (issuecomment-8189330726, with the recipe of the preview, which is stopped). Next: read CI, post the re-proof, start the preview again, ask Ben for the merge and the closeout in one question. It says that the merge publishes the site, and that the page can read Loading for up to 51 seconds before it says that the sign-in could not be checked. After the merge the live pages are opened once.
-   **#1143, the research on the Discord sign-in** (medium, profile `research`, Ben's go), runs beside it. At its end: the four comments are read against the brief, the evidence of five rows is opened, `builder-state/private.md` is read if it is there, and a line on whether the web tool worked goes on #564. A private finding is told to dff-planner in one line with no detail, and the worktree stays until dff-planner has read the file.
-3. **#966**, the bot's `/contract-moves` answers with its table only (low, no go needed): **free now**, #965 is closed by PR #1146. Its card stood in Backlog on 2026-12-29: once it is in Ready it is dispatched.
+1. **#1126, PR #1145 is Green at `2cc9174`** (the re-proof is its newest comment, 2026-12-29) and waits for Ben's word for the merge and the closeout. The entry "May Claude merge PR #1145, so that GM Desk says when a sign-in could not be checked?" was sent to dff-docs-manager for the queue, with session `47065d7f-20bd-4920-83c6-7be52b0005d2`; that it stands there is not checked yet. The preview for his look runs on port 8510 as a background command of this session and ends with its clear (recipe: issuecomment-8189330726). On his yes: read `main` and the head again, merge, close out `a1126-desk-states`, open the live pages once, then ask dff-planner for the second read of #1107's briefs.
+2. **`main`'s newest `tests` run** is read right before that merge: run 52544179134 at `7ca234e` is green.
+3. **#966**, the bot's `/contract-moves` answers with its table only (low): dispatched on 2026-12-29 (#966 issuecomment-8189579118). At its PR: the review, the re-proof, then the merge on Green alone if every path is under `discord_bot/`; the brief also names `docs/reference/project-fantasy-football.md`, and with that file the PR needs Ben's word.
 4. **#1107, the page per team (high), has Ben's go for all three PRs** (#1107 issuecomment-8186806740), on the medium briefs of issuecomment-8186702043, one after the other, after #1126 is merged and dff-planner has read the briefs against `main` once more. Ben sees each PR in the local preview before its merge question. Then, **no go yet:** #1108, Trade-Bud as a page of GM Desk (medium), after #1107 and #1139, the front page's three settings, which comes after #1107; Ben parked its percentage line, which is not asked again (#1108 issuecomment-8187130091). #1112, the Calendar page (medium), after #1108 and #1111 (etl lane).
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** nothing of this lane is in the queue. The answered Decision on PR #1136 and the ticked Action on #964 are recorded, and dff-docs-manager takes them out. The overview behind the real sign-in is not seen yet by anybody; no ask stands for it.
-- **On the planner:** #966's card in Ready, and the second read of #1107's briefs, once #1126 is merged.
+- **On Ben:** his word for the merge of PR #1145 (Next, 1). The overview behind the real sign-in is not seen yet by anybody; no ask stands for it.
+- **On the planner:** #1143's three cases go to Ben through dff-planner (#1143 issuecomment-8189579139); the second read of #1107's briefs, once #1126 is merged.
 - **On the etl lane:** #1111, before #1112 of this lane.
 - **`main`** stands at `7ca234e` (PR #1146, etl lane); the site's pages are those of PR #1136. No merge of this lane before `main`'s newest run is green.
 
 ### In flight
 
-- **`a1126-desk-states`**, #1126, PR #1145 at `2cc9174`, tier low, heavy, session `4fa6d93f-fc62-43b8-81e0-d348638fe87c`: its text fixes are pushed, and it watches CI and then reports. Nothing more is asked of it. The time of its browser tests is on tools #551.
-- **`a1143-signin-research`**, #1143, tier medium, profile `research`, session `8a18f882-86b3-4c47-9e52-f48200a08ccf`, at work; Part 1 is posted (#1143 issuecomment-8189267092) and not yet read by this lane. It got the slow Sign out as one more case.
-- The idle notices this session asked for end with its clear: the next one looks at both builders itself. No background command and no subagent is running.
+- **`a1126-desk-states`**, #1126, PR #1145 at `2cc9174`, tier low, heavy, session `4fa6d93f-fc62-43b8-81e0-d348638fe87c`: it watches CI and then reports. Nothing more is asked of it. The time of its browser tests is on tools #551.
+- **`a966-moves-table-only`**, #966, tier low, not heavy, session `37367bde-8f33-4e8b-b4ae-f38fbcdb1262`, from `main` at `7ca234e`. An idle notice is asked for.
+- **Closed out on 2026-12-29:** `a1143-signin-research`; its four comments are read, there was no private file, and the note on the web tool is on #564 (issuecomment-8189579117).
 
 ### Peers
 
@@ -57,11 +56,12 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **The heavy slot** can be taken between a free dry run and the start (2026-12-28): the wait asks for two free looks 20 seconds apart, and the start is the first call after it.
 - **Dispatch:** the weekly usage is read first since tools PR #591. Since tools PR #539 `dispatch.ps1` takes `-Ticket <n>`, which checks who wrote the ticket's body; this lane passes it each time. Read the ticket's text and comments again right before the dry run. A builder is told to open its PR without `--draft`. A bot ticket's proof is CI's `bot-tests`: this PC has no `discord`. A builder can't run `python -c` or a script of its own in `builder-state/`; a read of the tables goes in a test.
 - **This file:** enter its worktree first, copy the text in from the scratchpad, and push in a call of its own that does not name `main`.
+- **A `cd` into a builder's worktree moves this session there,** and that folder can't be closed out until it leaves; use absolute paths. Git calls on another worktree are refused while the session is in the state worktree.
 - **The builders' list:** `claude agents --json` with `jq` in Git Bash.
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
 - **Reviewers:** a packet says that the ticket's link is not opened. `security-review` gets the PR's two commits by name. While one runs, this session does not switch worktrees, so near the size limit it starts none.
 - **Ben's browser tabs** (his words, 2026-12-25): the trade page and GM Desk, signed in, are open in the in-app browser. A live check uses those two, reloads only to see a new version, and never signs out.
-- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082, #1126. None marked wrong.
+- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082, #1126, #966. None marked wrong.
 
 ### Decided since the last merged state PR
 
