@@ -317,7 +317,7 @@ def decision_rows(copies: pd.DataFrame, day: date, resign_deadline: date | None,
     is_fa = rows["contract_id"] == FA
     move_to = is_fa.map({True: "Keep (X next season), or let go at season's end",
                          False: "Re-sign, or keep to year 3"})
-    reason = is_fa.map({True: "FA pickup: keep it by the re-sign deadline, or it returns to the pool at season's end",
+    reason = is_fa.map({True: "FA pickup: keep it by the keep deadline, or it returns to the pool at season's end",
                         False: "Year-2 contract: re-sign at the re-sign deadline"})
     return _shape(rows, LIST_DECISION, move_to, reason, rows["_status"])
 

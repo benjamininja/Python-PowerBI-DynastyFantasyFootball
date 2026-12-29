@@ -1557,7 +1557,7 @@ tables:
       ADR-0019 decision 4), expiring (X, 6th, Tag; bylaws 11.4.1) or decision
       (2nd, FA; bylaws 12.2-12.3 and 5.2). status is Due now or Due within 7
       days; a row exists only inside its window (a decision row from 7 days
-      before the re-sign deadline up to the deadline day, none after it), so
+      before the deadline of its kind up to the deadline day, none after it), so
       the table holds only what
       is due, rewritten whole each run, and may hold zero rows
       (shrinks_by_design: the Shrink Gate does not apply, because every move

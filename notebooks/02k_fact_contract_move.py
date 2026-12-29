@@ -20,6 +20,8 @@
 # kind's deadline up to the deadline day and none after it (#961); Expiring rows
 # run from 7 days before the final period's end and stay due after it. A kind
 # with no window row lists nothing, and so does a season with no calendar row.
+# `02l` publishes the window later in the same run, so a deadline that was set
+# or moved reaches the lists with the next run.
 #
 # **Eligibility (#524):** Fantrax's `fact_minor_eligibility` (04v) stands for the
 # days it covers; after its newest capture 02j's `fact_nfl_minor_eligibility` is

@@ -453,7 +453,7 @@ class TestExpiringAndDecision:
         out = only(build([copy("s5", "FA")]), cm.LIST_DECISION)
         assert out["move_to"].tolist() == ["Keep (X next season), or let go at season's end"]
         assert out["reason"].tolist() == [
-            "FA pickup: keep it by the re-sign deadline, or it returns to the pool at season's end"]
+            "FA pickup: keep it by the keep deadline, or it returns to the pool at season's end"]
 
     def test_a_second_year_row_reads_re_sign_or_keep(self):
         out = only(build([copy("s4", "2nd")]), cm.LIST_DECISION)
