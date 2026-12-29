@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 15:04Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Compacted once by the app, at about 14:57Z:** a fault under the save rule, so saved at once. **Prepared for a clear.** This is not the save at 300K, so it does not restart itself: Ben types the lines. All three managers were reset today (etl 14:29Z, docs 14:47Z, app 14:52Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 115 lines, about 17798 bytes.
+**Saved:** 2026-12-29, 15:06Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. Compacted once by the app, at 14:57Z and 467,910 tokens; it went on at 63,125. **At work, not prepared:** Ben, 2026-12-29: no clear is needed at about 236K. The next save is at 300K. All three managers were reset today (etl 14:29Z, docs 14:47Z, app 14:52Z). State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 115 lines, about 17778 bytes.
 
 ### Next (in order)
 
