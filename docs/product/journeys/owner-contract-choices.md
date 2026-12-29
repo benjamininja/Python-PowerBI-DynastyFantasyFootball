@@ -37,17 +37,21 @@ Each step: what the person does, what the page then shows, the test.
 1. **Open the site's address.** The address `index.html` sends the visitor on to
    [`app.html`](../../../mouserat_trade-bud/frontend/app.html). Signed out, the
    page shows the banner (the logo, "GM Desk", the button "Sign in with Discord"
-   and the tabs "Overview" and "Trade-Bud"), the heading "GM Desk", the sentence
-   "Sign in with your Discord account for your contract choices and your team's
-   cap and dead money." and the line "The sign-in lasts for this tab only. Closing
-   the tab signs you out."
+   and the tabs "Overview" and "Trade-Bud"), "Coming up" with the league's dates, and
+   beside it the panel "For league members": "Contracts", "Every roster with its
+   contracts, cap room and Dead Money. Owners keep or let go their pickups there."
+   and the line "The sign-in lasts for this tab only. Closing the tab signs you
+   out." Under them stands the league, team by team
+   ([league-overview.md](league-overview.md)).
    Test: [`test_app_page_browser.py`](../../../tests/test_app_page_browser.py)
-   `test_the_sites_root_lands_on_gm_desk`; the banner:
+   `test_the_sites_root_lands_on_gm_desk`; the panel:
+   `test_the_visitors_panel_names_contracts_and_the_sign_in_lasts_for_the_tab_only`;
+   the banner:
    [`test_desk_banner_browser.py`](../../../tests/test_desk_banner_browser.py)
    `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`
-   (the visitor); the sentence:
+   (the visitor); the structure:
    [`test_app_page.py`](../../../tests/test_app_page.py)
-   `test_under_the_banner_stand_the_heading_the_sentence_and_the_three_states_and_nothing_the_banner_holds`
+   `test_under_the_banner_stand_coming_up_the_reader_panel_the_league_and_the_footer`
    (static).
 2. **Click "Sign in with Discord".** The browser goes to the backend's sign-in
    address for Discord, with a PKCE challenge, and is to come back to `app.html`.
@@ -56,9 +60,11 @@ Each step: what the person does, what the page then shows, the test.
    leaving and coming back with the button usable:
    `test_back_from_the_provider_leaves_sign_in_usable`. Discord's own page and
    the approval there: `no test`.
-3. **Come back from Discord.** The page shows "You are signed in." and "Your
-   roles:" with one line per role. An owner's line reads "Owner of 1 team" or
-   "Owner of N teams". The banner says "Signed in as an owner" (an owner who is
+3. **Come back from Discord.** The panel beside "Coming up" reads "Your teams": each
+   team's name as a link to its contracts, its cap room and its highest and lowest
+   position; then "What you can do" with "As an owner: read every team, use
+   Trade-Bud, and keep or let go your own pickups while that window is open." The
+   banner says "Signed in as an owner" (an owner who is
    also a commissioner or an app admin has the words joined) and shows the tab
    "Contracts".
    Test: `test_app_page_browser.py`
@@ -173,12 +179,15 @@ All of these are what the page does today.
   there are no contracts for you to see." No picker, card or button shows.
   Test: `test_contracts_page_browser.py`
   `test_a_person_with_no_team_is_told_so_and_sees_no_card_no_picker_and_no_control`.
-- **No role at all.** `app.html` says "You hold no role in the app." The test
-  checks the element and not the words
+- **No team and no role.** `app.html` reads "You have no team here": "You are signed
+  in, but your Discord account has no team and no role in this league. You can read
+  the overview. Do you own a team? Ask a commissioner to link this Discord account
+  to it." The dates and the table stay.
   (`test_app_page_browser.py` `test_each_person_signed_in_sees_their_own_roles_and_nothing_more`,
   the person with no role).
-- **The roles cannot be read.** `app.html` says "Your roles could not be read.
-  Try again later." The banner says only "Signed in" and shows the tabs open to
+- **The roles cannot be read.** The panel says "Your roles could not be read.
+  Try again later." and nothing else; the dates and the table stay. The banner says
+  only "Signed in" and shows the tabs open to
   everyone. Test: `test_app_page_browser.py`
   `test_roles_that_cannot_be_read_say_so_and_the_banner_says_only_signed_in`.
 - **The window is not open.** The window line reads "Locked since <day>.",

@@ -50,9 +50,12 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
                       agents (data_access.next_cap_room_after_kept_free_agents) (data/contracts.json,
                       written by the exporter)
   routers/overview.py   GM Desk's overview page (#999): per team the cap room of this season and the
-                      next, the age, the activity and the rank at each position on contract players
-                      and on all players, every figure worked out here (data/overview.json,
-                      written by the exporter)
+                      next, the age, the activity, the season's conference name and the rank at
+                      each position on contract players and on all players; the dates of
+                      `coming_up` (each Scoring Period's lineup, the season's last results, the
+                      keep window's two instants, the next season's first day) and `moves_due`
+                      (the contract moves due now, per list), as facts with no sentence; every
+                      figure worked out here (data/overview.json, written by the exporter)
 frontend/trade.html Single dependency-free page. No build step, no framework.
 frontend/index.html The site's main address (#944): no script, no style; it sends the
                     visitor on to app.html, GM Desk's front page.
@@ -63,10 +66,16 @@ frontend/desk.js    GM Desk's one banner (#1065) for app.html, contracts.html an
                       page's script then uses. Every value is written as text.
 frontend/desk.css   The one style sheet of those three pages: the colors, the banner, the tabs.
 frontend/logo.webp  The banner's logo, already on main; the exporter and the preview carry it.
-frontend/app.html   The app's signed-in shell (#786): the front page of GM Desk. app.js shows
-  app.js              the caller's roles, read by desk.js. Loads one pinned supabase-js
+frontend/app.html   GM Desk's front page (#999): the league's overview, open to everyone. app.js
+  app.js              reads data/overview.json (from routers/overview.py) and draws, with no
+                      figure of its own: "Coming up" (the dates, dropped by the reader's own
+                      clock, in Eastern days; a commissioner of football also sees the moves
+                      due), a panel for the reader (signed out, owns a team, holds a role
+                      only, neither), and the league team by team (filters, sortable
+                      headings, the rank at each position, the columns' meanings). The
+                      roles and teams are those desk.js read. Loads one pinned supabase-js
                       build, desk.js and its own script; its CSP pins network calls to the
-                      one backend.
+                      page itself and the one backend, and it writes nothing.
 frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the whole league), the
   contracts.js        window line, the overview, filters with counts and a search by name, a
                       card per player with what is due, and dead money by drop; once the deadline
