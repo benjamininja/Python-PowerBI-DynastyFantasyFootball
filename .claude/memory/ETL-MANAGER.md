@@ -6,19 +6,19 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-29, 14:27 UTC, session `020436e9-8d03-43c0-bf8c-6e8978ea98db`, the lane's forty-second, started by dff-planner's reset (its app id was compared with Peers). **Prepared, at the size alarm** (303K). A builder is at work (In flight); no background run of the manager is left. What only this chat knew is on #1125 and #592. No compact since the last clear. The last accuracy pass was made on 2026-12-28 at 22:44 UTC; not checked then: the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `55021d0` (PR #1132): `migrate`, `pii-scan` and the Pages deploy are green, its `tests` run was still going at the save. Current block: 100 lines, about 15,600 bytes.
+**Saved:** 2026-12-29, 14:45 UTC, session `7054ec3d-437c-4c0d-b397-1e7733eda720`, the lane's forty-third, started by dff-planner's reset (its app id was compared with Peers). **At work, not prepared.** No compact since the last clear. The last accuracy pass was made on 2026-12-28 at 22:44 UTC; not checked then: the older comments that are linked, the gos of #719 with #720 and of #981 past the link, and the counts of #1079 in the data. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `55021d0` (PR #1132), and its `tests` run is green.
 
 ### Next (in order)
 
-**At the start, quick:** the `tests` run on `main` at `55021d0`, the merge of PR #1132 (red means the revert goes first; dff-docs-manager waits for it with PR #1144); then `e965-no-xlsx-post`: its PR or its park, since a message to this chat after the save is lost with the clear.
+**At the start, quick:** PR #1146 (#965): dff-planner's read, CI at the head, then the re-proof and Ben's word (below).
 
 **The Daily Run of 2026-12-29** (52536188441) was green, every Chain published. PR #1129 is proved by it (#553 issuecomment-8188462643), and #988 is closed on it. No dynasty decision was applied, so #1045 and the count for #1040 still wait.
 
 **First: #1125**, open for its proof only. PR #1132 is merged (`55021d0`, 2026-12-29) and its builder closed out. After the next scheduled Daily Run (2026-12-30) read and post there: the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. If a new category or a held `baseline` turns the data PR red: #1135. Then the ticket closes, and #522 is free for its go.
 
-**Second: #965** (low): **dispatched on 2026-12-29** (#965 issuecomment-8188629011). The daily run stops posting the contract lists as an Excel file. It goes before PR #1100 on `scripts/run_pipeline.py`; if it is not Green by 2027-01-07, after PR #1100 and #1109 (#965 issuecomment-8187063775). It deletes `tests/test_contract_post.py`, which PR #1100 changes. Next: its PR, the review, the re-proof, then Ben's word (a workflow file). After the merge: the next run shows no contract-moves line. #966 of the app lane waits for it.
+**Second: #965** (low; the dispatch: #965 issuecomment-8188629011): **PR #1146 is open at `f0c98ab`.** The review is done, two passes, nothing blocking (PR #1146 issuecomment-8188868306). dff-planner's read is asked, with the label `waits:planner` (issuecomment-8188877522). Left, in order: that read; `tests` and `storage-pg` at the head; the re-proof posted; Ben's word by button (a workflow file); `main`'s newest `tests` run green; the merge; the closeout of `e965-no-xlsx-post`. It goes before PR #1100 on `scripts/run_pipeline.py`; if it is not Green by 2027-01-07, after PR #1100 and #1109 (#965 issuecomment-8187063775). It deletes `tests/test_contract_post.py`, which PR #1100 changes. After the merge: the next run shows no contract-moves line (the step name `02k_contract_moves` stays in the log), and #966 of the app lane is free.
 
-**Beside PR #1100, once #965 is merged: #592** (low, not heavy, no go needed up to 2027-01-18; #592 issuecomment-8188716690). It changes `etl_contract_moves.py` and its test, as #965 does. Its card is in Backlog: ask dff-planner for Ready. On `main` before 2027-03-01.
+**Beside PR #1100, once #965 is merged: #592** (low, not heavy, no go needed up to 2027-01-18; #592 issuecomment-8188716690). It changes `etl_contract_moves.py` and its test, as #965 does. Two stale texts are proposed for its brief, and its card is asked to Ready once PR #1146 is merged (#592 issuecomment-8188874929). On `main` before 2027-03-01.
 
 **After #965: PR #1100** (#558 brief 5) is Green and reviewed at `343d183` (rulings and re-proof: PR #1100 issuecomment-8159894179). It waits for 2027-01-08 and Ben's word, by 2027-01-31. Before the question: a fresh builder on the branch takes `main` in, and Green is read at the new head. The stub line in `tests/test_contract_post.py` is no breach (issuecomment-8161325061). Its leftover advisories are #1109 (low), the first ticket on `scripts/run_pipeline.py` after this PR.
 
@@ -54,14 +54,14 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953 and the entry of #1006, both dff-planner's entries. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** nothing that holds work. #1135 (low; finding F1 of PR #1132's review) is new in this lane; read its place on the ticket.
+- **On dff-planner:** the read of PR #1146 (`waits:planner`), and #592's brief and card. #1135 (low; on `main` by 2027-02-15) comes right after #1125 and takes no turn on `scripts/run_pipeline.py`.
 - **Behind other tickets:** #522 and #523 wait on #1125, which fills the tables. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- `e965-no-xlsx-post`: running since 2026-12-29 (session `14a58461-55f5-47d7-9983-d0255ecef855`, low, not heavy), for #965. It holds the turn on `scripts/run_pipeline.py`.
+- `e965-no-xlsx-post`: its PR #1146 is open (session `14a58461-55f5-47d7-9983-d0255ecef855`, low, not heavy), for #965. It holds the turn on `scripts/run_pipeline.py`.
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- Open PR of this lane: #1100. `e1125-baseline-chain` is closed out.
+- Open PRs of this lane: #1146 and #1100. `e1125-baseline-chain` is closed out.
 
 ### Peers
 
@@ -76,7 +76,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule), and one line has gone to dff-docs-manager, dff-app-manager and dff-planner to hold theirs. On 2026-12-27 two merges of other sessions landed first and PR #1036 waited two more runs.
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
-- For the planner's count on #746 by 2027-01-18: #965 is the newest, running; this lane made 11 no-go dispatches before 2026-12-29, the newest #683 (PR #1117) with #978 (PR #1122), nothing wrong; #1120 (PR #1124), nothing wrong, the twelfth; #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
+- For the planner's count on #746 by 2027-01-18: #965 is the newest, its PR open; this lane made 11 no-go dispatches before 2026-12-29, the newest #683 (PR #1117) with #978 (PR #1122), nothing wrong; #1120 (PR #1124), nothing wrong, the twelfth; #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
 - 2026-12-29, at this save: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 2; no readable HEAD 0; refused for another reason 4 (state branches); outside the folder 0. Count of loose branches: all 0.
 
 ### Decided since the last merged state PR
