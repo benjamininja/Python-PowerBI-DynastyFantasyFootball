@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 14:40Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. Not compacted. **At work, not prepared.** Ben pasted the start line at about 14:35Z: the pane's own line had not come after the restart of 14:12Z. dff-etl-manager was reset at 14:29Z; the other two were at work, not prepared. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 118 lines, about 17970 bytes.
+**Saved:** 2026-12-29, 14:45Z, session 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. Not compacted. **At work, not prepared.** Ben pasted the start line at about 14:35Z: the pane's own line had not come after the restart of 14:12Z. dff-etl-manager was reset at 14:29Z; the other two were at work, not prepared. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 118 lines, about 17970 bytes.
 
 ### Next (in order)
 
@@ -18,7 +18,7 @@ diff shows what moved and what was decided. The rules are in the
    - **#1143,** the research on the edge cases of the Discord sign-in (medium, profile `research`; brief in its body): **Ben's go is given** (issuecomment-8188971450), the card is in Ready, and dff-app-manager dispatches it. A private finding comes to this planner as one line; it reads the file before the closeout and brings it to Ben.
    - **#522** has its brief (its body) and **Ben's go** (issuecomment-8187837390); its card moves with #592's (above).
    - **#1107's three briefs** (issuecomment-8186702043) against `main`, once #1126 is merged: say so on the ticket, card to Ready, one line to dff-app-manager. Ben's go for all three is given (issuecomment-8186806740). Add to brief 1: the panel's text says that its ranks are those of the balanced setting, since #1139 gives the front page two more.
-   - **#1108** waits for #1107 and **#1139** (low, brief in its body; read again when #1107 is closed). Its own brief comes then (packet: issuecomment-8187032655), then his go. The percentage in the line is **parked by Ben**: do not ask.
+   - **#1108** waits for #1107 and **#1139** (low, brief in its body; read again when #1107 is closed). Its own brief comes then (packet: issuecomment-8187032655), then his go. The percentage in the line is settled: from the smaller side (its issuecomment-8189051832); the line is built with this ticket, not ahead of it.
 1. **This planner, first:**
    - **#864, the bylaws:** the draft (issuecomment-8126832893) is read and holds every answer of Ben's (issuecomment-8164305769). Left: the theme (14, the commissioners pick), Fantrax's price for 2027-28 (the champion's prize is $510 at a fee of $125), the hours of the night clock, part C. **#1113** waits for the other commissioner's answers, which Ben asks for (his queue): put them in its table.
    - **The Dispersal Draft's offer to the league:** the last day to join is 2027-02-28, and the calendar is not live before that. On 2027-01-08, after the playoffs, put a queue entry with the text to post (two teams of one division; join privately; a new owner chooses; #864 issuecomment-8163295786).
@@ -64,7 +64,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc`. Decision, parked by his comment: "Trade-Bud: how is the percentage counted in "My team gets 12.4% more value than it gives"?" (#1108). Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: 3f4d3381-d8a3-4b64-a5c3-8e867dac6acc`. No decision. Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 
 **On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j).
 
@@ -110,10 +110,11 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
+- 2026-12-29, Ben: Trade-Bud's percentage is counted from the smaller side (#1108 issuecomment-8189051832).
 - 2026-12-29, Ben: the go for the sign-in research, now (#1143 issuecomment-8188971450).
 - 2026-12-29, Ben: an owner without Discord is no gap, and the scope, order and test of the sign-in research (#1143, its body).
 - 2026-12-29, Ben: the yes to #1140's two PRs of rule text (its issuecomment-8187837976), and the go for #522, which only counts (its issuecomment-8187837390).
-- 2026-12-29, Ben: the three settings go on the front page before the league table leaves Trade-Bud, and the percentage is parked (#1108 issuecomment-8187130091).
+- 2026-12-29, Ben: the three settings go on the front page before the league table leaves Trade-Bud (#1108 issuecomment-8187130091).
 - 2026-12-29, dff-planner: #1137 goes into #1126, and no line for `expiring` moves this season (#1137 issuecomment-8186956330); #965 goes before PR #1100 (its last comment).
 - 2026-12-29, Ben: the go for #1107's three PRs (its issuecomment-8186806740), and his answers on the page: one order of teams for the site, a switch for the players counted, filters in two rows, each Minor's NFL games, the reason behind Why (its issuecomment-8186612536). His words on what a decision does are on #560 (issuecomment-8186613117).
 - 2026-12-28, Ben: the go for #1111 (its issuecomment-8165348121).
