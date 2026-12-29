@@ -9,12 +9,12 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-29, 13:58Z, session 4d17bca9-62ac-479c-80a1-18c5e644ce57. Not compacted. **Prepared at the size alarm** (about 310K), during the day. **This planner is about to restart itself,** 2026-12-29 about 13:58Z, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54` (tools #426): the owner-queue pane sends the start line. If none comes, Ben types the two lines. No question is open in the chat and no background run is left. No manager was due for a reset at 13:50Z: all three were reset between 13:26Z and 13:33Z and are at work, not prepared. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 117 lines, about 17975 bytes.
+**Saved:** 2026-12-29, 14:00Z, session 4d17bca9-62ac-479c-80a1-18c5e644ce57. Not compacted. **Prepared at the size alarm** (about 310K), during the day. **This planner is about to restart itself,** 2026-12-29 about 14:00Z, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54` (tools #426): the owner-queue pane sends the start line. If none comes, Ben types the two lines. No question is open in the chat and no background run is left. **dff-docs-manager is prepared** (`87ca9c3`) and has work, PR #1141: the app refused its clear at 14:01Z, since Ben had that chat open. Reset it first, unless Ben has started it. The other two are at work. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 116 lines, about 17973 bytes.
 
 ### Next (in order)
 
 0. **First, what has moved since:**
-   - **PR #1141** (PR A of #1140, head `2f667e6`, worktree `p1140-rule-texts`): dff-docs-manager has its document review and brings Ben the merge question. A blocking finding is this planner's to answer, once, on the PR.
+   - **PR #1141** (PR A of #1140, head `2f667e6`, worktree `p1140-rule-texts`): its document review and Ben's merge question are dff-docs-manager's, not started. A blocking finding is this planner's to answer, once, on the PR.
    - **PR B of #1140,** the three ADR texts, on Ben's yes (its issuecomment-8187837976), before #1111's builder starts. Its body lists them.
    - **#522** has its brief (its body) and **Ben's go** (issuecomment-8187837390): card to Ready once #965 is on `main`, one line to dff-etl-manager then.
    - **#1107's three briefs** (issuecomment-8186702043) against `main`, once #1126 is merged: say so on the ticket, card to Ready, one line to dff-app-manager. Ben's go for all three is given (issuecomment-8186806740). Add to brief 1: the panel's text says that its ranks are those of the balanced setting, since #1139 gives the front page two more.
@@ -111,7 +111,6 @@ Send to the `local_...` id; a clear keeps it.
 
 - 2026-12-29, Ben: the yes to #1140's two PRs of rule text (its issuecomment-8187837976), and the go for #522, which only counts (its issuecomment-8187837390).
 - 2026-12-29, dff-planner: #522's turn on `run_pipeline.py`, its Chain (`baseline`, needs nothing), and the check whether Fantrax's saved roster reply names the lineup slot (its body).
-- 2026-12-29, dff-planner: the settings of the front page, their words and the file's shape (#1139).
 - 2026-12-29, Ben: the three settings go on the front page before the league table leaves Trade-Bud, and the percentage is parked (#1108 issuecomment-8187130091).
 - 2026-12-29, dff-planner: #1137 goes into #1126, and no line for `expiring` moves this season (#1137 issuecomment-8186956330); #965 goes before PR #1100 (its last comment).
 - 2026-12-29, Ben: the go for #1107's three PRs (its issuecomment-8186806740), and his answers on the page: one order of teams for the site, a switch for the players counted, filters in two rows, each Minor's NFL games, the reason behind Why (its issuecomment-8186612536). His words on what a decision does are on #560 (issuecomment-8186613117).
