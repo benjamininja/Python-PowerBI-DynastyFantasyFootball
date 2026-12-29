@@ -145,6 +145,13 @@ a test, too.
   Test: `RB` `test_a_person_with_no_session_is_sent_to_sign_in`.
 - **A failed read:** "The review queue could not be read. Try again later."
   Test: `RB` `test_a_failed_read_says_the_queue_could_not_be_read_and_shows_no_row`.
+- **A sign-in that could not be checked** (a stored session whose refresh fails): the
+  page shows the same read-error section and stays on `review.html`; it does not
+  send the person to `app.html`. While the session still stands in the tab, the
+  banner says "Your sign-in could not be checked. Reload the page." beside "Sign
+  out", with no "Sign in with Discord" button.
+  Test: `test_a_session_that_could_not_be_checked_says_so_with_sign_out_and_no_sign_in`
+  in `tests/test_desk_banner_browser.py`, for `review.html`.
 
 ## 5. Done
 
