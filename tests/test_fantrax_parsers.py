@@ -223,7 +223,8 @@ class TestFuturePicksRun:
         teams = pd.DataFrame({"fantrax_team_id": ids, "team_key": ["T1", "T2"],
                               "division": ["Riddell", "Wilson"]})
         state = {"raw": raw, "teams": teams, "stored": None, "writes": [],
-                 "seasons": ["2026-2027", "2027-2028", "2028-2029"]}
+                 "seasons": ["2026-2027", "2027-2028", "2028-2029"],
+                 "published": ["2026-2027", "2027-2028", "2028-2029"]}
 
         def read(name):
             if name == "dim_fantasy_teams":
@@ -239,7 +240,12 @@ class TestFuturePicksRun:
                 raise state["raw"]
             return state["raw"]
 
+        def read_published(name, data_dir=None):
+            assert name == "dim_season" and data_dir == fu.DATA
+            return pd.DataFrame({"season_id": state["published"]})
+
         monkeypatch.setattr(fu, "read_table", read)
+        monkeypatch.setattr(fu, "read_stored", read_published)
         monkeypatch.setattr(fu, "fantrax_public_get", get)
         monkeypatch.setattr(fu, "write_table",
                             lambda name, df, **kw: state["writes"].append((name, df, kw)) or len(df))
@@ -283,10 +289,20 @@ class TestFuturePicksRun:
         picks = run["raw"]["futureDraftPicks"]
         picks += [{**p, "year": 2029} for p in picks if p["year"] == 2028]
         run["seasons"].append("2029-2030")
+        run["published"].append("2029-2030")
         assert fu.main(n_teams=2) == 0
         (name, df, kw), = run["writes"]
         assert set(df["draft_season"]) == {"2027-2028", "2028-2029", "2029-2030"} and len(df) == 30
         assert " 30 picks written" in capsys.readouterr().out
+
+    def test_a_season_the_store_holds_and_the_published_copy_lacks_is_refused_and_nothing_is_written(
+            self, run, capsys):
+        picks = run["raw"]["futureDraftPicks"]
+        picks += [{**p, "year": 2029} for p in picks if p["year"] == 2028]
+        run["seasons"].append("2029-2030")
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=season_missing count=1\n"
+        assert run["writes"] == []
 
     def test_a_new_pick_year_with_no_season_stops_with_one_line_and_writes_nothing(self, run, capsys):
         picks = run["raw"]["futureDraftPicks"]

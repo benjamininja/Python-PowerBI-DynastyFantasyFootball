@@ -42,8 +42,10 @@
 # FANTRAX_API_KEY_FOOTBALL. The run log is public: the script prints four
 # counts, or one error line (kind and count), nothing else. A reply that is not
 # whole (no pick, a team unknown, a pick twice, a season short, a pick year with
-# no season in dim_season) is refused before anything is written, and the
-# published rows stay. A draft season that has left the reply keeps its rows.
+# no season in the published dim_season) is refused before anything is written,
+# and the published rows stay. A new pick year therefore waits until the run
+# after the one in which fantrax_core published its season. A draft season that
+# has left the reply keeps its rows.
 
 # %%
 import json
@@ -55,8 +57,8 @@ import pandas as pd
 for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
     if (_p / "etl_helpers.py").exists():
         sys.path.insert(0, str(_p)); break
-from etl_helpers import (CFG as FX_CFG, FantraxPublicError, TableNotFound, read_table,
-                         write_table, classify_draft_type, fantrax_public_get)
+from etl_helpers import (CFG as FX_CFG, DATA, FantraxPublicError, TableNotFound, read_stored,
+                         read_table, write_table, classify_draft_type, fantrax_public_get)
 
 # fantrax_league_id/raw_dir live on etl_helpers' LeagueConfig.
 
@@ -87,8 +89,9 @@ def check_reply(draft_picks: dict, teams: pd.DataFrame, n_teams: int = FX_CFG.nu
                 seasons: set | None = None) -> None:
     """Refuse a reply that is not whole, before anything is written. Raises
     PickReplyRefused(kind, count); kind and count name no team, id or key.
-    `seasons` is the season_id set of dim_season; a pick year with no season in
-    it is refused (season_missing), as the foreign key would refuse it later."""
+    `seasons` is the season_id set of the published dim_season; a pick year
+    with no published season is refused (season_missing), as the foreign key
+    would refuse it at the publish."""
     picks = draft_picks["futureDraftPicks"]
     if not isinstance(picks, list) or not picks:
         raise PickReplyRefused("empty_reply", 0)
@@ -208,7 +211,11 @@ def main(n_teams: int = FX_CFG.num_teams) -> int:
             json.dumps(draft_picks, indent=2), encoding="utf-8"
         )
 
-        check_reply(draft_picks, teams, n_teams, set(read_table("dim_season")["season_id"]))
+        # Not read_table: the store can hold a season that 01f wrote this run and
+        # that a held fantrax_core will not publish; the picks must name a season
+        # that is published (data/ equals HEAD until the run publishes).
+        published_seasons = set(read_stored("dim_season", DATA)["season_id"])
+        check_reply(draft_picks, teams, n_teams, published_seasons)
         division_id_by_name = division_ids(draft_picks, teams, stored, FX_CFG.fantrax_league_id)
         future = build_future_picks(draft_picks, teams, division_id_by_name)
         changed = count_owner_changes(future, stored)
