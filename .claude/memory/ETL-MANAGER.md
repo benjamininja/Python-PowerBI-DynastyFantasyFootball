@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 16:11 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). No subagent runs. One background run: `main`'s `tests` at `163d3e0`. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main`'s `tests` at `700cdce` (PR #1185) finished green; another lane's merge `a8719b1` came after it and is not read yet.
+**Saved:** 2026-12-30, 16:20 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). Two subagents run: the review of PR #1196. One background run: `main`'s `tests` at `3c00cc1`. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main`'s `tests` at `700cdce` (PR #1185) finished green; another lane's merge `a8719b1` came after it and is not read yet.
 
 ### Next (in order)
 
 1. **PR #1191** (#1004, medium) at `1d03b81`: Green, re-proof posted (issuecomment-8226743866). It merges on Green alone once `main`'s `tests` are green at its newest commit.
 2. **PR #1192** (#484 with #997, low) at `a20cc55`: reviewed twice, no blocking finding (issuecomment-8226906590); its builder mends F1 to F3 in one commit, F4 is #1195. dff-planner's read is asked (issuecomment-8226840489, `waits:planner`). Next, at the new head: read that commit, the re-proof and Ben's word (`docs/`, `data/README.md`). It and #1191 both change `notebooks/README.md`: read its merge state again after #1191.
-   **The PR of #1182,** when its builder reports: the same, with Ben's word (`CONTRIBUTING.md`). After its merge, Ben's step with the icon goes to the queue.
+   **PR #1196** (#1182, medium) at `f272a54`: two review passes run (679 lines, high). No review comment there: start both again. Then the re-proof and Ben's word (`CONTRIBUTING.md`). The ticket stays open until Ben has used the icon. After its merge, Ben's step with the icon goes to the queue.
 3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 15:49 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
    - **#522:** issuecomment-8191136280 lists what; then dff-planner is asked whether it closes.
@@ -37,9 +37,9 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 ### In flight
 
 - `e1004-claimed-contract` (#1004, medium): session `85b11475-fd11-45f4-8b87-8faa3edb9392`. Its PR is open, and it is idle.
-- `e1182-upload-icon` (#1182, medium): session `ebea4449-caf7-4b94-ba04-e3451dfd0ba4`, dispatched 2026-12-30 from `a8719b1`. It takes no turn.
+- `e1182-upload-icon` (#1182, medium): session `ebea4449-caf7-4b94-ba04-e3451dfd0ba4`, its PR is open, and it is idle.
 - `e484-one-draftsharks-step` (#484 with #997, low): session `b142d5b7-77a7-4222-8cc2-ed3542cb6a4f`, Its PR is open, and it is at work on the three mends.
-- Open PRs of this lane: #1191 at `1d03b81`, #1192 at `a20cc55`. Two builders at work at most.
+- Open PRs of this lane: #1191 at `1d03b81`, #1192 at `a20cc55`, #1196 at `f272a54`. Two builders at work at most.
 - Worktrees, 15:49 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 5; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
