@@ -1,5 +1,8 @@
 # Token-gated grill/execute loop with deferred Phase-0 consolidation
 
+- **Amended 2026-12-30:** the compact budget, the ceiling and the planned
+  compacts below have ended. The last section says what replaced them.
+
 We run long agentic builds as a repeating loop —
 `grill/plan → (Phase 0: consolidate) → compact → execute stage → compact → … → grill/plan` —
 because context quality degrades and unplanned compaction risk rises well
@@ -68,3 +71,14 @@ Ben's ruling (tools #148, issuecomment-6825758719): keep the compact budget, add
 - The budget is a target; the ceiling is the latest point. A session that missed the budget does not coast past the ceiling.
 - **The session does not count for itself.** The owner-queue mod measures context size and idle time and sends the prep instruction (tools #161). The other two triggers are idle 45 minutes, and Ben's ask.
 - What the prep does and what a reset prompt holds live in the `session-rules` skill (tools #148, issuecomment-6825487690), not here.
+
+## Amendment 2026-12-30: a save and a fresh session, no planned compact (tools #405, #1148)
+
+Ben's rule of 2026-12-24 (tools #405, issuecomment-8044464758) replaced both numbers above. This record and three other texts here still named them; he approved the correction on 2026-12-29 (#1148 issuecomment-8189705524).
+
+- **The compact budget of ~125K to 150K tokens has ended,** for every session. No compact is planned. The app's automatic one is only a safety net.
+- **The ceiling of about 255K tokens has ended too.** A role session saves at 300K tokens and is then cleared.
+- **A builder** saves at every PR seam and at 300K tokens: it pushes its commits and posts a state-back comment on its ticket. At 300K it then ends, and a fresh builder goes on.
+- **Why:** the save and the start after it took a large share of a session's cost, so the room between two clears was too small. The figures are in tools #405.
+- **300K is a test.** Its count is due on 2027-01-04, in tools #405. The number in force is the one in the `session-rules` skill, which also holds the steps of a save.
+- **What stays:** work in stages, the seam ritual and the deferred Phase 0. Where the text above says compact, read a save and, for a role session, a clear.

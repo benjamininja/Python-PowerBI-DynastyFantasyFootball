@@ -121,16 +121,17 @@ the parquet alone.
 - **Skills**: The project's data rules stand in this file, the `CLAUDE.md` of
   each folder, `docs/reference/` and `docs/data_model.yml`, not in a skill.
   No session loads `fantasy-football-python`: it has left the catalog, and a
-  copy that is still installed is out of date. `discord-bot-github-fetch` is the bot's source of truth (see
-  `discord_bot/CLAUDE.md`). `grill-me` stress-tests a data-model design before
+  copy that is still installed is out of date. `discord-bot-github-fetch` says
+  how to extend, test, start and host the bot; its standards are in
+  `discord_bot/CLAUDE.md`. `grill-me` stress-tests a data-model design before
   any build.
 - **Code review at re-proof**: the shared `pr-code-reviewer` (from tools)
   reviews a builder's code PR against the `mrp-dff-code-review` skill
   (`.claude/skills/mrp-dff-code-review/SKILL.md`); it loads only when the
   reviewer's packet names it.
-- **Execution loop**: long agentic builds follow the token-gated
-  `grill/plan → consolidate → compact → execute → compact ↺` loop (compact at
-  ~125K–150K tokens) — see
+- **Execution loop**: long agentic builds run in stages, with a save at each
+  seam and no planned compact. When a session saves, and what follows, is in
+  the `session-rules` skill; why builds are staged is in
   [ADR-0001](docs/adr/0001-token-gated-grill-execute-loop.md). `PLAN.md` is the
   heartbeat, updated every seam; ADR/CONTEXT/memory crystallize on real signal.
 - **Git**: feature branch → `main` via PR, squash-merge without

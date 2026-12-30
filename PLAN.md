@@ -5,8 +5,9 @@ collapse to one-liners once their durable signal lands in an ADR / MEMORY /
 data-model. Blow-by-blow does NOT live here.
 
 > **Runtime token-gating** (see [ADR-0001](docs/adr/0001-token-gated-grill-execute-loop.md)):
-> loop is `grill/plan → (Phase 0 consolidate) → compact → execute stage →
-> compact → … ↺`. Compact at **~125K–150K tokens**. PLAN.md = heartbeat;
+> loop is `grill/plan → (Phase 0 consolidate) → save → execute stage →
+> save → … ↺`. No compact is planned; when a session saves, and what
+> follows, is in the `session-rules` skill. PLAN.md = heartbeat;
 > Memory/ADR/CONTEXT = real signal, batched into Phase 0.
 
 ## [x] CLOSED — Owner-PII history scrub (final closeout, 2026-09-27)

@@ -264,3 +264,39 @@ def test_a_session_that_could_not_be_checked_is_told_with_sign_out_and_no_sign_i
     unchecked = draw[:draw.index("Sign in with Discord")]
     assert "read.sessionFailed" in unchecked and 'leave.id = "sign-out"' in unchecked
     assert "signOut(leave)" in unchecked
+
+
+PORTAL = "https://spunkyllama.github.io/hod-decision-engine/"
+
+
+def test_the_portal_link_is_the_first_thing_in_the_banner_and_is_drawn_before_the_session_is_read():
+    assert _const("PORTAL_URL") == PORTAL
+    assert DESK.count(PORTAL) == 1
+    for name, js in JS.items():
+        assert "spunkyllama" not in js.lower() and "hod-decision-engine" not in js, name
+    for name, html in HTML.items():
+        assert "spunkyllama" not in html.lower() and "hod-decision-engine" not in html, name
+    assert 'const portal = node("a", null, "desk-portal");' in DESK
+    assert "portal.href = PORTAL_URL;" in DESK
+    assert "target" not in DESK
+    assert 'arrow.setAttribute("aria-hidden", "true")' in DESK
+    assert 'node("span", "\\u2190", "desk-portal-arrow")' in DESK
+    assert 'node("span", "All leagues")' in DESK
+    assert DESK.index("inner.appendChild(portal);") < DESK.index("inner.appendChild(bar);")
+    assert DESK.index("inner.appendChild(portal);") < DESK.index("head.replaceChildren(inner);")
+    assert DESK.index("head.replaceChildren(inner);") < DESK.index("drawTabs({ teams: [], roles: [] });")
+    assert "portal" not in DESK[DESK.index("async function read()"):]
+
+
+def test_the_portal_link_is_at_least_44_pixels_high_with_14_pixel_text_and_takes_the_link_color():
+    (rule,) = re.findall(r"\.desk-portal \{([^}]*)\}", CSS)
+    assert "min-height: 44px;" in rule and "font-size: 14px;" in rule
+    assert "align-items: center;" in rule
+    assert "color:" not in rule and not re.search(r"#[0-9a-fA-F]{3,8}\b", rule)
+    assert "a { color: var(--link); }" in CSS
+
+
+def test_the_four_other_pages_do_not_change_for_the_portal_link():
+    for page in ("trade.html", "choices.html", "team.html", "index.html"):
+        text = (FRONTEND / page).read_text(encoding="utf-8")
+        assert "hod-decision-engine" not in text and "desk-portal" not in text, page
