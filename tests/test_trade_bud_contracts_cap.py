@@ -75,7 +75,11 @@ def _tables():
     return {
         "dim_season": pd.DataFrame({"season_id": ["2026-2027", "2027-2028"], "season_start_year": [2026, 2027]}),
         "dim_fantasy_teams": pd.DataFrame({"team_key": ["T2", "T1"], "team_name": ["Team Two", "Team One"],
+                                           "fantrax_team_id": ["fx2", "fx1"],
                                            "conference": ["East", "East"], "division": ["North", "North"]}),
+        "fact_nfl_minor_eligibility": pd.DataFrame(columns=["gsis_id", "season", "week", "capture_date",
+                                                            "career_games", "eligible"]),
+        "dim_gsis_link": pd.DataFrame(columns=["old_gsis_id", "new_gsis_id", "method", "decided_date"]),
         "dim_position": pd.DataFrame({"position_raw": ["WR", "TE"], "position_group": ["WR", "TE"],
                                       "side_of_ball_sort_order": [1, 1], "position_sort_order": [3, 4]}),
         "fact_team_cap": pd.DataFrame(caps),

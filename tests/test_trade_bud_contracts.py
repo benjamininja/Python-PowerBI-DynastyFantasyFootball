@@ -68,6 +68,13 @@ def _roster_rows():
     ]
 
 
+def _eligibility(rows):
+    """(gsis_id, capture_date, career_games) as fact_nfl_minor_eligibility holds them."""
+    return pd.DataFrame([{"gsis_id": g, "season": 2026, "week": "16", "capture_date": day,
+                          "career_games": games, "eligible": games <= 20} for g, day, games in rows],
+                        columns=["gsis_id", "season", "week", "capture_date", "career_games", "eligible"])
+
+
 def _move(list_name, team, scorer, move_to, reason, status):
     return {"list_name": list_name, "team_key": team, "scorer_id": scorer, "move_to": move_to,
             "reason": reason, "status": status}
@@ -79,7 +86,13 @@ def _tables():
                                     "season_start_year": [2025, 2026, 2027]}),
         "dim_fantasy_teams": pd.DataFrame({
             "team_key": ["T2", "T1", "T3"], "team_name": ["Team Two", "Team One", "Team Three"],
+            "fantrax_team_id": ["fx2", "fx1", None],
             "conference": ["East", "East", "West"], "division": ["North", "North", "South"]}),
+        "fact_nfl_minor_eligibility": _eligibility([
+            ("g2", "2026-12-20", 10), ("g2", "2026-12-27", 18), ("g3", "2026-12-27", 40),
+            ("g6", "2026-12-27", 3), ("g9", "2026-12-20", 5)]),
+        "dim_gsis_link": pd.DataFrame({"old_gsis_id": ["g-old"], "new_gsis_id": ["g-new"],
+                                       "method": ["x"], "decided_date": ["2026-12-01"]}),
         "dim_position": pd.DataFrame({
             "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB"],
             "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB"],
@@ -188,7 +201,7 @@ def test_a_player_row_carries_the_fields_the_page_prints(monkeypatch):
     p = _players(_run(monkeypatch), "T1")["s1"]
     assert p == {"scorer_id": "s1", "name": "Pat Placeholder", "position": "WR", "nfl_team": "AAA", "age": 26,
                  "contract_id": "FA", "salary": 5.0, "roster_slot": "Starter", "price": 7.0,
-                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None}
+                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None, "minor_games": None}
 
 
 def test_an_age_is_whole_years_to_the_day_and_null_when_the_date_is_missing_or_bad(monkeypatch):
@@ -334,6 +347,111 @@ def test_the_window_is_the_seven_days_of_the_etl_lists_and_so_are_the_list_names
     assert contracts.SOON_DAYS == moves.SOON_DAYS
     assert set(contracts.MOVE_LISTS) == {moves.LIST_MINOR, moves.LIST_EXPIRING}
     assert contracts.FA_CONTRACT == moves.FA and contracts.FA_KIND == "fa_keep"
+
+
+def test_a_team_carries_its_fantrax_team_id_and_null_where_the_dimension_has_none(monkeypatch):
+    out = _run(monkeypatch)
+    assert [(t["team_key"], t["fantrax_team_id"]) for t in out["teams"]] == [("T1", "fx1"), ("T2", "fx2"), ("T3", None)]
+
+
+def _with_copies(tables, rows):
+    """The roster with more copies on T1: (scorer_id, gsis_id, contract_id)."""
+    more = pd.DataFrame([{"team_key": "T1", "scorer_id": s, "gsis_id": g, "contract_id": c, "contract_value": 1.0,
+                          "roster_slot": "Minors", "season": "2026-2027",
+                          "ledger_captured_at": pd.Timestamp("2026-12-03T15:00:00", tz="UTC"),
+                          "roster_captured_at": ROSTER_READ} for s, g, c in rows])
+    tables["fact_fantasy_teams"] = pd.concat([tables["fact_fantasy_teams"], more], ignore_index=True)
+    return tables
+
+
+def test_a_copy_on_a_minor_list_row_carries_the_games_played_the_limit_and_what_is_left(monkeypatch):
+    out = _run(monkeypatch)
+    t1 = _players(out, "T1")
+    assert t1["s4"]["minor_games"] == {"played": 18, "limit": 20, "left": 2}, "the newest capture, not the older one"
+    assert out["minor_games_as_of"] == "2026-12-27"
+
+
+def test_a_copy_is_given_games_only_when_it_is_on_minor_or_on_the_minor_to_1st_list(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert t1["s6"]["minor_games"] is None, "a 1st-contract copy with a count and no row has none"
+    assert t1["s2"]["minor_games"] is None and t1["s1"]["minor_games"] is None
+    assert t1["s3"]["minor_games"] is None, "a decision row is no minor-to-1st row"
+    assert all(p["minor_games"] is None for p in _players(_run(monkeypatch), "T2").values())
+
+
+def test_a_minor_with_no_count_has_the_limit_and_null_played_and_left(monkeypatch):
+    s5 = _players(_run(monkeypatch), "T1")["s5"]
+    assert s5["minor_games"] == {"played": None, "limit": 20, "left": None}, "no gsis_id: no count, never zero"
+
+
+def test_a_minor_with_a_count_on_a_contract_minor_and_no_list_row_has_it(monkeypatch):
+    tables = _with_copies(_tables(), [("s40", "g3", "Minor")])
+    assert _players(_run(monkeypatch, tables), "T1")["s40"]["minor_games"] == {"played": 40, "limit": 20, "left": 0}
+
+
+def test_what_is_left_is_never_below_zero_and_zero_games_is_a_count(monkeypatch):
+    tables = _with_copies(_tables(), [("s41", "g3", "Minor"), ("s42", "g11", "Minor")])
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("g3", "2026-12-27", 23), ("g11", "2026-12-27", 0)])
+    t1 = _players(_run(monkeypatch, tables), "T1")
+    assert t1["s41"]["minor_games"] == {"played": 23, "limit": 20, "left": 0}
+    assert t1["s42"]["minor_games"] == {"played": 0, "limit": 20, "left": 20}
+
+
+def test_a_player_the_newest_capture_does_not_hold_has_no_count_even_if_an_older_one_does(monkeypatch):
+    tables = _with_copies(_tables(), [("s43", "g9", "Minor")])
+    assert _players(_run(monkeypatch, tables), "T1")["s43"]["minor_games"] == {"played": None, "limit": 20, "left": None}
+
+
+def test_a_roster_id_replaced_by_a_newer_one_is_looked_up_by_the_newest_id(monkeypatch):
+    tables = _with_copies(_tables(), [("s44", "g-old", "Minor")])
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("g-new", "2026-12-27", 7)])
+    assert _players(_run(monkeypatch, tables), "T1")["s44"]["minor_games"] == {"played": 7, "limit": 20, "left": 13}
+
+
+@pytest.mark.parametrize("old, new, played", [(5, 7, 7), (9, 7, 9)])
+def test_a_player_holding_two_ids_in_the_newest_capture_has_the_larger_count(monkeypatch, old, new, played):
+    tables = _with_copies(_tables(), [("s45", "g-new", "Minor")])
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("g-old", "2026-12-27", old), ("g-new", "2026-12-27", new)])
+    assert _players(_run(monkeypatch, tables), "T1")["s45"]["minor_games"]["played"] == played
+
+
+def test_a_chain_of_links_is_followed_to_the_newest_id_like_the_etls_own_map(monkeypatch):
+    sys.path.insert(0, str(REPO / "notebooks"))
+    import etl_helpers as etl
+    links = pd.DataFrame({"old_gsis_id": ["a", "b"], "new_gsis_id": ["b", "c"]})
+    ids = pd.Series(["a", "b", "c", "z", None])
+    assert contracts.da.current_gsis(ids, links).tolist()[:4] == etl.current_gsis(ids, links).tolist()[:4] == ["c", "c", "c", "z"]
+    assert contracts.da.current_gsis(ids, links).isna().tolist() == [False, False, False, False, True]
+    assert contracts.da.current_gsis(ids, links.iloc[0:0]).tolist()[:4] == ["a", "b", "c", "z"]
+
+
+def test_a_loop_in_the_links_does_not_hang_the_file(monkeypatch):
+    tables = _with_copies(_tables(), [("s46", "ga", "Minor")])
+    tables["dim_gsis_link"] = pd.DataFrame({"old_gsis_id": ["ga", "gb"], "new_gsis_id": ["gb", "ga"]})
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("ga", "2026-12-27", 4)])
+    assert _players(_run(monkeypatch, tables), "T1")["s46"]["minor_games"]["limit"] == 20
+
+
+def test_no_eligibility_rows_give_a_null_day_and_null_counts_never_a_guess(monkeypatch):
+    tables = _tables()
+    tables["fact_nfl_minor_eligibility"] = tables["fact_nfl_minor_eligibility"].iloc[0:0]
+    out = _run(monkeypatch, tables)
+    assert "minor_games_as_of" in out and out["minor_games_as_of"] is None
+    assert _players(out, "T1")["s4"]["minor_games"] == {"played": None, "limit": 20, "left": None}
+
+
+def test_the_day_of_the_counts_is_the_newest_capture_date_as_an_iso_day_even_from_a_timestamp(monkeypatch):
+    tables = _tables()
+    tables["fact_nfl_minor_eligibility"]["capture_date"] = pd.to_datetime(tables["fact_nfl_minor_eligibility"]["capture_date"])
+    assert _run(monkeypatch, tables)["minor_games_as_of"] == "2026-12-27"
+
+
+def test_the_games_limit_is_the_one_of_the_etls_minors_eligibility_step():
+    import importlib
+    sys.path.insert(0, str(REPO / "notebooks"))
+    step = importlib.import_module("02j_nflverse_minor_eligibility")
+    assert contracts.GAMES_LIMIT == step.GAMES_LIMIT == 20
+    assert contracts.da.MINOR_CONTRACT == "Minor"
 
 
 def test_an_unknown_season_gives_no_season_no_price_and_an_empty_file_is_still_a_file(monkeypatch):

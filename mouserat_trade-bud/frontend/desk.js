@@ -59,6 +59,15 @@
     return roles.some((r) => r.role === "app_admin" || (r.role === "commissioner" && String(r.league_key) === FOOTBALL));
   }
 
+  const NO_CONFERENCE = "\uffff";
+  const nameOf = (team) => team.team_name || String(team.team_key);
+
+  function byLeagueOrder(a, b) {
+    return (a.conference || NO_CONFERENCE).localeCompare(b.conference || NO_CONFERENCE)
+      || nameOf(a).localeCompare(nameOf(b))
+      || String(a.team_key).localeCompare(String(b.team_key));
+  }
+
   function whoText(read) {
     if (read.failed) {
       return "Signed in";
@@ -241,5 +250,5 @@
 
   drawTabs({ teams: [], roles: [] });
 
-  window.Desk = { client, read, mayReview, SHELL_URL };
+  window.Desk = { client, read, mayReview, byLeagueOrder, SHELL_URL };
 })();

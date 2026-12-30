@@ -36,8 +36,13 @@ figure ([PRINCIPLES.md](../../PRINCIPLES.md) principles 2 and 4).
    "← All leagues": it leads, in the same tab, to the page of the three leagues, and
    shows for everyone, the visitor included (#1154). The first tab is "Overview" with
    the line "The league at a glance". Under it, "Loading…" until the file is read.
-   Link, static: `test_the_portal_link_is_the_first_thing_in_the_banner_and_is_drawn_before_the_session_is_read`;
-   in the browser: `test_the_link_back_to_the_three_leagues_shows_and_a_click_and_the_way_back_keep_the_sign_in`.
+   Link, static, in [`test_desk_banner.py`](../../../tests/test_desk_banner.py):
+   `test_the_portal_link_is_the_first_thing_in_the_banner_and_is_drawn_before_the_session_is_read`;
+   in the browser, in [`test_desk_banner_browser.py`](../../../tests/test_desk_banner_browser.py):
+   `test_the_link_back_to_the_three_leagues_shows_first_at_the_left_above_the_logo_for_everyone`
+   and `test_a_click_opens_the_portal_in_the_same_tab_and_the_way_back_keeps_the_sign_in`;
+   for a visitor, who has no sign-in to keep:
+   `test_a_visitor_sees_the_link_back_to_the_three_leagues_and_a_click_and_the_way_back_leave_him_signed_out`.
    Test: `test_the_sites_root_lands_on_gm_desk`; `test_loading_shows_until_the_file_is_read`;
    the tab's line, static:
    [`test_desk_banner.py`](../../../tests/test_desk_banner.py)

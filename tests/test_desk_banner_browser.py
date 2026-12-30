@@ -378,7 +378,7 @@ def test_a_click_opens_the_portal_in_the_same_tab_and_the_way_back_keeps_the_sig
     assert len(tab.pages) == 1
 
 
-def test_the_link_back_to_the_three_leagues_shows_and_a_click_and_the_way_back_keep_the_sign_in(tab, site):
+def test_a_visitor_sees_the_link_back_to_the_three_leagues_and_a_click_and_the_way_back_leave_him_signed_out(tab, site):
     hits = _answer_the_portal(tab, site)
     page, _ = _open(tab, site, "visitor", "app.html")
     _settle(page, "visitor")
@@ -461,3 +461,21 @@ def test_a_page_with_nothing_stored_behaves_as_for_a_visitor(tab, site, page_nam
     page.wait_for_selector("#sign-in")
     assert page.locator(".desk-side").text_content().strip() == "Sign in with Discord"
     assert page.locator("#sign-out").count() == 0 and _tab_names(page) == OPEN
+
+
+def _team(key, name=None, conference="A"):
+    return {"team_key": key, "team_name": name, "conference": conference}
+
+
+def test_the_league_order_is_the_conference_then_the_name_then_the_key_with_none_last(tab, site):
+    page, _ = _open(tab, site, "visitor", "app.html")
+    _settle(page, "visitor")
+    teams = [_team("T9", "Zulu", "A"), _team("T3", "Alpha", "B"), _team("T1", "Alpha", "B"), _team("T5", "Mike", "A"),
+             _team("T7", "Mike", "A"), _team("T2", None, "A"), _team("T4", "Aardvark", None), _team("T8", "Bravo", "B")]
+    got = page.evaluate("(teams) => [...teams].sort(Desk.byLeagueOrder).map((t) => t.team_key)", teams)
+    assert got == ["T5", "T7", "T2", "T9", "T1", "T3", "T8", "T4"], (
+        "A before B before none; inside a conference by name (a missing name stands as its key), then by key")
+    assert page.evaluate("(teams) => Desk.byLeagueOrder(teams[0], teams[0])", teams) == 0
+    assert page.evaluate("(teams) => Math.sign(Desk.byLeagueOrder(teams[0], teams[1])) + Math.sign(Desk.byLeagueOrder(teams[1], teams[0]))", teams) == 0
+    assert page.evaluate("(teams) => Desk.byLeagueOrder(teams[3], teams[4])", teams) < 0, "the same name goes by key"
+    assert page.evaluate("(teams) => Desk.byLeagueOrder(teams[6], teams[7])", teams) > 0, "no conference comes after B"

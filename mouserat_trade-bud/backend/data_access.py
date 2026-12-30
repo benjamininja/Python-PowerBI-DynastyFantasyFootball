@@ -118,6 +118,42 @@ def carries_next_season(contract_ids: pd.Series) -> pd.Series:
     return (contract_ids.eq(MINOR_CONTRACT).fillna(False) | termed).astype(bool)
 
 
+def current_gsis(ids: pd.Series, links: pd.DataFrame) -> pd.Series:
+    """`ids` with each id that dim_gsis_link replaced moved to the newest id at the end of its
+    chain. An id with no link, and a null, stay. The rule of the ETL's `etl_helpers.current_gsis`
+    (the backend may not import it; a test holds the two equal). A loop in the links stops at
+    the id where it closes, so the page never hangs on one."""
+    step = dict(zip(links["old_gsis_id"], links["new_gsis_id"]))
+    if not step:
+        return ids.copy()
+
+    def newest(gsis_id):
+        seen = {gsis_id}
+        while gsis_id in step and step[gsis_id] not in seen:
+            gsis_id = step[gsis_id]
+            seen.add(gsis_id)
+        return gsis_id
+
+    return ids.where(~ids.isin(list(step)), ids.map(newest))
+
+
+def minor_game_counts() -> tuple[dict[str, int], str | None]:
+    """The career games of the newest capture of fact_nfl_minor_eligibility (02j, nflverse) by
+    gsis_id, and the day of that capture as an ISO day; `({}, None)` while the table holds no
+    capture. Each id is first moved to the newest one (dim_gsis_link), and a player left holding
+    two ids in the capture has the larger count. Only the newest capture counts: a player it does
+    not hold has no count, never an older one."""
+    table = read_parquet("fact_nfl_minor_eligibility")
+    days = pd.to_datetime(table["capture_date"], errors="coerce")
+    newest = days.max()
+    if pd.isna(newest):
+        return {}, None
+    rows = table[days == newest].dropna(subset=["gsis_id", "career_games"])
+    ids = current_gsis(rows["gsis_id"], read_parquet("dim_gsis_link"))
+    counts = rows["career_games"].astype(int).groupby(ids).max()
+    return {str(g): int(n) for g, n in counts.items()}, newest.date().isoformat()
+
+
 KEPT_DECISION = "kept"
 # The four words of fact_rollover_label.decision (a test holds them equal to the table's check).
 ROLLOVER_DECISIONS = (KEPT_DECISION, "let_go", "no_choice", "not_applicable")

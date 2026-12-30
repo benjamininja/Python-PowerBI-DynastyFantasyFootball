@@ -580,6 +580,54 @@ def test_a_team_in_the_panel_of_an_owner_links_to_its_contracts_with_its_cap_roo
     assert items.nth(1).locator("a").get_attribute("href") == "contracts.html#T4"
 
 
+def _in_conferences(letters, **changes):
+    """The made-up overview with each team's conference letter set as {team: letter}, the rest as it was."""
+    return variant(teams=[{**t, "conference": letters.get(t["team_key"], t["conference"]), **changes.get(t["team_key"], {})}
+                          for t in OVERVIEW["teams"]])
+
+
+# A is before B whatever the names are: T4 and T6 are in A, so they come before the four of B.
+LEAGUE_ORDER = ["T4", "T6", "T1", "T2", "T3", "T5"]
+CONFERENCES = {"T1": "B", "T2": "B", "T3": "B", "T4": "A", "T5": "B", "T6": "A"}
+
+
+def test_your_teams_and_the_table_stand_in_the_league_order_conference_then_name(tab, site, monkeypatch):
+    context, _, _ = tab
+    monkeypatch.setitem(READS, "owner_of_three", {"my_teams": [{"team_key": k} for k in ("T3", "T6", "T1")], "my_roles": []})
+    monkeypatch.setitem(UIDS, "owner_of_three", "00000000-0000-0000-0000-000000000797")
+    context.route("**/data/overview.json", lambda route: route.fulfill(status=200, json=_in_conferences(CONFERENCES)))
+    page = context.new_page()
+    _seed(page, "owner_of_three")
+    page.goto(site)
+    page.locator("#teams-list a").first.wait_for()
+    assert [li.get_attribute("data-team") for li in page.locator("#teams-list li").all()] == ["T6", "T1", "T3"]
+    assert order(page) == LEAGUE_ORDER
+    sort_by(page, "Team")
+    assert order(page) == LEAGUE_ORDER[::-1], "the second way is the reverse of the one order"
+
+
+def test_a_tie_in_any_column_and_a_missing_value_fall_back_to_the_league_order(tab, site):
+    equal = {"T1": {"cap_room": 10_000_000}, "T4": {"cap_room": 10_000_000}, "T6": {"cap_room": 10_000_000}}
+    page = open_page(tab, site, file=_in_conferences(CONFERENCES, **equal))
+    sort_by(page, "Cap room")
+    assert order(page) == ["T2", "T3", "T4", "T6", "T1", "T5"], "the tie of three goes by the league order, T5 has no figure"
+    sort_by(page, "Cap room")
+    assert order(page) == ["T4", "T6", "T1", "T3", "T2", "T5"], "a missing value is last both ways, a tie by the one order"
+
+
+def test_where_the_overview_could_not_be_read_the_own_teams_stand_by_team_key(tab, site, monkeypatch):
+    context, _, _ = tab
+    monkeypatch.setitem(READS, "owner_of_three", {"my_teams": [{"team_key": k} for k in ("T3", "T6", "T1")], "my_roles": []})
+    monkeypatch.setitem(UIDS, "owner_of_three", "00000000-0000-0000-0000-000000000797")
+    context.route("**/data/overview.json", lambda route: route.fulfill(status=500, json={}))
+    page = context.new_page()
+    _seed(page, "owner_of_three")
+    page.goto(site)
+    page.locator("#teams-list a").first.wait_for()
+    assert [li.get_attribute("data-team") for li in page.locator("#teams-list li").all()] == ["T1", "T3", "T6"]
+    assert page.locator("#teams-list li").first.locator("a").text_content() == "T1", "no name without the file"
+
+
 def test_the_league_table_opens_on_all_teams_contract_players_and_the_team_name(tab, site):
     page = open_page(tab, site)
     assert page.locator("#rank-line").text_content() == (
