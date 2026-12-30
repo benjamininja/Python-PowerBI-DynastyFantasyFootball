@@ -1,6 +1,11 @@
-# Draft-pick ownership & trades: `draftPicks.go` + transaction history
+# Draft-pick ownership and trades: Fantrax's future picks + transaction history
 
-- Status: accepted (design; build deferred — gated on two Fantrax captures)
+- Status: accepted; built in part. The tables as built are in
+  [data-model.md](../reference/data-model.md): the startup grid
+  (`dim_draft_pick` here, `fact_draft_pick` today) keeps its slot key, the
+  future picks (`fact_draft_pick_future`) have decision 1's identity as their
+  key, trades are in `fact_trade_log`, and decision 5's `acquired_by`,
+  `acquired_via` and `via_asset_id` do not exist.
 - Date: 2026-06-14
 - Scope: `dim_draft_pick`, `fact_roster_transactions`, `fact_fantasy_teams`,
   `dim_roster_asset`
@@ -10,14 +15,20 @@
 - **Amended 2026-09-27 by [ADR-0016](0016-roster-state-from-snapshot-ledger-is-provenance.md):**
   decision 5's surrogate `transaction_id` is replaced, for Fantrax Roster Moves, by
   the natural key `(txSetId, scorer_id, team_key, event_type)`.
-- **Amended 2026-12-26 by the owner ([#394](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/394)):**
-  wherever this record names `draftPicks.go` as the source of a future pick's
-  current owner (decisions 4 and 6), the source is the public API's
-  `getDraftPicks`. The daily run is to read it; that is not built yet, and
-  until #394 lands `04u` is run by hand. `draftPicks.go` needs a sign-in and
-  was never captured. Once owners are read daily they can be newer than the
-  ledger, so decision 4's divergence points to a missed or mis-parsed `trade`
-  only for days that the ledger covers.
+- **Amended 2026-12-26 by the owner, built 2026-12-30
+  ([#394](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/394)):**
+  the source of a future pick's current owner is the public API's
+  `getDraftPicks`, read every day by `04u`. The page `draftPicks.go`, which this
+  record first named, needs a sign-in and was never captured. Three things follow:
+  - **`04u` stands alone in the Chain `future_picks`,** so a failed read holds
+    `fact_draft_pick_future` and never the rosters.
+  - **A new pick year waits until its season is published.** The step checks the
+    pick years against the published `dim_season`, not the store's. In a run that
+    holds `fantrax_core`, `01f` can have written a season that does not publish,
+    and a pick row on it would stop every Chain
+    ([ADR-0008](0008-regression-testing-standard.md), decision 3 of its amendment).
+  - **Owners can be newer than the ledger,** so decision 4's divergence points to
+    a missed or mis-parsed `trade` only for days that the ledger covers.
 - **Amended 2026-12-26 by the owner (grill [#561](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561#issuecomment-8099360282)); neither point is built yet:**
   - **A Rookie draft has the same order in all five rounds.** Slot 1 of each round
     is first the same team's, so its picks are 1, 15, 29, 43 and 57. The snake is
@@ -72,9 +83,10 @@ Settled via a `/grill-with-docs` session on 2026-06-14. Terms resolved into
    directions share the `trade_id`). **All legs recorded** (picks *and* players);
    the player-leg **cap recompute** is deferred to the FA/roster-move build.
 
-4. **Ownership SSOT**: `current_owner` is **stored from `draftPicks.go`** (the
-   in-season ownership truth, reflecting trades); `original_owner` is
-   **deterministic** from the pick's position + the base draft order; **trade-replay
+4. **Ownership SSOT**: a future pick's `current_owner` and `original_owner` are
+   **stored from `getDraftPicks`** (the in-season ownership truth, reflecting
+   trades); a startup slot's `original_owner` is **deterministic** from round 1's
+   order and the snake rule; **trade-replay
    reconciles** against the stored `current_owner` at build time — a divergence
    (logged to `data/review/`) means a missed or mis-parsed `trade`.
 
@@ -87,7 +99,7 @@ Settled via a `/grill-with-docs` session on 2026-06-14. Terms resolved into
    `dim_roster_asset`). `acquired_by` points at the event behind the player's
    **current** contract (a drafted-then-traded player → the `trade` event).
 
-6. **Sources & scope**: `draftPicks.go` = pick-ownership SSOT (current + forward);
+6. **Sources & scope**: `getDraftPicks` = pick-ownership SSOT (future picks);
    `getDraftResults`/04w = **live-draft made-pick attribution only**;
    `transactions/history;view=TRADE` = `trade` events. **`CLAIM_DROP` (→ `fa_pickup`/
    `drop`) is deferred** to the FA/roster-move build. **Capture-first**: capture
@@ -108,7 +120,7 @@ Settled via a `/grill-with-docs` session on 2026-06-14. Terms resolved into
   corrupts ownership with no cross-check, and demands a perfectly complete trade
   log. Fantrax-direct + replay-as-check is self-auditing.
 - **`getDraftResults` as the in-season ownership source** — only valid during a
-  live draft; `draftPicks.go` is the standing ownership SSOT.
+  live draft; `getDraftPicks` is the standing ownership SSOT.
 
 ## Consequences
 
@@ -121,15 +133,8 @@ Settled via a `/grill-with-docs` session on 2026-06-14. Terms resolved into
 - `trade` events make pick ownership auditable. The build **asserts** every trade
   leg resolves to a minted `asset_id`, and that replay matches the stored
   `current_owner`.
-- Build is **gated on two user-driven authed captures** (`draftPicks.go`,
-  `transactions/history;view=TRADE`), both per-division, capture-first.
 - Forward seeding = 28 teams × 5 rounds × {2027, 2028} = **280 picks** (plus the
   2026 startup grid already built).
 - **Deferred to the FA/roster-move build**: player-trade cap effects and
   `CLAIM_DROP` (`fa_pickup`/`drop`).
 - ADR-0004's Build-amendment slot-key note is **superseded** by Decision 1 here.
-
-Open at build time (resolve on capture): the exact `draftPicks.go` /
-`transactions/history` wire shape; whether `original_owner` reads off a
-`draftPicks.go` label or is computed from position + base draft order; the base
-draft-order source for that position→origin mapping.

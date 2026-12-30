@@ -253,10 +253,9 @@ _Avoid_: estimated move, guess
 ### Checks
 
 **Chain**:
-A group of pipeline steps whose tables publish together or not at all: the
-Fantrax core, the rookie scrapes, the dynasty profile, nflverse, the team
-manifest (`dim_fantasy_teams` alone). A failed Chain
-keeps its last good tables; the others still publish.
+A group of pipeline steps whose tables publish together or not at all, such as
+the Fantrax core or the rookie scrapes. `docs/data_model.yml` lists them all. A
+failed Chain keeps its last good tables; the others still publish.
 _Avoid_: run (one run holds several Chains), job, group
 
 **Gate check**:

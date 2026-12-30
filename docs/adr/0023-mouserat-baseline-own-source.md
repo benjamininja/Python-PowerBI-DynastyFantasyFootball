@@ -62,7 +62,7 @@
 ## Consequences
 
 - New tables: the rules table, the category-group table, the scored history, the player-season table, and two yearly fit tables (the fit's figures and the age curve; the rookie fit shares the first).
-- The history, player-season and fit tables sit in a new `baseline` Chain, so a drift failure holds only the baseline and not the `nflverse` Chain.
+- The Chain `baseline` holds the category map (`01h`, `dim_scoring_category`), the scored history and the player-season table (both `02i`), so a drift failure holds these three and no other table. The shadow count `04q` ([#522](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/522)) runs in it and writes no table. The two fit tables join it once they are built.
 - `docs/sources.yml` gains a feed on the nflverse entry, and CollegeFootballData goes `live`.
 - The owner stores a CollegeFootballData API key in a GitHub secret before the rookie build runs.
 - The baseline publishes no value before its drift check passes on 2026 (decision 3, as amended).

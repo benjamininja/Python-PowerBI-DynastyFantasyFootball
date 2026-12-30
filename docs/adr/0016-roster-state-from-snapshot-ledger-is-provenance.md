@@ -296,7 +296,7 @@
 5. **Key and provenance.** A move worked out this way gets an id that starts with `diff:`, made from the read's instant, the team, the player and the direction, so a repeat run gives the same id. Its claim type is not known and its bid is empty. The ledger names the source of each move: startup, download or diff.
 6. **Order of sources.** Startup, then a download, then the daily comparison. A download's rows replace the `diff:` rows of the days it covers (*made exact 2026-12-27, [below](#how-a-download-settles-an-inferred-move-2026-12-27)*). Loaded history is never rewritten; the comparison builds only forward.
 7. **Shadow first.** The moves go to a private table and are scored against a download that covers at least three weeks of saved days. The switch of the published ledger is the owner's decision on those counts, and it needs a first download that reaches the first saved day.
-8. **Picks.** The daily run reads the current owner of each future pick from the public API (`getDraftPicks`, [#394](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/394)). Whether a pick trade also becomes a ledger entry from the daily read is decided after the first score.
+8. **Picks.** The daily run reads the current owner of each future pick from the public API, as [ADR-0006](0006-draft-pick-ownership-and-trades.md) says. Whether a pick trade also becomes a ledger entry from the daily read is decided after the first score.
 
 ### What a daily read cannot see
 
