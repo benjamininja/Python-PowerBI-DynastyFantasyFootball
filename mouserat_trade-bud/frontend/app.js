@@ -327,8 +327,15 @@ function teamName(team) {
   return team.team_name || team.team_key;
 }
 
-function byName(a, b) {
-  return teamName(a).localeCompare(teamName(b)) || String(a.team_key).localeCompare(String(b.team_key));
+// The own teams in the league order: each joined to its entry of the overview file for the conference and the
+// name. Where the file could not be read there is neither, and they stand by team_key.
+function ownTeamsInOrder(own) {
+  const file = state.file;
+  if (file === null) {
+    return [...own].sort((a, b) => String(a.team_key).localeCompare(String(b.team_key)));
+  }
+  const joined = own.map((team) => ({ ...team, ...(file.teams.find((t) => t.team_key === team.team_key) || {}) }));
+  return joined.sort(Desk.byLeagueOrder);
 }
 
 function blockOf(team) {
@@ -446,7 +453,7 @@ function paintReader() {
     const list = node("ul");
     list.id = "teams-list";
     if (state.fileDone) {
-      for (const team of read.teams) {
+      for (const team of ownTeamsInOrder(read.teams)) {
         list.appendChild(teamItem(team));
       }
     } else {
@@ -479,9 +486,6 @@ function paintReader() {
 
 function sortValue(team, key) {
   const block = blockOf(team);
-  if (key === "team") {
-    return teamName(team);
-  }
   if (key === "cap") {
     return team.cap_room;
   }
@@ -506,10 +510,13 @@ function sortedTeams(teams) {
   const { key, dir } = state.sort;
   const sign = dir === "asc" ? 1 : -1;
   return [...teams].sort((a, b) => {
+    if (key === "team") {
+      return sign * Desk.byLeagueOrder(a, b);
+    }
     const left = sortValue(a, key);
     const right = sortValue(b, key);
     if (isMissing(left) && isMissing(right)) {
-      return byName(a, b);
+      return Desk.byLeagueOrder(a, b);
     }
     if (isMissing(left)) {
       return 1;
@@ -518,7 +525,7 @@ function sortedTeams(teams) {
       return -1;
     }
     const order = typeof left === "string" ? left.localeCompare(right) : left - right;
-    return order !== 0 ? sign * order : byName(a, b);
+    return order !== 0 ? sign * order : Desk.byLeagueOrder(a, b);
   });
 }
 

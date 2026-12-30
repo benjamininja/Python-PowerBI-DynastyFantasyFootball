@@ -38,8 +38,16 @@ shows its choice only once that team shares it or the deadline has passed (step 
    the banner: `test_desk_banner_browser.py`
    `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`.
 2. **Open the "Show" picker.** It lists "My teams", then the teams grouped by
-   conference, then "Whole league" last.
-   Test: the same test as step 1.
+   conference, then "Whole league" last. The teams stand in the one order of GM Desk
+   (`Desk.byLeagueOrder`, #1107): the conference first, then the team's name, then its
+   key. The front page and Compare with (step 15) use the same function, and so do the
+   blocks of My teams and the rows of Whole league.
+   Test: the same test as step 1; the order, on the page's source text:
+   `test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order`
+   in [`test_contracts_page.py`](../../../tests/test_contracts_page.py); the function
+   itself: `test_the_league_order_is_the_conference_then_the_name_then_the_key_with_none_last`
+   in `tests/test_desk_banner_browser.py`; Compare with in the page's order:
+   `test_compare_with_follows_the_league_order_of_the_pages_list`.
 3. **Pick a team.** The page shows the team's heading and cap table, then
    "Players", the cards of what is due, and a button "Show the rest of the roster
    (<n>)".
@@ -97,7 +105,8 @@ shows its choice only once that team shares it or the deadline has passed (step 
     per player of every team." and a table with "Team", "Player", "Position",
     "Salary now", "<season> price" and "Due or decided". With nothing due: "Nothing
     is due in the league."
-    Test: `test_the_whole_league_is_one_row_per_player_of_every_team_in_the_files_order`;
+    The teams stand in the league order (step 2).
+    Test: `test_the_whole_league_is_one_row_per_player_of_every_team_in_the_league_order`;
     the empty case:
     `test_a_list_with_no_row_says_nothing_is_due_in_the_league_too`.
 13. **Use the filters and the search on the league's rows.** They work on the rows
@@ -110,7 +119,47 @@ shows its choice only once that team shares it or the deadline has passed (step 
     Test: `test_looking_around_the_page_writes_nothing_to_the_backend`,
     `test_the_filters_the_search_and_the_whole_league_write_nothing`.
 
-Count: 14 steps, 14 with a test, 0 with no test.
+15. **Read "Where the team stands"** (#1107), in the view of one team, under the
+    lists and above the dead money. It reads the front page's file, `data/overview.json`,
+    and shows, for the team, its league rank at each position as a radar and a table
+    (Position, League rank, From middle, Players), the average age, and two buttons
+    in the group "Players counted", "Contract players only" (pressed at the start) and
+    "All players", with the front page's note line and "The values are those of
+    Trade-Bud's balanced setting." The switch changes the age, the radar, its table
+    and the team compared, and nothing outside the panel. The radar's label says every
+    rank in words. The panel names no need, no surplus and no action; it shows where the
+    team stands and the choice is the owner's.
+    Test: `test_the_panel_stands_in_the_view_of_one_team_under_the_player_lists_and_nowhere_else`,
+    `test_the_switch_the_note_the_age_and_compare_with_open_on_contract_players_and_nobody`,
+    `test_the_radar_is_drawn_in_the_svg_namespace_with_the_numbers_of_the_drawing_and_the_two_colors`,
+    `test_the_label_of_the_radar_says_every_rank_in_words_and_the_table_matches_it`,
+    `test_the_switch_changes_the_age_the_radar_its_table_and_the_team_compared_and_nothing_outside_the_panel`,
+    `test_a_click_or_a_choice_in_the_panel_keeps_the_keyboard_focus_where_it_was`;
+    on the source text, in `test_contracts_page.py`:
+    `test_the_panel_has_no_word_of_need_surplus_or_what_to_do`.
+16. **Compare with another team.** The list starts on "Nobody" and holds the other teams
+    in the league order. A team chosen is a white line in the radar and its ranks are in
+    the label. Another team chosen in the page's list keeps the switch and puts Compare
+    with back on "Nobody".
+    Test: `test_a_team_compared_is_a_white_line_and_its_ranks_are_in_the_label_and_nobody_takes_it_away`,
+    `test_another_team_chosen_in_the_page_keeps_the_switch_and_puts_compare_with_back_on_nobody`.
+17. **A position with nothing valued or with no values.** At a position where no player
+    of the set is valued, the rank stays the last one and a line says so: "No contract
+    player is valued at DL, so the team ranks last there." (with "All players": "No
+    player"). Where a position has no values, the table shows a dash, the radar has no
+    point for it and a line says "No player values for DL this week."; at every position
+    there is no radar and one line: "The player values could not be read, so no rank is
+    shown."
+    Test: `test_a_position_nobody_on_the_team_is_valued_at_keeps_the_rank_and_gets_a_line_that_names_it`,
+    `test_two_such_positions_have_a_line_each_in_the_order_of_the_radar`,
+    `test_a_position_with_no_values_has_a_dash_no_point_and_a_line_and_the_rest_of_the_radar_stays`,
+    `test_a_half_with_one_point_is_a_dot_with_no_fill_and_never_a_fill_through_the_middle`,
+    `test_a_team_with_no_values_at_any_position_has_no_radar_and_one_line`.
+18. **A phone.** At 390 pixels the page does not scroll sideways, the table scrolls in
+    its own frame and each control is 44 pixels high.
+    Test: `test_at_390_pixels_the_panel_does_not_scroll_the_page_sideways_and_each_control_is_44_pixels_high`.
+
+Count: 18 steps, 18 with a test, 0 with no test.
 
 ## 4. When it goes another way
 
@@ -125,6 +174,11 @@ Count: 14 steps, 14 with a test, 0 with no test.
   Test: `test_a_failed_read_says_the_contracts_could_not_be_read_and_never_looks_empty`.
 - **A file the page cannot use** shows as a failed read.
   Test: `test_a_file_the_page_cannot_use_shows_as_failed`.
+- **The overview file is not read, or holds nothing for the team:** the panel says
+  "Where the team stands could not be read. Try again later." and the rest of the page
+  works as before. Until the file has come, the panel says "Loading…".
+  Test: `test_a_file_that_is_not_read_or_holds_nothing_for_the_team_says_so_and_the_page_works_as_before`,
+  `test_until_the_file_has_come_the_panel_says_loading_and_the_rest_of_the_page_is_there`.
 - **A failed `getSession`:** the page shows the error and stays: neither "loading"
   nor a move to `app.html`. While the session still stands in the tab, the banner
   says "Your sign-in could not be checked. Reload the page." beside "Sign out", with

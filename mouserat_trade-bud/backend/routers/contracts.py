@@ -33,6 +33,9 @@ MOVE_LISTS = ("minor-to-1st", "expiring")
 # The window of the ETL's lists: a list opens this many days before its deadline
 # (notebooks/etl_contract_moves.SOON_DAYS; the backend may not import it, a test holds the two equal).
 SOON_DAYS = 7
+# A player is Minor-eligible while his career games are this many or fewer
+# (notebooks/02j_nflverse_minor_eligibility.GAMES_LIMIT; the backend may not import it, a test holds the two equal).
+GAMES_LIMIT = 20
 FA_CONTRACT = "FA"
 FA_KIND = "fa_keep"
 # The four words of fact_rollover_label.decision, held equal to the table's check by a test.
@@ -215,6 +218,18 @@ def _rollover(season_id: str | None) -> dict[tuple[str, str], dict]:
     return out
 
 
+def _minor_games(contract_id, copy_moves: list[dict], gsis_id, counts: dict[str, int]) -> dict | None:
+    """The games of a copy that is on Minor or has a row on the minor-to-1st list: the career games
+    played (02j's newest capture, by the newest gsis_id), the limit, and the games left, never below
+    zero. A copy with no count has the limit and null played and left, never a zero. Any other
+    copy has None. Worked out here so the page adds up nothing."""
+    if contract_id != da.MINOR_CONTRACT and not any(m["list_name"] == MOVE_LISTS[0] for m in copy_moves):
+        return None
+    played = counts.get(gsis_id) if gsis_id is not None else None
+    return {"played": played, "limit": GAMES_LIMIT,
+            "left": None if played is None else max(0, GAMES_LIMIT - played)}
+
+
 def _after_kept(figure: dict | None, players: list[dict]) -> dict | None:
     """The team's entry of da.next_cap_room_after_kept_free_agents, with the name of each
     kept player who has no price (the page names him). None when the table has no row of the team."""
@@ -252,7 +267,10 @@ def contracts() -> dict:
     price_season = _price_season(season_id)
     price = _prices(price_season)
 
-    teams = da.read_parquet("dim_fantasy_teams")[["team_key", "team_name", "conference", "division"]]
+    teams = da.read_parquet("dim_fantasy_teams")[["team_key", "team_name", "fantrax_team_id", "conference", "division"]]
+    game_counts, games_as_of = da.minor_game_counts()
+    newest_gsis = da.current_gsis(roster["gsis_id"], da.read_parquet("dim_gsis_link"))
+    roster = roster.assign(newest_gsis_id=newest_gsis)
     cap_rows = da.read_parquet("fact_team_cap")
     dead = da.read_parquet("fact_dead_money")
 
@@ -309,17 +327,20 @@ def contracts() -> dict:
             "moves": copy_moves,
             "due": fa or bool(copy_moves) or decided,
             "rollover": published,
+            "minor_games": _minor_games(row.contract_id, copy_moves, _text(row.newest_gsis_id), game_counts),
         })
 
     league = [p for rows in by_team.values() for p in rows]
     out = []
-    for team_key, team_name, conference, division in sorted(
-            zip(teams["team_key"], teams["team_name"], teams["conference"], teams["division"])):
+    for team_key, team_name, fantrax_team_id, conference, division in sorted(
+            zip(teams["team_key"], teams["team_name"], teams["fantrax_team_id"], teams["conference"],
+                teams["division"]), key=lambda team: team[0]):
         mine = cap_rows[cap_rows["team_key"] == team_key]
         current = mine[mine["is_current_season"] == True]  # noqa: E712 -- a nullable boolean column
         out.append({
             "team_key": team_key,
             "team_name": _text(team_name),
+            "fantrax_team_id": _text(fantrax_team_id),
             "conference": _text(conference),
             "division": _text(division),
             "roster_captured_at": _instant(current["roster_captured_at"].iloc[0]) if len(current) else None,
@@ -334,6 +355,7 @@ def contracts() -> dict:
         "dead_money_as_of": da.dead_money_as_of(),
         "rollover_as_of": da.roster_captured_day(season_id) if any(p["rollover"] for p in league) else None,
         "expiring_opens_on": _expiring_opens_on(season_id),
+        "minor_games_as_of": games_as_of,
         "salary_range": _salary_range(league, groups),
         "teams": out,
     }

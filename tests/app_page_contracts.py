@@ -87,12 +87,18 @@ SALARY_RANGE = {
 
 
 def player(scorer_id, name, position, nfl_team, age, contract_id, salary, due=False, price=None, moves=(),
-           rollover=None):
+           rollover=None, minor_games=None):
     fa = contract_id == "FA"
     return {"scorer_id": scorer_id, "name": name, "position": position, "nfl_team": nfl_team, "age": age,
             "contract_id": contract_id, "salary": salary, "roster_slot": "Active",
             "price": price if fa else None, "choice_kind": KIND if fa else None,
-            "moves": [dict(m) for m in moves], "due": fa or due or bool(moves), "rollover": rollover}
+            "moves": [dict(m) for m in moves], "due": fa or due or bool(moves), "rollover": rollover,
+            "minor_games": minor_games}
+
+
+def games(played, limit=20):
+    """The minor_games of a Minor in the file: the router works out left, never below zero."""
+    return {"played": played, "limit": limit, "left": None if played is None else max(0, limit - played)}
 
 
 def published(decision, label, salary, action=None):
@@ -109,7 +115,7 @@ EXPIRING = move("expiring", "Expire", "Final year on a Tag: expires at season's 
 
 T1_PLAYERS = [
     player("s-102", "Robin Example", "QB", "AAA", 27, "FA", 900000.0, price=1500000.0),
-    player("s-103", "Rae Runner", "RB", "BBB", 22, "Minor", 500000.0, moves=[MINOR_TO_FIRST]),
+    player("s-103", "Rae Runner", "RB", "BBB", 22, "Minor", 500000.0, moves=[MINOR_TO_FIRST], minor_games=games(23)),
     player("s-100", "Pat Placeholder", "WR", "CCC", 25, "1st", 5250000.0),
     player("s-104", "Terry Tagged", "WR", "DDD", 30, "Tag", 4000000.0, moves=[EXPIRING]),
     player("s-101", "Quinn Sample", "DL", "EEE", 24, "FA", 750000.0, price=None),
@@ -135,14 +141,16 @@ def _teams():
     out = []
     for key, (name, conference, players) in TEAM_META.items():
         cap = figures.get(key, {"roster_captured_at": None, "seasons": [], "drops": []})
-        out.append({"team_key": key, "team_name": name, "conference": conference, "division": None,
+        out.append({"team_key": key, "team_name": name, "fantrax_team_id": f"fx{key.lower()}",
+                    "conference": conference, "division": None,
                     "roster_captured_at": cap["roster_captured_at"], "seasons": cap["seasons"],
                     "drops": cap["drops"], "players": players})
     return out
 
 
 CONTRACTS = {"season_id": SEASON, "price_season": 2027, "dead_money_as_of": "2026-12-03",
-             "expiring_opens_on": "2026-12-31", "salary_range": SALARY_RANGE, "teams": _teams()}
+             "expiring_opens_on": "2026-12-31", "minor_games_as_of": "2026-12-28",
+             "salary_range": SALARY_RANGE, "teams": _teams()}
 
 
 BACK_TO_MINOR = move("minor-to-1st", "Minor", "Under 20 games", "Due now")

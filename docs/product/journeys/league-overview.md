@@ -36,8 +36,13 @@ figure ([PRINCIPLES.md](../../PRINCIPLES.md) principles 2 and 4).
    "← All leagues": it leads, in the same tab, to the page of the three leagues, and
    shows for everyone, the visitor included (#1154). The first tab is "Overview" with
    the line "The league at a glance". Under it, "Loading…" until the file is read.
-   Link, static: `test_the_portal_link_is_the_first_thing_in_the_banner_and_is_drawn_before_the_session_is_read`;
-   in the browser: `test_the_link_back_to_the_three_leagues_shows_and_a_click_and_the_way_back_keep_the_sign_in`.
+   Link, static, in [`test_desk_banner.py`](../../../tests/test_desk_banner.py):
+   `test_the_portal_link_is_the_first_thing_in_the_banner_and_is_drawn_before_the_session_is_read`;
+   in the browser, in [`test_desk_banner_browser.py`](../../../tests/test_desk_banner_browser.py):
+   `test_the_link_back_to_the_three_leagues_shows_first_at_the_left_above_the_logo_for_everyone`
+   and `test_a_click_opens_the_portal_in_the_same_tab_and_the_way_back_keeps_the_sign_in`;
+   for a visitor, who has no sign-in to keep:
+   `test_a_visitor_sees_the_link_back_to_the_three_leagues_and_a_click_and_the_way_back_leave_him_signed_out`.
    Test: `test_the_sites_root_lands_on_gm_desk`; `test_loading_shows_until_the_file_is_read`;
    the tab's line, static:
    [`test_desk_banner.py`](../../../tests/test_desk_banner.py)
@@ -76,16 +81,22 @@ figure ([PRINCIPLES.md](../../PRINCIPLES.md) principles 2 and 4).
    `test_a_visitor_sees_the_dates_and_the_table_and_the_backend_is_asked_for_nothing`.
 7. **Sign in and read the panel for what you hold.** An owner reads "Your teams": each
    team's name as a link to the Contracts page on that team, its cap room and the
-   line of its highest and lowest position; then "What you can do". A person with a
+   line of its highest and lowest position, in the league order (the conference, then
+   the name, then the key: `Desk.byLeagueOrder`, #1107; by team key where the overview
+   file could not be read); then "What you can do". A person with a
    role and no team reads "What you can do" alone. A person with neither reads "You
    have no team here" and how to ask a commissioner to link the Discord account.
    Test: `test_each_person_signed_in_sees_their_own_roles_and_nothing_more`;
    `test_a_team_in_the_panel_of_an_owner_links_to_its_contracts_with_its_cap_room_and_its_line`;
+   the order:
+   `test_your_teams_and_the_table_stand_in_the_league_order_conference_then_name`,
+   `test_where_the_overview_could_not_be_read_the_own_teams_stand_by_team_key`;
    a commissioner of another league:
    `test_a_commissioner_of_another_league_does_not_see_the_review_link_and_the_link_names_the_page`.
 8. **Read the league, team by team.** One row per team: cap room, age, activity,
    "Pieces out / in", then the rank at the seven positions, 1st to 28th. The page opens
-   on all teams and on "Contract players only", sorted by team name. Under a team's
+   on all teams and on "Contract players only", in the league order (the conference,
+   then the team's name). Under a team's
    name: its highest and lowest position, the first in the file on a tie. Money reads
    in millions with one decimal.
    Test: `test_the_league_table_opens_on_all_teams_contract_players_and_the_team_name`;
@@ -100,8 +111,10 @@ figure ([PRINCIPLES.md](../../PRINCIPLES.md) principles 2 and 4).
 10. **Click a heading.** The table sorts, with an arrow and `aria-sort`. The first
     click sorts cap room, activity and pieces from the highest, every other column
     from the lowest; a second click turns it round. A missing value comes last both
-    ways, and ties go by name.
+    ways, and ties go by the league order. The Team heading sorts by the league order
+    itself, and its second click is the reverse.
     Test: `test_each_heading_sorts_both_ways_with_a_missing_value_last_and_ties_by_name`;
+    `test_a_tie_in_any_column_and_a_missing_value_fall_back_to_the_league_order`;
     `test_a_null_age_reads_not_available_and_sorts_last`.
 11. **Read the shading.** A rank in the top third is bold and tinted, one tint for the
     offense and one for the defense. A position with no values shows a dash and no

@@ -118,6 +118,19 @@ def test_one_rule_says_who_may_use_the_review_queue_and_review_js_uses_it():
         assert '"football"' not in js, name
 
 
+def test_one_function_orders_the_teams_and_the_pages_that_list_teams_use_it_and_keep_no_order_of_their_own():
+    assert DESK.count("function byLeagueOrder(") == 1
+    assert re.search(r"window\.Desk = \{[^}]*\bbyLeagueOrder\b[^}]*\};", DESK)
+    for name in ("app", "contracts"):
+        assert "Desk.byLeagueOrder" in JS[name], name
+        assert "byName" not in JS[name] and "function byLeagueOrder" not in JS[name], name
+    assert "localeCompare" not in JS["contracts"], "the picker and the lists of Contracts take the order from desk.js"
+    order = DESK[DESK.index("function byLeagueOrder("):]
+    order = order[:order.index("\n  }\n")]
+    assert order.index(".conference") < order.index("nameOf(a)") < order.index("String(a.team_key)")
+    assert "Desk.byLeagueOrder" not in JS["review"] and "byLeagueOrder" not in TRADE, "Trade-Bud follows in #1108"
+
+
 def test_the_ids_the_logging_and_the_markup_rules_run_on_desk_js():
     for needle in ("user_metadata", "identities", "provider_id", "getUser", "console."):
         assert needle not in DESK, needle

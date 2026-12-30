@@ -129,7 +129,10 @@ def test_the_network_layer_is_one_static_function_and_one_client():
     for needle in ("XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "import("):
         assert needle not in JS, needle
     assert _const("CONTRACTS_URL") == "data/contracts.json"
-    assert "http://" not in JS and "http://" not in HTML
+    # The one http:// is the radar's svg namespace, a name and no address (#1107); nothing is requested with it.
+    assert 'const SVG_NS = "http://www.w3.org/2000/svg";' in JS
+    assert "http://" not in JS.replace('"http://www.w3.org/2000/svg"', "") and "http://" not in HTML
+    assert _const("OVERVIEW_URL") == "data/overview.json"
 
 
 def test_the_read_order_is_the_desk_read_the_windows_the_file_the_choices_and_the_sharing():
@@ -338,9 +341,12 @@ def test_to_decide_counts_only_the_readers_own_teams():
     assert "undecided(team, player)" in re.search(r'key: "to_decide".*', JS).group(0)
 
 
-def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_files_order():
+def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order():
     assert 'const LEAGUE = "league";' in JS
     picker = _function("fillPicker", JS)
+    assert "state.league = [...teams].sort(Desk.byLeagueOrder)" in picker, "the one order, kept for the pages blocks"
+    assert "const teams = state.league;" in _function("viewTeams", JS)
+    assert "localeCompare" not in JS, "no order of the page's own"
     assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
     columns = _function("leagueColumns", JS)
     assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "next", "due"]
@@ -540,3 +546,56 @@ def test_the_day_of_the_rows_is_said_beside_the_window_after_the_deadline_from_d
     assert "rolloverDay()" in line and "isClosedForGood()" in line and "rollover-day" in line
     day = _function("rolloverDay", JS)
     assert "DAY_PATTERN.exec(day)" in day and "toLocale" not in day and "new Date(" not in day
+
+
+# ---- Where the team stands (#1107, PR 1 of 3) ----
+APP = (FRONTEND / "app.js").read_text(encoding="utf-8")
+
+
+def _set_notes(js):
+    return dict(re.findall(r'^  (contract|all): "([^"]+)",$', _block("SET_NOTES", js), flags=re.M))
+
+
+def test_the_notes_under_the_switch_are_the_front_pages_two_sentences_and_one_more():
+    assert _set_notes(JS) == _set_notes(APP) != {}
+    assert _const("BALANCED_NOTE") == "The values are those of Trade-Bud's balanced setting."
+    assert "`${SET_NOTES[standing.set]} ${BALANCED_NOTE}`" in _function("paintStanding", JS)
+
+
+def test_the_radar_is_made_by_createelementns_never_from_markup_and_the_file_is_read_by_the_one_api():
+    assert JS.count("document.createElementNS(SVG_NS, tag)") == 1
+    assert 'const SVG_NS = "http://www.w3.org/2000/svg";' in JS
+    assert JS.count("OVERVIEW_URL") == 2, "its constant and the one read"
+    assert "api(OVERVIEW_URL)" in _function("loadStanding", JS)
+    assert len(re.findall(r"\bfetch\(", JS)) == 1
+    assert 'id="standing"' in HTML and "<svg" not in HTML and "<svg" not in JS
+
+
+def test_the_radars_numbers_are_the_drawings():
+    assert re.search(r"const RADAR = \{ width: 400, height: 350, cx: 200, cy: 180, radius: 125, labelAt: 1\.13, floor: 0\.06 \};", JS)
+    rank = _function("rankFraction", JS)
+    assert "RADAR.floor + (1 - RADAR.floor) * (teams - rank) / (teams - 1)" in rank
+    assert "teamsInStanding()" in _function("paintStanding", JS)
+    assert "Outer edge: 1st of ${teams}. Dashed ring: the middle of the league." in JS
+    assert "fill-opacity" not in JS, "the opacity and the two colors are the stylesheet's"
+    css = (FRONTEND / "desk.css").read_text(encoding="utf-8")
+    assert "fill-opacity: 0.38" in css and "fill: var(--offense)" in css and "fill: var(--defense)" in css
+    assert "stroke: var(--offense)" in css and "stroke: var(--defense)" in css
+
+
+def test_the_panel_has_no_word_of_need_surplus_or_what_to_do():
+    panel = "\n".join(_function(name, JS) for name in (
+        "standingLines", "paintStanding", "standingControls", "renderStanding", "inWords", "standingTable"))
+    panel += "\n".join(re.findall(r'^const (?:STANDING_FAILED|VALUES_UNREADABLE|BALANCED_NOTE|SET_NOTES|SET_BUTTONS)\b.*$', JS, flags=re.M))
+    assert re.search(r"\b(need|needs|surplus|should|must|target|avoid|weak|weakness|buy|sell|upgrade)\b", panel, flags=re.I) is None
+
+
+def test_the_panels_controls_are_drawn_once_and_a_click_repaints_only_the_body():
+    paint = _function("paintStanding", JS)
+    assert "standingControls()" not in paint and "renderStanding()" not in paint
+    controls = _function("standingControls", JS)
+    assert controls.count("paintStanding()") == 2 and "renderStanding()" not in controls
+    assert "node(\"input\")" not in controls
+    assert "standing.compare = null;" in _function("renderStanding", JS)
+    assert ".sort(" not in "".join(_function(n, JS) for n in ("syncCompare", "renderStanding", "paintStanding")), "Compare with reads the league order"
+    assert "for (const team of state.league)" in _function("syncCompare", JS)
