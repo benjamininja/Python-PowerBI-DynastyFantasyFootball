@@ -6,14 +6,14 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 18:00 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `9bb125a` (PR #1202); its `tests` run 52807371402 was not finished at this save. This block: 53 lines, about 5,500 bytes.
+**Saved:** 2026-12-30, 17:58 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `9bb125a` (PR #1202); its `tests` run 52807371402 was not finished at this save. This block: 53 lines, about 5,500 bytes.
 
 ### Next (in order)
 
 1. **Read `main`'s `tests` run 52807371402** on `9bb125a`; no merge before it is green.
-2. **#1106:** at its builder's green PR, two review passes, dff-planner's read, the re-proof and Ben's word (In flight).
+2. **#1106:** its builder reports PR #1203 green at `78cedd4`; nothing of it is checked yet. Next: two review passes, dff-planner's read, the re-proof and Ben's word (In flight).
    **A place is free for a builder with no turn: #1195** (low, no go needed; read its card and its conditions first).
-   **#1182** closes once Ben has uploaded with the icon (his entry is in the queue).
+   **#1182:** Ben never approved "completed trades only" (his words are on the ticket, 2026-12-30). dff-planner has it with him; no step for Ben from this manager before its word.
 3. **#1006:** at the next `count-hand-load`, is the count of older trades 3 or less for the right file (issuecomment-8226263787)?
 4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (In flight), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #1195, #1128, #1173 (free to start: #522 brief 2 is merged), #1135 (on `main` by 2027-02-15).
 5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** the turn is free (#1109 is merged). Next #1147 PR 1, #1111, #1041, #1130, #981, #719 with #720, #996. Ben's word ahead for #1109, #981, #719 with #720 and #1041 does not count until dff-planner says on #884 that tools #659 is live.
@@ -25,14 +25,14 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 ### Waiting
 
-- **On Ben,** in the queue: this manager's entry "Make the desktop icon for the monthly Fantrax upload, and upload once with it" (#1182, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`); and dff-planner's entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
+- **On Ben,** in the queue: the icon's entry (#1182) is being withdrawn at dff-planner's ask; dff-planner's entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
 - **On dff-planner:** the go of #790 and #391.
 - **Behind other tickets:** #523 on #522; #111 on #523.
 
 ### In flight
 
 - `e1106-refused-reason` (#1106, medium, Ben's go: its issuecomment-8227222109): session `0b5940f8-7ca9-429d-8c49-22f6c268b6bd`, a fresh one since the first ended at its save (its issuecomment-8229349930), from `719c010`. Over 600 lines: two passes at the review, and dff-planner's read for `tests/test_generate_migrations_owner.py`, which its ticket does not name. It holds the turn on `docs/data_model.yml` and on migrations. The supabase-auditor's file is a further ruleset at its review.
-- Open PRs of this lane: none. Two builders at work at most. A new builder is named `dff-e<ticket>-<subject>` (#1200); the one above keeps its name.
+- Open PRs of this lane: #1203 (#1106) at `78cedd4`, waiting for this manager. Two builders at work at most. A new builder is named `dff-e<ticket>-<subject>` (#1200); the one above keeps its name.
 - Worktrees, 17:56 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
