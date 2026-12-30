@@ -15,7 +15,7 @@ diff shows what moved and what was decided. The rules are in the
 
 **The morning first:**
 
-- **dff-etl-manager** is prepared (`a167f5a`) and has work: reset it (the app refuses while its chat is open on Ben's screen). First PR #1203 (#1106): the review, then Ben's merge word; dff-planner's read is on the PR, no breach. Then #1204.
+- **dff-etl-manager** is prepared (`8327b92`) and has work: reset it (the app refuses while its chat is open on Ben's screen). First PR #1203 (#1106): the review, then Ben's merge word; dff-planner's read is on the PR, no breach. Then #1204.
 - **dff-app-manager** is prepared (`adbcb0f`) and has work: reset it. First a fresh builder for #1107 PR 3, on the same branch; the second one saved at 300K with no PR (#1107 issuecomment-8228500543).
 - **dff-docs-manager** is prepared (`a979869`) and has no work before PR #1203 is merged: then the pull. It stays closed until then.
 
