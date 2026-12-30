@@ -53,7 +53,11 @@ its head.
 - a PR that changes `scripts/reproof.py`: the manager's own re-proof is a
   gate;
 - a PR that changes `pbi/` or `mouserat_trade-bud/`: no required check
-  proves a report or the published site;
+  proves a report or the published site. A PR that changes a page of GM
+  Desk: the re-proof lists each role looked at in the local preview
+  (`mouserat_trade-bud/CLAUDE.md`). A PR without that list is not Green.
+  The merge question names the roles for the owner to try (owner,
+  2026-12-30, #1164);
 - a script a workflow or a hook names: it is a judge inside a check, or
   it runs with the live database, the published data or a secret;
 - anything the shared rule already keeps: a parked item, a planner's or
