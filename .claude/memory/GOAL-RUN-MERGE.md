@@ -24,9 +24,9 @@ The six checks marked yes are required on `main`, and Windows is not run
   same six checks (`REQUIRED_CHECKS` in `scripts/run_pipeline.py`).
   `pii-scan` reads every tracked file for personal data; nothing scans
   for a secret.
-- **What the owner's PC cannot prove.** It has neither the `discord` nor
-  the `fastapi` package, so a bot ticket is proved by CI's `bot-tests`
-  and the trade-bud export by `docs-build`.
+- **What the owner's PC cannot prove.** The `.venv` has neither the
+  `discord` nor the `fastapi` package, so a bot ticket is proved by CI's
+  `bot-tests` and the trade-bud export by `docs-build`.
 - **A drawn page is looked at as well as read:** no review pass found F1
   of PR #1136 by reading.
 - **A live check with a sign-in** uses the owner's own open tabs, reloads

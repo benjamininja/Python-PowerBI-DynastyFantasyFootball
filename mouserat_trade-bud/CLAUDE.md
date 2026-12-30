@@ -55,15 +55,17 @@ Production still has no server of its own and no secret.
   names the roles for the owner to try. The preview's sign-in and saved
   data are pretend, so it proves no rule of the database.
 - **The preview shows figures that are not live yet** with a short script
-  outside the repository, since the owner's PC cannot make the whole export
-  that `--data` takes. It runs the branch's own router function on the
-  published tables, with `fastapi` stubbed, and serves that one file beside
-  the live site's others: the recipe for `overview.json` is on
+  outside the repository: the whole export that `--data` takes needs
+  `fastapi`, which the owner's `.venv` does not have. It runs the branch's
+  own router function on the published tables, with `fastapi` stubbed, and
+  serves that one file beside the live site's others: the recipe for
+  `overview.json` is on
   [#999](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/999#issuecomment-8186958132),
   and `contracts.json` goes the same way with `routers.contracts`. The
-  preview's keep window is always open; for a passed one such a script gives
-  its fake `windows("passed")` of `tests/app_page_contracts.py`. No file of
-  the repository changes for either.
+  preview's keep window is always open; for a passed one such a script
+  replaces `windows` of `tests/app_page_contracts.py` with one that returns
+  `windows("passed")`, before the preview starts, which then still puts the
+  published season on it. No file of the repository changes for either.
 - **CI installs `docs/site/requirements.lock`, which is made from
   `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
   `backend/requirements.txt` must still cover the whole
