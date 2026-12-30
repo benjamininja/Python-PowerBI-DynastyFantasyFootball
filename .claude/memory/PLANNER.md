@@ -48,7 +48,7 @@ The order of all work: #884 issuecomment-8046088876, 8070080540, 8092449588, 809
 
 | Lane | In flight | Next, in order | Waits |
 |---|---|---|---|
-| etl | #1182 (PR #1196): waits for Ben's merge word in dff-etl-manager's chat. #522 brief 2 (PR #1202): at the manager's review. Open until a run or a step of Ben's shows the result: #953, #1006, #1060, #1079 | Two side by side: #1106, #551 brief 4, #1147, #1111; and #1195, #1128, #1173, #1135. Then on `run_pipeline.py`: #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
+| etl | #1182 (PR #1196): Ben's merge word is given; dff-etl-manager merges it once `main`'s tests are green. #522 brief 2 (PR #1202): at the manager's review. Open until a run or a step of Ben's shows the result: #953, #1006, #1060, #1079 | Two side by side: #1106, #551 brief 4, #1147, #1111; and #1195, #1128, #1173, #1135. Then on `run_pipeline.py`: #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
 | app | #1107 PR 3 (builder `a1107-team-page`, the second one, on brief 3 with its point 8: issuecomment-8227651854), #1164 (merged; open until Ben has used the role switch once) | #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1169, #1178 |
 | docs | #1200, the builder prefixes: PR #1201 is merged; open until the first new builder has the new form | none | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
 
@@ -58,7 +58,7 @@ Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679
 
 **On Ben, in the queue,** `Session: e6131222-8ac5-4f5d-a149-8710a16a062d`, three Actions: "Save the trade file again with completed trades only, then upload both files and start the count" (#1006); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953).
 
-**On Ben, by hand:** the merge word for PR #1196 (dff-etl-manager asks); the partner's line for PR #865; the open points of the bylaws; the league notice about the bot's downtime.
+**On Ben, by hand:** the partner's line for PR #865; the open points of the bylaws; the league notice about the bot's downtime.
 
 **On others:** the Tools planner: tools #659 (the merge word in advance), tools #648 (his plan, #1178), the shared how-to notes (#884 issuecomment-8225275900), #564's advisory, and Ben's global rules file, which still says to compact at a seam. The partner: does Fantrax keep team ids at a renewal (#1147).
 
