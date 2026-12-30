@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 12:45Z, session 94d53029-c335-4ecf-ac0a-5ec275eb19f4, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **At work, not prepared.** Not compacted since its clear. Its restart of 11:59Z went through; Ben pasted the start line. Checked now: the open PRs, today's tickets, the queue, the managers' Saved; the rest stands on the pass of 2026-12-29. At a start, do not list the pane's `start-lines` folder, and give a long brief to a subagent. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 115 lines, about 17966 bytes.
+**Saved:** 2026-12-30, 12:31Z, session 94d53029-c335-4ecf-ac0a-5ec275eb19f4, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **At work, not prepared.** Not compacted since its clear. Its restart of 11:59Z went through; Ben pasted the start line. Checked now: the open PRs, today's tickets, the queue, the managers' Saved; the rest stands on the pass of 2026-12-29. At a start, do not list the pane's `start-lines` folder, and give a long brief to a subagent. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 115 lines, about 17966 bytes.
 
 ### Next (in order)
 
