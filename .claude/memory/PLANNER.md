@@ -16,8 +16,8 @@ diff shows what moved and what was decided. The rules are in the
 **The morning first:**
 
 - **dff-etl-manager** is prepared (`a167f5a`) and has work: reset it. First PR #1203 (#1106): the review, then Ben's merge word; dff-planner's read is on the PR, no breach. Then #1204.
-- **dff-app-manager** was told of the end of the day at 18:05Z: read its Saved. Its builder `a1107-team-page` (#1107 PR 3) finishes or saves tonight.
-- **dff-docs-manager** prepares last, on one line of dff-planner. In the morning it has only its standing jobs.
+- **dff-app-manager** is prepared (`adbcb0f`) and has work: reset it. First a fresh builder for #1107 PR 3, on the same branch; the second one saved at 300K with no PR (#1107 issuecomment-8228500543).
+- **dff-docs-manager** had the word to prepare last at the end of the day. In the morning it has only its standing jobs.
 
 Between two items: `waits:planner`, issues and PRs.
 
@@ -53,7 +53,7 @@ The order of all work: #884 issuecomment-8046088876, 8070080540, 8092449588, 809
 | Lane | In flight | Next, in order | Waits |
 |---|---|---|---|
 | etl | #1106 (PR #1203: the review, then Ben's word). Open until a run or a step of Ben's shows the result: #522, #953, #1006, #1060, #1079, #1182 | Two side by side: #551 brief 4, #1147, #1111; and #1204, #1195, #1128, #1173, #1135. On `run_pipeline.py`: #1147 PR 1, #1205, #1111, #1041 with #1130, #719 with #720, #981, #996, #1055, then #391, #392, #393, #566. Beside it: #1166, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
-| app | #1107 PR 3 (`a1107-team-page`), #1164 (open until Ben has used the role switch once) | #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1169, #1178 |
+| app | #1107 PR 3 (`a1107-team-page`, saved, no PR yet), #1164 (open until Ben has used the role switch once) | #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1169, #1178 |
 | docs | #1200 (open until the first new builder has the new form) | none | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
 
 Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679, #680, #681, #877, #906, #1030.
