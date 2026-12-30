@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 14:25Z, session 16c9c3f5-805d-4824-94d6-063ec0b9322f, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`, at the size alarm after about 35 minutes: a long read goes to a subagent. **Prepared:** Ben types the clear and the start line. No planner clears itself until the Tools planner ends the pause; Ben chose there that the chat knows itself (tools #619 issuecomment-8223059492). Not compacted. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 109 lines, about 18035 bytes.
+**Saved:** 2026-12-30, 14:25Z, session 16c9c3f5-805d-4824-94d6-063ec0b9322f, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`, at the size alarm after about 35 minutes: a long read goes to a subagent. **Prepared:** Ben types the clear and the start line. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Not compacted. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 109 lines, about 17990 bytes.
 
 ### Next (in order)
 
