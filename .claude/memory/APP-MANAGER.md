@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-30, 16:45 UTC, by session `40427431-0c93-4899-b46f-08c52c4707a5`, a working save, **not prepared**. dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`) reset this chat on 2026-12-30 after 16:15 UTC, and Ben's `session-dispatch` word of 2026-12-30 carried over. It has not compacted since its clear. The accuracy pass was last made on 2026-12-29 at 15:11 UTC. One terminal tab runs: the local preview of PR #1184 at `http://127.0.0.1:8510/contracts.html`, which a reset leaves alone; its script is the recipe of #999 issuecomment-8186958132 with `routers.contracts` beside `routers.overview`. Worktrees of this lane: the state worktree and that of `a1107-player-table`.
+**Saved:** 2026-12-30, 16:33 UTC, by session `40427431-0c93-4899-b46f-08c52c4707a5`, a working save, **not prepared**. dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`) reset this chat on 2026-12-30 after 16:15 UTC, and Ben's `session-dispatch` word of 2026-12-30 carried over. It has not compacted since its clear. The accuracy pass was last made on 2026-12-29 at 15:11 UTC. One terminal tab runs: the local preview of PR #1184 at `http://127.0.0.1:8510/contracts.html`, which a reset leaves alone; its script is the recipe of #999 issuecomment-8186958132 with `routers.contracts` beside `routers.overview`. Worktrees of this lane: the state worktree and that of `a1107-player-table`.
 
 **At the start:** read this block first. An ADR and the plugin's `references/dispatch.md` are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
