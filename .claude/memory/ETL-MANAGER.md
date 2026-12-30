@@ -63,7 +63,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e394-daily-pick-owners` (#394 PR 2, medium): dispatched 2026-12-30, session `86885cab-fb0a-4395-a31f-a64d214617a6`, on Ben's go in the ticket's body.
+- `e394-daily-pick-owners` (#394 PR 2, medium): dispatched 2026-12-30, session `86885cab-fb0a-4395-a31f-a64d214617a6`, on Ben's go in the ticket's body. Built at `a8ad38d`; it opens its PR itself. **Open with dff-planner:** a held `fantrax_core` with a new season would stop every Chain (#394 issuecomment-8220252769); the review starts after the ruling, and the builder gets the ruling from this manager.
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
 - Open PRs of this lane: #1100 alone. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
 
