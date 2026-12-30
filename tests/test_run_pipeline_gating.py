@@ -400,6 +400,72 @@ class TestTeamManifestKeyFileFailure:
                 assert not any(failed.get(n) for n in s["needs"]), s["name"]
 
 
+class TestFuturePicksStep:
+    """04u reads the owner of every future pick, daily, in a Chain of its own (#394)."""
+
+    STEPS = rp.build_steps(None)
+
+    def _step(self):
+        return next(s for s in self.STEPS if s["name"] == "04u_future_picks")
+
+    def test_its_place_chain_and_cadence(self):
+        step = self._step()
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert (step["needs"], step["chain"], step["cadence"]) == ([], "future_picks", "daily")
+        assert step["cmd"][-1].endswith("04u_fantrax_public_api.py")
+        assert {s["name"] for s in self.STEPS if s["chain"] == "future_picks"} == {"04u_future_picks"}
+
+    def test_it_is_in_every_profile_and_not_retired(self):
+        assert any(s["name"] == "04u_future_picks" for s in rp.build_steps("dynasty"))
+        assert "04u_future_picks" not in rp.retired_steps(self.STEPS)
+        assert not rp.signs_in(self._step())
+
+    def test_it_follows_the_calendar_and_the_team_list_it_reads_and_nothing_needs_it(self):
+        names = [s["name"] for s in self.STEPS]
+        assert all("04u_future_picks" not in s["needs"] for s in self.STEPS)
+        for read in ("01c_dim_fantasy_teams", "01f_dim_season"):
+            assert names.index(read) < names.index("04u_future_picks")
+
+    def test_the_table_carries_the_chain_line_and_is_alone_in_it(self):
+        assert ec.load_registry()["fact_draft_pick_future"]["chain"] == "future_picks"
+        assert ec.chain_tables(ec.load_registry())["future_picks"] == ["fact_draft_pick_future"]
+
+    def test_a_failing_step_holds_only_its_own_chain_and_every_other_verdict_stands(self):
+        chains = ec.chain_tables(ec.load_registry())
+        ok = [{"name": s["name"], "status": "ok"} for s in self.STEPS]
+        base = rp.plan_publish(self.STEPS, ok, [], chains)
+        assert "future_picks" in base["passed"] and base["failed"] == {}
+        failing = [{**r, "status": "failed"} if r["name"] == "04u_future_picks" else r for r in ok]
+        plan = rp.plan_publish(self.STEPS, failing, [], chains)
+        assert plan["failed"] == {"future_picks": ["step 04u_future_picks failed"]}
+        assert plan["passed"] == [c for c in base["passed"] if c != "future_picks"]
+        assert plan["restore"] == ["fact_draft_pick_future"]
+        assert plan["publish"] == [t for t in base["publish"] if t != "fact_draft_pick_future"]
+
+    def test_a_held_core_chain_does_not_hold_it(self):
+        chains = ec.chain_tables(ec.load_registry())
+        results = [{"name": s["name"], "status": "failed" if s["name"] == "01f_dim_season" else "ok"}
+                   for s in self.STEPS]
+        plan = rp.plan_publish(self.STEPS, results, [], chains)
+        assert "fantrax_core" in plan["failed"] and "future_picks" in plan["passed"]
+        assert "fact_draft_pick_future" in plan["publish"]
+
+    def test_a_step_that_exits_one_with_its_error_line_fails_and_holds_only_its_chain(self, tmp_path, monkeypatch):
+        stub = tmp_path / "stub_04u.py"
+        stub.write_text("import sys\nprint('[error] kind=season_missing count=1')\nsys.exit(1)\n", encoding="utf-8")
+        step = {**self._step(), "cmd": [rp.sys.executable, str(stub)]}
+        other = {"name": "03b_walterfootball", "cmd": [rp.sys.executable, "-c", "pass"],
+                 "phases": step["phases"], "needs": [], "chain": "rookie", "group": "rookie"}
+        steps = [step, other]
+        results = rp.run_steps(steps, "OFFSEASON", None, dry_run=False)
+        by_name = {r["name"]: r for r in results}
+        assert by_name["04u_future_picks"]["status"] == "failed"
+        assert by_name["03b_walterfootball"]["status"] == "ok"
+        plan = rp.plan_publish(steps, results, [], {"future_picks": ["fact_draft_pick_future"], "rookie": ["ra"]})
+        assert plan["failed"] == {"future_picks": ["step 04u_future_picks failed"]}
+        assert plan["restore"] == ["fact_draft_pick_future"] and plan["publish"] == ["ra"]
+
+
 class TestContractMoveStep:
     """02k publishes the commissioners' lists after the roster, in the core Chain (#545)."""
 

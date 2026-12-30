@@ -308,7 +308,6 @@ Today's list:
   unless every count is zero. It refuses a login that is not `etl_writer` or
   that has BYPASSRLS or superuser.
 - `publish-contract-table`: `dim_contract` (#559).
-- `publish-pick-owners`: `fact_draft_pick_future`, read from Fantrax (#394).
 
 **On the owner's PC,** from the main checkout, with `ETL_STORAGE=postgres` and
 `SUPABASE_DB_URL` set (in the shell or in `.env`):

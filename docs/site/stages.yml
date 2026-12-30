@@ -31,6 +31,19 @@ stages:
       - {name: 04p_league_info, summary: "Reads the league's scoring periods, divisions and scoring rules from Fantrax's published API."}
       - {name: 04r_roster_state, summary: "Reads every team's roster for each period that has started and is not closed."}
 
+  - id: future_picks
+    name: Future picks
+    description: >-
+      Reads who owns every future draft pick from Fantrax's published API, so
+      a pick traded on Fantrax shows under its new owner after the next daily
+      run. Owners see it as the picks each team holds on the trade page. It
+      publishes on its own, so a problem here never holds back the rosters,
+      and the last published owners stay until it reads again. A draft season
+      that has left the reply keeps its rows.
+    tables: [fact_draft_pick_future]
+    steps:
+      - {name: 04u_future_picks, summary: "Reads the owner of every future draft pick from Fantrax's published API."}
+
   - id: nflverse
     name: nflverse
     description: >-
@@ -177,7 +190,6 @@ publish:
 
 manual:
   - {name: 04w, summary: "Stopped. Captured the live startup-draft results from Fantrax."}
-  - {name: 04u, summary: "Reads future draft pick ownership from Fantrax's published API."}
   - {name: 03x, summary: "Loads rankings that arrive as Excel files."}
   - {name: 03y, summary: "Backfills the player alias table from past reviews."}
   - {name: 04x, summary: "Loads dynasty rankings that arrive as Excel files."}
