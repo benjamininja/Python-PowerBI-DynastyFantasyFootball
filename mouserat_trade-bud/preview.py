@@ -12,6 +12,10 @@ copies a named list of pages, and this file is not on it.
 - The sign-in is a page with one link per choice. `/rest/v1/` is answered by the two FakeBackend
   classes of the browser tests (tests/app_page_contracts.py and tests/app_page_review.py), through a
   small request and route object. What a page saves lives until the server stops.
+- A person is a team and a role (#1164). While serving, `app.html`, `contracts.html` and `review.html` get one
+  script tag for `/preview/bar.js`, a bar at the foot of the page with the lists Team and Role. A pick asks
+  `/preview/session` for that person's pretend session, writes it where desk.js keeps its session
+  (`STORAGE_KEY`) and loads the page again at the same address. No page file holds the bar.
 """
 import argparse
 import base64
@@ -39,7 +43,122 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".json": "application/json", ".css": "text/css; charset=utf-8", ".webp": "image/webp"}
 FIXED_PERSONAS = {"commissioner": "Commissioner of football", "app_admin": "App admin",
                   "nobody": "Signed in, no team and no role"}
+ROLES = {"commissioner": "Commissioner of football", "app_admin": "App admin"}
+BAR_PAGES = ("app.html", "contracts.html", "review.html")
+BAR_PLACE = "</body>"
+BAR_TAG = '<script src="/preview/bar.js" defer></script>'
 _dumps = json.dumps
+
+BAR_JS = r"""(function () {
+  "use strict";
+  const OUT = "__not_signed_in__";
+  const FIELD = 44;
+  const post = (path, body) => fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+
+  function make(tag, text) {
+    const made = document.createElement(tag);
+    if (text !== undefined) {
+      made.textContent = text;
+    }
+    return made;
+  }
+
+  function list(label, id, options) {
+    const wrap = make("label");
+    wrap.style.cssText = "display:flex;flex:1 1 150px;min-width:0;flex-direction:column;gap:2px;font-size:12px";
+    wrap.appendChild(make("span", label));
+    const select = make("select");
+    select.id = id;
+    select.style.cssText = "height:" + FIELD + "px;min-height:" + FIELD + "px;width:100%;min-width:0;box-sizing:border-box;font-size:16px";
+    for (const [value, name] of options) {
+      const option = make("option", name);
+      option.value = value;
+      select.appendChild(option);
+    }
+    wrap.appendChild(select);
+    return { wrap, select };
+  }
+
+  async function start() {
+    const people = await (await fetch("/preview/people")).json();
+    const key = people.storage_key;
+    let who = null;
+    try {
+      const stored = window.sessionStorage.getItem(key);
+      if (stored) {
+        const answer = await post("/preview/who", { token: JSON.parse(stored).access_token });
+        who = await answer.json();
+      }
+    } catch (failure) {
+      who = null;
+    }
+
+    const bar = make("div");
+    bar.id = "preview-bar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Local preview");
+    bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483000;box-sizing:border-box;display:flex;"
+      + "flex-wrap:wrap;align-items:flex-end;gap:6px 10px;padding:6px 10px;background:#222;color:#fff;"
+      + "font:14px system-ui,sans-serif;border-top:2px solid #888";
+    const title = make("strong", "Local preview");
+    title.style.cssText = "flex:0 0 auto;align-self:center";
+    const team = list("Team", "preview-team", [[OUT, "Not signed in"], ["", "No team"]]
+      .concat(people.teams.map((t) => [t.key, t.name])));
+    const role = list("Role", "preview-role", [["", "No role"]].concat(people.roles.map((r) => [r.key, r.name])));
+    const now = make("span");
+    now.id = "preview-now";
+    now.setAttribute("role", "status");
+    now.style.cssText = "flex:1 1 100%;font-size:12px";
+    bar.append(title, team.wrap, role.wrap, now);
+
+    const name = (list_, value) => (list_.find((item) => item.key === value) || {}).name;
+    if (who === null) {
+      team.select.value = OUT;
+      role.select.disabled = true;
+      now.textContent = "Showing: not signed in";
+    } else {
+      team.select.value = who.team === null ? "" : who.team;
+      role.select.value = who.role === null ? "" : who.role;
+      now.textContent = "Showing: " + (who.team === null ? "no team" : name(people.teams, who.team)) + ", "
+        + (who.role === null ? "no role" : name(people.roles, who.role));
+    }
+
+    async function choose() {
+      team.select.disabled = true;
+      role.select.disabled = true;
+      if (team.select.value === OUT) {
+        window.sessionStorage.removeItem(key);
+        window.location.reload();
+        return;
+      }
+      try {
+        const answer = await post("/preview/session", { team: team.select.value || null, role: role.select.value || null });
+        if (!answer.ok) {
+          throw new Error("refused");
+        }
+        window.sessionStorage.setItem(key, JSON.stringify(await answer.json()));
+        window.location.reload();
+      } catch (failure) {
+        now.textContent = "The preview could not change the person. Reload the page.";
+        team.select.disabled = false;
+        role.select.disabled = false;
+      }
+    }
+    team.select.addEventListener("change", choose);
+    role.select.addEventListener("change", choose);
+
+    document.body.appendChild(bar);
+    const own = window.getComputedStyle(document.body).paddingBottom;
+    const room = () => { document.body.style.paddingBottom = "calc(" + own + " + " + bar.offsetHeight + "px)"; };
+    room();
+    window.addEventListener("resize", room);
+  }
+
+  start().catch(() => {});
+})();
+"""
 
 
 class PreviewError(Exception):
@@ -64,6 +183,37 @@ def swap(name, text, backend, page_url, origin):
             raise PreviewError(f"{name}: the text {old} is there {count} times, not exactly once")
         text = text.replace(old, new)
     return text
+
+
+def add_bar(name, text):
+    """The page text with the bar's script tag before its one `</body>`."""
+    count = text.count(BAR_PLACE)
+    if count != 1:
+        raise PreviewError(f"{name}: the text {BAR_PLACE} is there {count} times, not exactly once")
+    return text.replace(BAR_PLACE, BAR_TAG + BAR_PLACE)
+
+
+def persona_of(team, role):
+    """The persona text of a team (or None) and a role (or None): today's four forms, and `team:<key>|<role>`."""
+    if team is None:
+        return role if role is not None else "nobody"
+    return f"team:{team}" if role is None else f"team:{team}|{role}"
+
+
+def split(persona):
+    """(team, role) of a persona text, each None where there is none; None where the text is no persona's."""
+    if not isinstance(persona, str):
+        return None
+    if persona == "nobody":
+        return None, None
+    if persona in ROLES:
+        return None, persona
+    if not persona.startswith("team:"):
+        return None
+    head, bar, tail = persona[len("team:"):].rpartition("|")
+    if bar and tail in ROLES:
+        return head, tail
+    return persona[len("team:"):], None
 
 
 def _tag(kind, persona):
@@ -175,16 +325,44 @@ class Preview:
         return teams + list(FIXED_PERSONAS.items())
 
     def known(self, persona):
-        return persona is not None and any(persona == known for known, _ in self.personas())
+        """Whether the text is a persona of this preview: a team of the file (or none) and a role (or none)."""
+        pair = split(persona)
+        return pair is not None and (pair[0] is None or pair[0] in [t["team_key"] for t in self.contracts_file()["teams"]])
+
+    def people(self):
+        """What the bar offers: the teams of the file, the roles, and the key desk.js keeps its session under."""
+        teams = [{"key": t["team_key"], "name": t["team_name"]} for t in self.contracts_file()["teams"]]
+        return {"storage_key": _const(self.page_source("desk.js"), "STORAGE_KEY"), "teams": teams,
+                "roles": [{"key": key, "name": name} for key, name in ROLES.items()]}
+
+    def person_session(self, sent):
+        """The session of `{"team": <key or null>, "role": <key or null>}`, or None where that is no person here."""
+        if not isinstance(sent, dict) or set(sent) != {"team", "role"}:
+            return None
+        team, role = sent["team"], sent["role"]
+        if role is not None and (not isinstance(role, str) or role not in ROLES):
+            return None
+        if team is not None and (not isinstance(team, str) or not self.known(f"team:{team}") or split(f"team:{team}")[0] != team):
+            return None
+        return self.session(persona_of(team, role))
+
+    def who(self, token):
+        """{"team", "role"} of a token this preview gave, or None for any other."""
+        persona = _untag("p-", token.rsplit(".", 1)[-1]) if isinstance(token, str) else None
+        if not self.known(persona):
+            return None
+        team, role = split(persona)
+        return {"team": team, "role": role}
 
     def session(self, persona):
         contracts, review = self.fakes()[:2]
-        if persona in ("commissioner", "app_admin"):
-            made = review.session(persona)
-        elif persona == "nobody":
-            made = contracts.session("stranger")
-        else:
+        team, role = split(persona)
+        if team is not None:
             made = contracts.session("owner")
+        elif role is not None:
+            made = review.session(role)
+        else:
+            made = contracts.session("stranger")
         made["access_token"] = made["access_token"].rsplit(".", 1)[0] + "." + _tag("p-", persona)
         made["refresh_token"] = _tag("r-", persona)
         return made
@@ -196,10 +374,11 @@ class Preview:
             return 401, {}, _dumps({"message": "not signed in to the preview"}).encode()
         contracts, review, first, second = self.fakes()
         table = urlparse(target).path.rsplit("/", 1)[-1]
-        if persona.startswith("team:"):
-            first_person, mine, second_person = "owner", {persona.removeprefix("team:")}, "owner"
+        team, role = split(persona)
+        if team is not None:
+            first_person, mine, second_person = "owner", {team}, role or "owner"
         else:
-            first_person, mine, second_person = "stranger", set(), persona if persona != "nobody" else "stranger"
+            first_person, mine, second_person = "stranger", set(), role or "stranger"
         second_side = table == "my_roles" or table in review.VIEWS or table in ("review_open_checks", "review_decision")
         fake = second if second_side else first
         with self.lock:
@@ -211,7 +390,22 @@ class Preview:
             fake.handle(route, _Request(method, origin + target, seen, body))
         if route.answer is None:
             raise PreviewError(f"the fake gave no answer to {method} {table}")
+        if team is not None and role is not None and table == "review_decision":
+            return self._own_decisions(route.answer, review.UIDS[role], contracts.UIDS["owner"])
         return route.answer
+
+    @staticmethod
+    def _own_decisions(answer, review_id, session_id):
+        """The answer with `decided_by` of the review fake's id for the role read as the session's id, which a person
+        who owns a team keeps from the contracts fake: the page compares it with the session's id to say "by you"."""
+        status, headers, body = answer
+        if not body:
+            return answer
+        rows = json.loads(body)
+        for row in (rows if isinstance(rows, list) else [rows]):
+            if isinstance(row, dict) and row.get("decided_by") == review_id:
+                row["decided_by"] = session_id
+        return status, headers, _dumps(rows).encode()
 
     def sign_in_page(self):
         links = []
@@ -294,6 +488,8 @@ def _handler(preview):
                 headers = {k.lower(): v for k, v in self.headers.items()}
                 status, kept, payload = preview.rest(self.command, self.path, headers, body, origin)
                 return self._send(status, payload, kept)
+            if path.startswith("/preview/"):
+                return self._bar(path, body)
             if self.command != "GET":
                 return self._send(405, b"", {"Allow": "GET"})
             if path == "/":
@@ -313,12 +509,35 @@ def _handler(preview):
             if file.name in SWAPPED:
                 backend, page_url = preview.constants()
                 text = swap(file.name, file.read_bytes().decode("utf-8"), backend, page_url, origin)
+                if file.name in BAR_PAGES:
+                    text = add_bar(file.name, text)
                 return self._send(200, text.encode(), {"Content-Type": kind})
             served = file.read_bytes()
             if preview.constants()[0].encode() in served:
                 raise PreviewError(f"{file.name}: the backend's address is in a file that is not one of the "
                                    f"swapped pages {', '.join(SWAPPED)}; add it to SWAPPED in preview.py")
             self._send(200, served, {"Content-Type": kind})
+
+        def _bar(self, path, body):
+            wanted = {"/preview/people": "GET", "/preview/bar.js": "GET", "/preview/session": "POST", "/preview/who": "POST"}
+            if path not in wanted:
+                return self._json(404, {"message": "not in the preview"})
+            if self.command != wanted[path]:
+                return self._send(405, b"", {"Allow": wanted[path]})
+            if path == "/preview/bar.js":
+                return self._send(200, BAR_JS.encode(), {"Content-Type": TYPES[".js"]})
+            if path == "/preview/people":
+                return self._json(200, preview.people())
+            try:
+                sent = json.loads(body) if body else None
+            except ValueError:
+                sent = None
+            if path == "/preview/who":
+                return self._json(200, preview.who(sent.get("token")) if isinstance(sent, dict) else None)
+            made = preview.person_session(sent)
+            if made is None:
+                return self._json(400, {"message": "not a person of this preview"})
+            return self._json(200, made)
 
         def _auth(self, path, query, body):
             if path == "/auth/v1/authorize" and self.command == "GET":
