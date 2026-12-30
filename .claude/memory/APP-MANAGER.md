@@ -27,7 +27,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- **`a1107-player-table`** (#1107 PR 2, medium, heavy), session `0de69b70-72a9-4b6f-9412-7d43cd40524c`, short id `0de69b70`, at work on F8 and the taking in of `main`; PR #1184 at `322bfae`, not reported green there. It stood at 263K tokens before F8 and may end at 300K with a state-back on #1107. A fresh one in its place is a heavy start: see the first item under Reads and checks due.
+- **`a1107-player-table`** (#1107 PR 2, medium, heavy), session `0de69b70-72a9-4b6f-9412-7d43cd40524c`, short id `0de69b70`, at work on F8 and the taking in of `main`; PR #1184 at `322bfae`, not reported green there. It stood at 263K tokens before F8 and may end at 300K with a state-back on #1107. The PC's quiet time of 2026-12-30 is over since 16:13 UTC, and the builder has been told: browser runs and a heavy start are free again.
 
 ### Peers
 
@@ -38,7 +38,6 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Reads and checks due
 
-- **The PC's quiet time, 2026-12-30:** the timing run of dugout-standard-app-manager began at about 16:02 UTC. No browser run of this lane starts on the PC until its line says that it has ended, or the day is over; the same holds for a fresh heavy builder (#1107 issuecomment-8226144309 and the comment after it). If the line got lost in a clear, one line asks that manager. Then `a1107-player-table` is told that the hold is over.
 - **Before a dispatch, a re-proof or a merge:** this lane's how-to notes are on #884 (issuecomment-8224348191) until dff-planner has placed them.
 - **By 2027-01-18, the no-go dispatches of this lane, for the planner's count on #746:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082, #1126, #966, #1154, #1187. None marked wrong. #1155 had Ben's word, so it does not count.
 - **With the next `pbi/` change:** the leftover Q&A entry of the dropped column `adp` in `cultures/en-US.tmdl` goes too. It breaks nothing.
