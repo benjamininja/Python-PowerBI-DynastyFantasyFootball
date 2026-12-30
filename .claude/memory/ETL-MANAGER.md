@@ -6,20 +6,21 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 15:17 UTC, session `17a89290-5636-42cb-9781-27a8ebeb0510`, after dff-planner's reset. **At work, not prepared.** No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `3ac77d7` (PR #1179); its `tests` run was not finished at 15:12 UTC. One background wait of this session runs: the end of today's Daily Run.
+**Saved:** 2026-12-30, 15:42 UTC, session `17a89290-5636-42cb-9781-27a8ebeb0510`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `0960bcb` (PR #1177); its `tests` run was not finished at 15:40 UTC. This block: 56 lines, 5,403 bytes.
 
 ### Next (in order)
 
-1. **PR #1177** (#551 brief 3): a fresh builder is at work from `6624a08`, on its predecessor's state-back (#551 issuecomment-8225082934) and dff-planner's ruling (PR #1177 issuecomment-8224932396). Next: its answer to F1 and F2 (issuecomment-8224643055), a fresh re-check, the re-proof, Ben's merge word (a migration; workflows name the script), and no merge while a Daily Run is going. After the first Daily Run with it: the `[shadow]` counts on #551; a code other than `T` and `FA` there gets `waits:planner` before brief 4.
-2. **#1181** (low): its builder is at work. Review at `low`; it has to be merged before the first `store-hand-load`. Then **#1182** (medium; Ben's go is in its body; Ben's word merges it), right after #1181. The order: #884 issuecomment-8225327100. Then **#1004** (medium; Ben's go is given), in `notebooks/etl_checks.py`; a note from the review of PR #1179 stands on it (issuecomment-8225140811).
-3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 14:58 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
+1. **PR #1185** (#1181, low) at `6317c11`: reviewed, no blocking finding (the review is the comment of 2026-12-30 on the PR). Next: its builder's report, `storage-pg` at the head, the re-proof, then the merge on Green alone, once `main`'s tests are green at `0960bcb`. It is merged before the first `store-hand-load`. At the next `count-hand-load`: does its count of older trades stay at 3 or less for the right file (F1 of that review)?
+2. **#1182** (medium; Ben's go is in its body; Ben's word merges it), right after #1181 (#884 issuecomment-8225327100). Beside it, if memory allows, **#1004** (medium; Ben's go: #1004 issuecomment-8224743281), in `notebooks/etl_checks.py`: #963 is closed, so ask dff-planner for its card if it is not in Ready. A note from the review of PR #1179 stands on it.
+3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 15:37 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
    - **#522:** issuecomment-8191136280 lists what; then dff-planner is asked whether it closes.
    - **#394:** issuecomment-8221430503 lists what; then it closes.
    - **#558:** issuecomment-8224857802 lists what (the season hold, and `02k`); #965 issuecomment-8189217908 has one line more.
-4. **#484** (low) with #997: after PR #1177; its card and its proof are asked of dff-planner (#484 issuecomment-8224776584).
+   - **#551:** the `[shadow]` counts of the roster capture (PR #1177 is merged as `0960bcb`). A status other than `T` and `FA` gets `waits:planner` before brief 4. #551 issuecomment-8226018768.
+4. **#484** (low) with #997: PR #1177 is merged, so nothing is in front of it but its card and its proof, asked of dff-planner (#484 issuecomment-8224776584).
 5. **#1135,** then **#1173** (both low), once #1125 is closed.
-6. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** #551 brief 3 (has the turn), #1109, #1147 PR 1 (no brief and no go yet), #1111, #1041, #1130, #981, #719 with #720, #996.
+6. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge; the turn is free, and so are the ones on `docs/data_model.yml` and migrations:** #1109, #1147 PR 1 (no brief and no go yet), #1111, #1041, #1130, #981, #719 with #720, #996.
 7. **#953:** Ben's two starts (in the queue); then read the published table, as issuecomment-8127306095 says, and close it. **#954** follows.
 8. **#1006:** after Ben's first `count-hand-load`, read its log once: no name, and "from the time of its last commit" with "2 file(s)" or more; post the counts and close it.
 9. **#1128** (low) after #1004. **#551** briefs 4 and 5 after one saved day of brief 3. **#391** (no go yet) after the list in 6, then #392, #393 and #906.
@@ -28,16 +29,15 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 ### Waiting
 
-- **On Ben:** the two starts of #953 (dff-planner's queue entry). The entry for `count-hand-load` is dff-planner's to add (#1006).
+- **On Ben,** both dff-planner's queue entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
 - **On dff-planner:** the card and the proof of #484; the brief and the go of #1147 PR 1; the go of #790 and #391.
 - **Behind other tickets:** #523 on #1125 and #522; #111 on #523.
 
 ### In flight
 
-- `e551-roster-capture` (#551 brief 3, medium): session `3ac7cca5-fa5e-4564-b744-71a8b9920fba`, dispatched 2026-12-30, before 15:17 UTC. It has the turns on `scripts/run_pipeline.py`, `docs/data_model.yml` and migrations.
-- `e1181-older-trades` (#1181, low): session `96fe4608-ec00-462c-bd97-f2fbb31feceb`, dispatched 2026-12-30, before 15:17 UTC. It takes no turn.
-- Open PR of this lane: #1177. Two builders at work at most.
-- Worktrees, 15:12 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 1; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
+- `e1181-older-trades` (#1181, low): session `96fe4608-ec00-462c-bd97-f2fbb31feceb`, dispatched 2026-12-30. Its PR is open; it had not reported at 15:39 UTC. It takes no turn.
+- Open PR of this lane: #1185 at `6317c11`. Two builders at work at most.
+- Worktrees, 15:39 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
 
@@ -57,7 +57,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 Each word of Ben's stands on its PR or ticket.
 
-- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175 on Ben's word; #1171 and #1179 on Green alone.
+- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175, #1177 on Ben's word; #1171 and #1179 on Green alone.
 - Other decisions: #1045, #558, #551, #1040, #953; career games count (#544 issuecomment-8224858543); dff-planner's rulings on #1056 and PR #1171.
 
 ## Reference
