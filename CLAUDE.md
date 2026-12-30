@@ -121,8 +121,9 @@ the parquet alone.
 - **Skills**: The project's data rules stand in this file, the `CLAUDE.md` of
   each folder, `docs/reference/` and `docs/data_model.yml`, not in a skill.
   No session loads `fantasy-football-python`: it has left the catalog, and a
-  copy that is still installed is out of date. `discord-bot-github-fetch` is the bot's source of truth (see
-  `discord_bot/CLAUDE.md`). `grill-me` stress-tests a data-model design before
+  copy that is still installed is out of date. `discord-bot-github-fetch` says
+  how to extend, test, start and host the bot; its standards are in
+  `discord_bot/CLAUDE.md`. `grill-me` stress-tests a data-model design before
   any build.
 - **Code review at re-proof**: the shared `pr-code-reviewer` (from tools)
   reviews a builder's code PR against the `mrp-dff-code-review` skill

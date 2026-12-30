@@ -48,8 +48,10 @@ A PR that changes what this file says corrects it.
 - **A ranking board is one format, one source and the latest `snapshot_date`.**
   `fact_dynasty_ranking_metrics` holds every source, format and week in one
   table. `rankings.py` and `player.py` show how to filter it.
-- **A player's name, team and position come from `dim_nfl_players`,** joined on
-  `gsis_id`. Group by `position_group`, the league's position.
+- **A command that joins players takes name, team and position from
+  `dim_nfl_players`,** on `gsis_id`, and groups by `position_group`, the league's
+  position. A table that carries its own name and position is shown as published:
+  `/contract-moves` reads `fact_contract_move` and joins no player.
 - `fetch_parquet` returns the cached frame itself: copy it before changing it.
 
 ## Test

@@ -66,8 +66,8 @@ Copy `.env.example` → `.env` and fill in real values (`.env` is gitignored).
 | `DISCORD_COMMAND_PREFIX` | Prefix-command prefix, default `!` |
 
 **Discord portal:** enable the **Message Content** privileged intent
-(Bot → Privileged Gateway Intents) or `!`-prefix commands silently do nothing.
-Slash commands work without it.
+(Bot → Privileged Gateway Intents). The bot always asks for it, for the
+`!`-prefix commands, and exits at the start when it is off.
 
 ## Run locally
 
