@@ -24,7 +24,7 @@ Between two items: `waits:planner`, issues and PRs.
 7. **#1188, the activity in units** (medium, lane app, Ben's go: issuecomment-8226016411): once PR 3 of #1107 is merged, read it against `main` and move it to Ready. #1139 follows it and is read again then.
 8. **#1173** (low): read, and complete. To Ready once #522 brief 2 is merged, since both change `etl_scoring.py` and `04q`.
 9. **#1180, the offers:** Ben's rounds two and three stand in issuecomment-8225687807 and issuecomment-8225993697. Four points are open for the next talk, once #1188 is live and one monthly load has gone through; #1182 is read again then for the third file.
-10. **#1176** has Ben's go: read again then, and to Ready once #1107 and #1106 with #1193 are closed (its blocker #1194 is closed).
+10. **#1176** has Ben's go: read again then, and to Ready once #1107 is closed, its last open blocker.
 11. **#551, the statuses of the roster capture:** none was seen yet (1,128 rows, all on a roster). A code other than `T` and `FA` comes here; the switch to the ledger waits until a live reply has shown a dropped player. The two texts left by the review of PR #1177 are in brief 1 of #1147.
 12. **#953:** Ben's two starts are in his queue; after them, `fact_rookie_rankings` has 423 rows. #116: the question in its body goes to Ben with #522's counts.
 13. **#1178** is answered (issuecomment-8224494795); read it again once the script of tools #648 is live.
