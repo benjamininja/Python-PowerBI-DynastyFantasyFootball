@@ -54,6 +54,7 @@ const CONTRACT_FILTERS = [
   { key: "minors", name: "Minors" },
 ];
 const NO_PLAYERS = "No players on this roster.";
+const NO_PLAYERS_LEAGUE = "No players in the league.";
 const NO_MATCH = "No player matches";
 const FIRST_SORT = { player: "asc", position: "asc", age: "asc", lineup: "asc", contract: "asc", seasons: "desc", salary: "desc", team: "asc" };
 const OFF_THE_ROSTER = ["let_go", "no_choice", "not_applicable"];
@@ -1501,7 +1502,7 @@ function overviewBlock(team) {
     choose.type = "button";
     choose.dataset.choose = team.team_key;
     choose.setAttribute("aria-label", `Choose now for ${team.team_name || team.team_key}`);
-    choose.addEventListener("click", () => setView(team.team_key, FILTERS.to_decide.key));
+    choose.addEventListener("click", () => setView(team.team_key, DECISION_FILTERS.to_decide.key));
     block.appendChild(choose);
   }
   block.appendChild(shareSwitch(team));
@@ -1541,7 +1542,7 @@ function teamOverview(team) {
 function leagueTable(rows) {
   const wrap = node("section", null, "league-wrap");
   if (rows.length === 0) {
-    wrap.appendChild(node("p", `${NO_MATCH}.`, "muted no-hit"));
+    wrap.appendChild(allRows().length === 0 ? node("p", NO_PLAYERS_LEAGUE, "muted none-due") : node("p", `${NO_MATCH}.`, "muted no-hit"));
     return wrap;
   }
   const provisional = provisionalNote(viewTeams());
@@ -1556,7 +1557,7 @@ function leagueTable(rows) {
 function paintCount(shown, total) {
   let text = `${shown} of ${total} ${total === 1 ? "player" : "players"}`;
   if (total === 0) {
-    text = NO_PLAYERS;
+    text = state.view === LEAGUE ? NO_PLAYERS_LEAGUE : NO_PLAYERS;
   } else if (shown === 0) {
     text = NO_MATCH;
   }
