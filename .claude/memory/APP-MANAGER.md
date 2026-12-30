@@ -6,28 +6,28 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-30, 16:15 UTC, by session `bd0f44f8-d827-4ecc-990c-0f454c342deb`, **prepared**, at about 310K tokens. Ben typed `session-dispatch` in this chat on 2026-12-30, before the reset by dff-planner of 15:45 UTC. It has not compacted since its clear. No question to Ben is open in the chat, and no background command, terminal tab or subagent is running. The accuracy pass was last made on 2026-12-29 at 15:11 UTC. Worktrees of this lane: the state worktree and that of `a1107-player-table`. The block has about 50 lines and 6,900 bytes, budget 300 and 18,000; the read list about 48,000 bytes with this block.
+**Saved:** 2026-12-30, 16:45 UTC, by session `40427431-0c93-4899-b46f-08c52c4707a5`, a working save, **not prepared**. dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`) reset this chat on 2026-12-30 after 16:15 UTC, and Ben's `session-dispatch` word of 2026-12-30 carried over. It has not compacted since its clear. The accuracy pass was last made on 2026-12-29 at 15:11 UTC. One terminal tab runs: the local preview of PR #1184 at `http://127.0.0.1:8510/contracts.html`, which a reset leaves alone; its script is the recipe of #999 issuecomment-8186958132 with `routers.contracts` beside `routers.overview`. Worktrees of this lane: the state worktree and that of `a1107-player-table`.
 
 **At the start:** read this block first. An ADR and the plugin's `references/dispatch.md` are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **`main`'s `tests` run at `3c00cc1`,** the merge of PR #1186 (run 52789133301), was still running at the save: read its end once. Red means a revert PR and an Action for Ben. PRs #1189 and #1186 are merged on Ben's word, closed out, and dff-docs-manager has the line for its pull.
-2. **#1107, the page per team (high): PR 2 of 3, the roster as one table, is PR #1184.** F1 and F2 of the review are closed; F8 is upheld and left (PR #1184 issuecomment-8226955345): an unpressed Contract or Position button counts no pinned row. `a1107-player-table` fixes it, takes `main` in and changes `test_what_a_page_saves_stays_across_a_change_of_person` to the table; it had pushed `322bfae` at the save. Then: F8 is checked in the code and on the drawn page, together with what the taking in of `main` changed (the one round of the review is over, and an upheld finding is the manager's to close); the full re-proof at that head, with the diff that shows `writeChoice` and `writeShared` unchanged and the list of roles; the local preview for Ben, with the branch's own `contracts.json` and `overview.json` (the recipe: #999 issuecomment-8186958132), in which he clicks two player links, one a name with a period, and uses the role switch once; then his merge word. F4, F7 and the second half of F6 are advisory and open: F7 (two heads stand higher, the Decision column is cut at 1056 pixels) is named to Ben at his look. PR 3, on brief 3, keeps its go and comes after PR 2.
-3. **#1164, the role switch, is merged** (PR #1186) and stays open until Ben has used the switch once, at that look. Then it is closed.
+1. **PR #1184 (#1107, PR 2 of 3, the roster as one table) is Green at `6aec439` and waits for Ben's merge word** (re-proof: PR #1184 issuecomment-8227483688; F8 is closed). On the word: read the head, the checks and `main`'s newest `tests` run again, merge, one line to dff-docs-manager for its pull, a look at the live page, the closeout of `a1107-player-table`, and stop the preview's terminal tab.
+2. **Then PR 3 of #1107, on brief 3:** it keeps its go. A fresh builder takes it, since `a1107-player-table` stood at 263K tokens before F8. F4, F7 and the second half of F6 of the review of PR #1184 (issuecomment-8226479559) are open and advisory: dff-planner says if they go into brief 3.
+3. **#1164, the role switch,** is merged (PR #1186) and stays open until Ben has used the switch once, at the look at PR #1184. Then it is closed.
 4. **#1188, the activity in units on the front page (medium, heavy),** has Ben's go (its issuecomment-8226016411). It comes after PR 3 of #1107 and before #1139, once dff-planner has read the brief against `main` and moved it to Ready (#884 issuecomment-8226020754).
 5. **After it, no go yet:** #1139, the front page's three settings (low), after a last read of its brief by the planner; then #1108, Trade-Bud as a page of GM Desk (medium); then #1176, the contracts still to set in Fantrax on the Contracts page (medium, heavy), live by 2027-02-28 and ahead of any of these if January runs short; then #1112, the Calendar page (medium), which also waits for #1111 (etl lane). #1178, browser runs take the heavy place themselves (low), is not to be built until dff-planner has read it again.
 6. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane, and #1169), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** nothing now.
+- **On Ben:** the merge word for PR #1184, a Decision sent to dff-docs-manager for the queue on 2026-12-30, "Merge the roster as one table on the Contracts page (PR #1184), after a look in the local preview?", `Session:` 40427431-0c93-4899-b46f-08c52c4707a5. The go for #1193 (with #1106, etl lane) is dff-planner's own entry.
 - **On the planner:** the place of each how-to note (#884 issuecomment-8224348191), partly in its PR #1190; the last read of the briefs of #1188 and #1139; the word on #1178.
-- **On the etl lane:** #1111, before #1112 of this lane.
+- **On the etl lane:** #1111, before #1112 of this lane; #1106, before #1193 (low) of this lane.
 
 ### In flight
 
-- **`a1107-player-table`** (#1107 PR 2, medium, heavy), session `0de69b70-72a9-4b6f-9412-7d43cd40524c`, short id `0de69b70`, at work on F8 and the taking in of `main`; PR #1184 at `322bfae`, not reported green there. It stood at 263K tokens before F8 and may end at 300K with a state-back on #1107. The PC's quiet time of 2026-12-30 is over since 16:13 UTC, and the builder has been told: browser runs and a heavy start are free again.
+- **`a1107-player-table`** (#1107 PR 2, medium, heavy), session `0de69b70-72a9-4b6f-9412-7d43cd40524c`, short id `0de69b70`: it reported PR #1184 green at `6aec439` and ended its turn. Nothing is parked. It waits for the merge and its closeout.
 
 ### Peers
 
