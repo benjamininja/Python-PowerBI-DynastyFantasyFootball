@@ -1034,11 +1034,19 @@ class TestClaimedContract:
     periods = TestRolloverLabel.periods
 
     @staticmethod
-    def roster(*rows, season="2027-2028", read=READ):
+    def roster(*rows, season="2027-2028", read=READ, ledger_at=None):
         base = {"team_key": "T01", "scorer_id": "s1", "contract_id": "FA", "contract_value": 1.0,
                 "acquired_method": "claim", "acquired_date": pd.Timestamp("2027-03-10"),
-                "season": season, "roster_captured_at": read}
+                "season": season, "roster_captured_at": read,
+                "ledger_captured_at": read if ledger_at is None else ledger_at}
         return pd.DataFrame([{**base, **r} for r in rows])
+
+    @staticmethod
+    def ledger(*rows):
+        base = {"season_id": "2027-2028", "team_key": "T01", "scorer_id": "s1", "event_type": "claim",
+                "event_date": pd.Timestamp("2027-03-10")}
+        return pd.DataFrame([{**base, "event_seq": i, **r} for i, r in enumerate(rows, 1)],
+                            columns=[*base, "event_seq"])
 
     @staticmethod
     def labels(*rows, season="2026-2027"):
@@ -1048,10 +1056,11 @@ class TestClaimedContract:
 
     POOL = {"decision": "let_go", "contract_next": None, "salary_next": None}
 
-    def run(self, roster, labels=None, contracts=None, teams=None):
+    def run(self, roster, labels=None, contracts=None, teams=None, ledger=None):
         return ec.claimed_contract_findings(
             roster, self.labels({}) if labels is None else labels, self.seasons,
-            _teams() if teams is None else teams, _contracts() if contracts is None else contracts)
+            _teams() if teams is None else teams, _contracts() if contracts is None else contracts,
+            self.ledger() if ledger is None else ledger)
 
     def test_a_claimed_copy_on_1st_on_minor_and_on_fa_at_an_old_salary_file_one_row_each(self):
         roster = self.roster({"scorer_id": "s1", "contract_id": "1st", "contract_value": 4.0},
@@ -1129,40 +1138,132 @@ class TestClaimedContract:
                              {"team_key": "T00", "scorer_id": "s1"})
         assert self.run(self.roster({"team_key": "T01", "contract_id": "1st"}), labels) == []
 
-    @pytest.mark.parametrize("method", ["unknown", "trade"])
-    def test_before_the_first_draft_an_unknown_or_traded_copy_is_looked_at(self, method):
-        roster = self.roster({"contract_id": "1st", "acquired_method": method, "acquired_date": pd.NaT})
-        assert [k for k, _ in self.run(roster)] == ["T01|s1"]
+    # --- #1194: the ledger says how the player left the pool -----------------------------
+    SEPT, JUNE, APRIL = pd.Timestamp("2027-09-10"), pd.Timestamp("2027-06-10"), pd.Timestamp("2027-04-10")
+    LATE = pd.Timestamp("2027-10-05T15:00:00Z")
 
-    @pytest.mark.parametrize("method", ["unknown", "trade"])
-    def test_from_the_first_draft_day_on_an_unknown_or_traded_copy_is_counted_and_not_filed(
-            self, method, caplog):
-        roster = self.roster({"contract_id": "1st", "acquired_method": method}, read=self.AFTER_DRAFT)
+    @pytest.mark.parametrize("contract", ["1st", "Minor"])
+    @pytest.mark.parametrize("with_draft_row", [True, False])
+    def test_drafted_in_june_dropped_in_august_and_claimed_in_september_files_nothing(
+            self, contract, with_draft_row):
+        moves = [{"team_key": "T00", "event_type": "rookie_draft", "event_date": self.JUNE}] * with_draft_row
+        ledger = self.ledger(*moves,
+                             {"team_key": "T00", "event_type": "drop", "event_date": pd.Timestamp("2027-08-10")},
+                             {"event_type": "claim", "event_date": self.SEPT})
+        roster = self.roster({"contract_id": contract, "acquired_date": self.SEPT}, read=self.LATE)
+        assert self.run(roster, ledger=ledger) == []
+
+    def test_claimed_in_april_on_an_old_1st_dropped_and_claimed_by_another_team_is_filed(self):
+        ledger = self.ledger({"team_key": "T00", "event_type": "claim", "event_date": self.APRIL},
+                             {"team_key": "T00", "event_type": "drop", "event_date": self.JUNE},
+                             {"event_type": "claim", "event_date": self.SEPT})
+        roster = self.roster({"contract_id": "1st", "acquired_date": self.SEPT}, read=self.LATE)
+        assert [k for k, _ in self.run(roster, ledger=ledger)] == ["T01|s1"]
+
+    def test_claimed_in_april_then_traded_in_june_is_filed_when_the_label_is_wrong(self):
+        ledger = self.ledger({"team_key": "T00", "event_type": "claim", "event_date": self.APRIL},
+                             {"team_key": "T00", "event_type": "trade_away", "event_date": self.JUNE},
+                             {"event_type": "trade", "event_date": self.JUNE})
+        wrong = self.roster({"contract_id": "1st", "acquired_method": "trade", "acquired_date": self.JUNE},
+                            read=self.LATE)
+        right = self.roster({"acquired_method": "trade", "acquired_date": self.JUNE}, read=self.LATE)
+        assert [k for k, _ in self.run(wrong, ledger=ledger)] == ["T01|s1"]
+        assert self.run(right, ledger=ledger) == []
+
+    def test_let_go_in_february_released_on_march_3_and_claimed_on_march_10_is_filed(self):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1", **self.POOL})
+        ledger = self.ledger({"team_key": "T00", "event_type": "drop", "event_date": pd.Timestamp("2027-03-03")},
+                             {"event_type": "claim", "event_date": pd.Timestamp("2027-03-10")})
+        assert [k for k, _ in self.run(self.roster({"contract_id": "1st"}), labels, ledger=ledger)] == ["T01|s1"]
+        assert self.run(self.roster({}), labels, ledger=ledger) == []
+
+    def test_released_on_march_3_then_on_a_team_in_august_by_a_move_the_ledger_lacks_is_counted(self, caplog):
+        ledger = self.ledger({"team_key": "T00", "event_type": "drop", "event_date": pd.Timestamp("2027-03-03")})
+        roster = self.roster({"contract_id": "1st", "acquired_date": pd.Timestamp("2027-08-10")}, read=self.LATE)
         with caplog.at_level("WARNING", logger="etl_checks"):
-            assert self.run(roster) == []
+            assert self.run(roster, ledger=ledger) == []
         assert "0 looked at, 0 filed, 1 can't tell" in caplog.records[-1].getMessage()
 
-    def test_from_the_first_draft_day_on_a_claim_that_the_ledger_holds_is_still_filed(self):
-        roster = self.roster({"contract_id": "1st"}, read=self.AFTER_DRAFT)
+    @pytest.mark.parametrize("method", ["unknown", "trade", "startup_draft", "rookie_draft", "auction"])
+    def test_read_before_the_first_draft_with_no_move_in_the_ledger_a_copy_is_looked_at(self, method):
+        roster = self.roster({"contract_id": "1st", "acquired_method": method,
+                              "acquired_date": pd.Timestamp("2026-06-01")},
+                             read=pd.Timestamp("2027-03-20T15:00:00Z"))
         assert [k for k, _ in self.run(roster)] == ["T01|s1"]
+
+    @pytest.mark.parametrize("kind", ["rookie_draft", "startup_draft", "dispersal_draft", "auction", "trade"])
+    def test_a_first_move_of_another_kind_from_the_first_draft_day_on_files_nothing(self, kind):
+        ledger = self.ledger({"event_type": kind, "event_date": pd.Timestamp("2027-05-01")})
+        assert self.run(self.roster({"contract_id": "1st"}, read=self.LATE), ledger=ledger) == []
+
+    def test_a_first_move_of_any_kind_before_the_first_draft_day_is_looked_at(self):
+        ledger = self.ledger({"event_type": "trade", "event_date": pd.Timestamp("2027-04-30")})
+        assert self.run(self.roster({"contract_id": "1st"}, read=self.LATE), ledger=ledger)
+
+    def test_from_the_first_draft_day_on_a_claim_in_the_ledger_is_filed(self):
+        ledger = self.ledger({"event_type": "claim", "event_date": pd.Timestamp("2027-05-03")})
+        roster = self.roster({"contract_id": "1st"}, read=self.AFTER_DRAFT)
+        assert [k for k, _ in self.run(roster, ledger=ledger)] == ["T01|s1"]
 
     def test_the_first_draft_day_is_read_on_the_new_york_clock(self):
         eve = pd.Timestamp("2027-05-01T02:00:00Z")      # 22:00 on April 30 in New York
         day = pd.Timestamp("2027-05-01T05:00:00Z")      # 01:00 on May 1 in New York
-        row = {"contract_id": "1st", "acquired_method": "unknown", "acquired_date": pd.NaT}
+        row = {"contract_id": "1st"}
         assert self.run(self.roster(row, read=eve))
         assert self.run(self.roster(row, read=day)) == []
 
-    @pytest.mark.parametrize("method", ["startup_draft", "rookie_draft", "dispersal_draft", "auction"])
-    @pytest.mark.parametrize("read", [READ, AFTER_DRAFT])
-    def test_a_copy_that_came_by_a_draft_or_an_auction_files_nothing(self, method, read):
-        roster = self.roster({"contract_id": "1st", "acquired_method": method}, read=read)
-        assert self.run(roster) == []
+    def test_an_unknown_copy_filed_in_march_waits_for_the_ledger_and_is_filed_again_when_it_comes(
+            self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
+        path = tmp_path / "review_check.csv"
+        row = {"contract_id": "1st", "acquired_method": "unknown", "acquired_date": pd.NaT}
+        march = self.run(self.roster(row, read=pd.Timestamp("2027-03-20T15:00:00Z")))
+        found = ec.Result("claimed_contract", "fact_fantasy_teams", "fantrax_core", "review", False, findings=march)
+        ec.file_review([found], "r1", path=path, now="2027-03-20T15:30:00Z")
+        stale = self.roster(row, read=self.AFTER_DRAFT, ledger_at=pd.Timestamp("2027-04-20T15:00:00Z"))
+        with pytest.raises(ec.NotComparable):
+            self.run(stale)
+        unread = ec.Result("claimed_contract", "fact_fantasy_teams", "fantrax_core", "review", True,
+                           detail="not compared: x", ran=False)
+        assert ec.file_review([unread], "r2", path=path, now="2027-05-02T15:30:00Z")["open"] == 1
+        ledger = self.ledger({"event_type": "claim", "event_date": pd.Timestamp("2027-03-10")})
+        fresh = self.roster(row, read=self.AFTER_DRAFT, ledger_at=pd.Timestamp("2027-05-10T15:00:00Z"))
+        assert [k for k, _ in self.run(fresh, ledger=ledger)] == [k for k, _ in march]
 
-    def test_a_claim_dated_outside_the_rosters_season_or_not_dated_is_not_looked_at(self):
-        old = self.roster({"contract_id": "1st", "acquired_date": pd.Timestamp("2027-02-20")})
-        undated = self.roster({"contract_id": "1st", "acquired_date": pd.NaT})
-        assert self.run(old) == [] and self.run(undated) == []
+    def test_the_ledger_stamp_is_read_on_the_new_york_clock(self):
+        eve = pd.Timestamp("2027-05-01T02:00:00Z")      # 22:00 on April 30 in New York
+        day = pd.Timestamp("2027-05-01T05:00:00Z")      # 01:00 on May 1 in New York
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}, read=self.AFTER_DRAFT, ledger_at=eve))
+        assert self.run(self.roster({}, read=self.AFTER_DRAFT, ledger_at=day)) == []
+
+    def test_a_roster_with_no_ledger_stamp_read_from_the_first_draft_day_on_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}, read=self.AFTER_DRAFT, ledger_at=pd.NaT))
+
+    def test_only_the_moves_of_the_copys_own_conference_count(self):
+        ledger = self.ledger({"team_key": "T14", "event_type": "rookie_draft", "event_date": self.JUNE},
+                             {"team_key": "T14", "event_type": "drop", "event_date": pd.Timestamp("2027-08-10")},
+                             {"event_type": "claim", "event_date": pd.Timestamp("2027-03-10")})
+        roster = self.roster({"contract_id": "1st"}, read=self.LATE)
+        assert [k for k, _ in self.run(roster, ledger=ledger)] == ["T01|s1"]
+
+    def test_the_moves_of_another_season_do_not_count(self):
+        ledger = self.ledger({"season_id": "2026-2027", "event_type": "drop",
+                              "event_date": pd.Timestamp("2027-02-10")},
+                             {"event_type": "claim", "event_date": pd.Timestamp("2027-03-10")})
+        assert self.run(self.roster({"contract_id": "1st"}), ledger=ledger)
+
+    def test_the_moves_of_another_player_do_not_count(self):
+        ledger = self.ledger({"scorer_id": "s2", "event_type": "rookie_draft", "event_date": self.JUNE},
+                             {"event_type": "claim", "event_date": pd.Timestamp("2027-03-10")})
+        roster = self.roster({"contract_id": "1st"}, {"scorer_id": "s2", "contract_id": "1st"}, read=self.LATE)
+        assert [k for k, _ in self.run(roster, ledger=ledger)] == ["T01|s1"]
+
+    def test_the_moves_are_read_in_event_seq_order(self):
+        ledger = self.ledger({"event_type": "claim", "event_seq": 2, "event_date": pd.Timestamp("2027-05-03")},
+                             {"event_type": "rookie_draft", "event_seq": 1, "event_date": pd.Timestamp("2027-05-02")})
+        assert self.run(self.roster({"contract_id": "1st"}, read=self.LATE), ledger=ledger) == []
 
     def test_a_roster_of_the_season_that_ended_is_not_comparable(self):
         with pytest.raises(ec.NotComparable):
@@ -1186,7 +1287,7 @@ class TestClaimedContract:
     def test_no_dim_season_span_of_the_rosters_season_is_not_comparable(self):
         with pytest.raises(ec.NotComparable):
             ec.claimed_contract_findings(self.roster({}), self.labels({}), self.seasons.iloc[:1],
-                                         _teams(), _contracts())
+                                         _teams(), _contracts(), self.ledger())
 
     def test_no_minimum_salary_for_fa_is_not_comparable(self):
         with pytest.raises(ec.NotComparable):
@@ -1228,13 +1329,14 @@ class TestClaimedContract:
         with caplog.at_level("WARNING", logger="etl_checks"):
             self.run(roster)
         lines = [r.getMessage() for r in caplog.records if "claimed_contract" in r.getMessage()]
-        assert lines == ["claimed_contract: 3 looked at, 2 filed, 0 can't tell"]
+        assert lines == ["claimed_contract: 4 looked at, 3 filed, 0 can't tell"]
         assert not any(s in lines[0] for s in ("s1", "s2", "T00", "T01"))
 
-    def test_the_registered_check_runs_through_its_five_loads(self):
+    def test_the_registered_check_runs_through_its_six_loads(self):
         tables = {"fact_fantasy_teams": self.roster({"contract_id": "1st"}),
                   "fact_rollover_label": self.labels({}), "dim_season": self.seasons,
-                  "dim_fantasy_teams": _teams(), "dim_contract": _contracts()}
+                  "dim_fantasy_teams": _teams(), "dim_contract": _contracts(),
+                  "fact_roster_transactions": self.ledger()}
         (dc,) = [c for c in ec.DOMAIN_CHECKS if c.name == "claimed_contract"]
         asked = []
 
