@@ -155,8 +155,10 @@ def test_the_page_asks_the_one_rule_of_the_banner_who_is_a_commissioner_and_hold
 
 
 def test_both_sign_in_errors_and_the_library_line_are_the_pages_words():
-    assert "Discord has not verified your email. Follow the link in the verification email, then sign in again." in JS
-    assert "The sign-in did not finish. Try again." in JS
+    assert "Discord has not verified your email. Verify it in Discord's settings, then sign in again." in JS
+    assert ("The sign-in did not finish. Try again. If you opened this page inside Discord, open it in your phone's "
+            "browser and sign in there. Also check that your Discord account has a verified email.") in JS
+    assert "Check that you used the Discord account you gave the commissioner." in JS
     assert "The sign-in library did not load. Reload the page to try again." in JS
     listener = JS[JS.index('document.addEventListener("desk:signin-failed"'):]
     listener = listener[:listener.index("\n});")]
