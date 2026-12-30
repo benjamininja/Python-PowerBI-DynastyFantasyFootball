@@ -45,6 +45,15 @@ Production still has no server of its own and no secret.
   and a sign-in made on any page comes back to it; `index.html` only sends the
   visitor on to it. The Contracts page (#868) takes its rosters, prices and cap
   figures from `routers/contracts.py` through `data/contracts.json`.
+- **A page change is looked at as each role before its merge** (the owner,
+  2026-12-30, #1164). It holds for `app.html`, `contracts.html`,
+  `review.html` and their scripts. The look is in the local preview
+  (`preview.py`), as a visitor, as an owner and as a commissioner, also as
+  the app admin where the change touches what that role sees, and as a
+  commissioner who owns a team once the preview offers one. The manager's
+  re-proof on the PR lists each role it looked at, and the merge question
+  names the roles for the owner to try. The preview's sign-in and saved
+  data are pretend, so it proves no rule of the database.
 - **CI installs `docs/site/requirements.lock`, which is made from
   `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
   `backend/requirements.txt` must still cover the whole
