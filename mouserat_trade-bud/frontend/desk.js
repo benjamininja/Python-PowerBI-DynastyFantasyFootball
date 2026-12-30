@@ -8,7 +8,7 @@
   const SHELL_URL = "app.html";
   const LOGO_URL = "logo.webp";
   const LOGO_ALT = "Mr. PigSkin's DEAD MONEY";
-  const PORTAL_URL = "https://spunkyllama.github.io/hod-decision-engine/";
+  const PORTAL_URL = "https://dynastydickz.pages.dev/";
   const FOOTBALL = "football";
   // The football league's Fantrax id: the one copy on the site (a test holds it equal to LeagueConfig's).
   const FANTRAX_LEAGUE_ID = "v744203wmmvjqzv6";

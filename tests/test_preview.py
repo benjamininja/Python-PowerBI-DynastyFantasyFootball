@@ -28,6 +28,9 @@ PAGES = ("app", "contracts", "review")
 SWAPPED = ("app.html", "contracts.html", "review.html", "desk.js")
 REDIRECTS = ("choices.html", "team.html")
 TEAM_KEYS = [t["team_key"] for t in contracts.CONTRACTS["teams"]]
+BAR_TAG = '<script src="/preview/bar.js" defer></script>'
+ROLES = (None, "commissioner", "app_admin")
+STORAGE_KEY = re.search(r'const STORAGE_KEY = "([^"]+)"', (REAL_FRONTEND / "desk.js").read_text(encoding="utf-8")).group(1)
 
 
 class Site:
@@ -60,6 +63,11 @@ class Site:
         status, _, body = self.call("POST", "/auth/v1/token?grant_type=pkce", {"auth_code": code, "code_verifier": "x"})
         assert status == 200, body
         return json.loads(body)
+
+    def person(self, team, role):
+        """(status, session or answer) of the preview's call for this team and role."""
+        status, _, body = self.call("POST", "/preview/session", {"team": team, "role": role})
+        return status, json.loads(body)
 
     def rest(self, session, method, table, query="", body=None):
         schema = "accept-profile" if method == "GET" else "content-profile"
@@ -105,7 +113,7 @@ def test_the_page_address_of_desk_js_becomes_the_local_app_page(site):
     _, text = site.get("/desk.js")
     assert f'const PAGE_URL = "{site.origin}/app.html"' in text
     assert "benjamininja.github.io" not in text
-    assert 'const PORTAL_URL = "https://spunkyllama.github.io/hod-decision-engine/";' in text
+    assert 'const PORTAL_URL = "https://dynastydickz.pages.dev/";' in text
     for name in ("app.js", "contracts.js", "review.js"):
         assert "PAGE_URL" not in site.get(f"/{name}")[1] and BACKEND not in site.get(f"/{name}")[1], name
 
@@ -123,7 +131,8 @@ def test_each_policy_is_as_strict_as_before_but_for_that_one_address(site):
     for name in PAGES:
         original = (REAL_FRONTEND / f"{name}.html").read_bytes().decode("utf-8")
         served = site.call("GET", f"/{name}.html")[2].decode("utf-8")
-        assert served == original.replace(BACKEND, site.origin), name
+        assert served.count(BAR_TAG) == 1, name
+        assert served.replace(BAR_TAG, "") == original.replace(BACKEND, site.origin), name
         policy = re.search(r'Content-Security-Policy" content="([^"]+)"', served).group(1)
         assert BACKEND not in policy
         assert "connect-src" in policy and site.origin in policy
@@ -446,3 +455,168 @@ def test_a_page_address_that_is_not_https_is_never_fetched(site, monkeypatch):
     finally:
         live.shutdown()
         live.server_close()
+
+
+PAIRS = [(team, role) for team in (None, *TEAM_KEYS) for role in ROLES]
+
+
+@pytest.mark.parametrize("team, role", PAIRS)
+def test_every_pair_signs_in_as_that_pair(site, team, role):
+    status, session = site.person(team, role)
+    assert status == 200 and session["token_type"] == "bearer" and session["access_token"].count(".") == 2
+    assert session["expires_at"] > 0 and session["refresh_token"]
+    assert site.rest(session, "GET", "my_teams") == (200, [] if team is None else [{"team_key": team}])
+    wanted = [] if role is None else [{"role": role, "league_key": "football" if role == "commissioner" else "*"}]
+    assert site.rest(session, "GET", "my_roles") == (200, wanted)
+    status, rows = site.rest(session, "GET", "review_open_fuzzy_matches")
+    assert status == 200 and bool(rows) == (role is not None)
+
+
+def test_the_people_of_the_preview_are_the_teams_of_the_file_and_the_three_roles(site):
+    status, headers, body = site.call("GET", "/preview/people")
+    people = json.loads(body)
+    assert status == 200 and headers["content-type"] == "application/json"
+    assert people["storage_key"] == STORAGE_KEY
+    assert people["teams"] == [{"key": t["team_key"], "name": t["team_name"]} for t in contracts.CONTRACTS["teams"]]
+    assert people["roles"] == [{"key": "commissioner", "name": "Commissioner of football"},
+                               {"key": "app_admin", "name": "App admin"}]
+    assert BACKEND not in body.decode()
+
+
+def test_a_team_s_owner_who_is_a_commissioner_sees_his_team_and_the_review_rows(site):
+    both = site.person("T1", "commissioner")[1]
+    assert both["user"]["id"] == contracts.UIDS["owner"]
+    assert site.rest(both, "GET", "my_teams") == (200, [{"team_key": "T1"}])
+    status, rows = site.rest(both, "GET", "review_open_fuzzy_matches")
+    assert status == 200 and [r["new_name"] for r in rows] == ["Alex Newname", "Blake Unknown"]
+    row = {"season_id": contracts.SEASON, "team_key": "T1", "scorer_id": "s-102", "choice_kind": "fa_keep",
+           "choice": "keep", "origin": "app", "changed_by": both["user"]["id"]}
+    assert site.rest(both, "POST", "contract_choices", body=row)[0] == 201
+    assert site.rest(both, "POST", "contract_choices", body=dict(row, team_key="T2"))[0] == 403
+    query = f"?season_id=eq.{contracts.SEASON}"
+    assert [r["team_key"] for r in site.rest(both, "GET", "contract_choices", query)[1]] == ["T1"]
+
+
+def test_a_decision_of_a_commissioner_who_owns_a_team_is_his_own_to_withdraw(site):
+    both = site.person("T1", "commissioner")[1]
+    body = {"review_table": "review_fuzzy_matches", "row_key": {"new_name": "Alex Newname", "source": "TestSrc"},
+            "row_created_at": review.F1_AT, "decision": "not_a_match", "chosen_gsis_id": None, "chosen_player_key": None}
+    status, made = site.rest(both, "POST", "review_decision", body=body)
+    assert status == 201 and made[0]["decided_by"] == both["user"]["id"]
+    listed = site.rest(both, "GET", "review_decision", "?withdrawn=eq.false")[1]
+    assert [d["decided_by"] for d in listed] == [both["user"]["id"]]
+    withdrawn = site.rest(both, "PATCH", "review_decision", f"?decision_id=eq.{made[0]['decision_id']}", {"withdrawn": True})
+    assert withdrawn == (200, [{"decision_id": made[0]["decision_id"]}])
+    boss = site.person(None, "commissioner")[1]
+    assert site.rest(boss, "POST", "review_decision", body=body)[0] == 201
+    mine = site.rest(boss, "GET", "review_decision", "?withdrawn=eq.false")[1]
+    assert [d["decided_by"] for d in mine] == [review.UIDS["commissioner"]]
+
+
+def test_a_team_owner_without_a_role_and_a_role_without_a_team_are_what_they_were(site):
+    assert site.person("T2", None)[1]["user"]["id"] == contracts.UIDS["owner"]
+    assert site.person(None, "commissioner")[1]["user"]["id"] == review.UIDS["commissioner"]
+    assert site.person(None, "app_admin")[1]["user"]["id"] == review.UIDS["app_admin"]
+    assert site.person(None, None)[1]["user"]["id"] == contracts.UIDS["stranger"]
+    assert site.rest(site.person("T2", None)[1], "GET", "review_open_fuzzy_matches") == (200, [])
+
+
+@pytest.mark.parametrize("sent", [
+    {"team": "NOT-A-TEAM", "role": None}, {"team": "T1", "role": "owner"}, {"team": None, "role": "app admin"},
+    {"team": 1, "role": None}, {"team": "T1"}, {"role": None}, {}, [], "T1", None,
+    {"team": "T1|commissioner", "role": None}, {"team": ["T1"], "role": None}, {"team": "", "role": None},
+])
+def test_an_unknown_pair_is_refused(site, sent):
+    status, _, body = site.call("POST", "/preview/session", sent)
+    assert status == 400 and b"access_token" not in body
+
+
+def test_a_body_that_is_not_json_is_refused(site):
+    assert site.call("POST", "/preview/session", b"not json", {"Content-Type": "application/json"})[0] == 400
+    assert site.call("POST", "/preview/session")[0] == 400
+
+
+def test_the_preview_calls_are_for_the_right_method_and_address(site):
+    assert site.call("GET", "/preview/session")[0] == 405
+    assert site.call("POST", "/preview/people", {})[0] == 405
+    assert site.call("POST", "/preview/bar.js", {})[0] == 405
+    assert site.call("GET", "/preview/nothing")[0] == 404
+    assert site.call("POST", "/preview/nothing", {})[0] == 404
+    send = {"team": None, "role": None}
+    assert site.call("POST", "/preview/session", send, {"Origin": "https://evil.example"})[0] == 403
+    assert site.call("POST", "/preview/session", send, {"Host": "evil.example"})[0] == 403
+    assert site.call("POST", "/preview/who", {"token": "x"}, {"Origin": "https://evil.example"})[0] == 403
+    assert site.call("POST", "/preview/session", send, {"Origin": site.origin})[0] == 200
+
+
+@pytest.mark.parametrize("team, role", [("T3", "commissioner"), ("T4", "app_admin"), (None, "commissioner"), ("T1", None),
+                                         (None, None)])
+def test_the_token_of_a_session_tells_who_it_is_and_its_refresh_token_gives_the_same_person(site, team, role):
+    session = site.person(team, role)[1]
+    status, _, body = site.call("POST", "/preview/who", {"token": session["access_token"]})
+    assert status == 200 and json.loads(body) == {"team": team, "role": role}
+    status, _, body = site.call("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": session["refresh_token"]})
+    again = json.loads(body)
+    assert status == 200 and again["user"]["id"] == session["user"]["id"]
+    assert json.loads(site.call("POST", "/preview/who", {"token": again["access_token"]})[2]) == {"team": team, "role": role}
+
+
+def test_the_choices_of_the_sign_in_page_tell_who_they_are_too(site):
+    expected = {"Owner of Test Team One": ("T1", None), "Commissioner of football": (None, "commissioner"),
+                "App admin": (None, "app_admin"), "Signed in, no team and no role": (None, None)}
+    for label, (team, role) in expected.items():
+        token = site.sign_in(label)["access_token"]
+        assert json.loads(site.call("POST", "/preview/who", {"token": token})[2]) == {"team": team, "role": role}
+
+
+@pytest.mark.parametrize("token", ["", "nonsense", "a.b.c", "a.b.p-!!", "a.b.fake-owner", 5, None])
+def test_a_token_that_is_not_of_the_preview_is_no_one(site, token):
+    status, _, body = site.call("POST", "/preview/who", {"token": token})
+    assert status == 200 and json.loads(body) is None
+
+
+def test_the_bar_s_tag_is_in_the_three_pages_once_and_in_no_other_served_file(site):
+    for file in sorted(site.frontend.iterdir()):
+        status, _, body = site.call("GET", f"/{file.name}")
+        assert status == 200
+        assert body.decode("utf-8", "replace").count(BAR_TAG) == (1 if file.name in ("app.html", "contracts.html", "review.html") else 0), file.name
+    served = site.get("/app.html")[1]
+    assert served.index(BAR_TAG) > served.index('src="app.js"') and BAR_TAG + "</body>" in served
+
+
+def test_the_bar_is_in_no_file_of_frontend():
+    for file in REAL_FRONTEND.iterdir():
+        if file.suffix in (".html", ".js", ".css"):
+            text = file.read_text(encoding="utf-8")
+            assert "preview/bar" not in text and "Local preview" not in text, file.name
+
+
+@pytest.mark.parametrize("name", ["app.html", "contracts.html", "review.html"])
+def test_a_page_with_no_place_for_the_tag_answers_500_and_names_it(site, name):
+    file = site.frontend / name
+    file.write_text(file.read_text(encoding="utf-8").replace("</body>", ""), encoding="utf-8")
+    status, text = site.get(f"/{name}")
+    assert status == 500 and name in text and "</body>" in text and "0 times" in text
+
+
+def test_a_page_with_two_places_for_the_tag_answers_500_too(site):
+    file = site.frontend / "review.html"
+    file.write_text(file.read_text(encoding="utf-8") + "\n</body>\n", encoding="utf-8")
+    status, text = site.get("/review.html")
+    assert status == 500 and "review.html" in text and "2 times" in text
+
+
+def test_the_bars_script_is_served_from_the_preview_with_no_address_of_the_real_backend(site):
+    status, headers, body = site.call("GET", "/preview/bar.js")
+    text = body.decode()
+    assert status == 200 and headers["content-type"].startswith("text/javascript") and headers["cache-control"] == "no-store"
+    assert BACKEND not in text and "innerHTML" not in text and "Local preview" in text
+    assert "/preview/people" in text and "/preview/session" in text and "/preview/who" in text
+
+
+def test_the_server_still_writes_no_file_when_a_person_is_chosen(site, tmp_path):
+    before = sorted(str(p) for p in tmp_path.rglob("*"))
+    site.person("T1", "commissioner")
+    site.get("/preview/bar.js")
+    site.get("/preview/people")
+    assert sorted(str(p) for p in tmp_path.rglob("*")) == before

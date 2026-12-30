@@ -687,6 +687,49 @@ def run_access_loads(dry_run: bool, no_commit: bool, only: set[str] | None,
     return {"name": ACCESS_STEP, "status": "ok" if ok else "failed", "detail": "\n".join(lines)}
 
 
+SHADOW_STEP = "roster_shadow"
+SHADOW_TIMEOUT_S = 300
+
+
+def run_roster_shadow(dry_run: bool, no_commit: bool, only: set[str] | None,
+                      groups: set[str] | None, since: datetime,
+                      run=subprocess.run) -> dict | None:
+    """The day's roster capture (#551 brief 3): `scripts/roster_shadow.py` saves
+    every roster in `ops.fact_roster_capture`. Like the access loads it is not a
+    step of any Chain, so a failure holds no Chain: its result stays out of
+    `results` and `plan_publish` and goes to the notice, the run log and the exit
+    code on its own, because a day not captured cannot be saved later. It runs
+    when no subset is named, or when `--steps` names it; never under --dry-run
+    (the plan is printed) or --no-commit. `since` is the instant the run began:
+    a reply saved before it is not of this run. Only its `[shadow]` lines (counts,
+    never a name or an id) are kept. Returns None when it does not run, else
+    {name, status, detail}."""
+    if (only or groups) and not (only and SHADOW_STEP in only):
+        return None
+    cmd = [str(VENV_PY), str(REPO / "scripts" / "roster_shadow.py"), "--since", since.isoformat()]
+    print(f"[step] {SHADOW_STEP} (no Chain): {' '.join(cmd[1:3])}")
+    if dry_run:
+        return {"name": SHADOW_STEP, "status": "dry-run", "detail": ""}
+    if no_commit:
+        print(f"[skip] {SHADOW_STEP} (--no-commit)")
+        return None
+    try:
+        proc = run(cmd, cwd=REPO, env={**os.environ, "PYTHONUTF8": "1"},
+                   capture_output=True, text=True, timeout=SHADOW_TIMEOUT_S)
+        ok = proc.returncode == 0
+        lines = [line.strip() for line in (proc.stdout or "").splitlines() if line.startswith(SHADOW_PREFIX)]
+        if not ok and not lines:
+            lines = [f"{SHADOW_PREFIX} capture stopped before it reported (exit {proc.returncode}); "
+                     "the capture is not confirmed"]
+    except subprocess.TimeoutExpired:
+        ok, lines = False, [f"{SHADOW_PREFIX} capture timed out after {SHADOW_TIMEOUT_S}s; "
+                            "the capture is not confirmed"]
+    for line in lines:
+        print(line)
+    print(f"[{'ok' if ok else 'FAIL'}] {SHADOW_STEP}")
+    return {"name": SHADOW_STEP, "status": "ok" if ok else "failed", "detail": "\n".join(lines)}
+
+
 def review_counts() -> dict:
     """Open rows per review queue, read from its ops table through the seam
     (#784). Never raises: a table that cannot be read counts -1."""
@@ -1591,7 +1634,8 @@ def held_lines(plan: dict | None) -> list[str]:
 def summarize(phase: str, week: str, results: list[dict], reviews: dict,
               commit_line: str, plan: dict | None = None,
               filed: dict | None = None, cadence: dict | None = None,
-              access: dict | None = None, retired: str | None = None) -> str:
+              access: dict | None = None, retired: str | None = None,
+              shadow: dict | None = None) -> str:
     lines = [f"**Pipeline {date.today().isoformat()}** — phase {phase}, week {week}"]
     if cadence:
         lines.append(f"🗓️ {cadence_line(cadence)}")
@@ -1602,6 +1646,8 @@ def summarize(phase: str, week: str, results: list[dict], reviews: dict,
     lines += [step_line(r) for r in results]
     if access:
         lines += access_result_lines(access)
+    if shadow:
+        lines += access_result_lines(shadow)
     if plan:
         lines.append("**Chains:**")
         lines += [f"✅ {c}: " + ("passed, not published" if c in plan.get("unpublished", ()) else "published")
@@ -1795,7 +1841,8 @@ def since_text(first: datetime | None, open_ended: bool) -> str:
 
 def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
                  commit_line: str, access: dict | None = None,
-                 warning: str | None = None, note: str = "", quiet: bool = True) -> str:
+                 warning: str | None = None, note: str = "", quiet: bool = True,
+                 shadow: dict | None = None) -> str:
     """The post of a failed run that starts a failure, changes its cause or
     follows a run that could not be read: what failed and nothing else
     (ADR-0015 as amended 2026-11-29, #785, and 2026-12-23, #876). `quiet` adds
@@ -1807,6 +1854,8 @@ def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
     lines += [step_line(r) for r in results if r["status"] in ("failed", "skipped")]
     if access and access["status"] == "failed":
         lines += access_result_lines(access)
+    if shadow and shadow["status"] == "failed":
+        lines += access_result_lines(shadow)
     lines += held_lines(plan)
     if commit_line.startswith("ABORTED"):
         lines.append(f"📦 {commit_line}")
@@ -2126,12 +2175,12 @@ def check_selection(raw_steps: str | None, raw_groups: str | None,
     """--steps and --group (#978): each comma list is split, spaces around a
     name dropped, and every name checked before anything runs. A step is
     known when `build_steps` holds it under any profile, or it is
-    `ACCESS_STEP`; a group, when a step holds it. Returns (only, groups,
+    `ACCESS_STEP` or `SHADOW_STEP`; a group, when a step holds it. Returns (only, groups,
     errors, notes): an empty or unknown name is an error that lists the names
     known; a known step that `profile` leaves out is a note."""
     built = build_steps(profile)
     every = {s["name"]: s for s in build_steps("dynasty")} | {s["name"]: s for s in build_steps(None)}
-    known_steps = sorted(set(every) | {ACCESS_STEP})
+    known_steps = sorted(set(every) | {ACCESS_STEP, SHADOW_STEP})
     known_groups = sorted({s["group"] for s in every.values() if s.get("group")})
     errors, notes, parsed = [], [], []
     for flag, raw, known in (("--steps", raw_steps, known_steps), ("--group", raw_groups, known_groups)):
@@ -2147,7 +2196,7 @@ def check_selection(raw_steps: str | None, raw_groups: str | None,
         parsed.append({n for n in names if n})
     only, groups = parsed
     if only:
-        built_names = {s["name"] for s in built} | {ACCESS_STEP}
+        built_names = {s["name"] for s in built} | {ACCESS_STEP, SHADOW_STEP}
         out = sorted(n for n in only if n in every and n not in built_names)
         if out:
             notes.append(f"{', '.join(out)} not built under --profile {profile or 'none'}, so not run")
@@ -2217,11 +2266,12 @@ def main() -> int:
     for line in notes:
         print(f"[info] {line}")
 
+    began = datetime.now(timezone.utc)
     runlog = etl_run_log.RunLog(args.trigger)
     session = None if args.dry_run else open_fantrax_session()
     logins: list[str] = []
     blocked: list[str] = []
-    access = None
+    access = shadow = None
     if not args.dry_run:
         runlog.start(etl_run_log.head_sha(REPO))
     try:
@@ -2241,6 +2291,7 @@ def main() -> int:
             print(f"[retired] {retired}")
         results = run_steps(steps, phase, only, args.dry_run, groups)
         access = run_access_loads(args.dry_run, args.no_commit, only, groups)
+        shadow = run_roster_shadow(args.dry_run, args.no_commit, only, groups, began)
         logins = fantrax_logins(session)
         blocked = fantrax_blocked(session)
         if session:
@@ -2314,12 +2365,13 @@ def main() -> int:
 
         failed = bool(plan and (plan["failed"] or plan.get("reload_refused"))) or any(
             r["status"] not in ("ok", "dry-run") for r in results) or bool(
-            access and access["status"] == "failed")
+            access and access["status"] == "failed") or bool(
+            shadow and shadow["status"] == "failed")
         code = 1 if failed or commit_line.startswith("ABORTED") else 0
 
         cadence["done"] = [] if args.no_commit or not cadence["week_key"] else close_steps_done(
             cadence, results, steps, plan, commit_line)
-        cause = (etl_run_log.failure_summary(results, plan, commit_line, blocked, access)
+        cause = (etl_run_log.failure_summary(results, plan, commit_line, blocked, access, shadow)
                  if code else None)
         if runlog.run_id:
             runlog.finish(
@@ -2352,7 +2404,7 @@ def main() -> int:
 
     try:
         summary = summarize(phase, week, results, reviews, commit_line, plan, filed, cadence,
-                            access, retired)
+                            access, retired, shadow)
         if blocked:
             summary = (f"⚠️ Fantrax login cap reached: {len(blocked)} step(s) blocked "
                        f"({', '.join(blocked)}); they catch up at the next run.\n{summary}")
@@ -2368,7 +2420,7 @@ def main() -> int:
 
             def failure(warning, note, quiet):
                 return failure_post(phase, week, results, plan, commit_line, access,
-                                    warning, note, quiet)
+                                    warning, note, quiet, shadow)
             try:
                 text = state_post(
                     code, cause, prior_run(history, runlog.run_id), history, runlog.run_id,

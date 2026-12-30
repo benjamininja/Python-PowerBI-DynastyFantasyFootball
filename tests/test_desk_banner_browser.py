@@ -314,7 +314,7 @@ def test_at_390_pixels_no_page_scrolls_sideways_and_every_tab_and_button_is_44_p
         context.close()
 
 
-PORTAL = "https://spunkyllama.github.io/hod-decision-engine/"
+PORTAL = "https://dynastydickz.pages.dev/"
 SIGNED_IN = "owner_commissioner_and_admin"
 
 
@@ -327,7 +327,7 @@ def _answer_the_portal(context, site):
         route.fulfill(status=200, content_type="text/html",
                       body=f'<!DOCTYPE html><title>portal</title><a id="back" href="{site}/app.html">GM Desk</a>')
 
-    context.route("https://spunkyllama.github.io/**", answer)
+    context.route("https://dynastydickz.pages.dev/**", answer)
     return hits
 
 

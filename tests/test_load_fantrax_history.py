@@ -1194,3 +1194,93 @@ class TestTeamNameCrosswalk:
                                TRADE_ROWS[1][5], "3", 2]], columns=lf.COLUMNS["TRADE"] + ["line"])
         lf.trade_rows(frame, TestIds().names(), {}, {}, [], {}, left)
         assert left == [(2027, 1)]
+
+
+def older(n, day="Fri Sep 11, 2026"):
+    """`n` made-up trades of a filler player to Team Alpha, one minute apart, all
+    before the stored trade of TRADE_ROWS (Sep 25)."""
+    teams = range(4, 4 + n)                 # Team 03 is "Team Charlie" in this league
+    # A ring: each team passes its one filler to the next, so every team still holds one.
+    return [[f"Filler {i:02d}", "NYG", "TE", f"Team {i:02d}", f"Team {4 + (i - 3) % n:02d}",
+             f"{day}, 10:{i:02d}AM", "1"] for i in teams]
+
+
+class TestOlderTrades:
+    """#1181: a download of every submitted trade, not the completed ones."""
+
+    LOG = pd.DataFrame({"event_date": pd.to_datetime(["2026-09-25 15:30:40", "2026-09-25 15:30:50",
+                                                      "2026-09-20 08:00:00"])})
+
+    def test_none_are_older(self):
+        assert lf.older_trades([pd.Timestamp("2026-09-26 09:00")], self.LOG) == 0
+        assert lf.older_trades([], self.LOG) == 0
+
+    def test_some_are_older_and_not_stored(self):
+        minutes = [pd.Timestamp("2026-09-11 10:03"), pd.Timestamp("2026-09-12 10:04"),
+                   pd.Timestamp("2026-09-20 08:00"), pd.Timestamp("2026-09-26 09:00")]
+        assert lf.older_trades(minutes, self.LOG) == 2          # the stored minute and the newer one: not counted
+
+    def test_no_log_or_an_empty_one_gives_zero(self):
+        minutes = [pd.Timestamp("2026-09-11 10:03")]
+        assert lf.older_trades(minutes, None) == 0
+        assert lf.older_trades(minutes, self.LOG.iloc[0:0]) == 0
+
+    def test_a_trade_at_the_newest_stored_minute_is_counted_only_when_not_stored(self):
+        assert lf.older_trades([pd.Timestamp("2026-09-25 15:30")], self.LOG) == 0   # stored, by the minute
+        log = pd.DataFrame({"event_date": pd.to_datetime(["2026-09-25 15:30:40", "2026-09-10 08:00:00"])})
+        assert lf.older_trades([pd.Timestamp("2026-09-25 15:30")], log) == 0        # the newest itself
+
+    def test_a_trade_newer_than_the_newest_is_not_counted(self):
+        assert lf.older_trades([pd.Timestamp("2026-09-25 15:31")], self.LOG) == 0
+
+    def test_two_legs_of_one_minute_count_once(self):
+        at = pd.Timestamp("2026-09-11 10:03")
+        assert lf.older_trades([at, at, pd.Timestamp("2026-09-11 10:03")], self.LOG) == 1
+
+    def test_the_limit_is_not_zero(self):
+        assert lf.OLDER_TRADES_MAX == 3
+
+    def stored_then(self, data, n, **kw):
+        download(data / "raw", "20261121_0800")
+        run(data, "--write")
+        download(data / "raw", "20261128_0752", trades=TRADE_ROWS + older(n), **kw)
+
+    def test_four_older_trades_warn_in_a_shadow_run_and_end_well(self, data, capsys):
+        self.stored_then(data, 4)
+        capsys.readouterr()
+        result = run(data)
+        out = capsys.readouterr().out
+        assert result["older_trades"] == 4
+        assert "[warn] 4 trade(s) are older than the newest stored one and are not in the store" in out
+        assert "completed trades only" in out
+
+    def test_four_older_trades_refuse_write_and_leave_the_store(self, data, capsys):
+        self.stored_then(data, 4)
+        before = store_bytes(data)
+        with pytest.raises(SystemExit, match=r"\[error\] --write: 4 trade\(s\) are older.*[Nn]othing written"):
+            run(data, "--write")
+        assert store_bytes(data) == before
+
+    def test_three_older_trades_write_and_the_count_stands(self, data, capsys):
+        self.stored_then(data, 3)
+        capsys.readouterr()
+        result = run(data, "--write")
+        out = capsys.readouterr().out
+        assert result["older_trades"] == 3
+        assert "[info] 3 trade(s) are older than the newest stored one and are not in the store" in out
+        assert "[warn] 3 trade(s)" not in out
+        assert "[ok] written" in out or "[warn] written" in out
+
+    def test_a_trade_left_out_for_a_name_is_not_counted(self, data):
+        self.stored_then(data, 3, claims=CLAIM_ROWS)
+        extra = ["Nobody Known", "SEA", "TE", "Team 04", "Team 05", "Fri Sep 11, 2026, 11:00AM", "1"]
+        download(data / "raw", "20261129_0900", trades=TRADE_ROWS + older(3) + [extra])
+        assert run(data)["older_trades"] == 3
+
+    def test_the_output_names_no_team_or_player(self, data, capsys):
+        self.stored_then(data, 4)
+        capsys.readouterr()
+        run(data)
+        out = capsys.readouterr().out
+        for value in ("Team ", "Filler", "Drafted", "A03", "t03", "2026-09-11"):
+            assert value not in out

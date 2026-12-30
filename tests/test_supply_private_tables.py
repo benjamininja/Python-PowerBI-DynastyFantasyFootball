@@ -28,7 +28,7 @@ compare = importlib.import_module("compare_loader_output")
 rt = importlib.import_module("02d_fact_roster_transactions")
 
 PRIVATE = ("dim_fantrax_crosswalk_override", "fact_startup_draft_slot", "dim_startup_draft_scorer",
-           "dim_fantasy_team_alias")
+           "dim_fantasy_team_alias", "fact_roster_capture")
 NOTE = "SYNTHETIC NOTE about Pat Invented"
 TEAM_NAME = "SYNTHETIC TEAM NAME"
 

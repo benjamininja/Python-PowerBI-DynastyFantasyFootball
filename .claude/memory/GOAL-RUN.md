@@ -204,6 +204,9 @@ Three managers run side by side, on one role text
   dff-planner while the docs lane has no manager. A ticket of a lane with
   no manager running goes to the planner. dff-docs-manager adds a new
   lane's row.
+- **At a lane's end,** where the shared file names the general manager,
+  dff-planner takes the open items; at the end of the docs lane they go to
+  the holder named for its shared jobs.
 - **A file of another lane:** a PR changes it only where the ticket or its
   brief names it. A line or two there needs no split of the ticket. A PR
   that makes a note in `docs/reference/` untrue corrects it, whatever its

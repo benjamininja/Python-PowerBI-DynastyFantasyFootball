@@ -1974,6 +1974,50 @@ def test_the_team_name_crosswalk_key_widens_over_stored_rows_and_then_holds_a_na
             admin.execute(f"DROP DATABASE IF EXISTS {name}")
 
 
+CAPTURE_INSERT = ("INSERT INTO ops.fact_roster_capture (captured_at, capture_date, season_id, conference, "
+                  "scorer_id, team_key, pool_captured_at) VALUES (%s, '2026-12-30', '2026-2027', 'A', %s, %s, %s)")
+CAPTURE_AT = "2026-12-30 14:00:00+00"
+
+
+def test_the_roster_capture_is_private_keeps_a_player_on_no_team_and_refuses_a_repeat_and_a_stray_team(conn):
+    """#551 brief 3: the daily capture of every roster, kept and never overwritten."""
+    key = conn.execute(
+        "SELECT array_agg(a.attname ORDER BY k.n) FROM pg_index i "
+        "CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, n) "
+        "JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum "
+        "WHERE i.indrelid = 'ops.fact_roster_capture'::regclass AND i.indisprimary").fetchone()[0]
+    assert key == ["captured_at", "conference", "scorer_id"]
+    nullable = {c for c, n in conn.execute(
+        "SELECT column_name, is_nullable FROM information_schema.columns "
+        "WHERE table_schema = 'ops' AND table_name = 'fact_roster_capture'").fetchall() if n == "YES"}
+    assert nullable == {"team_key", "roster_slot", "salary", "contract_id", "pool_status"}
+    assert conn.execute("SELECT relrowsecurity FROM pg_class WHERE oid = 'ops.fact_roster_capture'::regclass"
+                        ).fetchone()[0]
+    assert conn.execute("SELECT confrelid::regclass::text FROM pg_constraint "
+                        "WHERE conname = 'fact_roster_capture_team_key_fkey'").fetchone() == ("football.dim_fantasy_teams",)
+    assert not conn.execute("SELECT count(*) FROM pg_constraint WHERE conrelid = 'ops.fact_roster_capture'::regclass "
+                            "AND contype = 'c'").fetchone()[0]
+    for role, privilege, expected in (("etl_writer", "SELECT,INSERT,UPDATE,DELETE", True),
+                                      ("etl_reader", "SELECT", True), ("etl_reader", "INSERT,UPDATE,DELETE", False),
+                                      ("anon", "SELECT,INSERT,UPDATE,DELETE", False),
+                                      ("authenticated", "SELECT,INSERT,UPDATE,DELETE", False)):
+        assert conn.execute("SELECT has_table_privilege(%s, 'ops.fact_roster_capture', %s)",
+                            (role, privilege)).fetchone()[0] is expected, (role, privilege)
+    conn.execute("INSERT INTO football.dim_fantasy_teams (team_key) VALUES ('T')")
+    conn.execute(CAPTURE_INSERT, (CAPTURE_AT, "s1", "T", CAPTURE_AT))
+    conn.execute(CAPTURE_INSERT, (CAPTURE_AT, "s2", None, CAPTURE_AT))
+    conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        with conn.transaction():
+            conn.execute(CAPTURE_INSERT, (CAPTURE_AT, "s1", "T", CAPTURE_AT))
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        with conn.transaction():
+            conn.execute(CAPTURE_INSERT, (CAPTURE_AT, "s3", "NOPE", CAPTURE_AT))
+    with pytest.raises(psycopg.errors.NotNullViolation):
+        with conn.transaction():
+            conn.execute(CAPTURE_INSERT, (CAPTURE_AT, "s4", "T", None))
+
+
 def test_the_league_table_and_the_team_list_are_unreadable_and_unwritable_to_every_role_but_their_owner(conn):
     _roles_world(conn)
     uid = PERSONAS["commissioner"][0]
