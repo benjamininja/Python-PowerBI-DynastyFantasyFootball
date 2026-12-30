@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 17:05 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is green at `a95a2be`.
+**Saved:** 2026-12-30, 17:12 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `8029f00` (PR #1199); its `tests` run was not finished at this save.
 
 ### Next (in order)
 
 1. **PR #1196** (#1182, medium): Green at `1027bae`, F12 closed (issuecomment-8228343084). It waits for Ben's word alone. The ticket stays open until Ben has used the icon: his step comes to the queue after the merge.
-2. **PR #1199** (#1194, low): the two mends at `c20310d` are read and right. Once `storage-pg` is green there: the re-proof, then the merge on Green alone.
-   **PR #1197** (#1109, low): the two mends at `1055a5b` are read and right. Once its checks are green: the re-proof, then Ben's word, asked with #1196 in one question.
+2. **PR #1197** (#1109, low): the two mends at `1055a5b` are read and right. The re-proof goes up once `storage-pg` is green there; then Ben's word, asked with #1196 in one question. One merge at a time, each after `main`'s `tests` are green.
+   **After the merges:** one line to dff-docs-manager for its pull, which holds #1199 too; without it Ben's icon has no script to start.
 3. **#1006:** at the next `count-hand-load`, is the count of older trades 3 or less for the right file (issuecomment-8226263787)?
 4. **#1135** (low, in Ready), then **#1173** (low): #1125 is closed.
 5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** #1109 has the turn (In flight). Then #1147 part 1 (Ben's go for both parts: its issuecomment-8227578716; it waits for #1106 too), #1111, #1041, #1130, #981, #719 with #720, #996.
@@ -33,8 +33,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 - `e1182-upload-icon` (#1182, medium): session `ebea4449-caf7-4b94-ba04-e3451dfd0ba4`. It has reported PR #1196 and is idle.
 - `e1109-red-post-cause` (#1109, low, no go needed): session `de5b6234-e8c8-4afa-83af-bceac2ef747e`, dispatched on 2026-12-30. It holds the turn on `scripts/run_pipeline.py`. PR #1197 at `1055a5b`.
-- `e1194-pool-exit` (#1194, low, no go needed): session `3f30001b-012e-4ea3-9669-219f99a9db36`, dispatched on 2026-12-30. It takes no turn. PR #1199 at `c20310d`.
-- Open PRs of this lane: #1196, #1197 and #1199, all at this manager. Two builders at work at most; no new one starts before two of these three have ended.
+- Open PRs of this lane: #1196 and #1197, both at this manager. Two builders at work at most; #1106 starts once one of these two has ended.
 - Worktrees, 16:58 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
@@ -56,7 +55,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 Each word of Ben's stands on its PR or ticket.
 
-- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175, #1177, #1192 on Ben's word; #1171, #1179, #1185 and #1191 on Green alone.
+- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175, #1177, #1192 on Ben's word; #1171, #1179, #1185, #1191 and #1199 on Green alone.
 - Other decisions: #1045, #558, #551, #1040, #953; career games count (#544 issuecomment-8224858543); dff-planner's rulings on #1056 and PR #1171.
 
 ## Reference
