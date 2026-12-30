@@ -9,11 +9,11 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 16:11Z, session 156c1f5d-53fa-4d19-a796-1ec256553c54, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted. No question is open in the chat, and no background run or subagent is at work. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). All three managers were reset between 15:42Z and 15:44Z by this planner and are at work, not prepared: none needs a reset until it says so. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 82 lines, 8,572 bytes.
+**Saved:** 2026-12-30, 16:11Z, corrected 16:18Z, session 156c1f5d-53fa-4d19-a796-1ec256553c54, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted. No question is open in the chat, and no background run or subagent is at work. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). All three managers were reset between 15:42Z and 15:44Z by this planner, and dff-app-manager again at 16:18Z. All are at work: none needs a reset until it says that it is prepared. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 82 lines, 8,572 bytes.
 
 ### Next (in order)
 
-Between two items: `waits:planner`, issues and PRs.
+Between two items: `waits:planner`, issues and PRs. **First: #1195** (from the review of PR #1192) needs its tier, lane, milestone and a ruling.
 
 1. **Ben's trade file (#1006).** Unchanged at 16:10Z: the file in `upload` is still the list of all offers (316 rows, the same bytes as the kept copy). When he says it is saved, or when it changes on the PC: count its rows, counts only (issuecomment-8225045091). About 196 rows and no older trade that the log lacks: write on #1006 that it is right, and tell Ben to go on with his queue entry.
 2. **#1106 with #1193** (its page half, low, lane app, filed 2026-12-30, blocked by #1106): Ben's go for both is asked in one Decision in the queue. On a go: write it on both, take the entry out; #1106 waits for its turn on `docs/data_model.yml` and one migration, #1193 for #1106.
@@ -41,7 +41,7 @@ The order of all work: #884 issuecomment-8046088876, 8070080540, 8092449588, 809
 | Lane | In flight | Next, in order | Waits |
 |---|---|---|---|
 | etl | #1004 (PR #1191), #484 with #997 (PR #1192), #1182. Open until a run or a step of Ben's shows the result: #394, #522, #551, #558, #953, #1006, #1060, #1079, #1125 | In Ready: #1135 (after #1125). Then #1194 (after #1004), #1173, #1106 (no go yet). By turn on `run_pipeline.py`: #1109, #1147, #1111, #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1128, #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
-| app | #1107 PR 2 (PR #1184, with its builder), #1164 (PR #1186, Ben's merge word is given) | #1107 PR 3, #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1169, #1178 |
+| app | #1107 PR 2 (PR #1184, with its builder), #1164 (PR #1186 merged; open until Ben has used the role switch once) | #1107 PR 3, #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1169, #1178 |
 | docs | none | none | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
 
 Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679, #680, #681, #877, #906, #1030.
