@@ -762,11 +762,12 @@ def rollover_label_findings(roster: pd.DataFrame, labels: pd.DataFrame, periods:
     return out
 
 
-CLAIM, UNKNOWN, TRADE_IN = "claim", "unknown", "trade"   # fact_fantasy_teams.acquired_method
+CLAIM, DROP = "claim", "drop"   # fact_roster_transactions.event_type
 
 
 def claimed_contract_findings(roster: pd.DataFrame, labels: pd.DataFrame, seasons: pd.DataFrame,
-                              teams: pd.DataFrame, contracts: pd.DataFrame) -> list[tuple[str, str]]:
+                              teams: pd.DataFrame, contracts: pd.DataFrame,
+                              ledger: pd.DataFrame) -> list[tuple[str, str]]:
     """After the rollover (#1004, #553): a copy that came in from the pool after
     the season changed starts a new contract, so Fantrax should show `FA` at
     `min_salary` of `dim_contract`'s `FA` row. One finding per copy that shows
@@ -781,14 +782,21 @@ def claimed_contract_findings(roster: pd.DataFrame, labels: pd.DataFrame, season
     is not looked at: that player was on a roster on March 1 and keeps his
     contract if he is dropped and claimed again.
 
-    Of those, by `acquired_method`: a `claim` dated in the roster's season is
-    looked at; `unknown` and `trade` are looked at before the first draft of the
-    year (`FIRST_DRAFT_2027`, read on the New York clock at the roster's read
-    time), because only a claim brings in a player from the pool, and from that
-    day on are counted as "can't tell"; any draft or auction kind is not looked at.
+    Of those, by how the player left the pool (#1194), not by `acquired_method`:
+    his first move of the roster's season in the ledger (`fact_roster_transactions`,
+    that `scorer_id`, the teams of that Conference, by `event_seq`), leaving out
+    a `drop` dated before the first draft of the year (`FIRST_DRAFT_2027`) that
+    is his first move there (the release of a copy held over March 1). A first
+    move dated before that day, whatever its kind, or a `claim` from that day on,
+    is looked at; any other kind from that day on is not (a draft or an auction:
+    his contract goes with him). With no move left, the copy is looked at when
+    the roster was read before that day (New York clock), and from that day on
+    counted as "can't tell".
 
-    NotComparable: the cases of `_after_rollover`, or `dim_contract` holds no
-    minimum salary for `FA`. One line of counts is logged once something was
+    NotComparable: the cases of `_after_rollover`, `dim_contract` holds no
+    minimum salary for `FA`, or the roster was read on or after the first draft
+    day and its `ledger_captured_at` is before it (the claims of March and April
+    are not in the ledger yet). One line of counts is logged once something was
     compared; findings name the scorer id and the team key, never a player."""
     season, read, expected, spans = _after_rollover(roster, labels, seasons)
     free_agent = contracts[contracts["contract_id"] == rollover.FA]
@@ -798,7 +806,26 @@ def claimed_contract_findings(roster: pd.DataFrame, labels: pd.DataFrame, season
     conference = dict(zip(teams["team_key"], teams["conference"]))
     ended = {(conference.get(r.team_key), r.scorer_id): r for r in expected.itertuples(index=False)}
     pool = (rollover.LET_GO, rollover.NO_CHOICE, rollover.NOT_APPLICABLE)
-    after_draft = read.tz_convert(cap.LEAGUE_TZ).date() >= rollover.FIRST_DRAFT_2027
+    draft_day = rollover.FIRST_DRAFT_2027
+    after_draft = read.tz_convert(cap.LEAGUE_TZ).date() >= draft_day
+    if after_draft:
+        stamp = pd.to_datetime(roster["ledger_captured_at"], utc=True).max()
+        if pd.isna(stamp) or stamp.tz_convert(cap.LEAGUE_TZ).date() < draft_day:
+            raise NotComparable("the ledger was captured before the first draft day: the claims of "
+                                "March and April are not in it yet")
+    moves = ledger[ledger["season_id"] == season].assign(
+        conference=lambda d: d["team_key"].map(conference)).sort_values("event_seq", kind="stable")
+    first_move: dict = {}
+    seen: set = set()
+    for m in moves.itertuples(index=False):
+        key = (m.conference, m.scorer_id)
+        opening = key not in seen
+        seen.add(key)
+        if key in first_move:
+            continue
+        if opening and m.event_type == DROP and pd.Timestamp(m.event_date).date() < draft_day:
+            continue                                # a held-over copy's release, left out
+        first_move[key] = m
     n = {"looked": 0, "filed": 0, "tell": 0}
     out = []
     for r in roster.itertuples(index=False):
@@ -810,14 +837,12 @@ def claimed_contract_findings(roster: pd.DataFrame, labels: pd.DataFrame, season
         row = ended.get((home, r.scorer_id))
         if row is not None and (row.decision not in pool or (row.team_key == r.team_key and not in_season)):
             continue
-        if r.acquired_method == CLAIM:
-            if not in_season:
-                continue
-        elif r.acquired_method in (UNKNOWN, TRADE_IN):
+        move = first_move.get((home, r.scorer_id))
+        if move is None:
             if after_draft:
                 n["tell"] += 1
                 continue
-        else:
+        elif pd.Timestamp(move.event_date).date() >= draft_day and move.event_type != CLAIM:
             continue
         n["looked"] += 1
         right_label = r.contract_id == rollover.FA
@@ -968,7 +993,8 @@ DOMAIN_CHECKS = [
     DomainCheck("claimed_contract", "review", "fact_fantasy_teams",
                 lambda load: claimed_contract_findings(
                     load("fact_fantasy_teams"), load("fact_rollover_label"), load("dim_season"),
-                    load("dim_fantasy_teams"), load("dim_contract"))),
+                    load("dim_fantasy_teams"), load("dim_contract"),
+                    load("fact_roster_transactions"))),
     DomainCheck("team_cap", "gate", "fact_team_cap",
                 lambda load: team_cap_errors(load("fact_team_cap"), load("fact_fantasy_teams"),
                                              load("fact_dead_money"), load("dim_fantasy_teams"),
