@@ -11,7 +11,7 @@
 # a Chain can't be published by hand. The monthly hand load of the transaction
 # history (#1006) has two options: count-hand-load stores nothing in the ledger,
 # store-hand-load stores it. Both bring the owner's two Fantrax files from his
-# private repository dynasty-hand-load with scripts/hand_load_files.py (a token
+# private repository DeadMoney_FantasyFootball_Private with scripts/hand_load_files.py (a token
 # of the App for that one repository), run scripts/hand_load.py on them, and put
 # his list of team names and the list of the rows the load left out back. The Fantrax key goes to those two steps alone. It is
 # not a Daily Run: it has its own concurrency group, apart from the
@@ -143,7 +143,7 @@ jobs:
         with:
           client-id: ${{ vars.ETL_APP_CLIENT_ID }}
           private-key: ${{ secrets.ETL_APP_PRIVATE_KEY }}
-          repositories: dynasty-hand-load
+          repositories: DeadMoney_FantasyFootball_Private
           permission-contents: write
 
       - name: Bring the two files from the hand-load repository
@@ -151,7 +151,7 @@ jobs:
         if: inputs.step == 'count-hand-load' || inputs.step == 'store-hand-load'
         env:
           GH_TOKEN: ${{ steps.hand-load-token.outputs.token }}
-          HAND_LOAD_REPO: ${{ github.repository_owner }}/dynasty-hand-load
+          HAND_LOAD_REPO: ${{ github.repository_owner }}/DeadMoney_FantasyFootball_Private
         run: python scripts/hand_load_files.py fetch --to "${RUNNER_TEMP}/hand-load"
 
       - name: Count the hand load, nothing stored in the ledger
@@ -188,5 +188,5 @@ jobs:
         if: (inputs.step == 'count-hand-load' || inputs.step == 'store-hand-load') && !cancelled() && steps.hand-load-fetch.outcome == 'success'
         env:
           GH_TOKEN: ${{ steps.hand-load-token.outputs.token }}
-          HAND_LOAD_REPO: ${{ github.repository_owner }}/dynasty-hand-load
+          HAND_LOAD_REPO: ${{ github.repository_owner }}/DeadMoney_FantasyFootball_Private
         run: python scripts/hand_load_files.py save

@@ -311,7 +311,7 @@ Today's list:
 - `count-hand-load`, then `store-hand-load`: the monthly load of the league's
   transaction history (#1006). The owner drags the two files saved from
   Fantrax's Transactions history page into his private repository
-  `dynasty-hand-load`; `scripts/hand_load_files.py` brings the newest of each
+  `DeadMoney_FantasyFootball_Private`; `scripts/hand_load_files.py` brings the newest of each
   to the runner, with the token of the GitHub App for that repository alone.
   `scripts/hand_load.py` then prints counts and stores no transaction, though it
   does refresh the current rosters in the database, and it stores the owner's
