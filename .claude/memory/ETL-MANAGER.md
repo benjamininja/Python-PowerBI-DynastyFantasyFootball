@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 16:25 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. **Prepared, at the size alarm of 300K.** No compact since the clear. Two builders are listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `cdf69e1` (PR #1191); its `tests` run was not finished at 16:25 UTC. This block: 57 lines, 5,548 bytes.
+**Saved:** 2026-12-30, 16:27 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. **Prepared, at the size alarm of 300K.** No compact since the clear. Two builders are listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `cdf69e1` (PR #1191); its `tests` run was not finished at 16:25 UTC. This block: 57 lines, about 5,500 bytes.
 
 ### Next (in order)
 
-1. **PR #1192** (#484 with #997, low) at `d14e496`: reviewed twice, no blocking finding (issuecomment-8226906590); its three mends are read (the last comment there); dff-planner's read: no breach (issuecomment-8226875849). `storage-pg` was still running at 16:23 UTC, and its builder reports once it is green. Next: the re-proof, then Ben's word by button (`docs/`, `data/README.md`), then the merge once `main`'s `tests` are green at its newest commit. F4 is #1195.
+1. **PR #1192** (#484 with #997, low) at `d14e496`: reviewed twice, no blocking finding (issuecomment-8226906590); its three mends are read (the last comment there); dff-planner's read: no breach (issuecomment-8226875849). Its builder reported it green at this head, merge state `CLEAN`. Next: the re-proof, then Ben's word by button (`docs/`, `data/README.md`), then the merge once `main`'s `tests` are green at its newest commit. F4 is #1195.
 2. **PR #1196** (#1182, medium) at `f272a54`: two blocking findings, F1 and F2 (issuecomment-8227231699). Its builder answers once and pushes. Next: a fresh reviewer re-checks F1 and F2, the ruling, the re-proof, Ben's word (`CONTRIBUTING.md`). The ticket stays open until Ben has used the icon: his step comes to the queue after the merge.
 3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 16:23 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
@@ -35,7 +35,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 ### In flight
 
-- `e484-one-draftsharks-step` (#484 with #997, low): session `b142d5b7-77a7-4222-8cc2-ed3542cb6a4f`. The mends are pushed; it waits for CI.
+- `e484-one-draftsharks-step` (#484 with #997, low): session `b142d5b7-77a7-4222-8cc2-ed3542cb6a4f`. It has reported and is idle.
 - `e1182-upload-icon` (#1182, medium): session `ebea4449-caf7-4b94-ba04-e3451dfd0ba4`. It answers the review of its PR.
 - Open PRs of this lane: #1192 at `d14e496`, #1196 at `f272a54`. Two builders at work at most.
 - Worktrees, 16:25 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
