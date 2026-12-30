@@ -201,7 +201,36 @@ def test_a_player_row_carries_the_fields_the_page_prints(monkeypatch):
     p = _players(_run(monkeypatch), "T1")["s1"]
     assert p == {"scorer_id": "s1", "name": "Pat Placeholder", "position": "WR", "nfl_team": "AAA", "age": 26,
                  "contract_id": "FA", "salary": 5.0, "roster_slot": "Starter", "price": 7.0,
-                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None, "minor_games": None}
+                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None, "minor_games": None,
+                 "seasons": 1, "seasons_if_kept": 2}
+
+
+def test_seasons_counts_this_season_total_years_minus_contract_year_plus_one(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert (t1["s2"]["seasons"], t1["s3"]["seasons"], t1["s4"]["seasons"]) == (2, 1, 1)
+    assert all(p["seasons_if_kept"] is None for p in t1.values() if p["contract_id"] != "FA")
+
+
+def test_an_fa_copy_is_on_this_season_only_and_holds_the_x_contract_season_more_once_kept(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert (t1["s1"]["seasons"], t1["s1"]["seasons_if_kept"]) == (1, 2)
+    assert (t1["s7"]["seasons"], t1["s7"]["seasons_if_kept"]) == (1, 2)
+
+
+def test_a_minor_has_the_seasons_of_the_first_year_of_1st_and_none_where_it_is_not_held(monkeypatch):
+    assert _players(_run(monkeypatch), "T1")["s5"]["seasons"] == 2
+    tables = _tables()
+    tables["dim_contract"] = tables["dim_contract"][~tables["dim_contract"]["contract_id"].isin(["1st", "X"])]
+    out = _run(monkeypatch, tables)
+    t1 = _players(out, "T1")
+    assert t1["s5"]["seasons"] is None and t1["s2"]["seasons"] is None
+    assert (t1["s1"]["seasons"], t1["s1"]["seasons_if_kept"]) == (1, None)
+
+
+def test_a_contract_with_no_term_has_no_seasons():
+    assert contracts._seasons_left("Odd", {"Odd": (None, None)}) is None
+    assert contracts._seasons_left(float("nan"), {}) is None
+    assert contracts._seasons_left("Odd", {"Odd": (3, 2)}) is None
 
 
 def test_an_age_is_whole_years_to_the_day_and_null_when_the_date_is_missing_or_bad(monkeypatch):

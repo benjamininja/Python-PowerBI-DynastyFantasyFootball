@@ -97,11 +97,13 @@ def _team_position_strength(stance: str, positions: list[str], roster: pd.DataFr
     # Worked out before the fill below: after it a missing value and a value of 0
     # look the same, and a position with no value at all would read as a tie.
     has_values = r["value"].notna().groupby(r["position_group"]).any()
+    # A copy with no value of its own is counted in the average as 0 but not in valued_count (#1107, F4).
+    r["has_own_value"] = r["value"].notna()
     r["value"] = r["value"].fillna(0)
 
     agg = (
-        r.groupby(["team_key", "position_group"])["value"]
-        .agg(avg_value="mean", valued_count="size")
+        r.groupby(["team_key", "position_group"])
+        .agg(avg_value=("value", "mean"), valued_count=("has_own_value", "sum"))
         .reset_index()
     )
     # A team with zero rostered players at a position produces no group

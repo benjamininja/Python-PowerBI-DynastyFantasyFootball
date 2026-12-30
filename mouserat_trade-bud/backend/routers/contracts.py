@@ -37,6 +37,8 @@ SOON_DAYS = 7
 # (notebooks/02j_nflverse_minor_eligibility.GAMES_LIMIT; the backend may not import it, a test holds the two equal).
 GAMES_LIMIT = 20
 FA_CONTRACT = "FA"
+FIRST_CONTRACT = "1st"
+KEPT_CONTRACT = "X"
 FA_KIND = "fa_keep"
 # The four words of fact_rollover_label.decision, held equal to the table's check by a test.
 DECISIONS = da.ROLLOVER_DECISIONS
@@ -230,6 +232,38 @@ def _minor_games(contract_id, copy_moves: list[dict], gsis_id, counts: dict[str,
             "left": None if played is None else max(0, GAMES_LIMIT - played)}
 
 
+def _terms() -> dict[str, tuple[int | None, int | None]]:
+    """contract_id -> (contract_year, total_years) from the published dim_contract."""
+    table = da.read_parquet("dim_contract").dropna(subset=["contract_id"])
+    year = pd.to_numeric(table["contract_year"], errors="coerce")
+    total = pd.to_numeric(table["total_years"], errors="coerce")
+    return {str(c): (None if pd.isna(y) else int(y), None if pd.isna(t) else int(t))
+            for c, y, t in zip(table["contract_id"], year, total)}
+
+
+def _seasons_left(contract_id, terms: dict) -> int | None:
+    """The seasons a contract still runs, this one counted: total_years minus contract_year plus 1.
+    An FA copy has no term and is on this season only (1). A Minor has no contract year: his three
+    seasons start on 1st, so his count is that of the first year of 1st (its total_years). None for
+    a contract dim_contract does not hold or holds with no term. Worked out here so the page adds up nothing."""
+    if contract_id == FA_CONTRACT:
+        return 1
+    if contract_id == da.MINOR_CONTRACT:
+        year, total = 1, terms.get(FIRST_CONTRACT, (None, None))[1]
+    else:
+        year, total = terms.get(contract_id, (None, None))
+    return None if year is None or total is None or total < year else total - year + 1
+
+
+def _seasons_if_kept(contract_id, terms: dict) -> int | None:
+    """For an FA copy only: the seasons it would hold once kept, this one and the X season. None
+    for any other copy, and where dim_contract does not give the X contract a term."""
+    if contract_id != FA_CONTRACT:
+        return None
+    kept = _seasons_left(KEPT_CONTRACT, terms)
+    return None if kept is None else _seasons_left(FA_CONTRACT, terms) + kept
+
+
 def _after_kept(figure: dict | None, players: list[dict]) -> dict | None:
     """The team's entry of da.next_cap_room_after_kept_free_agents, with the name of each
     kept player who has no price (the page names him). None when the table has no row of the team."""
@@ -292,6 +326,7 @@ def contracts() -> dict:
     decided_somewhere = da.has_published_decision(da.rollover_labels(season_id))
     after_kept = da.next_cap_room_after_kept_free_agents(season_id)
     today = _today()
+    terms = _terms()
 
     listed = set(teams["team_key"])
     by_team: dict[str, list[dict]] = {}
@@ -328,6 +363,8 @@ def contracts() -> dict:
             "due": fa or bool(copy_moves) or decided,
             "rollover": published,
             "minor_games": _minor_games(row.contract_id, copy_moves, _text(row.newest_gsis_id), game_counts),
+            "seasons": _seasons_left(row.contract_id, terms),
+            "seasons_if_kept": _seasons_if_kept(row.contract_id, terms),
         })
 
     league = [p for rows in by_team.values() for p in rows]
