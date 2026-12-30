@@ -13,7 +13,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Next (in order)
 
 1. **`main`'s `tests` runs at `5457b85`** (run 52793206767, the merge of PR #1184) **and at `d5da67a`** (run 52793220581, the etl lane's merge right after it) were still running at the save: read their ends once. Red means a revert PR and an Action for Ben. The live site holds the new table; a look at it signed in is still due, in Ben's own open tab (the rule in `GOAL-RUN-MERGE.md`).
-2. **#1107, PR 3 of 3, on brief 3, is dispatched:** `a1107-team-page`. At its PR: the code review, the re-proof with the list of roles, the local preview for Ben, then his merge word. F4, F7 and the second half of F6 of PR #1184's review are open and advisory; dff-planner decides on #1107 if they go into brief 3 (asked in issuecomment-8227666339). The ticket closes when Ben has seen the page in the preview and the live page was opened once.
+2. **#1107, PR 3 of 3, on brief 3, is dispatched:** `a1107-team-page`. At its PR: the code review, the re-proof with the list of roles, the local preview for Ben, then his merge word. Brief 3 has a point 8 since the dispatch, F4, F7 and the second half of F6 of PR #1184's review (issuecomment-8227651854); the builder was told by message, so the re-proof checks that they are in the PR. The ticket closes when Ben has seen the page in the preview and the live page was opened once.
 3. **#1164, the role switch,** is merged (PR #1186) and stays open until Ben has used the switch once. His answer on PR #1184 does not say if he did: he is asked in this chat on 2026-12-30, and the look at PR 3 is the next chance.
 4. **#1188, the activity in units on the front page (medium, heavy),** has Ben's go (its issuecomment-8226016411). It comes after PR 3 of #1107 and before #1139, once dff-planner has read the brief against `main` and moved it to Ready (#884 issuecomment-8226020754).
 5. **After it, no go yet:** #1139, the front page's three settings (low), after a last read of its brief by the planner; then #1108, Trade-Bud as a page of GM Desk (medium); then #1176, the contracts still to set in Fantrax on the Contracts page (medium, heavy), live by 2027-02-28 and ahead of any of these if January runs short; then #1112, the Calendar page (medium), which also waits for #1111 (etl lane). #1178, browser runs take the heavy place themselves (low), is not to be built until dff-planner has read it again.
@@ -22,7 +22,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** one word if he has used the role switch once (#1164), asked in this chat. No queue entry of this lane is open; the one for PR #1184 is answered (PR #1184 issuecomment-8227595687), and dff-docs-manager removes it. The go for #1193 (with #1106, etl lane) is dff-planner's own entry.
-- **On the planner:** F4, F6 and F7 of PR #1184, in brief 3 or not; the place of each how-to note (#884 issuecomment-8224348191), partly in its PR #1190; the last read of the briefs of #1188 and #1139; the word on #1178.
+- **On the planner:** the place of each how-to note (#884 issuecomment-8224348191), partly in its PR #1190; the last read of the briefs of #1188 and #1139; the word on #1178.
 - **On the etl lane:** #1111, before #1112 of this lane; #1106, before #1193 (low) of this lane.
 
 ### In flight
