@@ -215,7 +215,7 @@ def test_a_choice_is_saved_at_the_click_and_the_stored_choice_changes_only_after
 def test_a_saved_row_stays_in_its_filter_until_the_list_is_changed():
     assert "to_decide: (team, player) => undecided(team, player)" in _block("DECISION_TESTS", JS)
     passes = _function("passes", JS)
-    assert 'f.decision !== "all" && f.decision === f.pinnedUnder && state.pinned.has(faKey(team, player))' in passes
+    assert 'f.decision !== "all" && f.decision === f.pinnedUnder && f.pinsOn && state.pinned.has(faKey(team, player))' in passes
     undecided = _function("undecided", JS)
     assert "isFreeAgent(player)" in undecided and "state.mine.has(team.team_key)" in undecided
     assert "!state.choices.has(" in undecided
@@ -302,7 +302,12 @@ def test_a_save_pins_its_row_only_under_a_decision_filter_and_only_while_the_lis
     counted = _function("passes", JS)
     assert counted.count("state.pinned.has(") == 1 and "f.decision === f.pinnedUnder" in counted
     assert counted.index("f.decision === f.pinnedUnder") < counted.index("state.pinned.has(")
-    assert "pinnedUnder: decision" in _function("currentFilters", JS)
+    assert "pinnedUnder: decision" in _function("currentFilters", JS) and "pinsOn: true" in _function("currentFilters", JS)
+    # F8: a Contract or Position button counts a pinned row only while it is pressed.
+    count = _function("countOf", JS)
+    assert "f.pinsOn = spec.key === f.contract;" in count
+    assert "f.pinsOn = spec.key === \"all\" ? state.selected.size === 0 : state.selected.has(spec.key);" in count
+    assert count.index("f.pinsOn = spec.key === f.contract;") < count.index("f.contract = spec.key;")
 
 
 def test_after_a_save_the_focus_moves_only_when_the_redraw_lost_it_and_the_status_is_set_after_it_is_in_the_page():

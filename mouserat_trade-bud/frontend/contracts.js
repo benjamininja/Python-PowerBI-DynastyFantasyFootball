@@ -1022,7 +1022,7 @@ const rowKey = (team, player) => `${team.team_key}|${player.scorer_id}`;
 // and counts only under the Decision button it was saved under: every other Decision button counts what it would show.
 function passes(team, player, f, withSearch) {
   const decision = DECISION_TESTS[f.decision](team, player)
-    || (f.decision !== "all" && f.decision === f.pinnedUnder && state.pinned.has(faKey(team, player)));
+    || (f.decision !== "all" && f.decision === f.pinnedUnder && f.pinsOn && state.pinned.has(faKey(team, player)));
   if (!decision || !CONTRACT_TESTS[f.contract](team, player)) {
     return false;
   }
@@ -1034,17 +1034,21 @@ function passes(team, player, f, withSearch) {
 
 function currentFilters() {
   const decision = activeDecision();
-  return { decision, pinnedUnder: decision, contract: activeContract(), covered: coveredPositions(state.selected, positionSpecs()) };
+  return { decision, pinnedUnder: decision, pinsOn: true, contract: activeContract(), covered: coveredPositions(state.selected, positionSpecs()) };
 }
 
 // What a button would show with the other two rows as they stand.
 function countOf(row, spec) {
   const f = currentFilters();
+  // A pinned row counts only under a button that is pressed (F1 and F8 of the review of PR #1184): a press clears
+  // the pins, so what an unpressed button would show holds none.
   if (row === "decision") {
     f.decision = spec.key;
   } else if (row === "contract") {
+    f.pinsOn = spec.key === f.contract;
     f.contract = spec.key;
   } else {
+    f.pinsOn = spec.key === "all" ? state.selected.size === 0 : state.selected.has(spec.key);
     f.covered = spec.key === "all" ? null : new Set(spec.positions);
   }
   return viewTeams().reduce((sum, team) => sum + listOf(team.players).filter((player) => passes(team, player, f, false)).length, 0);

@@ -2529,6 +2529,15 @@ def test_a_row_pinned_under_to_decide_counts_only_under_to_decide_and_not_under_
     assert order(page, "T1") == ["s-102", "s-101"], "the saved row stays where it is"
     assert counts(page) == {**counts(page), "to_decide": 2, "kept": 0, "let_go": 1}, "each Decision button counts what it shows"
     assert counts(page)["all"] == 7
+    # F8: only a pressed Contract or Position button counts the pinned row; the others show what a press would.
+    def row_count(row, key):
+        return int(page.locator(f'#filter-buttons [data-row="{row}"] button[data-filter="{key}"] .count').text_content())
+    assert row_count("contract", "all") == 2 and row_count("position", "all") == 2, "the pressed ones agree with the table"
+    assert row_count("contract", "free_agents") == 1, "unpressed: the pinned row is not counted"
+    assert row_count("position", "QB") == 0 and row_count("position", "DL") == 1
+    apply_filter(page, "free_agents")
+    assert order(page, "T1") == ["s-101"], "a press shows what the count said"
+    apply_filter(page, "all", "contract")
     apply_filter(page, "kept")
     assert page.locator("#shown-count").text_content() == "No player matches"
     assert order(page, "T1") == []
