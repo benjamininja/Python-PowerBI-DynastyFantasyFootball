@@ -92,6 +92,7 @@ def browser():
 def tab(browser, site, request):
     """A fresh browser context, a way to open the page as a person, and every request made."""
     context = browser.new_context()
+    context.set_default_timeout(4000)
     trace_dir = os.environ.get("BROWSER_TRACE_DIR")
     if trace_dir:
         context.tracing.start(screenshots=True, snapshots=True)
@@ -154,18 +155,38 @@ def cell(page, team, row, season):
     return page.locator(f'.team-overview[data-team="{team}"] tr[data-row="{row}"] td[data-season="{season}"]').text_content()
 
 
-def filters(page):
-    return [b.text_content() for b in page.locator("#filter-buttons button").all()]
+ROW_OF = {"to_decide": "decision", "kept": "decision", "let_go": "decision",
+          "free_agents": "contract", "contracts": "contract", "minors": "contract"}
+
+
+def filter_button(page, key, row=None):
+    return page.locator(f'#filter-buttons [data-row="{row or ROW_OF.get(key, "decision")}"] button[data-filter="{key}"]')
+
+
+def filters(page, row="decision"):
+    return [b.text_content() for b in page.locator(f'#filter-buttons [data-row="{row}"] button').all()]
 
 
 def counts(page):
-    return {b.get_attribute("data-filter"): int(b.locator(".count").text_content())
-            for b in page.locator("#filter-buttons button").all()}
+    """Each count of the Decision and the Contract rows by its key; the All of the Decision row first."""
+    out = {}
+    for row in ("decision", "contract"):
+        for b in page.locator(f'#filter-buttons [data-row="{row}"] button').all():
+            out.setdefault(b.get_attribute("data-filter"), int(b.locator(".count").text_content()))
+    return out
 
 
-def apply_filter(page, key):
-    page.locator(f'#filter-buttons button[data-filter="{key}"]').click()
-    assert page.locator(f'#filter-buttons button[data-filter="{key}"]').get_attribute("aria-pressed") == "true"
+def apply_filter(page, key, row=None):
+    filter_button(page, key, row).click()
+    assert filter_button(page, key, row).get_attribute("aria-pressed") == "true"
+
+
+def detail(page, scorer_id, team="T1"):
+    """The opened row of a player; the button of its row opens it where it is shut."""
+    opener = card(page, scorer_id, team).locator("button.open-row")
+    if opener.get_attribute("aria-expanded") == "false":
+        opener.click()
+    return cards(page, team).locator(f'tr.player-detail[data-scorer="{scorer_id}"]')
 
 
 def pick_league(page):
@@ -211,7 +232,7 @@ def test_the_address_names_the_team_the_page_opens_on_when_the_file_holds_it_and
     assert plain.input_value("#picker") == "mine"
 
 
-def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards(tab, site):
+def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_roster_table(tab, site):
     context, open_page, requested = tab
     page, backend = open_page("owner")
     assert page.locator("h1").text_content() == "Contracts"
@@ -238,10 +259,10 @@ def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_th
     assert page.locator('.block[data-team="T1"] .choices-left').text_content() == "2 of 2 choices left to make."
     assert page.locator('.block[data-team="T1"] button[data-see]').count() == 1
 
-    assert order(page, "T1") == ["s-102", "s-103", "s-104", "s-101"]
-    assert cards(page, "T1").locator("ul.cards").get_attribute("data-list") == "due"
+    assert order(page, "T1") == FILE_ORDER, "the whole roster stands, in the file's order"
+    assert cards(page, "T1").locator("table.roster").count() == 1
     assert page.locator("section.team-cards").count() == 1
-    assert cards(page, "T1").locator("button.show-rest").text_content() == "Show the rest of the roster (3)"
+    assert page.locator("#shown-count").text_content() == "7 of 7 players"
     assert page.locator("#dead-money details").count() == 0
     assert "Test Team Two" not in page.locator("#cards").inner_text()
     assert page.evaluate("localStorage.length") == 0 and context.cookies() == []
@@ -255,92 +276,75 @@ def test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_th
     assert backend.writes == [] and {m for m, _ in backend.calls} == {"GET"}
 
 
-def test_a_free_agent_card_shows_its_parts_the_price_and_the_bar_with_the_price_marked(tab):
+def test_a_free_agent_row_shows_its_cells_and_its_opened_row_the_price_and_the_bar_with_the_price_marked(tab):
     _, open_page, _ = tab
     page, backend = open_page("owner")
     fa = card(page, "s-102")
-    assert fa.locator(".name").text_content() == "Robin Example"
-    assert fa.locator(".pos").text_content() == "QB" and fa.locator(".nfl").text_content() == "AAA"
-    assert fa.locator(".age").text_content() == "Age 27" and fa.locator(".label").text_content() == "FA"
-    assert fa.locator(".salary").text_content() == "Salary now: $900,000"
-    assert fa.locator(".price-text").text_content() == "2027-28 price if kept: $1,500,000"
-    assert fa.locator(".scale-low").text_content() == "Lowest $500,000"
-    assert fa.locator(".scale-median").text_content() == "Median $2,000,000"
-    assert fa.locator(".scale-high").text_content() == "Highest $8,000,000"
-    assert fa.locator(".bar .mark").get_attribute("data-pct") == "13.3"
-    assert fa.locator(".bar").get_attribute("aria-label") == "Lowest $500,000, median $2,000,000, highest $8,000,000"
-    assert fa.locator(".choice-title").text_content() == "Keep or let go:"
-    assert fa.locator(".choice-shown").text_content() == "No choice saved yet"
-    assert fa.locator(".choice").text_content() == "Keep or let go: No choice saved yet"
-    assert fa.locator(".choice").inner_text() == "Keep or let go: No choice saved yet"
-    assert fa.locator(".choice-title").evaluate("e => getComputedStyle(e).marginRight") == "6px"
-    assert fa.locator("button:not(.help)").all_text_contents() == ["Keep", "Let go"]
+    assert fa.locator(".name").text_content() == "Robin Example" and fa.locator(".nfl").text_content() == "AAA"
+    assert [row_cell(page, "s-102", n) for n in ("position", "age", "lineup", "contract", "salary", "next")] == [
+        "QB", "27", "Starter", "FA", "$0.9M", "X, $1.5M if kept"]
+    assert fa.locator("td[data-cell='decision'] button").all_text_contents() == ["Keep", "Let go"]
+    assert fa.locator("td[data-cell='decision'] .choice-status").text_content() == "To decide"
+    opened = detail(page, "s-102")
+    assert opened.is_visible()
+    assert opened.locator(".price-text").text_content() == "2027-28 price if kept: $1.5M"
+    assert opened.locator(".scale-low").text_content() == "Lowest $500,000"
+    assert opened.locator(".scale-median").text_content() == "Median $2,000,000"
+    assert opened.locator(".scale-high").text_content() == "Highest $8,000,000"
+    assert opened.locator(".bar .mark").get_attribute("data-pct") == "13.3"
+    assert opened.locator(".bar").get_attribute("aria-label") == "Lowest $500,000, median $2,000,000, highest $8,000,000"
 
-    no_price = card(page, "s-101")
+    assert row_cell(page, "s-101", "next") == "No price yet"
+    no_price = detail(page, "s-101")
     assert no_price.locator(".price-text").text_content() == "2027-28 price if kept: No price yet"
     assert no_price.locator(".bar .mark").count() == 0 and no_price.locator(".bar .tick").count() == 1
     assert no_price.locator(".scale-low").text_content() == "Lowest $750,000"
     assert backend.writes == []
 
 
-def test_a_minor_card_says_the_commissioners_make_the_move_and_a_tag_card_shows_its_reason_and_status(tab):
+def test_a_minor_row_says_the_commissioners_make_the_move_and_a_tag_row_shows_its_reason_and_status(tab):
     _, open_page, _ = tab
     page, _ = open_page("owner")
     minor = card(page, "s-103")
-    assert minor.locator(".label").text_content() == "Minor"
-    assert minor.locator(".price-text").count() == 0
-    assert minor.locator(".salary").text_content() == "Salary now: $500,000"
-    assert minor.locator(".bar .mark").get_attribute("data-pct") == "0.0"
-    move = minor.locator('li.move[data-list="minor-to-1st"]')
-    assert move.locator(".list-name").text_content() == "Minor to 1st:"
-    assert move.locator(".move-to").text_content() == "1st"
-    assert move.locator(".reason").text_content() == "Past 20 games"
-    assert move.locator(".move-status").text_content() == "Due now"
-    assert move.locator(".commissioners").text_content() == "The commissioners make this move. The owner has nothing to do."
+    assert row_cell(page, "s-103", "contract") == "Minor" and row_cell(page, "s-103", "salary") == "$0.5M"
+    decision = minor.locator("td[data-cell='decision']")
+    assert decision.locator(".games").text_content() == "23 games"
+    assert decision.locator(".move-status").text_content() == "Moves to 1st: the commissioners do it."
+    assert minor.locator("button[data-choice]").count() == 0
+    opened = detail(page, "s-103")
+    assert opened.locator(".price-text").count() == 0
+    assert opened.locator(".bar .mark").get_attribute("data-pct") == "0.0"
+    assert opened.locator(".move-reason").text_content() == "Minor to 1st: Past 20 games"
 
-    tag = card(page, "s-104")
-    move = tag.locator('li.move[data-list="expiring"]')
-    assert move.locator(".list-name").text_content() == "Expiring:"
-    assert move.locator(".move-to").text_content() == "Expire"
-    assert move.locator(".reason").text_content() == "Final year on a Tag: expires at season's end"
-    assert move.locator(".move-status").text_content() == "Due within 7 days"
-    assert move.locator(".commissioners").count() == 0
-    assert tag.locator(".bar .mark").get_attribute("data-pct") == "46.7"
-    assert tag.locator(".choice").count() == 0
+    tag = card(page, "s-104").locator("td[data-cell='decision']")
+    assert tag.locator(".list-name").text_content() == "Expiring"
+    assert tag.locator(".move-to").text_content() == "Expire"
+    assert tag.locator(".move-status").text_content() == "Due within 7 days"
+    assert "commissioners" not in tag.text_content()
+    opened = detail(page, "s-104")
+    assert opened.locator(".move-reason").text_content() == "Expiring: Final year on a Tag: expires at season's end"
+    assert opened.locator(".bar .mark").get_attribute("data-pct") == "46.7"
+    assert card(page, "s-104").locator("button[data-choice]").count() == 0
 
 
-def test_the_rest_of_the_roster_is_one_list_in_the_files_order_and_a_second_click_goes_back(tab):
+def test_every_player_of_the_roster_stands_in_the_table_and_a_row_with_nothing_to_decide_has_an_empty_decision(tab):
     _, open_page, _ = tab
     page, backend = open_page("owner")
-    button = cards(page, "T1").locator("button.show-rest")
-    assert button.get_attribute("aria-expanded") == "false"
-    button.click()
-    assert order(page, "T1") == ["s-102", "s-103", "s-100", "s-104", "s-101", "s-105", "s-106"]
-    assert cards(page, "T1").locator("ul.cards").count() == 1
-    assert cards(page, "T1").locator("ul.cards").get_attribute("data-list") == "roster"
-    button = cards(page, "T1").locator("button.show-rest")
-    assert button.text_content() == "Show only what is due" and button.get_attribute("aria-expanded") == "true"
-    assert page.evaluate("document.activeElement.className") == "show-rest"
+    assert order(page, "T1") == FILE_ORDER and page.locator("button.show-rest").count() == 0
+    assert row_cell(page, "s-100", "decision") == "" and row_cell(page, "s-100", "next") == ""
+    assert detail(page, "s-100").locator(".bar .mark").get_attribute("data-pct") == "63.3"
+    assert detail(page, "s-100").locator(".choice").count() == 0
 
-    rest = card(page, "s-100")
-    assert rest.locator(".nothing").text_content() == "Nothing is due."
-    assert rest.locator(".bar .mark").get_attribute("data-pct") == "63.3"
-    assert rest.locator(".choice").count() == 0
-    no_age = card(page, "s-105")
-    assert no_age.locator(".age").count() == 0 and no_age.locator(".nfl").count() == 0
-    assert no_age.locator(".label").text_content() == "2nd"
-    unplaced = card(page, "s-106")
-    assert unplaced.locator(".pos").count() == 0
-    assert unplaced.locator(".no-range").text_content() == "No salary range for this position."
-    assert unplaced.locator(".bar").count() == 0
-
-    button.click()
-    assert order(page, "T1") == ["s-102", "s-103", "s-104", "s-101"]
+    assert row_cell(page, "s-105", "age") == "" and card(page, "s-105").locator(".nfl").count() == 0
+    assert row_cell(page, "s-105", "contract") == "2nd"
+    assert row_cell(page, "s-106", "position") == ""
+    opened = detail(page, "s-106")
+    assert opened.locator(".no-range").text_content() == "No salary range for this position."
+    assert opened.locator(".bar").count() == 0
     assert backend.writes == []
 
 
-@pytest.mark.parametrize("topic, where", [("cap_room", ".block"), ("dead_money", ".block"),
-                                          ("label", "li.card"), ("price", "li.card"), ("bar", "li.card")])
+@pytest.mark.parametrize("topic, where", [("cap_room", ".block"), ("dead_money", ".block")])
 def test_a_question_mark_opens_on_a_click_and_closes_on_a_second(tab, topic, where):
     _, open_page, _ = tab
     page, backend = open_page("owner")
