@@ -16,6 +16,8 @@ League details: [README.md](README.md). Branch/PR/commit conventions:
 > `CLAUDE.md` of the folder you change. Commit under the contributor's own
 > noreply address, never the owner's.
 
+> Collaboration terms: before copying code between the league projects, read and follow https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/CONTRIBUTORS.md
+
 ## Memory layout
 
 Three places, different scopes:

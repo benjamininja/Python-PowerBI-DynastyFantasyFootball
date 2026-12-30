@@ -5,4 +5,6 @@ its site and bot can read the data. No license is granted to copy, modify or
 redistribute it. What a contributor keeps and gives is in CONTRIBUTING.md,
 "Contributor agreement".
 
+Code shared between the league projects named in CONTRIBUTORS.md is licensed between their owners by the terms there: https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/CONTRIBUTORS.md
+
 Data from Fantrax, nflverse and the ranking sites belongs to those sources.
