@@ -6,14 +6,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-29, 16:47 UTC, by session `47065d7f-20bd-4920-83c6-7be52b0005d2`, **prepared**, at the end of the day and past 300K tokens. Ben ended the day through dff-planner at about 15:10 UTC: no new work starts. Ben typed `session-dispatch` in this chat on 2026-12-28, and the word carried over dff-planner's reset of 2026-12-29, about 14:52 UTC. It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was made on 2026-12-29 at 15:11 UTC, with `state_refs.py`: every ticket under Next and Waiting was read on GitHub; the older comment links were not opened again. The facts that moved after it were corrected at 16:47 UTC, on Ben's word that a saved session keeps its file true (tools #427 issuecomment-8192695097). Worktrees of this lane: the state worktree only. Current block: 87 lines and 14490 bytes; the read list was not measured.
+**Saved:** 2026-12-30, 11:54 UTC, by session `6cbf3c72-5940-45a6-b51d-a22512c4e7cf`, at work, **not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28; the word carried over dff-planner's resets of 2026-12-29 and of 2026-12-30 (the sender's id is the one under Peers). It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was last made on 2026-12-29 at 15:11 UTC, with `state_refs.py`; at this save only #1154 was read again. Worktrees of this lane: the state worktree and `a1154-portal-link`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#1154, GM Desk's link back to the page of the three leagues (low, heavy), is the first dispatch of 2026-12-30.** Ben chose its place and words, "← All leagues" at the top left above the logo (#1154 issuecomment-8190499754). The brief is in the body, the card is in Ready, and a low ticket needs no go (the trial, #746). The site is published by its merge, so that keeps Ben's word.
-2. **#1107, the page per team (high): brief 1 comes right after it,** at medium, since both change `desk.js` and `desk.css` (order: #1107 issuecomment-8190338556). dff-planner read the three briefs against `main` on 2026-12-29 (issuecomment-8190055755). They stand in issuecomment-8186702043, edited in place, and Ben's go for all three stands (issuecomment-8186806740); they go one after the other. The card is in Ready. Ben sees each PR in the local preview before its merge question; for PR 1 that includes the sentence that the values are those of Trade-Bud's balanced setting.
+1. **#1154, GM Desk's link back to the page of the three leagues (low, heavy), is with its builder** (In flight). When its PR is green: the re-proof, the reviewer, then Ben's word for the merge, since the merge publishes the site. After the merge the manager opens the live page once and follows the link there and back.
+2. **#1107, the page per team (high): brief 1 comes right after #1154's merge,** at medium, since both change `desk.js` and `desk.css` (order: #1107 issuecomment-8190338556). dff-planner read the three briefs against `main` on 2026-12-29 (issuecomment-8190055755). They stand in issuecomment-8186702043, edited in place, and Ben's go for all three stands (issuecomment-8186806740); they go one after the other. The card is in Ready. Ben sees each PR in the local preview before its merge question; for PR 1 that includes the sentence that the values are those of Trade-Bud's balanced setting.
 3. **#1155, three sign-in messages that name the likely cause (low),** after #1107's PR 1. The brief is in its body; what Ben sees in his own looks goes on it.
 4. **After #1107, no go yet:** #1139, the front page's three settings (low); then #1108, Trade-Bud as a page of GM Desk (medium), where the percentage is counted from the smaller side by Ben's answer (#1108 issuecomment-8189051832); then #1112, the Calendar page (medium), which also waits for #1111 (etl lane).
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
@@ -27,7 +27,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- No builder of this lane is running, and no PR of it is open. No background command and no subagent is running.
+- `a1154-portal-link` (#1154, low, heavy), dispatched on 2026-12-30 from `ab353ee`, session `953f2bb2-6049-4cdd-89b3-2e4c6e1f6ea7` (#1154 issuecomment-8220012710). A notice comes when it goes idle. No PR of this lane is open yet, and no background command or subagent is running.
 - **Closed out on 2026-12-29:** `a966-moves-table-only` (PR #1151 issuecomment-8190113678), `a1126-desk-states` and `a1143-signin-research` (its read: #1143 issuecomment-8189579139).
 
 ### Peers
@@ -60,7 +60,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
 - **Reviewers:** a packet says that the ticket's link is not opened. `security-review` gets the PR's two commits by name. While one runs, this session does not switch worktrees, so near the size limit it starts none.
 - **Ben's browser tabs** (his words, 2026-12-25): the trade page and GM Desk, signed in, are open in the in-app browser. A live check uses those two, reloads only to see a new version, and never signs out.
-- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082, #1126, #966. None marked wrong.
+- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082, #1126, #966, #1154. None marked wrong.
 
 ### Decided since the last merged state PR
 
