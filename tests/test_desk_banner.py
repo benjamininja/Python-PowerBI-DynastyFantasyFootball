@@ -187,12 +187,13 @@ def test_the_one_list_of_tabs_names_and_lines_and_who_sees_each():
     rows = re.findall(r'page: "([a-z]+\.html)", name: "([^"]+)", line: "([^"]+)"', block)
     assert rows == [
         ("app.html", "Overview", "The league at a glance"),
-        ("contracts.html", "Contracts", "Rosters and contracts"),
+        ("contracts.html", "Teams", "Rosters and contracts"),
         ("trade.html", "Trade-Bud", "What a trade changes"),
         ("review.html", "Review queue", "Player matches to settle"),
     ]
     assert "open: () => true" in block.splitlines()[1] and "open: () => true" in block.splitlines()[3]
-    assert "read.teams.length > 0" in block.splitlines()[2] and "mayReview(read.roles)" in block.splitlines()[4]
+    assert "isMember(read)" in block.splitlines()[2] and "mayReview(read.roles)" in block.splitlines()[4]
+    assert "read.teams.length > 0" not in block, "a league member is one function, Desk.isMember (#1107)"
     assert 'tabs.setAttribute("aria-label", "Pages")' in DESK
     assert 'link.setAttribute("aria-current", "page")' in DESK and "tab.page === currentPage" in DESK
 

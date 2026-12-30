@@ -84,7 +84,7 @@ def test_sign_in_and_sign_out_are_the_shared_scripts_and_the_page_holds_the_head
     for needle in ("signInWithOAuth", "signOut", "redirectTo", "provider:"):
         assert needle not in JS, needle
     assert '<header id="desk-head" data-page="contracts.html" data-callback="no"></header>' in HTML
-    assert "<h1>Contracts</h1>" in HTML
+    assert '<h1 id="team-name" tabindex="-1">Teams</h1>' in HTML
     for gone in ('class="head"', 'id="menu"', 'id="who"', 'id="sign-out"', "Back to GM Desk", "<nav"):
         assert gone not in HTML, gone
 
@@ -177,11 +177,12 @@ def test_the_four_window_lines_and_the_card_words_are_the_briefs():
                  "Final since ${at}.", "No deadline set yet.",
                  "Moves to 1st: the commissioners do it.", "Moves back to Minor: the commissioners do it.",
                  "Private until the deadline", "Choices are being published",
-                 "No players on this roster.", "left to make.", "Dead money by drop"):
+                 "No players on this roster.", "left to make.", "Dead Money by drop (${drops.length})"):
         assert text in JS, text
     assert 'kept: "Kept"' in JS and 'let_go: "Let go"' in JS
     assert "The contracts could not be read." in HTML
-    assert "You own no team in GM Desk" in HTML
+    assert ("You have no team here. This page is for league members: the owners and everyone with a role in this league. "
+            "Do you own a team? Ask a commissioner to link this Discord account to it.") in HTML
 
 
 def test_the_only_controls_are_the_buttons_the_search_and_the_one_share_checkbox_of_the_moved_function():
@@ -231,13 +232,13 @@ def test_the_planners_words_for_a_refused_save_and_for_the_next_season_sentence_
     assert _const("NOT_SAVED") == ("The choice was not saved. The window may be closed or the save was refused. "
                                    "Reload to see what is saved.")
     assert _const("NEXT_SEASON_OWN") == ("Next season counts the contracts already set for it. "
-                                         "The line below takes off the free agents you keep.")
+                                         "The key figure for next season's cap room takes off the free agents you keep.")
     assert _const("NEXT_SEASON_OTHER") == "Next season counts the contracts already set for it, and no free agents yet."
     assert _const("NEXT_SEASON_PUBLISHED") == ("Next season counts the contracts already set for it. "
-                                               "The line below takes off the free agents kept.")
-    one = _function("teamOverview", JS)
-    assert 'published ? NEXT_SEASON_PUBLISHED : own ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in one
-    assert "if (own || published) {" in one, "after the decisions every team's view has the line"
+                                               "The key figure for next season's cap room takes off the free agents kept.")
+    section = _function("drawCapSection", JS)
+    assert 'published ? NEXT_SEASON_PUBLISHED : own ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in section
+    assert "publishedRoom(team) !== null" in section, "after the decisions every team's section has the sentence"
 
 
 def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_the_published_figure():
@@ -247,12 +248,13 @@ def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_th
     assert "nextSeason(team)" in room and "is_current_season" in _function("nextSeason", JS)
     assert 'savedChoice(team, player) === "keep"' in _function("keptCopies", JS)
     assert "state.mine.has(team.team_key)" in _function("keptCopies", JS)
-    text = _function("nextRoomText", JS)
-    assert "not known" in text and "No price yet for ${" in text and "money(" in text
-    assert text.index("not known") < text.index("money(")
-    assert "const NEXT_ROOM = \"Next season's cap room with the kept players\";" in JS
-    for name in ("overviewBlock", "teamOverview"):
-        assert "nextRoomLine(team" in _function(name, JS), name
+    # The key figure is nextRoom's value, written by mil(); a kept player with no price reads Not known, and the line names him.
+    figure = _function("nextRoomFigure", JS)
+    assert "nextRoom(team)" in figure and "NOT_KNOWN" in figure and "No price yet for ${" in figure and "mil(room.value)" in figure
+    assert figure.index("NOT_KNOWN") < figure.index("mil(room.value)")
+    assert _const("NOT_KNOWN") == "Not known"
+    assert _const("WITH_KEPT") == "with the kept players" and _const("NO_FREE_AGENTS_YET") == "no free agents yet"
+    assert 'figureRow("cap_room_next", "Cap room next season", next.value, next.note)' in _function("drawFigures", JS)
     assert "+ player.price" not in JS and "+= player.price" not in JS
 
 
@@ -268,11 +270,11 @@ def test_the_page_adds_up_no_figure_it_prints_in_the_cap_table_or_the_dead_money
         assert re.findall(r"\+\+|--", text) == [], name
 
 
-def test_the_share_switch_stands_on_each_own_teams_block_and_one_team_view_and_nowhere_else():
-    assert "shareSwitch(team)" in _function("overviewBlock", JS)
-    one = _function("teamOverview", JS)
-    assert "shareSwitch(team)" in one and "state.mine.has(team.team_key)" in one
-    assert JS.count("shareSwitch(") == 3
+def test_the_share_switch_stands_in_the_roster_panel_of_an_own_team_and_nowhere_else():
+    head = _function("drawRosterHead", JS)
+    assert "shareSwitch(team)" in head and "state.mine.has(team.team_key)" in head
+    assert head.index("const own = Boolean(team) && state.mine.has(team.team_key);") < head.index("shareSwitch(team)")
+    assert "if (own) {" in head and JS.count("shareSwitch(") == 2, "its definition and the one place in the roster panel"
     assert JS.count("shareToggle(") == 2 and "shareToggle(team)" in _function("shareSwitch", JS)
     assert "state.windows.values()" in _block("anyOpen", JS) and 'state === "open"' in _block("anyOpen", JS)
 
@@ -331,7 +333,8 @@ def test_the_readme_says_the_contracts_page_writes_the_choices_and_the_share_swi
 def test_the_search_field_is_made_by_the_script_once_so_no_failed_or_teamless_page_has_one():
     assert 'node("input")' in _function("ensureSearch", JS)
     load = _function("load", JS)
-    assert load.index("ensureSearch()") > load.index('show("no-team")') and load.index("ensureSearch()") < load.index("render();")
+    assert (load.index("ensureSearch()") > load.index('show("no-member")') and load.index("ensureSearch()") > load.index('show("read-error")')
+            and load.index("ensureSearch()") < load.index("render();"))
     assert 'addEventListener("input"' in JS and "onsubmit" not in JS
 
 
@@ -359,10 +362,11 @@ def test_to_decide_counts_only_the_readers_own_teams():
 def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order():
     assert 'const LEAGUE = "league";' in JS
     picker = _function("fillPicker", JS)
-    assert "state.league = [...teams].sort(Desk.byLeagueOrder)" in picker, "the one order, kept for the pages blocks"
+    assert "state.league = [...teams].sort(Desk.byLeagueOrder)" in picker, "the one order: the list, and the first own team to land on"
     assert "const teams = state.league;" in _function("viewTeams", JS)
     assert "localeCompare" not in JS, "no order of the page's own"
-    assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
+    assert picker.index("group.appendChild(option)") < picker.index('"Whole league"'), "Whole league is the last entry"
+    assert "${nameOf(team)} (yours)" in picker and "My teams" not in JS and "MINE" not in JS
     columns = _function("columnsFor", JS)
     assert re.findall(r'sorted\("([a-z]+)"', columns) == ["team", "player", "position", "age", "lineup", "contract",
                                                           "seasons", "salary"]
@@ -377,12 +381,13 @@ def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_leagu
 def test_the_words_of_the_empty_states_and_the_new_rows_are_the_briefs():
     for text in ("The Contracts button appears once a player is on the Expiring list. The list opens on ${",
                  "Moves back to Minor", 'const PRICE_ABOVE = "Above the highest salary now";',
-                 'const PRICE_BELOW = "Below the lowest salary now";', '"Choose now"',
+                 'const PRICE_BELOW = "Below the lowest salary now";',
                  'const NO_MATCH = "No player matches";', 'const NO_PLAYERS = "No players on this roster.";',
                  "Whole league"):
         assert text in JS, text
     assert 'move.move_to === MINOR_CONTRACT' in _function("minorMoveText", JS)
-    assert "windowState() === \"open\" && choicesLeft(team) > 0" in _function("overviewBlock", JS)
+    assert "Choose now" not in JS and "See" not in re.findall(r'node\("button", "([^"]+)"', JS)
+    assert 'windowState() === "open" && choicesLeft(other) > 0' in _function("otherTeamsLine", JS)
 
 
 def test_a_filter_and_the_search_read_the_whole_roster_and_each_count_is_what_its_button_would_show():
@@ -407,17 +412,15 @@ def test_the_price_line_compares_the_price_with_the_range_and_not_the_place_of_t
     assert bar.index("marker > high") < bar.index('"aria-label"') < bar.index("bar-scale") < bar.index('"muted range-note"')
 
 
-def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
-    help_fn = _function("help", JS)
-    assert 'node("button", "?", "help")' in help_fn
-    assert 'setAttribute("aria-expanded", "false")' in help_fn and 'setAttribute("aria-controls", id)' in help_fn
+def test_the_two_question_mark_buttons_are_gone_and_their_texts_are_the_first_two_of_what_the_columns_mean():
+    assert "function help(" not in JS and 'node("button", "?"' not in JS and "HELP" not in JS
     assert "mouseover" not in JS and "mouseenter" not in JS and ".title =" not in JS
-    assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money"}, \
-        "the texts of label, price and the bar are in What the columns mean"
+    terms = re.findall(r'^  \["([^"]+)", "([^"]+)"\],$', _block("TERMS", JS), flags=re.M)
+    assert [name for name, _ in terms][:2] == ["Cap room", "Dead Money"]
 
 
-def test_the_cap_room_help_names_the_reinvestment_as_the_ledger_adds_it():
-    (text,) = re.findall(r'cap_room: \{\s+name: "cap room",\s+text: "([^"]+)"', JS)
+def test_the_cap_room_text_names_the_reinvestment_as_the_ledger_adds_it():
+    (text,) = re.findall(r'\["Cap room", "([^"]+)"\]', JS)
     assert "after the salaries counted and the dead money, with any reinvestment the team bought added" in text
     assert "charge" not in text
 
@@ -438,7 +441,8 @@ def test_the_decision_cell_holds_the_choice_buttons_or_its_words_and_the_card_ti
 
 def test_the_page_is_named_gm_desk_and_credits_its_sources():
     assert re.search(r"<title>GM Desk\b", HTML)
-    assert re.search(r"<h1>Contracts</h1>", HTML)
+    assert re.search(r"<title>GM Desk: Teams</title>", HTML)
+    assert "<h1>" not in HTML and HTML.count("<h1 ") == 1, "the one h1 is the team's name"
     (footer,) = re.findall(r'<footer class="source-credit">(.*?)</footer>', HTML, flags=re.S)
     assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
     assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
@@ -453,8 +457,9 @@ def test_a_figure_that_is_missing_reads_as_missing_never_as_zero():
 def test_an_amount_is_printed_by_the_currency_format_so_a_negative_reads_minus_dollar():
     assert 'new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })' in JS
     assert "DOLLARS.format(value)" in JS
-    assert JS.count("`$${") == 1 and "`$${" in _function("mil", JS), \
-        "no hand-built dollar string but the table's one-decimal millions of a salary or a price, never negative"
+    assert JS.count("$${") == 1 and "$${" in _function("mil", JS), \
+        "no hand-built dollar string but the one-decimal millions of mil(), which writes a negative with its minus sign"
+    assert '${value < 0 ? "-" : ""}$${(Math.abs(value) / MILLION).toFixed(1)}M' in _function("mil", JS)
 
 
 def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error_text():
@@ -481,12 +486,12 @@ def test_the_dead_money_line_is_the_trade_pages_words_written_as_text_never_thro
 
 
 def test_the_line_stands_under_the_cap_table_of_the_one_team_view_and_under_the_charges_heading():
-    one = _function("teamOverview", JS)
+    one = _function("drawCapSection", JS)
     assert 'wrap.appendChild(deadMoneyLine(state.file.dead_money_as_of, "cap"));' in one
     assert one.index("capTable(team)") < one.index("dayNote(team)") < one.index('deadMoneyLine(state.file.dead_money_as_of, "cap")')
     drops = _function("dropList", JS)
     assert drops.index('node("h3", "Dead money charges")') < drops.index('deadMoneyLine(day, "charges")') < drops.index("team.drops.length === 0")
-    assert "dropList({ ...team, drops }, state.file.dead_money_as_of)" in _function("renderDead", JS)
+    assert "dropList({ ...team, drops }, state.file.dead_money_as_of)" in _function("drawDropsSection", JS)
 
 
 def test_the_roster_read_sentences_speak_of_salaries():
@@ -620,3 +625,107 @@ def test_the_panels_controls_are_drawn_once_and_a_click_repaints_only_the_body()
     assert "drawStanding();" in _function("renderStanding", JS), "a failed drawing says the panel's own line (F2)"
     assert ".sort(" not in "".join(_function(n, JS) for n in ("syncCompare", "renderStanding", "paintStanding")), "Compare with reads the league order"
     assert "for (const team of state.league)" in _function("syncCompare", JS)
+
+
+# ---- The Teams page (#1107, PR 3 of 3) ----
+def _function_in_iife(name, js):
+    start = re.search(rf"^  function {name}\(", js, flags=re.M)
+    assert start, f"{name} is not in the file"
+    return js[start.start(): js.index("\n  }\n", start.start()) + 5]
+
+
+def test_a_league_member_is_one_function_of_desk_js_beside_may_review_and_no_page_keeps_its_own_list_of_roles():
+    assert DESK.count("function isMember(") == 1 and DESK.count("function mayReview(") == 1
+    member = _function_in_iife("isMember", DESK)
+    assert "read.teams.length > 0" in member and "FOOTBALL" in member and "ALL_LEAGUES" in member
+    assert 'const FOOTBALL = "football";' in DESK and 'const ALL_LEAGUES = "*";' in DESK
+    assert "mayReview, isMember," in DESK, "exported beside mayReview"
+    assert "open: (read) => isMember(read)" in DESK and 'name: "Teams", line: "Rosters and contracts"' in DESK
+    assert "Desk.isMember(desk)" in _function("load", JS) and "Desk.isMember(state.read)" in APP
+    for text in (JS, HTML):
+        assert '"football"' not in text and "league_key" not in text, "the page asks Desk.isMember, never the roles"
+    assert "r.role" not in APP.split("Desk.isMember(state.read)")[1][:300], "the front page's links ask Desk.isMember too"
+
+
+def test_the_page_tells_a_person_who_is_no_member_and_keeps_the_failed_sign_in_apart_from_him():
+    load = _function("load", JS)
+    assert re.search(r'if \(!Desk\.isMember\(desk\)\) \{\s*show\("no-member"\);\s*return;\s*\}', load)
+    # A sign-in that could not be checked, or a failed read, is never shown the text of a person who is no member.
+    assert load.index("if (desk.sessionFailed)") < load.index("window.location.replace(Desk.SHELL_URL)") < load.index("if (desk.failed)")
+    assert load.index("if (desk.failed)") < load.index("Desk.isMember(desk)") < load.index('from("choice_windows")')
+    assert load.index("Desk.isMember(desk)") < load.index("api(CONTRACTS_URL)") < load.index('from("contract_choices")')
+
+
+def test_the_sec_12_link_is_the_front_pages_address():
+    (file,) = re.findall(r'const BYLAWS_FILE = "([^"]+)";', APP)
+    assert _const("BYLAWS_SEC_12") == f"{file}#sec-12--player-contracts--re-signs"
+    assert re.search(r'12: \{ label: "Sec\. 12", anchor: "sec-12--player-contracts--re-signs" \}', APP)
+    drawn = _function("drawRosterHead", JS)
+    assert 'node("a", "Bylaws Sec. 12", "bylaws")' in drawn and "link.href = BYLAWS_SEC_12;" in drawn
+    assert 'link.rel = "noopener noreferrer"' in drawn
+
+
+def test_the_head_holds_the_team_the_conference_the_fantrax_link_and_the_list_in_the_leagues_order():
+    drawn = _function("drawHead", JS)
+    assert 'el("team-name").textContent = team ? nameOf(team) : "Whole league";' in drawn
+    assert "conferenceText(team)" in drawn and "fantraxTeamLink(team)" in drawn and "otherTeamsLine(team)" in drawn
+    link = _function("fantraxTeamLink", JS)
+    assert '"Open this team in Fantrax"' in link and "Desk.FANTRAX_LEAGUE_ID" in link and "roster;teamId=" in link
+    assert 'link.target = "_blank"' in link and 'link.rel = "noopener noreferrer"' in link
+    assert _const("FANTRAX_TEAM") == "https://www.fantrax.com/fantasy/league"
+    assert '<label for="picker">Team</label>' in HTML
+    conference = _function("conferenceText", JS)
+    assert conference.index("conference_name") < conference.index("Conference ${team.conference}")
+
+
+def test_the_address_follows_the_list_by_replace_state_and_a_hash_change_opens_the_team_it_names():
+    follow = _function("followAddress", JS)
+    assert 'window.history.replaceState(null, "", hash)' in follow and "pushState" not in JS
+    assert "encodeURIComponent(view)" in follow
+    landing = _function("landingKey", JS)
+    assert landing.index("named === LEAGUE") < landing.index("state.league.some(") < landing.index("state.mine.has(team.team_key)")
+    assert "return own ? own.team_key : LEAGUE;" in landing
+    assert 'window.addEventListener("hashchange"' in JS
+    assert "const key = landingKey(window.location.hash);" in JS
+    assert "followAddress(view);" in _function("setView", JS)
+    load = _function("load", JS)
+    assert "state.view = landingKey(window.location.hash);" in load and "followAddress(state.view);" in load
+
+
+def test_a_member_with_no_team_has_no_keep_no_share_switch_and_no_to_decide_for_he_owns_none():
+    load = _function("load", JS)
+    assert "state.mine = new Set(desk.teams.map((t) => t.team_key));" in load
+    assert "state.mine.size > 0 && !file.teams.some(" in load, "only an owner can meet the read error of a team missing from the file"
+    assert "state.mine.has(team.team_key)" in _function("availableDecisions", JS)
+    assert "state.mine.has(team.team_key)" in _function("choiceActions", JS)
+    assert _function("drawRosterHead", JS).count("shareSwitch(team)") == 1
+
+
+def test_the_key_figures_are_the_five_of_the_brief_in_their_order_and_the_players_figure_names_the_pickups():
+    figures = _function("drawFigures", JS)
+    labels = re.findall(r'figureRow\("([a-z_]+)", "([^"]+)"', figures)
+    assert labels == [("cap_room", "Cap room this season"), ("cap_room_next", "Cap room next season"), ("dead_money", "Dead Money"),
+                      ("players", "Players"), ("activity", "Activity")]
+    assert "mil(current.cap_room)" in figures and "mil(current.dead_money)" in figures
+    players = _function("playersFigure", JS)
+    assert 'of them ${pickups === 1 ? "a pickup" : "pickups"}' in players
+    assert "NOT_AVAILABLE" in _function("activityFigure", JS) and "LOADING" in _function("activityFigure", JS)
+
+
+def test_the_page_runs_in_the_brief_order_head_figures_closed_sections_roster_where_the_team_stands():
+    ids = re.findall(r'id="(team-name|key-figures|cap-line|drops-line|roster-head|filters|cards|standing|columns)"', HTML)
+    assert ids == ["team-name", "key-figures", "cap-line", "drops-line", "roster-head", "filters", "cards", "standing", "columns"]
+    assert re.search(r'<details id="cap-line"[^>]*>\s*<summary>Cap, line by line</summary>', HTML)
+    assert re.search(r'<details id="drops-line"[^>]*>\s*<summary id="drops-summary">Dead Money by drop</summary>', HTML)
+    assert 'id="cap-line" class="panel" open' not in HTML and 'id="drops-line" class="panel" open' not in HTML
+
+
+def test_the_minors_order_is_shown_by_the_seasons_head_and_said_in_words_and_leaving_minors_puts_the_old_order_back():
+    assert _const("DUE") == "due"
+    assert _const("DUE_WORDS") == "Due now on top, then due within 7 days, then the most games."
+    head = _function("headCell", JS)
+    assert "state.sort.key === DUE" in head and "aria-sort" in head
+    count = _function("paintCount", JS)
+    assert "state.sort.key === DUE" in count and "DUE_WORDS" in count
+    assert "state.sortBefore" in JS and "state.sort = state.sortBefore;" in JS
+    assert 'state.sort = { key: DUE, dir: "desc" };' in JS

@@ -154,6 +154,13 @@ def test_the_page_asks_the_one_rule_of_the_banner_who_is_a_commissioner_and_hold
     assert "FOOTBALL" not in JS and '"football"' not in JS
 
 
+def test_a_team_name_links_to_the_teams_page_for_a_league_member_by_the_one_rule_of_the_banner():
+    assert "if (Desk.isMember(state.read)) {" in JS and "state.read.teams.length" not in JS
+    assert "`${CONTRACTS_PAGE}#${encodeURIComponent(team.team_key)}`" in JS
+    assert '<p><strong>Teams</strong></p>' in HTML and "<strong>Contracts</strong>" not in HTML
+    assert 'text: "Open Teams", href: CONTRACTS_PAGE' in JS and "Open Contracts" not in JS
+
+
 def test_both_sign_in_errors_and_the_library_line_are_the_pages_words():
     assert "Discord has not verified your email. Verify it in Discord's settings, then sign in again." in JS
     assert ("The sign-in did not finish. Try again. If you opened this page inside Discord, open it in your phone's "
