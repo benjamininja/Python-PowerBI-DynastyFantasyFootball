@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 17:42 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `795b496` (PR #1196); its `tests` run 52804425462 was not finished at this save.
+**Saved:** 2026-12-30, 17:43 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `795b496` (PR #1196); its `tests` run 52804425462 was not finished at this save.
 
 ### Next (in order)
 
@@ -31,7 +31,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 - `e1106-refused-reason` (#1106, medium, Ben's go: its issuecomment-8227222109): session `0b5940f8-7ca9-429d-8c49-22f6c268b6bd`, a fresh one since the first ended at its save (its issuecomment-8229349930), from `719c010`. Over 600 lines: two passes at the review, and dff-planner's read for `tests/test_generate_migrations_owner.py`, which its ticket does not name. It holds the turn on `docs/data_model.yml` and on migrations. The supabase-auditor's file is a further ruleset at its review.
 - `e522-shared-slots` (#522 brief 2, medium, Ben's go: its issuecomment-8228511205): session `a416ac93-2645-4e40-a341-c09a1467ca30`, dispatched on 2026-12-30. It takes no turn. At the re-proof this manager runs `notebooks/04q_period_points.py` itself.
-- Open PRs of this lane: none. Two builders are at work, so no new one starts before one of them has ended. A new builder is named `dff-e<ticket>-<subject>` (#1200); these two keep their names.
+- Open PRs of this lane: #1202 (#522 brief 2) at `fe76d30`: CI green, the hand run of `04q` matches the figures of 2026-12-30, one review pass at `high` was started (its findings are not posted yet). Two builders are at work, so no new one starts before one of them has ended. A new builder is named `dff-e<ticket>-<subject>` (#1200); these two keep their names.
 - Worktrees, 16:58 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
