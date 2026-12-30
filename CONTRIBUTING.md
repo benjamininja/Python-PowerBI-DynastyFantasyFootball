@@ -319,7 +319,14 @@ Today's list:
   private repository for the owner to fill in on GitHub. `store-hand-load`
   stores the transactions. The run log is public: it holds counts, never a
   file's name, a player or a team, and the Fantrax key goes to the two
-  hand-load steps alone.
+  hand-load steps alone. The owner can also save the two files in the `upload`
+  folder of his clone of that repository, beside this checkout, and
+  double-click an icon made from `scripts/upload_hand_load.cmd` (#1182). The
+  window checks both files, shows their names, rows and the day of the newest
+  move, asks `y or n`, and on `y` pushes them to the private repository and
+  opens the page of Owner steps. It starts no workflow: the owner starts
+  `count-hand-load` there. Dragging the files into the repository on GitHub
+  still works.
 
 **On the owner's PC,** from the main checkout, with `ETL_STORAGE=postgres` and
 `SUPABASE_DB_URL` set (in the shell or in `.env`):
