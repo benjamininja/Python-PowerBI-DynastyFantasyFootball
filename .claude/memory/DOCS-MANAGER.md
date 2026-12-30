@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-30, 12:11Z, session `e5af835c-6c67-4c04-9763-52ba3e66de69`. **Not prepared: at work,** after dff-planner's reset of the morning. Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over that reset. Not compacted since the last clear. No background command runs and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-30, 12:22Z, session `e5af835c-6c67-4c04-9763-52ba3e66de69`. **Not prepared: at work,** after dff-planner's reset of the morning. Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over that reset. Not compacted since the last clear. No background command runs and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
@@ -80,7 +80,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 0c. **PR #1157 (Refs #1149), dff-planner's own,** at `bc43b27`: the document review is made, no blocking finding, six advisory ones (PR #1157 issuecomment-8220211875). F1 breaks #1149's done condition, so Ben's merge question waits for dff-planner's new head: then read the difference between the two heads, read Green, and put the question in the queue. #1149 stays open after that merge, for Ben's hand step. This lane has nothing to dispatch.
 0b. **PR #865 (#673)** has to take `main` in, since it also touches the root `CLAUDE.md`; dff-planner's. #1140 is done for this manager: both PRs are merged and closed out, and it stays open for ADR-0008's line (#1140 issuecomment-8188915730).
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Checked last on 2026-12-30 at the start: 285 cards read (319 the evening before; each card that is left out was not looked up), all 101 open tickets have one, every closed one that has a card is in Done. Look at `totalCount` before trusting a clean result (#918 issuecomment-8190144459). For dff-planner: #1135 stands in Ready while #1125 blocks it, as its order of the morning intends; `held` on the closed #988, and the column of #1140 (#918 issuecomment-8188934022). #869 shows as `held-closed` and its line is right until 2027-03-01; #237 is a standing record with no kind label. Next: at the start and at the next closeout.
-2. **The pull of the main checkout** is up to date: `aca25f8` (PR #1156), pulled 2026-12-30. Next: dff-planner's PR #1157, #1135 and #394 (etl), #1154 (app), then PR #1100 (#558, etl, from 2027-01-08). The pull is due at each merge of another lane, on its manager's line, which asks for a line back when a closeout waits for it.
+2. **The pull of the main checkout** is up to date: `f16f73e` (PR #1158, app), pulled 2026-12-30. Next: dff-planner's PR #1157, #1135 and #394 (etl), then PR #1100 (#558, etl, from 2027-01-08). The pull is due at each merge of another lane, on its manager's line, which asks for a line back when a closeout waits for it.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    Every read asked for so far is answered, and none other is asked for now.
 4. **The bylaws draft (#864)** holds all of Ben's answers: only 7 (#560), 14 (the theme), 15 and 16 (#1113) are left in part A (issuecomment-8126832893, edited 2026-12-28, 20:40Z). Also open: Fantrax's price for 2027-28, the hours of the night in 8.1, and part C, by 2027-03-01. This manager puts each answer, and the confirmed values of #1113, into the draft once it stands on the ticket. Nothing to do until then.
@@ -98,7 +98,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - No builder of this lane runs.
 - Open PRs: #1157 (#1149) at `bc43b27`, dff-planner's, waits for its new head; #865 (#673) at `19f8748`, dff-planner's, a draft; #1100 (#558) at `343d183`, etl's. None of this manager.
-- The main checkout is at `aca25f8`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `aca25f8` ran at this save: read it before the next merge.
+- The main checkout is at `f16f73e`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `f16f73e` was not read at this save: read it before the next merge.
 
 ### The ground
 
