@@ -19,8 +19,9 @@ from etl_minor_eligibility import MinorEligibility
 
 ROLLOVER_SEASON = "2026-2027"
 # The first draft of the year 2027: a Dispersal Draft in May if one is held, else the Rookie Draft in
-# June. From this day a copy of an unknown or traded kind can no longer be told from a drafted one
-# (#1004; Ben, https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561#issuecomment-8099360282).
+# June. From this day a player's first move left in the ledger tells how he left the pool: a claim is
+# looked at, a draft or an auction is not, and with no move in the ledger a copy can't be told
+# (#1004, #1194; Ben, https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/561#issuecomment-8099360282).
 FIRST_DRAFT_2027 = date(2027, 5, 1)
 KEEP_KIND = "fa_keep"
 

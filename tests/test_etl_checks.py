@@ -1230,6 +1230,13 @@ class TestClaimedContract:
         fresh = self.roster(row, read=self.AFTER_DRAFT, ledger_at=pd.Timestamp("2027-05-10T15:00:00Z"))
         assert [k for k, _ in self.run(fresh, ledger=ledger)] == [k for k, _ in march]
 
+    def test_the_ledger_stamp_is_read_on_the_new_york_clock(self):
+        eve = pd.Timestamp("2027-05-01T02:00:00Z")      # 22:00 on April 30 in New York
+        day = pd.Timestamp("2027-05-01T05:00:00Z")      # 01:00 on May 1 in New York
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}, read=self.AFTER_DRAFT, ledger_at=eve))
+        assert self.run(self.roster({}, read=self.AFTER_DRAFT, ledger_at=day)) == []
+
     def test_a_roster_with_no_ledger_stamp_read_from_the_first_draft_day_on_is_not_comparable(self):
         with pytest.raises(ec.NotComparable):
             self.run(self.roster({}, read=self.AFTER_DRAFT, ledger_at=pd.NaT))
