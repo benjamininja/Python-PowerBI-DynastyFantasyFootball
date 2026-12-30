@@ -3,8 +3,11 @@ only. The parquet store in a temp folder, with the decisions passed in as a
 frame (the database holds them in production); the transaction itself, the lock
 and a withdrawal that races the stamp are in test_review_apply_pg.py.
 """
+import inspect
 import json
+import re
 import sys
+import types
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -1126,7 +1129,7 @@ class TestAWriteThatWasLostIsAppliedAgain:
         report = apply.apply_fuzzy(decisions=decisions(*rows), now=LATER, out=lines.append)
         assert (report["applied"], report["again"], report["refused"]) == (0, 0, [apply.REASON_GUESS_GONE])
         row = stored(apply.FUZZY).iloc[0]
-        assert pd.isna(row.resolved_at) and pd.isna(row.resolution) and row.created_at == T1
+        assert pd.isna(row.resolved_at) and row.resolution == "refused:d1:guess_gone" and row.created_at == T1
         assert lines[0].endswith("applied again 0") and "refused 1" in lines[0]
 
     def test_a_write_that_stands_is_not_applied_again_whichever_run_stamped_it(self, fuzzy_store):
@@ -1191,7 +1194,7 @@ class TestAWriteThatWasLostIsAppliedAgain:
         report = run_dynasty_later(rows)
         assert (report["applied"], report["again"], report["refused"]) == (0, 0, [apply.REASON_HELD])
         row = stored(apply.DYNASTY).iloc[0]
-        assert pd.isna(row.resolved_at) and pd.isna(row.resolution)
+        assert pd.isna(row.resolved_at) and row.resolution == "refused:d1:id_held"
 
     def test_a_fantrax_override_that_is_gone_is_applied_again_and_one_that_stands_is_not(self, fantrax_store):
         etl.file_queue(apply.FANTRAX, fantrax("s1aaa", "G1"), apply.FANTRAX_KEY, now=T1)
@@ -1227,3 +1230,260 @@ class TestAWriteThatWasLostIsAppliedAgain:
         assert lines == ["[review-apply] review_fantrax_crosswalk: applied 1, refused 0, not sure 0, "
                          "decision on a closed row 0, applied again 1"]
         assert not any(value in line for line in lines for value in ("s1aaa", "G1"))
+
+
+# --- #1106: a refused decision leaves its reason on the row that stays open -------------------------
+
+
+def _fuzzy_undo():
+    put_back(EMPTY_ALIAS, etl.read_table(EMPTY_ALIAS).iloc[0:0])
+    prospects = etl.read_table("dim_rookie_prospect")
+    put_back("dim_rookie_prospect", prospects[prospects["player_key"] != "pk1"])
+
+
+def _without_g1():
+    players = etl.read_table("dim_nfl_players")
+    put_back("dim_nfl_players", players[players["gsis_id"] != "G1"])
+
+
+def _fantrax_undo():
+    put_back("dim_fantrax_crosswalk_override", etl.read_table("dim_fantrax_crosswalk_override").iloc[0:0])
+    _without_g1()
+
+
+def _dynasty_undo():
+    crosswalk = etl.read_table("dim_dynasty_crosswalk")
+    mine = crosswalk["source_uid"] == "DS|aaa"
+    crosswalk.loc[mine, "gsis_id"] = None
+    crosswalk.loc[mine, "match_method"] = "review"
+    put_back("dim_dynasty_crosswalk", crosswalk)
+    _without_g1()
+
+
+QUEUES = {
+    "fuzzy": types.SimpleNamespace(
+        fixture="fuzzy_store", name=apply.FUZZY, keycols=apply.FUZZY_KEY, key=("A One", "src1"),
+        plan=apply.plan_fuzzy, reads=apply.FUZZY_READS, apply=apply.apply_fuzzy,
+        frame=lambda guess, score: fuzzy("A One", best=guess, score=score), same="pk1", other="pk2",
+        bad=lambda did, withdrawn=False, created=T1: decision(
+            apply.FUZZY, ("A One", "src1"), created, "another_candidate", pkey="nope", did=did, withdrawn=withdrawn),
+        bad_reason=apply.REASON_NOT_PROSPECT,
+        good=lambda did, created=T1: decision(apply.FUZZY, ("A One", "src1"), created, "same_player", did=did),
+        undo=_fuzzy_undo, again_reason=apply.REASON_GUESS_GONE, values=("A One", "src1", "pk1", "pk2", "nope")),
+    "fantrax": types.SimpleNamespace(
+        fixture="fantrax_store", name=apply.FANTRAX, keycols=apply.FANTRAX_KEY, key=("s1aaa",),
+        plan=apply.plan_fantrax, reads=apply.FANTRAX_READS, apply=apply.apply_fantrax,
+        frame=lambda guess, score: fantrax("s1aaa", guess, score), same="G1", other="G3",
+        bad=lambda did, withdrawn=False, created=T1: decision(
+            apply.FANTRAX, ("s1aaa",), created, "another_candidate", gsis="G9", did=did, withdrawn=withdrawn),
+        bad_reason="the gsis_id is not in dim_nfl_players and is not new",
+        good=lambda did, created=T1: decision(apply.FANTRAX, ("s1aaa",), created, "same_player", did=did),
+        undo=_fantrax_undo, again_reason="the gsis_id is not in dim_nfl_players and is not new",
+        values=("s1aaa", "G9", "G1", "G3", "Made Up")),
+    "dynasty": types.SimpleNamespace(
+        fixture="dynasty_store", name=apply.DYNASTY, keycols=apply.DYNASTY_KEY, key=("DS|aaa",),
+        plan=apply.plan_dynasty, reads=apply.DYNASTY_READS, apply=apply.apply_dynasty,
+        frame=lambda guess, score: dyn("DS|aaa", key=guess, score=score), same=None, other="pk2",
+        bad=lambda did, withdrawn=False, created=T1: decision(
+            apply.DYNASTY, ("DS|aaa",), created, "same_player", did=did, withdrawn=withdrawn),
+        bad_reason=apply.REASON_NO_GUESS,
+        good=lambda did, created=T1: decision(apply.DYNASTY, ("DS|aaa",), created, "another_candidate",
+                                              gsis="G1", did=did),
+        undo=_dynasty_undo, again_reason=apply.REASON_NOT_REGISTRY, values=("DS|aaa", "aaa", "G1", "pk2")),
+}
+
+
+def mark(did, reason):
+    return f"refused:{did}:{apply.REFUSAL_CODES[reason]}"
+
+
+def file_row(q, guess="same", score=80, now=T1, empty=False):
+    frame = q.frame(q.same if guess == "same" else q.other, score)
+    etl.file_queue(q.name, frame.iloc[0:0] if empty else frame, q.keycols, now=now)
+
+
+def run_queue(q, rows, now=RUN):
+    return q.apply(decisions=decisions(*rows), now=now, out=lambda line: None)
+
+
+def the_row(q, created=T1):
+    got = stored(q.name)
+    return got[got["created_at"] == created].iloc[0]
+
+
+def not_sure(q, did="d2"):
+    return decision(q.name, q.key, T1, "not_sure", did=did)
+
+
+@pytest.fixture(params=sorted(QUEUES))
+def queue(request):
+    q = QUEUES[request.param]
+    request.getfixturevalue(q.fixture)
+    return q
+
+
+class TestARefusedDecisionLeavesItsReason:
+    def test_a_refused_decision_leaves_its_mark_on_the_open_row(self, queue):
+        file_row(queue)
+        report = run_queue(queue, [queue.bad("d1")])
+        assert (report["applied"], report["refused"]) == (0, [queue.bad_reason])
+        row = the_row(queue)
+        assert pd.isna(row.resolved_at)
+        assert row.resolution == mark("d1", queue.bad_reason)
+
+    def test_no_value_of_a_row_stands_in_a_mark(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        resolution = the_row(queue).resolution
+        assert re.fullmatch(r"refused:d1:[a-z]+(_[a-z]+)*", resolution)
+        assert not any(value in resolution for value in queue.values)
+
+    def test_the_marks_of_a_run_are_in_the_stamps_and_the_log_is_unchanged(self, queue):
+        file_row(queue)
+        lines = []
+        queue.apply(decisions=decisions(queue.bad("d1")), now=RUN, out=lines.append)
+        assert lines[0].startswith(f"[review-apply] {queue.name}: applied 0, refused 1 (reasons in the run log)")
+        assert lines[1] == f"[review-apply] {queue.name}: 1 refused: {queue.bad_reason}"
+
+    def test_one_applied_later_leaves_applied_and_no_mark(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        report = run_queue(queue, [queue.bad("d1", withdrawn=True), queue.good("d2")], now=LATER)
+        assert (report["applied"], report["refused"]) == (1, [])
+        row = the_row(queue)
+        assert row.resolved_at == LATER and row.resolution.startswith("applied:")
+
+    def test_a_withdrawn_decision_leaves_no_mark(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        run_queue(queue, [queue.bad("d1", withdrawn=True)], now=LATER)
+        row = the_row(queue)
+        assert pd.isna(row.resolved_at) and pd.isna(row.resolution)
+
+    def test_not_sure_leaves_no_mark(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        report = run_queue(queue, [queue.bad("d1", withdrawn=True), not_sure(queue)], now=LATER)
+        assert (report["not_sure"], report["refused"]) == (1, [])
+        row = the_row(queue)
+        assert pd.isna(row.resolved_at) and pd.isna(row.resolution)
+
+    def test_a_second_decision_that_is_refused_too_leaves_its_own_id(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        run_queue(queue, [queue.bad("d1", withdrawn=True), queue.bad("d2")], now=LATER)
+        assert the_row(queue).resolution == mark("d2", queue.bad_reason)
+
+    def test_a_mark_that_is_right_already_is_not_written_again(self, queue):
+        file_row(queue)
+        first = etl.apply_review(queue.name, queue.plan, queue.reads, decisions=decisions(queue.bad("d1")), now=RUN)
+        assert len(first.stamps) == 1
+        before = stored(queue.name)
+        second = etl.apply_review(queue.name, queue.plan, queue.reads, decisions=decisions(queue.bad("d1")), now=LATER)
+        assert len(second.stamps) == 0 and second.report["refused"] == [queue.bad_reason]
+        pd.testing.assert_frame_equal(before, stored(queue.name))
+
+    def test_a_row_with_no_refusal_and_no_mark_is_never_written(self, queue):
+        file_row(queue)
+        made = etl.apply_review(queue.name, queue.plan, queue.reads, decisions=decisions(not_sure(queue)), now=RUN)
+        assert len(made.stamps) == 0
+
+    def test_a_decision_applied_before_and_refused_now_opens_its_row_with_the_mark(self, queue):
+        file_row(queue)
+        assert run_queue(queue, [queue.good("d1")])["applied"] == 1
+        assert the_row(queue).resolution.startswith("applied:")
+        queue.undo()
+        report = run_queue(queue, [queue.good("d1")], now=LATER)
+        assert (report["applied"], report["refused"]) == (0, [queue.again_reason])
+        row = the_row(queue)
+        assert pd.isna(row.resolved_at) and row.resolution == mark("d1", queue.again_reason)
+
+    def test_the_filing_after_the_apply_step_with_the_same_guess_keeps_the_mark(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        filed = etl.file_queue(queue.name, queue.frame(queue.same, 95), queue.keycols, now=T2)
+        assert (filed["repeated"], filed["opened"], filed["changed"]) == (1, 0, 0)
+        row = the_row(queue)
+        assert (row.created_at, pd.isna(row.resolved_at), row.resolution) == (T1, True, mark("d1", queue.bad_reason))
+
+    def test_the_filing_with_another_guess_closes_the_row_and_the_new_row_has_no_mark(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        filed = etl.file_queue(queue.name, queue.frame(queue.other, 80), queue.keycols, now=T2)
+        assert (filed["opened"], filed["changed"]) == (1, 1)
+        got = stored(queue.name)
+        assert list(got["resolution"].fillna("")) == [etl.GUESS_CHANGED, ""]
+        assert list(got["resolved_at"].isna()) == [False, True]
+
+    def test_a_row_not_raised_any_more_is_cleared_over_its_mark(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        etl.file_queue(queue.name, queue.frame(queue.same, 80).iloc[0:0], queue.keycols, now=T2)
+        row = the_row(queue)
+        assert (row.resolved_at, row.resolution) == (T2, "cleared")
+
+    def test_the_mark_survives_a_filing_between_two_apply_steps_and_applies_after_a_new_decision(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        etl.file_queue(queue.name, queue.frame(queue.same, 90), queue.keycols, now=T2)
+        report = run_queue(queue, [queue.bad("d1", withdrawn=True), queue.good("d2")], now=LATER)
+        assert (report["applied"], report["refused"]) == (1, [])
+        assert the_row(queue).resolution.startswith("applied:")
+
+    def test_a_marked_row_is_open_for_every_reader(self, queue):
+        file_row(queue)
+        run_queue(queue, [queue.bad("d1")])
+        assert etl.open_queue_rows(queue.name) == 1
+        held = etl.open_review_rows(etl.read_table(queue.name), queue.keycols)
+        assert len(held) == 1 and next(iter(held))[:-1] == queue.key
+        pairs = apply._pairs(queue.name, queue.keycols, stored(queue.name), decisions(queue.bad("d1")),
+                             apply.blank_report())
+        assert [(d["decision_id"], again) for _, d, again in pairs] == [("d1", False)]
+
+
+class TestAFantraxDecisionWithSeveralKinds:
+    def test_the_first_kind_is_the_code_and_the_log_keeps_every_kind(self, fantrax_store):
+        etl.file_queue(apply.FANTRAX, fantrax("s9zzz", "G9"), apply.FANTRAX_KEY, now=T1)
+        lines = []
+        apply.apply_fantrax(decisions=decisions(decision(apply.FANTRAX, ("s9zzz",), T1, "another_candidate",
+                                                         gsis="G9", did="d1")), now=RUN, out=lines.append)
+        kinds = ["the scorer_id is not in dim_fantrax_crosswalk",
+                 "the gsis_id is not in dim_nfl_players and is not new"]
+        assert lines[1] == f"[review-apply] review_fantrax_crosswalk: 1 refused: {'; '.join(kinds)}"
+        assert stored(apply.FANTRAX).iloc[0].resolution == mark("d1", kinds[0])
+
+
+class TestEveryReasonTheModuleCanGiveHasACode:
+    def kinds_of_the_override_check(self):
+        crosswalk = pd.DataFrame({"scorer_id": ["a", "b"], "gsis_id": ["G2", None]})
+        players = pd.DataFrame({"gsis_id": ["G1", "G2"]})
+        overrides = pd.DataFrame({"scorer_id": ["a", "c"], "gsis_id": ["G3", "G1"]})
+        kinds = set()
+        for scorer, gsis in (("zz", "G1"), ("b", "G9"), ("b", "G2"), ("b", "G1"), ("a", "G1")):
+            kinds |= {kind for kind, _ in etl.crosswalk_override_issues(scorer, gsis, False, crosswalk, players,
+                                                                         overrides)}
+        return kinds
+
+    def test_each_reason_constant_has_a_code(self):
+        reasons = {name: value for name, value in vars(apply).items() if name.startswith("REASON_")}
+        assert len(reasons) == 11
+        assert [name for name, value in reasons.items() if value not in apply.REFUSAL_CODES] == []
+
+    def test_each_kind_of_the_override_check_has_a_code(self):
+        kinds = self.kinds_of_the_override_check()
+        assert len(kinds) == 5
+        assert sorted(k for k in kinds if k not in apply.REFUSAL_CODES) == []
+
+    def test_a_new_kind_in_the_override_check_fails_here_until_it_has_a_case_and_a_code(self):
+        assert inspect.getsource(etl.crosswalk_override_issues).count("problems.append(") == 4
+
+    def test_a_code_is_one_short_word_group_with_no_colon_and_the_table_holds_nothing_else(self):
+        reasons = {value for name, value in vars(apply).items() if name.startswith("REASON_")}
+        assert set(apply.REFUSAL_CODES) == reasons | self.kinds_of_the_override_check()
+        for code in apply.REFUSAL_CODES.values():
+            assert re.fullmatch(r"[a-z]+(_[a-z]+)*", code), code
+        assert len(set(apply.REFUSAL_CODES.values())) == len(apply.REFUSAL_CODES)
+
+    def test_a_reason_with_no_code_is_stored_as_other_and_does_not_stop_the_run(self):
+        assert apply._code("a sentence no one wrote down") == "other"
+        assert "other" not in apply.REFUSAL_CODES.values()

@@ -12,13 +12,22 @@ decision the checks refuse leaves its row open: its reason is a fixed sentence
 (the REASON_* constants and the kinds of `etl.crosswalk_override_issues`), and
 the run log, which is public, holds each reason with how many decisions it
 stopped and no value of a row: no key, name, source id or gsis_id. Which row it
-is, a person sees on the review page, where it stays open. The review tables
-have no column for a reason.
+is, a person sees on the review page, where it stays open.
 `not_sure` applies nothing and leaves its row open. A withdrawn decision is
 never read as live. Nothing here signs in or reads a file.
 
 Stamps: `resolved_at` is the run's time, `resolution` is `applied:` and the
 decision.
+
+The reason of a refusal stays on its row (#1106): in `resolution` of the row
+that stays open, as `refused:<decision_id>:<code>`, with `resolved_at` empty, so
+every reader that asks `resolved_at` still counts the row as open. The code is a
+short fixed word from `REFUSAL_CODES`, never a value of a row. The decision's id
+is in it so the page shows a reason only beside the decision it belongs to. An
+open row that holds a mark and whose decision was withdrawn, is `not_sure` or is
+not refused now has the mark cleared; a row whose mark is right already is not
+written again. The filing of the queue (`etl._queue_batch`) keeps the mark of a
+row it raises again with the same guess.
 
 A decision stamped `applied:` whose write is not in its target table any more
 (a held Chain reloaded the table from the snapshot, a step failed past its
@@ -61,6 +70,30 @@ REASON_NOT_NEWEST = "the newest id of the gsis_id is not in dim_nfl_players"
 REASON_HELD = "the gsis_id is already held by another source_uid of the source in dim_dynasty_crosswalk"
 OVERRIDE_ORIGIN = "apply_script"
 UNDECIDED = ("review", "unmatched")
+REFUSED = etl.REFUSED_MARK
+OTHER_CODE = "other"
+# The code of each reason a planner can give, #1106: the REASON_* constants and the kinds
+# `etl.crosswalk_override_issues` returns (written as their sentences, since that function keeps
+# them inline). The page has its own words for each code. A reason with no entry is stored as
+# OTHER_CODE, and tests/test_review_apply.py fails until it has one.
+REFUSAL_CODES = {
+    REASON_NO_KEY: "no_key",
+    REASON_NOT_PROSPECT: "not_prospect",
+    REASON_GUESS_GONE: "guess_gone",
+    REASON_NAME_TAKEN: "name_taken",
+    REASON_CONFLICT: "conflict",
+    REASON_NO_GSIS: "no_gsis",
+    REASON_NO_GUESS: "no_guess",
+    REASON_SHAPE: "bad_shape",
+    REASON_NOT_REGISTRY: "not_registry",
+    REASON_NOT_NEWEST: "not_newest",
+    REASON_HELD: "id_held",
+    "the scorer_id is not in dim_fantrax_crosswalk": "scorer_unknown",
+    "the gsis_id is not in dim_nfl_players and is not new": "gsis_unknown",
+    "the gsis_id is already claimed by another scorer_id in dim_fantrax_crosswalk": "gsis_claimed_crosswalk",
+    "the gsis_id is already claimed by another scorer_id in dim_fantrax_crosswalk_override": "gsis_claimed_override",
+    "the scorer_id already has an override": "override_exists",
+}
 
 FUZZY_READS = {"dim_rookie_prospect": None, "dim_position": None, "dim_school": None,
                "dim_player_alias": ["name_clean", "position_raw", "player_key"]}
@@ -72,7 +105,7 @@ DYNASTY_READS = {"dim_dynasty_crosswalk": None, "dim_nfl_players": ["gsis_id"], 
 
 
 def blank_report() -> dict:
-    return {"applied": 0, "refused": [], "not_sure": 0, "closed": 0, "again": 0, "_reopen": []}
+    return {"applied": 0, "refused": [], "not_sure": 0, "closed": 0, "again": 0, "_marked": []}
 
 
 def _text(value) -> str:
@@ -126,17 +159,48 @@ def _pairs(name: str, key: list[str], rows: pd.DataFrame, live: pd.DataFrame | N
     return pairs
 
 
-def _refuse(report: dict, why: str, again_row: dict | None = None) -> None:
-    """Count a refusal. A decision that was applied before (`again_row`, its
-    stamped row) is refused now: its row is opened again, so the person is asked
-    on the page and no stamp says it is done."""
+def _code(why: str) -> str:
+    return REFUSAL_CODES.get(why, OTHER_CODE)
+
+
+def _refuse(report: dict, why: str, row: dict, d: dict, again: bool = False, code: str | None = None) -> None:
+    """Count a refusal of the decision `d` on `row`, and take its mark for the
+    row (`_finish`): `refused:<decision_id>:<code>`, the code of `why` (`why` may
+    join several kinds: the caller gives the first one's code). A decision that
+    was applied before (`again`, the row is stamped) is refused now: its row is
+    opened again with the mark, so the person is asked on the page and no stamp
+    says it is done."""
     report["refused"].append(why)
-    if again_row is not None:
-        report["_reopen"].append(again_row)
+    report["_marked"].append((row, f"{REFUSED}{d['decision_id']}:{code or _code(why)}", again))
 
 
-def _reopened(row: dict) -> dict:
-    return {**row, "resolved_at": pd.NaT, "resolution": None}
+def _identity(row: dict, key: list[str]) -> tuple:
+    return tuple(str(row[k]) for k in key) + (str(row["created_at"]),)
+
+
+def _finish(rows: pd.DataFrame, key: list[str], report: dict, stamped: list[dict]) -> None:
+    """Add to `stamped` the writes the marks need (#1106): a row applied before and
+    refused now, opened again with its mark; of the open rows that no stamp
+    touches, one this run refused takes its mark unless it holds that mark
+    already, and one that holds a mark and was not refused now has it cleared
+    (the decision was withdrawn or is `not_sure`, or the row has none). A row
+    that is right is not written."""
+    wanted = {}
+    for row, mark, again in report.pop("_marked"):
+        if again:
+            stamped.append({**row, "resolved_at": pd.NaT, "resolution": mark})
+        else:
+            wanted[_identity(row, key)] = mark
+    done = {_identity(r, key) for r in stamped}
+    for row in rows.to_dict("records"):
+        who = _identity(row, key)
+        if not pd.isna(row["resolved_at"]) or who in done:
+            continue
+        have, want = _text(row["resolution"]), wanted.get(who)
+        if want is None and have.startswith(REFUSED):
+            stamped.append({**row, "resolution": None})
+        elif want is not None and want != have:
+            stamped.append({**row, "resolution": want})
 
 
 def _stamp(row: dict, decision: str, when) -> dict:
@@ -277,26 +341,26 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         school = _text(row["new_school"])
         name = _text(row["new_name"])
         clean = _clean_of(row)
-        back = row if again else None
         if kind == "new_player":
             pkey = etl.generate_player_key(name, pos, school)
             anchor = anchors.get((clean, school.lower())) if school else None
             if anchor and anchor != pkey:
                 pkey = anchor
             elif not (again and pkey in known) and (pkey in known or clean in taken):
-                _refuse(report, REASON_NAME_TAKEN, back)
+                _refuse(report, REASON_NAME_TAKEN, row, d, again)
                 continue
             alias_decision = "new"
         else:
             pkey = _text(row["best_match_key"]) if kind == "same_player" else _text(d["chosen_player_key"])
             if not pkey:
-                _refuse(report, REASON_NO_KEY, back)
+                _refuse(report, REASON_NO_KEY, row, d, again)
                 continue
             if pkey not in known:
-                _refuse(report, REASON_NOT_PROSPECT if kind == "another_candidate" else REASON_GUESS_GONE, back)
+                _refuse(report, REASON_NOT_PROSPECT if kind == "another_candidate" else REASON_GUESS_GONE,
+                        row, d, again)
                 continue
             alias_decision = "match"
-        cands.append({"row": row, "kind": kind, "pkey": pkey, "clean": clean, "pos": pos, "school": school,
+        cands.append({"row": row, "d": d, "kind": kind, "pkey": pkey, "clean": clean, "pos": pos, "school": school,
                       "name": name, "alias": alias_decision, "again": again})
     by_name: dict = {}
     for c in cands:
@@ -315,7 +379,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         for c in group:
             if c["pkey"] != made:
                 dropped.add(id(c))
-                _refuse(report, why, c["row"] if c["again"] else None)
+                _refuse(report, why, c["row"], c["d"], c["again"])
     new_rows, aliases, stamped = [], [], []
     for c in cands:
         if id(c) in dropped:
@@ -345,7 +409,7 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         stamped.append(_stamp(row, c["kind"], now))
         report["applied"] += 1
         report["again"] += c["again"]
-    stamped += [_reopened(r) for r in report.pop("_reopen")]
+    _finish(rows, FUZZY_KEY, report, stamped)
     writes = []
     if new_rows:
         entry = etl._table_entry("dim_rookie_prospect")
@@ -391,7 +455,6 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
         if kind == "not_sure":
             report["not_sure"] += 1
             continue
-        back = row if again else None
         if kind == "new_player":
             target = etl.OVERRIDE_NEW
         elif kind == "same_player":
@@ -399,15 +462,15 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
         else:
             target = _text(d["chosen_gsis_id"])
         if not target:
-            _refuse(report, REASON_NO_GSIS, back)
+            _refuse(report, REASON_NO_GSIS, row, d, again)
             continue
         if target != etl.OVERRIDE_NEW and not GSIS_SHAPE.fullmatch(target):
-            _refuse(report, REASON_SHAPE, back)
+            _refuse(report, REASON_SHAPE, row, d, again)
             continue
         sid = _text(row["scorer_id"])
         issues = etl.crosswalk_override_issues(sid, target, False, crosswalk, players, overrides, links)
         if issues:
-            _refuse(report, "; ".join(dict.fromkeys(kind for kind, _ in issues)), back)
+            _refuse(report, "; ".join(dict.fromkeys(why for why, _ in issues)), row, d, again, _code(issues[0][0]))
             continue
         added.append({"scorer_id": sid, "gsis_id": target, "note": f"review decision {d['decision_id']}",
                       "recorded_at": now.floor("us"), "origin": OVERRIDE_ORIGIN})
@@ -416,7 +479,7 @@ def plan_fantrax(rows, live, stored, now) -> etl.Applied:
         stamped.append(_stamp(row, kind, now))
         report["applied"] += 1
         report["again"] += again
-    stamped += [_reopened(r) for r in report.pop("_reopen")]
+    _finish(rows, FANTRAX_KEY, report, stamped)
     writes = [(etl._table_entry("dim_fantrax_crosswalk_override"),
                pd.DataFrame(added, columns=OVERRIDE_COLUMNS), "upsert", None)] if added else []
     return etl.Applied(writes, _stamps(stamped, FANTRAX), report)
@@ -498,32 +561,31 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
         if kind == "not_sure":
             report["not_sure"] += 1
             continue
-        back = row if again else None
         uid, source = _text(row["source_uid"]), _text(row["source"])
         if kind == "new_player":
             gsis, method = None, "new"
         elif kind == "same_player":
-            _refuse(report, REASON_NO_GUESS, back)
+            _refuse(report, REASON_NO_GUESS, row, d, again)
             continue
         else:
             target = _text(d["chosen_gsis_id"])
             if not target:
-                _refuse(report, REASON_NO_GSIS, back)
+                _refuse(report, REASON_NO_GSIS, row, d, again)
                 continue
             if not GSIS_SHAPE.fullmatch(target):
-                _refuse(report, REASON_SHAPE, back)
+                _refuse(report, REASON_SHAPE, row, d, again)
                 continue
             if target not in known:
-                _refuse(report, REASON_NOT_REGISTRY, back)
+                _refuse(report, REASON_NOT_REGISTRY, row, d, again)
                 continue
             gsis = etl.current_gsis(pd.Series([target]), links).iat[0]
             if gsis not in registry:
-                _refuse(report, REASON_NOT_NEWEST, back)
+                _refuse(report, REASON_NOT_NEWEST, row, d, again)
                 continue
             rivals = sorted(u for u, (s, g) in held.items() if s == source and u != uid
                             and etl.current_gsis(pd.Series([g]), links).iat[0] == gsis)
             if rivals:
-                _refuse(report, REASON_HELD, back)
+                _refuse(report, REASON_HELD, row, d, again)
                 continue
             method = "manual"
         if gsis is None:
@@ -536,7 +598,7 @@ def plan_dynasty(rows, live, stored, now) -> etl.Applied:
         stamped.append(_stamp(row, kind, now))
         report["applied"] += 1
         report["again"] += again
-    stamped += [_reopened(r) for r in report.pop("_reopen")]
+    _finish(rows, DYNASTY_KEY, report, stamped)
     writes = [(etl._table_entry("dim_dynasty_crosswalk"), pd.DataFrame(written, columns=columns),
                "upsert", None)] if written else []
     fixed = _ranking_fixes(stored.get(RANKINGS), ids)

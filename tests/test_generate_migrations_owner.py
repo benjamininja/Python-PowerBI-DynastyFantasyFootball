@@ -554,8 +554,8 @@ class TestTheRealRegistry:
         assert "commissioner" not in "".join(str(p.get("check", "")) + str(p.get("using", ""))
                                              for p in spec["policies"])
 
-    def test_the_rule_for_shared_names_exactly_sixteen_functions(self, model):
-        assert sorted(gm.FUNCTION_ACCESS) == sorted(model["functions"]) and len(model["functions"]) == 16
+    def test_the_rule_for_shared_names_exactly_seventeen_functions(self, model):
+        assert sorted(gm.FUNCTION_ACCESS) == sorted(model["functions"]) and len(model["functions"]) == 17
         assert {n.split(".")[0] for n in model["functions"]} == {"shared"}
         grantees = {n: set(roles) for n, (_, roles) in gm.FUNCTION_ACCESS.items()}
         assert grantees == {"shared.pii_token_hashes": {"etl_writer"},
@@ -570,6 +570,7 @@ class TestTheRealRegistry:
                             "shared.review_open_fantrax_crosswalk": {"authenticated"},
                             "shared.review_open_dynasty_crosswalk": {"authenticated"},
                             "shared.review_open_checks": {"authenticated"},
+                            "shared.review_refused": {"authenticated"},
                             "shared.load_owner_crosswalk": {"etl_writer"},
                             "shared.load_app_roles": {"etl_writer"},
                             "shared.load_leagues": {"etl_writer"},
@@ -679,7 +680,8 @@ class TestTheFourLoadFunctions:
 
 
 SEVEN_VIEWS = ["app.choice_windows", "app.my_roles", "app.my_teams", "app.review_open_checks",
-               "app.review_open_dynasty_crosswalk", "app.review_open_fantrax_crosswalk", "app.review_open_fuzzy_matches"]
+               "app.review_open_dynasty_crosswalk", "app.review_open_fantrax_crosswalk", "app.review_open_fuzzy_matches",
+               "app.review_refused"]
 
 
 class TestThePagesReadPath:

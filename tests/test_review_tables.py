@@ -214,6 +214,76 @@ class TestAQueueAcrossThreeRuns:
         assert got.at["A One", "resolution"] == "cleared" and pd.isna(got.at["B Two", "resolved_at"])
 
 
+MARK = "refused:d1:no_key"
+
+
+def test_the_mark_the_apply_step_writes_is_the_one_the_database_read_looks_for():
+    import etl_review_apply as ra
+    import generate_migrations as gm
+    assert etl.REFUSED_MARK == ra.REFUSED == gm.REFUSED_MARK == "refused:"
+FILED = [
+    ("review_fantrax_crosswalk", ["scorer_id"], lambda g, score=80: fantrax("s1", gsis=g).assign(match_score=score)),
+    ("review_dynasty_crosswalk", ["source_uid"], lambda g, score=80: dynasty("p1", gsis=g).assign(match_score=score)),
+    ("review_fuzzy_matches", ["new_name", "source"],
+     lambda g, score=80: fuzzy("A One", "src1", score).assign(best_match_key=g))]
+
+
+def mark_the_open_row(name):
+    """What an apply step leaves on an open row whose decision it refused (#1106)."""
+    etl.write_table(name, stored(name).assign(resolution=MARK), mode="upsert")
+
+
+@pytest.mark.parametrize("name, key, frame", FILED)
+class TestAFilingKeepsTheReasonOfARefusedDecision:
+    def test_a_row_raised_again_with_the_same_guess_keeps_its_mark(self, store, name, key, frame):
+        etl.file_queue(name, frame("G1"), key, now=T1)
+        mark_the_open_row(name)
+        filed = etl.file_queue(name, frame("G1", 95), key, now=T2)
+        assert filed == {"opened": 0, "repeated": 1, "cleared": 0, "changed": 0, "open": 1}
+        row = stored(name).iloc[0]
+        assert (row.created_at, row.resolution) == (T1, MARK) and pd.isna(row.resolved_at)
+
+    def test_the_mark_is_kept_through_every_later_filing_of_the_same_guess(self, store, name, key, frame):
+        etl.file_queue(name, frame("G1"), key, now=T1)
+        mark_the_open_row(name)
+        for now in (T2, T3):
+            etl.file_queue(name, frame("G1"), key, now=now)
+        assert list(stored(name)["resolution"]) == [MARK]
+
+    def test_a_row_raised_again_with_another_guess_is_closed_and_the_new_row_has_no_mark(self, store, name, key, frame):
+        etl.file_queue(name, frame("G1"), key, now=T1)
+        mark_the_open_row(name)
+        filed = etl.file_queue(name, frame("G2"), key, now=T2)
+        assert (filed["opened"], filed["changed"]) == (1, 1)
+        got = stored(name)
+        assert list(got["resolution"].fillna("")) == [etl.GUESS_CHANGED, ""]
+        assert list(got["resolved_at"].isna()) == [False, True]
+
+    def test_a_row_not_raised_again_is_cleared_over_its_mark(self, store, name, key, frame):
+        etl.file_queue(name, frame("G1"), key, now=T1)
+        mark_the_open_row(name)
+        filed = etl.file_queue(name, frame("G1").iloc[0:0], key, now=T2)
+        assert filed["cleared"] == 1
+        row = stored(name).iloc[0]
+        assert (row.resolved_at, row.resolution) == (T2, "cleared")
+
+    def test_a_row_first_raised_has_no_mark_and_a_marked_row_is_open_for_every_reader(self, store, name, key, frame):
+        etl.file_queue(name, frame("G1"), key, now=T1)
+        assert pd.isna(stored(name).iloc[0].resolution)
+        mark_the_open_row(name)
+        assert etl.open_queue_rows(name) == 1
+        assert len(etl.open_review_rows(etl.read_table(name), key)) == 1
+        assert etl.file_queue(name, frame("G1"), key, now=T2)["open"] == 1
+
+    def test_a_filled_action_and_a_mark_are_both_kept(self, store, name, key, frame):
+        first = frame("G1").assign(action="G7")
+        etl.file_queue(name, first, key, now=T1)
+        mark_the_open_row(name)
+        etl.file_queue(name, frame("G1").assign(action=""), key, now=T2)
+        row = stored(name).iloc[0]
+        assert (row.action, row.resolution) == ("G7", MARK)
+
+
 def stale_first_read(monkeypatch):
     """The next whole-table read sees an empty table, as a filing that read
     just before another one landed would."""

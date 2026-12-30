@@ -46,7 +46,7 @@ def without_views(reg, *names):
     return reg
 
 
-REVIEW_VIEWS = tuple(f.split(".")[1] for f in READS.values())
+REVIEW_VIEWS = (*(f.split(".")[1] for f in READS.values()), "review_refused")
 
 
 class TestTheReads:
@@ -227,6 +227,72 @@ class TestTheGuard:
     def test_its_messages_hold_no_value(self, model):
         for message in re.findall(r"RAISE EXCEPTION '([^']*)'", model["trigger_functions"][gm.GUARD_FUNCTION]):
             assert "%" not in message
+
+
+REFUSED_FUNCTION = "shared.review_refused"
+REFUSED_VIEW = "app.review_refused"
+
+
+class TestTheRefusedRead:
+    """#1106: the page reads the reason of a refused decision, `refused:<decision_id>:<code>` in the
+    `resolution` of an open row, through one new view over one new function."""
+
+    def test_the_function_returns_the_id_and_the_code_of_the_open_marked_rows_of_the_three_decided_tables(self, model):
+        sql = model["functions"][REFUSED_FUNCTION]
+        assert sql.startswith("CREATE FUNCTION shared.review_refused() RETURNS TABLE (decision_id text, code text)\n"
+                              "LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\n")
+        assert "SELECT split_part(r.resolution, ':', 2), split_part(r.resolution, ':', 3)" in sql
+        assert sql.count("UNION ALL") == len(gm.DECIDED_TABLES) - 1
+        assert re.findall(r"FROM (ops\.\w+) r\n", sql) == list(gm.DECIDED_TABLES)
+        assert "review_check" not in sql
+        assert sql.count(f"WHERE r.resolved_at IS NULL AND starts_with(r.resolution, 'refused:') "
+                         f"AND ({RESOLVER})\n") == 3
+
+    def test_it_reads_no_column_of_a_row_but_the_two_stamps_and_never_the_decision_table(self, model):
+        sql = model["functions"][REFUSED_FUNCTION]
+        assert set(re.findall(r"\br\.(\w+)", sql)) == {"resolved_at", "resolution"}
+        assert "review_decision" not in sql and "discord" not in sql
+
+    def test_it_is_for_authenticated_alone_and_takes_no_argument(self):
+        assert gm.FUNCTION_ACCESS[REFUSED_FUNCTION] == ("()", ("authenticated",))
+        assert REFUSED_FUNCTION not in gm.REPLACEABLE_FUNCTIONS
+
+    def test_the_view_reads_it_runs_as_the_caller_and_grants_select_to_authenticated_alone(self, model):
+        view = model["views"][REFUSED_VIEW]
+        assert view["reads"] == REFUSED_FUNCTION and view["columns"] == ["decision_id", "code"]
+        assert "WITH (security_invoker = true)" in view["sql"]
+        assert "FROM shared.review_refused() AS r(decision_id, code)" in view["sql"]
+        assert view["grants"] == [{"role": "authenticated", "privileges": ["SELECT"]}]
+
+    def test_the_three_functions_of_the_open_rows_are_unchanged(self, model):
+        committed = gm.load_state(REPO / "supabase" / gm.STATE_FILE)
+        for function in (f for t, f in READS.items()):
+            assert model["functions"][function] == committed["functions"][function]
+
+    def test_it_comes_only_with_the_review_reads(self):
+        reg = without_views(without(real(), "app_role", "review_decision"), "my_roles", *REVIEW_VIEWS)
+        assert REFUSED_FUNCTION not in gm.desired_model(reg)["functions"]
+
+    def test_the_change_adds_a_function_and_a_view_and_drops_nothing(self, model):
+        old = copy.deepcopy(gm.load_state(REPO / "supabase" / gm.STATE_FILE))
+        old["functions"].pop(REFUSED_FUNCTION, None)
+        old["views"].pop(REFUSED_VIEW, None)
+        changes = gm.diff(old, model)
+        assert changes["refusals"] == []
+        assert not [k for k in gm.DROP_KINDS if changes[k]] and not [k for k in gm.TIED_KINDS if changes[k]]
+        parts = gm.split_drops(old, model, changes)
+        assert len(parts) == 1
+        sql = gm.render(parts[0][0])
+        assert "DROP" not in sql
+        assert f"CREATE FUNCTION {REFUSED_FUNCTION}()" in sql and "CREATE VIEW app.review_refused" in sql
+        assert f"REVOKE EXECUTE ON FUNCTION {REFUSED_FUNCTION}() FROM PUBLIC;" in sql
+        assert f"GRANT EXECUTE ON FUNCTION {REFUSED_FUNCTION}() TO authenticated;" in sql
+
+    def test_the_committed_migration_holds_no_drop_and_the_state_holds_the_view(self):
+        (path,) = sorted((REPO / "supabase" / "migrations").glob("*_review_refused.sql"))
+        assert "DROP" not in path.read_text(encoding="utf-8").upper()
+        state = gm.load_state(REPO / "supabase" / gm.STATE_FILE)
+        assert REFUSED_FUNCTION in state["functions"] and REFUSED_VIEW in state["views"]
 
 
 class TestTheCommittedState:

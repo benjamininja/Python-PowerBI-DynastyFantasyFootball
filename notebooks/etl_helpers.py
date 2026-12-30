@@ -976,6 +976,7 @@ def ingest_ranking_source(
 
 QUEUE_STAMPS = ("created_at", "resolved_at", "resolution")
 GUESS_CHANGED = "guess_changed"
+REFUSED_MARK = "refused:"
 QUEUE_GUESS = {
     "review_fuzzy_matches": ("best_match_key",),
     "review_fantrax_crosswalk": ("gsis_id", "player_key"),
@@ -1024,7 +1025,11 @@ def file_queue(name: str, rows: pd.DataFrame, key: Sequence[str], *,
 
     One open row per `key`. A row raised again with the same guess (the ids of
     QUEUE_GUESS) keeps its created_at and takes the new fields, score and
-    method included, except a filled `action`, which an empty one never wipes.
+    method included, except a filled `action`, which an empty one never wipes,
+    and a mark `refused:<decision_id>:<code>` in `resolution`, which the apply
+    step left there to say why a decision could not be used (#1106) and which
+    only the apply step or a change of guess removes. An open row holds no other
+    `resolution`.
     A row raised again with a different guess is stamped resolved_at,
     resolution GUESS_CHANGED and filed anew with a new created_at (ADR-0015
     decision 5), so a decision made on `(key, created_at)` never reaches
@@ -1080,7 +1085,9 @@ def _queue_batch(name, stored, rows, key, within, now):
 
     rows["created_at"] = pd.Series([filed_at(k) for k in raised], dtype="datetime64[us, UTC]")
     rows["resolved_at"] = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[us, UTC]")
-    rows["resolution"] = None
+    marked = {k: m for k, m in zip(held_keys, held["resolution"])
+              if isinstance(m, str) and m.startswith(REFUSED_MARK)}
+    rows["resolution"] = [None if k in moved else marked.get(k) for k in raised]
 
     seen = set(raised)
     gone = held[pd.Series([k not in seen for k in held_keys], index=held.index, dtype=bool)]

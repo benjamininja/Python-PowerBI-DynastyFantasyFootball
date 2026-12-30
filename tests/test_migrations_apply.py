@@ -710,8 +710,9 @@ def test_the_crosswalk_is_unreadable_and_unwritable_to_every_role_but_its_owner(
                                   "SELECT * FROM shared.review_open_fuzzy_matches()",
                                   "SELECT * FROM shared.review_open_fantrax_crosswalk()",
                                   "SELECT * FROM shared.review_open_dynasty_crosswalk()",
-                                  "SELECT * FROM shared.review_open_checks()"])
-def test_the_eleven_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
+                                  "SELECT * FROM shared.review_open_checks()",
+                                  "SELECT * FROM shared.review_refused()"])
+def test_the_twelve_definer_functions_cannot_be_called_by_anon_or_an_etl_role(conn, role, call):
     _world(conn)
     _denied(conn, U1, call, role=role)
 
@@ -858,22 +859,24 @@ def test_the_etl_roles_keep_their_posture_on_app(conn):
 
 DEFINERS = ("caller_is_app_admin", "caller_is_commissioner_for", "caller_is_league_commissioner", "caller_roles",
             "caller_team_keys", "choice_window", "choice_windows", "review_open_checks",
-            "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk", "review_open_fuzzy_matches")
+            "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk", "review_open_fuzzy_matches",
+            "review_refused")
 LOAD_FUNCTIONS = ("load_app_roles", "load_leagues", "load_owner_crosswalk", "load_teams")
 SHARED_FUNCTIONS_TODAY = 1 + len(LOAD_FUNCTIONS)
 
 
-def test_the_functions_in_shared_are_the_pii_hash_the_four_loaders_and_the_eleven_definers_and_no_others(conn):
+def test_the_functions_in_shared_are_the_pii_hash_the_four_loaders_and_the_twelve_definers_and_no_others(conn):
     names = [r[0] for r in conn.execute("SELECT proname FROM pg_proc WHERE pronamespace = 'shared'::regnamespace "
                                         "ORDER BY proname").fetchall()]
     assert names == ["caller_is_app_admin", "caller_is_commissioner_for", "caller_is_league_commissioner",
                      "caller_roles", "caller_team_keys", "choice_window", "choice_windows", "load_app_roles",
                      "load_leagues", "load_owner_crosswalk", "load_teams", "pii_token_hashes", "review_open_checks",
-                     "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk", "review_open_fuzzy_matches"]
-    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS) == 16
+                     "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk", "review_open_fuzzy_matches",
+                     "review_refused"]
+    assert len(names) == SHARED_FUNCTIONS_TODAY + len(DEFINERS) == 17
 
 
-def test_no_function_in_shared_but_the_eleven_definers_is_executable_by_authenticated_anon_or_public(conn):
+def test_no_function_in_shared_but_the_twelve_definers_is_executable_by_authenticated_anon_or_public(conn):
     rows = conn.execute("SELECT p.proname, p.oid FROM pg_proc p WHERE p.pronamespace = 'shared'::regnamespace").fetchall()
     others = [(name, oid) for name, oid in rows if name not in DEFINERS]
     assert others
@@ -883,7 +886,7 @@ def test_no_function_in_shared_but_the_eleven_definers_is_executable_by_authenti
                 (name, role)
 
 
-def test_the_eleven_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
+def test_the_twelve_definers_are_executable_by_authenticated_alone_and_pin_the_search_path(conn):
     rows = conn.execute("SELECT p.proname, p.prosecdef, p.proconfig, p.oid FROM pg_proc p "
                         "WHERE p.pronamespace = 'shared'::regnamespace AND p.proname = ANY(%s)",
                         (list(DEFINERS),)).fetchall()
@@ -963,12 +966,12 @@ def _rows_as(conn, uid, sql):
         conn.execute("RESET ROLE")
 
 
-def test_app_holds_the_seven_views_every_one_with_security_invoker_on_and_no_function(conn):
+def test_app_holds_the_eight_views_every_one_with_security_invoker_on_and_no_function(conn):
     rows = conn.execute("SELECT c.relname, c.reloptions FROM pg_class c WHERE c.relnamespace = 'app'::regnamespace "
                         "AND c.relkind IN ('v', 'm') ORDER BY 1").fetchall()
     assert [r[0] for r in rows] == ["choice_windows", "my_roles", "my_teams", "review_open_checks",
                                     "review_open_dynasty_crosswalk", "review_open_fantrax_crosswalk",
-                                    "review_open_fuzzy_matches"]
+                                    "review_open_fuzzy_matches", "review_refused"]
     assert sorted(f"app.{r[0]}" for r in rows) == sorted(VIEWS)
     for name, options in rows:
         assert "security_invoker=true" in (options or []), name
@@ -2344,6 +2347,62 @@ def test_no_one_else_reads_a_review_row_through_a_view_or_its_function(conn):
             assert _rows_as(conn, PERSONAS[who][0], f"SELECT * FROM {function}") == [], (who, function)
     for view in OPEN_ROWS:
         assert _rows_as(conn, "", f"SELECT * FROM {view}") == [], view
+
+
+MARKED = {"ops.review_fuzzy_matches": ("new_name = 'n_open'", "11111111-1111-1111-1111-111111111111", "no_key"),
+          "ops.review_fantrax_crosswalk": ("scorer_id = 's_open'", "22222222-2222-2222-2222-222222222222",
+                                           "gsis_unknown"),
+          "ops.review_dynasty_crosswalk": ("source_uid = 'd_open'", "33333333-3333-3333-3333-333333333333",
+                                           "no_guess")}
+REFUSED_ROWS = [("11111111-1111-1111-1111-111111111111", "no_key"),
+                ("22222222-2222-2222-2222-222222222222", "gsis_unknown"),
+                ("33333333-3333-3333-3333-333333333333", "no_guess")]
+
+
+def _review_marked(conn):
+    """The seeded open rows of the three decided queues, each left with the mark of a refused decision (#1106),
+    and three that must never show: a resolved row, a finding and an open row with no mark."""
+    _review_ready(conn)
+    for table, (where, decision_id, code) in MARKED.items():
+        conn.execute(f"UPDATE {table} SET resolution = %s WHERE {where} AND resolved_at IS NULL",
+                     (f"refused:{decision_id}:{code}",))
+    conn.execute("UPDATE ops.review_dynasty_crosswalk SET resolution = 'refused:44444444-4444-4444-4444-444444444444:x' "
+                 "WHERE source_uid = 'd_done'")
+    conn.execute("UPDATE ops.review_check SET resolution = 'refused:55555555-5555-5555-5555-555555555555:x' "
+                 "WHERE check_name = 'c_open'")
+    conn.execute("INSERT INTO ops.review_fantrax_crosswalk (scorer_id, created_at, resolved_at, resolution) "
+                 "VALUES ('s_plain', %s, NULL, NULL)", (REVIEW_AT,))
+
+
+def test_a_resolver_reads_the_id_and_the_code_of_each_open_marked_row_and_nothing_else(conn):
+    _review_marked(conn)
+    for uid in (COMM, ADMIN):
+        assert _rows_as(conn, uid, "SELECT decision_id, code FROM app.review_refused ORDER BY 1") == REFUSED_ROWS, uid
+        assert _rows_as(conn, uid, "SELECT * FROM shared.review_refused() ORDER BY 1") == REFUSED_ROWS, uid
+
+
+def test_no_one_else_reads_a_reason_through_the_view_or_its_function(conn):
+    _review_marked(conn)
+    for who in ("stranger", "owner_of_team", "owner_of_other_team", "commissioner_of_other_league"):
+        assert _rows_as(conn, PERSONAS[who][0], "SELECT * FROM app.review_refused") == [], who
+        assert _rows_as(conn, PERSONAS[who][0], "SELECT * FROM shared.review_refused()") == [], who
+    assert _rows_as(conn, "", "SELECT * FROM app.review_refused") == []
+
+
+def test_a_row_that_a_run_resolves_leaves_the_view(conn):
+    _review_marked(conn)
+    conn.execute("UPDATE ops.review_fantrax_crosswalk SET resolved_at = now(), resolution = 'applied:same_player' "
+                 "WHERE scorer_id = 's_open'")
+    assert _rows_as(conn, COMM, "SELECT decision_id, code FROM app.review_refused ORDER BY 1") == [
+        REFUSED_ROWS[0], REFUSED_ROWS[2]]
+
+
+def test_a_marked_row_is_still_an_open_row_with_its_decision_open_to_withdrawal(conn):
+    _review_marked(conn)
+    assert _rows_as(conn, COMM, "SELECT scorer_id FROM app.review_open_fantrax_crosswalk ORDER BY 1") == [
+        ("s_open",), ("s_plain",)]
+    assert _do(conn, COMM, DECIDE, (*OPEN_FANTRAX, REVIEW_AT, "same_player")) == 1
+    assert _do(conn, COMM, WITHDRAW, (_only_decision(conn),)) == 1
 
 
 def test_the_review_tables_stay_closed_to_a_resolver_outside_the_views(conn):
