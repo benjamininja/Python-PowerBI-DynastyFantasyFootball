@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 16:01 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). One subagent runs: the review of PR #1191. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main`'s `tests` at `700cdce` (PR #1185) finished green; another lane's merge `a8719b1` came after it and is not read yet.
+**Saved:** 2026-12-30, 16:03 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). No subagent runs. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main`'s `tests` at `700cdce` (PR #1185) finished green; another lane's merge `a8719b1` came after it and is not read yet.
 
 ### Next (in order)
 
-1. **PR #1191** (#1004, medium) at `1d03b81`: Green by its builder; the review runs (one pass, high, with the cap auditor's file). Then the re-proof and the merge on Green alone, once `main`'s `tests` are green at its head. No review comment on the PR: start the review again.
+1. **PR #1191** (#1004, medium) at `1d03b81`: reviewed, no blocking finding (issuecomment-8226665179); the four advisories are #1194. Next: the re-proof and the merge on Green alone, once `main`'s `tests` are green at its head.
 2. **The PRs of #484 and #1182,** when their builders report: review, re-proof, and Ben's word for each merge (`docs/`; `CONTRIBUTING.md`). After #1182's merge, Ben's step with the icon goes to the queue.
 3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 15:49 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
@@ -30,7 +30,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 ### Waiting
 
 - **On Ben,** both dff-planner's queue entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
-- **On dff-planner:** the `held` label of #997, whose hold has ended; the brief and the go of #1147 PR 1; the go of #790 and #391.
+- **On dff-planner:** the `held` label of #997, whose hold has ended; #1194 (tier, and what is built); the brief and the go of #1147 PR 1; the go of #790 and #391.
 - **Behind other tickets:** #523 on #1125 and #522; #111 on #523.
 
 ### In flight
