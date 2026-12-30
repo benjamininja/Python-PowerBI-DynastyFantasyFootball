@@ -102,8 +102,8 @@ Settled via a `/grill-with-docs` session on 2026-06-14. Terms resolved into
 6. **Sources & scope**: `getDraftPicks` = pick-ownership SSOT (future picks);
    `getDraftResults`/04w = **live-draft made-pick attribution only**;
    `transactions/history;view=TRADE` = `trade` events. **`CLAIM_DROP` (→ `fa_pickup`/
-   `drop`) is deferred** to the FA/roster-move build. **Capture-first**: capture
-   both new sources, then build against the real wire shape (no schema-first
+   `drop`) is deferred** to the FA/roster-move build. Both new sources were
+   captured first and then built against the real wire shape (no schema-first
    guessing).
 
 ## Alternatives rejected

@@ -255,7 +255,8 @@ _Avoid_: estimated move, guess
 **Chain**:
 A group of pipeline steps whose tables publish together or not at all, such as
 the Fantrax core or the rookie scrapes. `docs/data_model.yml` lists them all. A
-failed Chain keeps its last good tables; the others still publish.
+failed Chain keeps its last good tables, and as a rule the others still publish
+(ADR-0008, decision 3, has the exception).
 _Avoid_: run (one run holds several Chains), job, group
 
 **Gate check**:
