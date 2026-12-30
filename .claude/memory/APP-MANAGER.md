@@ -6,7 +6,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-30, 12:38 UTC, by session `6cbf3c72-5940-45a6-b51d-a22512c4e7cf`, at work, **not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28; the word carried over dff-planner's resets of 2026-12-29 and of 2026-12-30 (the sender's id is the one under Peers). It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was last made on 2026-12-29 at 15:11 UTC, with `state_refs.py`; since then only #1154 and #1107 were read again. Worktrees of this lane: the state worktree and `a1107-team-panel`.
+**Saved:** 2026-12-30, 12:43 UTC, by session `6cbf3c72-5940-45a6-b51d-a22512c4e7cf`, at work, **not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28; the word carried over dff-planner's resets of 2026-12-29 and of 2026-12-30 (the sender's id is the one under Peers). It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was last made on 2026-12-29 at 15:11 UTC, with `state_refs.py`; since then only #1154 and #1107 were read again. Worktrees of this lane: the state worktree and `a1107-team-panel`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
@@ -27,7 +27,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- `a1107-team-panel` (#1107 PR 1 of 3, medium, heavy): the first builder saved at 300K tokens on 2026-12-30 and is stopped; its branch is pushed at `bb5abde`, with what is left in #1107 issuecomment-8221070795. **A fresh builder on the same worktree waits for a heavy place** (both are held by dugout-standard-app): the same name and tier, `-Ticket 1107 -Heavy -NoSetup`, on the same go; its prompt is brief 1 with the links of the state-back and of the plan (issuecomment-8220961829), and says to go on from the branch. A background command tells when a place is free; it starts nothing. No PR of this lane is open.
+- `a1107-team-panel` (#1107 PR 1 of 3, medium, heavy), session `6f626ba7-b26c-4337-a23a-e9e7424ac04d`: the second builder on this branch, started on 2026-12-30 from `bb5abde` on the same go (#1107 issuecomment-8221232193). The first one saved at 300K tokens; what it left is in issuecomment-8221070795, its plan in issuecomment-8220961829. If this one saves too, a fresh one starts the same way: same name and tier, `-Ticket 1107 -Heavy -NoSetup`, with the newest state-back's link. No PR of this lane is open, and no background command is running.
 - **Closed out on 2026-12-30:** `a1154-portal-link` (PR #1158).
 - **Closed out on 2026-12-29:** `a966-moves-table-only` (PR #1151 issuecomment-8190113678), `a1126-desk-states` and `a1143-signin-research` (its read: #1143 issuecomment-8189579139).
 
