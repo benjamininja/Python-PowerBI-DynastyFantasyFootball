@@ -6,13 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 13:53 UTC, session `adf6a294-fe27-4eb5-abc7-c90d85696588`, the lane's forty-sixth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `7aa6a20` (PR #1161); all its runs are green.
+**Saved:** 2026-12-30, 13:58 UTC, session `adf6a294-fe27-4eb5-abc7-c90d85696588`, the lane's forty-sixth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `2c521bf` (PR #1162); `7aa6a20` was green; the newest run is read before a merge.
 
 ### Next (in order)
 
 **First, #1006:** PR #1161 is merged (`7aa6a20`) and its builder is closed out. What is left stands in #1006 issuecomment-8222551341: Ben's one-time steps (dff-planner hands over the entry), his first `count-hand-load`, whose log this manager reads once for any name and for "from the time of its last commit" with "2 file(s)" or more, and posts the counts; then #1006 closes. Before the first `store-hand-load`: #1165 on `main` (the list of the left-out rows) and Ben's decision on the shadow (#770).
 
-**#1165** (low, no go needed under the trial): the brief is settled (way 1, #1165 issuecomment-8222618335) and the dry run of `e1165-left-out-list` is clean (light venv, not heavy, no turn). **It waits only for its card:** it stood in Backlog on board 2 at 13:47 UTC, and dff-planner is asked to move it to Ready. Then dispatch at once; the prompt adds: `CONTRIBUTING.md` stays as it is (PR #865 changes it). A workflow names the script, so Ben's word merges it.
+**#1165** (low, no go needed under the trial): dispatched (In flight). At its PR: the code review at `low`, Green, then Ben's merge word, since a workflow names the script. On `main` before the first `store-hand-load`.
 
 **Then, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 13:32 UTC; on a Wednesday it may come late. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the reads below wait for the next green run.
 
@@ -62,12 +62,13 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953, dff-planner's entry. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** #1165's card to Ready; the entry for #1006; Ben's go for #1045; whether #484 with #997 (held label) may go before #1045 (both are the next planner's first answers, it said at 13:47 UTC, 2026-12-30). Its brief 1 of #1147, with Ben's go, is needed when #1109 is on its way.
+- **On dff-planner:** the entry for #1006; Ben's go for #1045; whether #484 with #997 (held label) may go before #1045 (both are the next planner's first answers, it said at 13:47 UTC, 2026-12-30). Its brief 1 of #1147, with Ben's go, is needed when #1109 is on its way.
 - **Behind other tickets:** #523 waits on #1125, which fills the tables, and on #522. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
 - `e558-season-hold` (#558 brief 5, medium): session `00ac283a-fb01-4009-91bc-ac577cd592cd`, started 2026-12-30, 13:50 UTC, on branch `worktree-e558-season-hold`, PR #1100 (#558 issuecomment-8222960312). It holds the turn on `scripts/run_pipeline.py`.
+- `e1165-left-out-list` (#1165, low): session `121f9f46-8b07-49c6-bb27-4e6a2a485509`, started 2026-12-30, 13:56 UTC, from `2c521bf`. No turn.
 - `e394-daily-pick-owners` is closed out (2026-12-30); #394 stays open for the first run after its merge (Next).
 - Open PRs of this lane: #1100. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
 
@@ -84,7 +85,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: read which tickets the PR will close, `gh pr view <n> --json closingIssuesReferences`. PR #1008's text closed #953 by accident; it is open again (2026-12-26).
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). After it, one line goes to dff-docs-manager alone, for its pull (`GOAL-RUN.md`, "Lanes").
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
-- For the planner's count on #746 by 2027-01-18: #592 (PR #1152) is the newest, the fourteenth, nothing wrong; #965 (PR #1146), the thirteenth, nothing wrong; this lane made 11 no-go dispatches before 2026-12-29, the newest #683 (PR #1117) with #978 (PR #1122), nothing wrong; #1120 (PR #1124), nothing wrong, the twelfth; #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
+- For the planner's count on #746 by 2027-01-18: #1165 is dispatched with no go (2026-12-30), the fifteenth, still open; #592 (PR #1152) is the newest, the fourteenth, nothing wrong; #965 (PR #1146), the thirteenth, nothing wrong; this lane made 11 no-go dispatches before 2026-12-29, the newest #683 (PR #1117) with #978 (PR #1122), nothing wrong; #1120 (PR #1124), nothing wrong, the twelfth; #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
 - 2026-12-30, 13:33 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 0; no readable HEAD 0; refused for another reason 4 (state branches); outside the folder 0. Count of loose branches: all 0.
 
 ### Decided since the last merged state PR
