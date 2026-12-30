@@ -1388,6 +1388,89 @@ class TestAReloadThatWasRefused:
             assert row["status"] in ("published", "committed")
 
 
+REFUSED = "reload of the held tables refused, nothing published"
+
+
+def long_reason(check: str, table: str) -> str:
+    return f"{check} {table}: " + "detail of the finding " * 20
+
+
+class TestTheRedPostNamesItsCause:
+    """#1109: the failure post says why a run is red where the season hold or
+    a refused reload keeps it from reading as a green one."""
+
+    def post(self, plan, **kw):
+        return rp.failure_post("OFFSEASON", "PRE", [], plan, "committed 1 file(s)", **kw)
+
+    def test_a_refused_reload_has_its_line_with_the_words_of_the_run_log(self):
+        plan = {"failed": {}, "held": {"fantrax_core": ["season mismatch"]}, "reload_refused": True}
+        assert REFUSED in self.post(plan)
+        assert REFUSED in rl.failure_summary([], plan, "committed 1 file(s)")
+
+    def test_no_refused_reload_no_line(self):
+        plan = {"failed": {"c1": ["step s1 failed"]}}
+        assert "reload" not in self.post(plan)
+
+    def test_the_mismatch_comes_first_for_a_chain_that_also_failed_a_step(self):
+        plan = {"failed": {"fantrax_core": ["step s_core failed"]}, "passed": []}
+        assert rp.hold_season(plan, {"fantrax_core": []}, "Fantrax reports season 2027-2028") is False
+        (line,) = rp.held_lines(plan)
+        assert line.startswith("🛑 fantrax_core: held at HEAD — season mismatch: Fantrax reports")
+        assert "step s_core failed" in line
+
+    def test_three_long_reasons_keep_every_gate_name(self):
+        reasons = [long_reason("coverage", "fact_fantasy_teams"), long_reason("grain", "fb"),
+                   long_reason("unique", "fc")]
+        (line,) = rp.held_lines({"failed": {"c1": reasons}})
+        for name in ("coverage fact_fantasy_teams", "grain fb", "unique fc"):
+            assert name in line
+        assert len(line) < 3 * (rp.HELD_REASON_CUT + 2) + 40
+
+    def test_a_season_hold_cuts_each_reason_alone_too(self):
+        reasons = ["season mismatch: " + "m" * 400, long_reason("grain", "fb")]
+        (line,) = rp.held_lines({"held": {"fantrax_core": reasons}})
+        assert line.startswith("🛑 fantrax_core: HELD: season — season mismatch: ") and "grain fb" in line
+
+    def test_the_longest_post_stays_under_discords_limit(self):
+        steps = [{"name": f"step_{i}", "status": "failed", "detail": "x" * 60} for i in range(3)]
+        fail = {"name": "access_loads", "status": "failed", "detail": "access: " + "a" * 60}
+        shadow = {"name": "roster_shadow", "status": "failed",
+                  "detail": "[shadow] stopped: roster reply: " + "s" * 80 + "\n[shadow] " + "t" * 80}
+        reasons = [long_reason("coverage", "fact_fantasy_teams"), long_reason("grain", "fb"),
+                   long_reason("unique", "fc")]
+        plan = {"failed": {"fantrax_core": ["season mismatch: " + "m" * 300, *reasons]},
+                "reload_refused": True}
+        text = rp.failure_post("OFFSEASON", "PRE", steps, plan, "ABORTED: " + "z" * 150, access=fail,
+                               warning=rl.NOT_WRITTEN, note=rp.CAUSE_CHANGED, shadow=shadow)
+        assert REFUSED in text and "[shadow] stopped" in text and rp.QUIET_LINE in text
+        assert len(text) < 2000
+
+
+class TestTheCauseLinesComeBeforeTheDetails:
+    """F1 and F2 of the review of PR #1197: notify sends only the first 1,900
+    characters, so the reload and ABORTED lines stand before the step and held
+    lines, whose length has no limit as a whole."""
+
+    def test_the_reload_and_aborted_lines_are_in_the_first_1900_characters(self):
+        tail = "\n".join(f"line {i} of a long error tail " + "e" * 80 for i in range(8))
+        steps = [{"name": f"step_{i}", "status": "failed", "detail": tail} for i in range(2)]
+        reasons = [long_reason("coverage", f"table_{i}") for i in range(8)]
+        plan = {"failed": {"c1": reasons, "c2": reasons}, "reload_refused": True}
+        warning = rl.NOT_WRITTEN + " (" + "w" * 120 + ")"
+        text = rp.failure_post("OFFSEASON", "PRE", steps, plan, "ABORTED: data PR #9 left open", warning=warning)
+        assert len(text) > 1900
+        head = text[:1900]
+        assert f"♻️ {REFUSED}" in head and "📦 ABORTED: data PR #9 left open" in head
+
+    def test_the_lines_follow_the_header_and_the_note(self):
+        steps = [{"name": "s1", "status": "failed", "detail": "boom"}]
+        plan = {"failed": {"c1": ["step s1 failed"]}, "reload_refused": True}
+        lines = rp.failure_post("OFFSEASON", "PRE", steps, plan, "ABORTED: x", note=rp.CAUSE_CHANGED).splitlines()
+        assert lines[1] == rp.CAUSE_CHANGED
+        assert lines[2] == f"♻️ {REFUSED}" and lines[3] == "📦 ABORTED: x"
+        assert lines[4].startswith("❌ s1")
+
+
 class TestSeasonNoteReading:
     def test_the_two_notes_are_read_apart(self):
         error = ("Chain c1 held; Gate coverage fa, grain fb would fail, Chain fantrax_core "

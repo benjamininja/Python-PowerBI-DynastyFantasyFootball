@@ -33,6 +33,10 @@ league day, in either direction, fantrax_core publishes nothing (it is put back
 as a held Chain, before the re-key) and the other Chains publish. It is a runner
 step and a Review row, never a Gate, so the run exits 0 and says `HELD: season`;
 a failed step of the Chain, or a failure of another Chain, still turns it red.
+Two more cases are red, never a hold: a season that cannot be told (04p was not
+in the run or did not pass, or its reply or dim_season cannot be read), and a
+refused reload of the held tables, where nothing publishes; the failure post
+says which (#1109).
 The hold ends by itself on the first run whose date is in Fantrax's season. A run never
 stages a manual-only table (no Chain). It reaches main by a PR of its own or,
 on the owner's command only, by `--publish-manual TABLE ...` (#616): an
@@ -453,7 +457,7 @@ def build_steps(profile: str | None) -> list[dict]:
         # Chains) as an earlier run left them, so only 04c is named in needs.
         # The decisions of the review queue page on the dynasty crosswalk (no
         # sign-in; #789), kept on the player's own row of dim_dynasty_crosswalk,
-        # which 04h and 04x read first. It runs daily and before them, so a
+        # which 04h reads first. It runs daily and before it, so a
         # decision lands before the next rebuild; it needs nothing.
         {"name": "04h_apply_review", "cmd": [str(VENV_PY), str(REPO / "scripts" / "apply_dynasty_crosswalk_review.py")],
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "dynasty_profile", "group": "pre_season"},
@@ -1173,7 +1177,7 @@ def hold_season(plan: dict, chains: dict[str, list[str]], line: str) -> bool:
     reasons = plan["failed"].get(SEASON_CHAIN)
     if reasons is not None:
         if any(r.startswith(STEP_REASON) for r in reasons):
-            plan["failed"][SEASON_CHAIN] = [*reasons, f"{MISMATCH_REASON}{line}"]
+            plan["failed"][SEASON_CHAIN] = [f"{MISMATCH_REASON}{line}", *reasons]
             return False
         plan["failed"] = {c: w for c, w in plan["failed"].items() if c != SEASON_CHAIN}
         plan["held"] = {**plan.get("held", {}), SEASON_CHAIN: [line, *reasons]}
@@ -1623,11 +1627,21 @@ def access_result_lines(access: dict) -> list[str]:
             + [("⚠️ " if "CHANGED" in d else "   ") + d for d in access["detail"].splitlines()])
 
 
+HELD_REASON_CUT = 200
+RELOAD_REFUSED = "reload of the held tables refused, nothing published"
+
+
+def held_reasons(reasons: list[str]) -> str:
+    """The reasons of a held Chain on one line, each cut by itself: the start
+    of every reason stays, and it names the step or the Gate (#1109)."""
+    return "; ".join(r[:HELD_REASON_CUT] for r in reasons)
+
+
 def held_lines(plan: dict | None) -> list[str]:
     plan = plan or {}
-    return ([f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
+    return ([f"🛑 {c}: held at HEAD — {held_reasons(w)}"
              for c, w in plan.get("failed", {}).items()]
-            + [f"🛑 {c}: {SEASON_TAG} — {'; '.join(w)[:300]}"
+            + [f"🛑 {c}: {SEASON_TAG} — {held_reasons(w)}"
                for c, w in plan.get("held", {}).items()])
 
 
@@ -1851,14 +1865,16 @@ def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
     lines.append(f"**Pipeline {date.today().isoformat()} failed** — phase {phase}, week {week}")
     if note:
         lines.append(note)
+    if (plan or {}).get("reload_refused"):
+        lines.append(f"♻️ {RELOAD_REFUSED}")
+    if commit_line.startswith("ABORTED"):
+        lines.append(f"📦 {commit_line}")
     lines += [step_line(r) for r in results if r["status"] in ("failed", "skipped")]
     if access and access["status"] == "failed":
         lines += access_result_lines(access)
     if shadow and shadow["status"] == "failed":
         lines += access_result_lines(shadow)
     lines += held_lines(plan)
-    if commit_line.startswith("ABORTED"):
-        lines.append(f"📦 {commit_line}")
     if quiet:
         lines.append(QUIET_LINE)
     return "\n".join(lines)
