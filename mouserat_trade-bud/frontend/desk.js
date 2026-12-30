@@ -10,6 +10,8 @@
   const LOGO_ALT = "Mr. PigSkin's DEAD MONEY";
   const PORTAL_URL = "https://dynastydickz.pages.dev/";
   const FOOTBALL = "football";
+  // The football league's Fantrax id: the one copy on the site (a test holds it equal to LeagueConfig's).
+  const FANTRAX_LEAGUE_ID = "v744203wmmvjqzv6";
   const UNCHECKED = "Your sign-in could not be checked. Reload the page.";
   const TABS = [
     { page: "app.html", name: "Overview", line: "The league at a glance", open: () => true },
@@ -250,5 +252,5 @@
 
   drawTabs({ teams: [], roles: [] });
 
-  window.Desk = { client, read, mayReview, byLeagueOrder, SHELL_URL };
+  window.Desk = { client, read, mayReview, byLeagueOrder, SHELL_URL, FANTRAX_LEAGUE_ID };
 })();

@@ -89,7 +89,7 @@ Each step: what the person does, what the page then shows, the test.
    teams"; a picker labelled "Show" is set to "My teams"; one block shows for each
    team the person owns. The old line "Back to GM Desk" is gone.
    Test: [`test_contracts_page_browser.py`](../../../tests/test_contracts_page_browser.py)
-   `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`;
+   `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_roster_table`;
    the banner and the marked tab: `test_desk_banner_browser.py` (the test of step 3).
 6. **Read the window line.** While a window is open: "Open until <date and time>
    ET." and "A choice saves when you click it. It stays private until the
@@ -102,25 +102,30 @@ Each step: what the person does, what the page then shows, the test.
    decide". The button "See" opens the team's view as it stands.
    Test: `test_contracts_page_browser.py`
    `test_choose_now_opens_that_teams_view_on_to_decide_only_while_the_window_is_open_and_a_choice_is_left`;
-   the line: `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`.
-8. **Read a free-agent card.** It shows the player's name, position, NFL team and
-   "Age <n>", the label "FA" with a "?" button, "Salary now: $…", "<season>
-   price if kept: $…" (or "No price yet"), a bar under "Salary range at this
-   position" with "Lowest", "Median" and "Highest", and "Keep or let go: No choice
-   saved yet" above the buttons "Keep" and "Let go". A "?" opens a help text and
-   a second click closes it.
+   the line: `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_roster_table`.
+8. **Read a free agent's row.** The table shows the player's name, position, NFL team,
+   age, lineup, the contract "FA", Seasons (1), "Salary" and, under the head of next
+   season, "X, $… if kept" (or "No price yet"). The Decision cell holds the status "To
+   decide" and the buttons "Keep" and "Let go". The button of the row opens it: the
+   bar under "Salary range at this position" with "Lowest", "Median" and "Highest", and
+   "<season> price if kept: $…". The texts of label, price and next season are in the
+   closed section "What the columns mean".
    Test: `test_contracts_page_browser.py`
-   `test_a_free_agent_card_shows_its_parts_the_price_and_the_bar_with_the_price_marked`;
-   the help: `test_a_question_mark_opens_on_a_click_and_closes_on_a_second`.
+   `test_a_free_agent_row_shows_its_cells_and_its_opened_row_the_price_and_the_bar_with_the_price_marked`;
+   the texts:
+   `test_what_the_columns_mean_is_one_closed_section_and_the_question_marks_of_the_cards_are_gone`.
 9. **Click "Keep" or "Let go".** The status reads "Saving…" (`no test` of that
-   word), then "Saved." The line reads "Keep or let go: Your choice: Keep" (or
-   "Let go"), that button is pressed, and the line "Next season's cap room with
-   the kept players: $…" shows on the card and in the team's block, lower by the
-   kept price. The count of choices left goes down by one.
+   word), then "Saved." That button is pressed, Seasons reads 2 (a dash after "Let
+   go"), the cell of next season reads "X, $…" (or "Not on the roster"), and the line
+   "Next season's cap room with the kept players: $…" shows in the team's block,
+   lower by the kept price. The count of choices left goes down by one. The row does
+   not move and an opened row stays open.
    Test: `test_contracts_page_browser.py`
-   `test_an_owner_saves_a_choice_changes_it_and_next_seasons_cap_room_moves_by_the_kept_price`.
-10. **Change the choice.** Click the other button. The line, the pressed button
-    and the cap-room line move back. If another tab already wrote the row, the
+   `test_an_owner_saves_a_choice_changes_it_and_next_seasons_cap_room_moves_by_the_kept_price`,
+   `test_a_pickup_shows_two_once_kept_and_a_dash_once_let_go`,
+   `test_an_open_row_stays_open_after_a_save_and_a_sort_but_not_after_the_reader_closes_it`.
+10. **Change the choice.** Click the other button. The status, the pressed button,
+    Seasons and the cap-room line move back. If another tab already wrote the row, the
     save is retried as an update.
     Test: the same test as step 9; the other tab:
     `test_a_save_on_a_choice_another_tab_already_wrote_is_retried_as_an_update`.
@@ -129,17 +134,17 @@ Each step: what the person does, what the page then shows, the test.
     Test: `test_contracts_page_browser.py`
     `test_a_kept_copy_with_no_price_makes_next_seasons_room_not_known_and_names_that_player`.
 12. **A save is refused.** The status reads "The choice was not saved. The window
-    may be closed or the save was refused. Reload to see what is saved." The card
+    may be closed or the save was refused. Reload to see what is saved." The row
     goes back to what was stored, and the cap-room line and the count do not move.
     Test: `test_contracts_page_browser.py`
     `test_a_failed_save_says_the_choice_was_not_saved_and_the_card_goes_back_to_none`
     and `test_a_failed_change_goes_back_to_the_stored_choice_and_the_price_stays`.
 13. **Reload the page.** The choice is still there with its button pressed, and
-    no status text.
+    the status "Saved.".
     Test: `test_preview_browser.py`
     `test_a_keep_choice_is_saved_and_still_there_after_a_reload`;
     `test_contracts_page_browser.py`
-    `test_a_choice_saved_before_the_page_opened_shows_pressed_with_no_status_and_is_not_to_decide`.
+    `test_a_choice_saved_before_the_page_opened_shows_pressed_with_the_status_saved_and_is_not_to_decide`.
 14. **Show the team's choices to the league, or not.** Each own team's block has
     a switch, "Share this team's choices with the league", and so does the team's
     view. A click shows "Saving…" (`no test` of that word), then "Shared." or
@@ -155,10 +160,13 @@ Each step: what the person does, what the page then shows, the test.
     `test_a_refused_share_goes_back_and_says_it_was_not_saved`.
 16. **Come back after the deadline.** The window line reads "Locked since <day>."
     (and "Commissioners can still correct a mistake until <day>." where a final
-    day is set). No "Keep" or "Let go" button shows. Each free-agent card reads
-    "Kept", "Let go" or "Choices are being published". The filters "Kept" and
-    "Let go" replace "To decide".
+    day is set). No "Keep" or "Let go" button shows. The Decision cell of each free
+    agent reads "Kept", "Let go", "No choice made", "N/A: claimed after the deadline" or
+    "Choices are being published". After the deadline the filters "Kept" and "Let go"
+    stand and "To decide" does not (in an open window "Kept" and "Let go" stand beside
+    "To decide" for the reader's own team and for a team that shares).
     Test: `test_contracts_page_browser.py`
+    `test_after_the_deadline_each_free_agent_says_the_published_decision_in_its_words`,
     `test_after_the_deadline_a_card_shows_kept_let_go_or_that_the_choices_are_being_published`
     and `test_keep_and_let_go_stand_only_on_the_readers_own_free_agents_while_the_window_is_open`.
 17. **Sign out.** The button "Sign out" in the banner, on any of the three pages,
@@ -221,12 +229,12 @@ All of these are what the page does today.
 
 ## 5. Done
 
-The owner knows it worked when the card reads "Your choice: Keep" or "Your
-choice: Let go" with "Saved." beside it, the count in the team's block has gone
+The owner knows it worked when the pressed button of the row is "Keep" or "Let
+go" with "Saved." beside it, the count in the team's block has gone
 down, and the choice is still there after a reload (step 13). The result can
-be read again on the same card, in the team's view under the filter "Kept" or
-"Let go" once the deadline has passed, and by the league once the team shares
-or the deadline passes. The page writes the choice only into the app's own
+be read again on the same row, in the team's view under the filter "Kept" or
+"Let go" (in an open window for the reader's own team, and after the deadline for
+every team), and by the league once the team shares or the deadline passes. The page writes the choice only into the app's own
 schema ([ADR-0025](../../adr/0025-owner-write-path-contract-choices.md)
 decision 1); it writes nothing to Fantrax.
 

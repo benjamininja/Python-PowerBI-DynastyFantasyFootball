@@ -86,14 +86,22 @@ SALARY_RANGE = {
 }
 
 
+SEASONS_OF = {"1st": 3, "2nd": 2, "Tag": 1, "FA": 1, "Minor": 3}
+
+
 def player(scorer_id, name, position, nfl_team, age, contract_id, salary, due=False, price=None, moves=(),
-           rollover=None, minor_games=None):
+           rollover=None, minor_games=None, slot="Bench", seasons=-1):
+    """`seasons` is the router's own number of the copy (this season counted); -1 reads it off SEASONS_OF
+    (a Minor holds the three seasons of 1st), None is a copy dim_contract gives no term. An FA copy also
+    holds seasons_if_kept, the X season added."""
     fa = contract_id == "FA"
+    seasons = SEASONS_OF.get(contract_id) if seasons == -1 else seasons
     return {"scorer_id": scorer_id, "name": name, "position": position, "nfl_team": nfl_team, "age": age,
-            "contract_id": contract_id, "salary": salary, "roster_slot": "Active",
+            "contract_id": contract_id, "salary": salary, "roster_slot": slot,
             "price": price if fa else None, "choice_kind": KIND if fa else None,
             "moves": [dict(m) for m in moves], "due": fa or due or bool(moves), "rollover": rollover,
-            "minor_games": minor_games}
+            "minor_games": minor_games, "seasons": seasons,
+            "seasons_if_kept": seasons + 1 if fa and seasons is not None else None}
 
 
 def games(played, limit=20):
@@ -114,16 +122,17 @@ MINOR_TO_FIRST = move("minor-to-1st", "1st", "Past 20 games", "Due now")
 EXPIRING = move("expiring", "Expire", "Final year on a Tag: expires at season's end", "Due within 7 days")
 
 T1_PLAYERS = [
-    player("s-102", "Robin Example", "QB", "AAA", 27, "FA", 900000.0, price=1500000.0),
-    player("s-103", "Rae Runner", "RB", "BBB", 22, "Minor", 500000.0, moves=[MINOR_TO_FIRST], minor_games=games(23)),
-    player("s-100", "Pat Placeholder", "WR", "CCC", 25, "1st", 5250000.0),
-    player("s-104", "Terry Tagged", "WR", "DDD", 30, "Tag", 4000000.0, moves=[EXPIRING]),
+    player("s-102", "Robin Example", "QB", "AAA", 27, "FA", 900000.0, price=1500000.0, slot="Starter"),
+    player("s-103", "Rae Runner", "RB", "BBB", 22, "Minor", 500000.0, moves=[MINOR_TO_FIRST], minor_games=games(23),
+           slot="Minors"),
+    player("s-100", "Pat Placeholder", "WR", "CCC", 25, "1st", 5250000.0, slot="Starter"),
+    player("s-104", "Terry Tagged", "WR", "DDD", 30, "Tag", 4000000.0, moves=[EXPIRING], slot="IR"),
     player("s-101", "Quinn Sample", "DL", "EEE", 24, "FA", 750000.0, price=None),
     player("s-105", "Dee Deep", "DB", None, None, "2nd", 2000000.0),
     player("s-106", "Pat Positionless", None, "FFF", 28, "1st", 1000000.0),
 ]
 T2_PLAYERS = [
-    player("s-201", "Taylor Test", "LB", "GGG", 26, "FA", 900000.0, price=900000.0),
+    player("s-201", "Taylor Test", "LB", "GGG", 26, "FA", 900000.0, price=900000.0, slot="Starter"),
     player("s-200", "Sam Sample", "RB", "HHH", 23, "1st", 3000000.0),
 ]
 T3_PLAYERS = [player("s-300", "Uma Unnamed", "TE", "III", 29, "1st", 2000000.0)]
@@ -148,9 +157,13 @@ def _teams():
     return out
 
 
+POSITIONS = [{"position": position, "side": side} for position, side in (
+    ("QB", "offense"), ("RB", "offense"), ("WR", "offense"), ("TE", "offense"),
+    ("DL", "defense"), ("LB", "defense"), ("DB", "defense"))]
+
 CONTRACTS = {"season_id": SEASON, "price_season": 2027, "dead_money_as_of": "2026-12-03",
              "expiring_opens_on": "2026-12-31", "minor_games_as_of": "2026-12-28",
-             "salary_range": SALARY_RANGE, "teams": _teams()}
+             "salary_range": SALARY_RANGE, "positions": POSITIONS, "teams": _teams()}
 
 
 BACK_TO_MINOR = move("minor-to-1st", "Minor", "Under 20 games", "Due now")

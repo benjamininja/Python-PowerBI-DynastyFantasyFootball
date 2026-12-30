@@ -23,6 +23,7 @@ import pandas as pd
 from fastapi import APIRouter
 
 import data_access as da
+import positional_strength as ps
 from routers import assets
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
@@ -37,6 +38,8 @@ SOON_DAYS = 7
 # (notebooks/02j_nflverse_minor_eligibility.GAMES_LIMIT; the backend may not import it, a test holds the two equal).
 GAMES_LIMIT = 20
 FA_CONTRACT = "FA"
+FIRST_CONTRACT = "1st"
+KEPT_CONTRACT = "X"
 FA_KIND = "fa_keep"
 # The four words of fact_rollover_label.decision, held equal to the table's check by a test.
 DECISIONS = da.ROLLOVER_DECISIONS
@@ -230,6 +233,38 @@ def _minor_games(contract_id, copy_moves: list[dict], gsis_id, counts: dict[str,
             "left": None if played is None else max(0, GAMES_LIMIT - played)}
 
 
+def _terms() -> dict[str, tuple[int | None, int | None]]:
+    """contract_id -> (contract_year, total_years) from the published dim_contract."""
+    table = da.read_parquet("dim_contract").dropna(subset=["contract_id"])
+    year = pd.to_numeric(table["contract_year"], errors="coerce")
+    total = pd.to_numeric(table["total_years"], errors="coerce")
+    return {str(c): (None if pd.isna(y) else int(y), None if pd.isna(t) else int(t))
+            for c, y, t in zip(table["contract_id"], year, total)}
+
+
+def _seasons_left(contract_id, terms: dict) -> int | None:
+    """The seasons a contract still runs, this one counted: total_years minus contract_year plus 1.
+    An FA copy has no term and is on this season only (1). A Minor has no contract year: his three
+    seasons start on 1st, so his count is that of the first year of 1st (its total_years). None for
+    a contract dim_contract does not hold or holds with no term. Worked out here so the page adds up nothing."""
+    if contract_id == FA_CONTRACT:
+        return 1
+    if contract_id == da.MINOR_CONTRACT:
+        year, total = 1, terms.get(FIRST_CONTRACT, (None, None))[1]
+    else:
+        year, total = terms.get(contract_id, (None, None))
+    return None if year is None or total is None or total < year else total - year + 1
+
+
+def _seasons_if_kept(contract_id, terms: dict) -> int | None:
+    """For an FA copy only: the seasons it would hold once kept, this one and the X season. None
+    for any other copy, and where dim_contract does not give the X contract a term."""
+    if contract_id != FA_CONTRACT:
+        return None
+    kept = _seasons_left(KEPT_CONTRACT, terms)
+    return None if kept is None else _seasons_left(FA_CONTRACT, terms) + kept
+
+
 def _after_kept(figure: dict | None, players: list[dict]) -> dict | None:
     """The team's entry of da.next_cap_room_after_kept_free_agents, with the name of each
     kept player who has no price (the page names him). None when the table has no row of the team."""
@@ -246,6 +281,22 @@ def _sort_key(player: dict, order: dict[str, tuple[float, float]]) -> tuple:
     price, salary, name = player["price"], player["salary"], player["name"]
     return (side, position, price is None, -(price or 0.0), salary is None, -(salary or 0.0),
             name is None, name or "", player["scorer_id"])
+
+
+def _position_sides(groups: list[str]) -> list[dict]:
+    """Each roster position (positional_strength._POSITIONS, as routers/overview.py limits its list; the
+    other groups of dim_position, OL, ST and Pick, are no button of the page) in display order with its
+    side of ball, `offense` or `defense`, from dim_position (the first position_raw alphabetically, as
+    _position_sort_order picks its row). The side is null where the table has no column, no value or a
+    value that is neither."""
+    table = da.read_parquet("dim_position")
+    sides: dict[str, str | None] = {}
+    if "side_of_ball" in table.columns:
+        table = table.sort_values("position_raw", kind="stable").drop_duplicates("position_group")
+        for group, side in zip(table["position_group"], table["side_of_ball"]):
+            text = None if pd.isna(side) else str(side).strip().lower()
+            sides[group] = text if text in ("offense", "defense") else None
+    return [{"position": group, "side": sides.get(group)} for group in groups if group in ps._POSITIONS]
 
 
 def _salary_range(players: list[dict], groups: list[str]) -> dict[str, dict]:
@@ -292,6 +343,7 @@ def contracts() -> dict:
     decided_somewhere = da.has_published_decision(da.rollover_labels(season_id))
     after_kept = da.next_cap_room_after_kept_free_agents(season_id)
     today = _today()
+    terms = _terms()
 
     listed = set(teams["team_key"])
     by_team: dict[str, list[dict]] = {}
@@ -328,6 +380,8 @@ def contracts() -> dict:
             "due": fa or bool(copy_moves) or decided,
             "rollover": published,
             "minor_games": _minor_games(row.contract_id, copy_moves, _text(row.newest_gsis_id), game_counts),
+            "seasons": _seasons_left(row.contract_id, terms),
+            "seasons_if_kept": _seasons_if_kept(row.contract_id, terms),
         })
 
     league = [p for rows in by_team.values() for p in rows]
@@ -357,5 +411,6 @@ def contracts() -> dict:
         "expiring_opens_on": _expiring_opens_on(season_id),
         "minor_games_as_of": games_as_of,
         "salary_range": _salary_range(league, groups),
+        "positions": _position_sides(groups),
         "teams": out,
     }

@@ -94,10 +94,12 @@ def _tables():
         "dim_gsis_link": pd.DataFrame({"old_gsis_id": ["g-old"], "new_gsis_id": ["g-new"],
                                        "method": ["x"], "decided_date": ["2026-12-01"]}),
         "dim_position": pd.DataFrame({
-            "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB"],
-            "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB"],
-            "side_of_ball_sort_order": [1, 1, 1, 1, 2, 2, 2, 2],
-            "position_sort_order": [1, 2, 3, 4, 5, 5, 6, 7]}),
+            # The published table also holds OL, ST and Pick: groups that are no roster position.
+            "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB", "OL", "ST", "Pick"],
+            "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB", "OL", "ST", "Pick"],
+            "side_of_ball": ["Offense"] * 4 + ["Defense"] * 4 + ["Offense", "Special Teams", None],
+            "side_of_ball_sort_order": [1, 1, 1, 1, 2, 2, 2, 2, 1, 3, 4],
+            "position_sort_order": [1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10]}),
         "dim_nfl_players": pd.DataFrame({
             "gsis_id": ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9", "g10", None],
             "display_name": ["Pat Placeholder", "Quinn Sample", "Robin Example", "Sam Stand", "Tess Test",
@@ -201,7 +203,36 @@ def test_a_player_row_carries_the_fields_the_page_prints(monkeypatch):
     p = _players(_run(monkeypatch), "T1")["s1"]
     assert p == {"scorer_id": "s1", "name": "Pat Placeholder", "position": "WR", "nfl_team": "AAA", "age": 26,
                  "contract_id": "FA", "salary": 5.0, "roster_slot": "Starter", "price": 7.0,
-                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None, "minor_games": None}
+                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None, "minor_games": None,
+                 "seasons": 1, "seasons_if_kept": 2}
+
+
+def test_seasons_counts_this_season_total_years_minus_contract_year_plus_one(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert (t1["s2"]["seasons"], t1["s3"]["seasons"], t1["s4"]["seasons"]) == (2, 1, 1)
+    assert all(p["seasons_if_kept"] is None for p in t1.values() if p["contract_id"] != "FA")
+
+
+def test_an_fa_copy_is_on_this_season_only_and_holds_the_x_contract_season_more_once_kept(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert (t1["s1"]["seasons"], t1["s1"]["seasons_if_kept"]) == (1, 2)
+    assert (t1["s7"]["seasons"], t1["s7"]["seasons_if_kept"]) == (1, 2)
+
+
+def test_a_minor_has_the_seasons_of_the_first_year_of_1st_and_none_where_it_is_not_held(monkeypatch):
+    assert _players(_run(monkeypatch), "T1")["s5"]["seasons"] == 2
+    tables = _tables()
+    tables["dim_contract"] = tables["dim_contract"][~tables["dim_contract"]["contract_id"].isin(["1st", "X"])]
+    out = _run(monkeypatch, tables)
+    t1 = _players(out, "T1")
+    assert t1["s5"]["seasons"] is None and t1["s2"]["seasons"] is None
+    assert (t1["s1"]["seasons"], t1["s1"]["seasons_if_kept"]) == (1, None)
+
+
+def test_a_contract_with_no_term_has_no_seasons():
+    assert contracts._seasons_left("Odd", {"Odd": (None, None)}) is None
+    assert contracts._seasons_left(float("nan"), {}) is None
+    assert contracts._seasons_left("Odd", {"Odd": (3, 2)}) is None
 
 
 def test_an_age_is_whole_years_to_the_day_and_null_when_the_date_is_missing_or_bad(monkeypatch):
@@ -324,9 +355,36 @@ def test_the_salary_range_of_a_group_is_the_lowest_median_and_highest_over_the_l
 
 def test_a_group_with_no_copy_has_null_for_all_three_and_the_groups_come_in_display_order(monkeypatch):
     rng = _run(monkeypatch)["salary_range"]
-    assert list(rng) == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
-    for group in ("RB", "TE", "LB", "DB"):
+    assert list(rng) == ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "DB", "ST", "Pick"]
+    for group in ("RB", "TE", "LB", "DB", "OL", "ST", "Pick"):
         assert rng[group] == {"low": None, "median": None, "high": None}
+
+
+def test_positions_lists_the_seven_roster_positions_with_their_side_in_display_order_and_no_other_group(monkeypatch):
+    # dim_position also holds OL, ST and Pick, and the salary range keeps them; the Position row of the page does not
+    # take them, so the last missing position of a side can turn into the side (as routers/overview.py limits its list).
+    assert list(_run(monkeypatch)["salary_range"]) == ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "DB", "ST", "Pick"]
+    assert _run(monkeypatch)["positions"] == [
+        {"position": "QB", "side": "offense"}, {"position": "RB", "side": "offense"},
+        {"position": "WR", "side": "offense"}, {"position": "TE", "side": "offense"},
+        {"position": "DL", "side": "defense"}, {"position": "LB", "side": "defense"},
+        {"position": "DB", "side": "defense"}]
+
+
+def test_a_side_missing_from_dim_position_is_null_and_the_group_stays(monkeypatch):
+    tables = _tables()
+    tables["dim_position"].loc[tables["dim_position"]["position_raw"] == "TE", "side_of_ball"] = None
+    out = _run(monkeypatch, tables)["positions"]
+    assert {"position": "TE", "side": None} in out
+    assert [p["position"] for p in out] == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
+
+
+def test_a_dim_position_with_no_side_column_gives_every_side_null(monkeypatch):
+    tables = _tables()
+    tables["dim_position"] = tables["dim_position"].drop(columns=["side_of_ball"])
+    out = _run(monkeypatch, tables)["positions"]
+    assert [p["position"] for p in out] == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
+    assert all(p["side"] is None for p in out)
 
 
 def test_the_expiring_list_opens_seven_days_before_the_end_of_the_last_period_of_the_season(monkeypatch):

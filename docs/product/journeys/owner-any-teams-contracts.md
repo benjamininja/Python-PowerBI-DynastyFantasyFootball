@@ -34,13 +34,13 @@ shows its choice only once that team shares it or the deadline has passed (step 
 1. **Open the tab "Contracts" in the banner of `app.html`.** The page
    [`contracts.html`](../../../mouserat_trade-bud/frontend/contracts.html) opens on
    "My teams", with the banner on top and the heading "Contracts".
-   Test: `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_due_cards`;
+   Test: `test_an_owner_opens_on_my_teams_with_the_head_the_window_the_overview_and_the_roster_table`;
    the banner: `test_desk_banner_browser.py`
    `test_each_person_sees_their_tabs_and_their_words_and_the_marked_tab_on_each_page_they_can_open`.
 2. **Open the "Show" picker.** It lists "My teams", then the teams grouped by
    conference, then "Whole league" last. The teams stand in the one order of GM Desk
    (`Desk.byLeagueOrder`, #1107): the conference first, then the team's name, then its
-   key. The front page and Compare with (step 15) use the same function, and so do the
+   key. The front page and Compare with (step 16) use the same function, and so do the
    blocks of My teams and the rows of Whole league.
    Test: the same test as step 1; the order, on the page's source text:
    `test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order`
@@ -49,71 +49,100 @@ shows its choice only once that team shares it or the deadline has passed (step 
    in `tests/test_desk_banner_browser.py`; Compare with in the page's order:
    `test_compare_with_follows_the_league_order_of_the_pages_list`.
 3. **Pick a team.** The page shows the team's heading and cap table, then
-   "Players", the cards of what is due, and a button "Show the rest of the roster
-   (<n>)".
+   "Players": one table of the whole roster, with the columns Player, Position, Age,
+   Lineup, Contract, Seasons, Salary, next season (its season as the head) and Decision.
+   Under it: "Seasons counts this one." and the line on a Minor's three seasons.
    Test: `test_one_team_shows_both_seasons_the_read_day_the_next_season_line_and_the_dead_money_by_drop`;
-   the button:
-   `test_the_rest_of_the_roster_is_one_list_in_the_files_order_and_a_second_click_goes_back`.
-4. **Click "Show the rest of the roster (<n>)".** The whole roster shows in the
-   file's order, and the button reads "Show only what is due". A second click
-   goes back. A team with nothing due says "Nothing is due for this team."
-   Test: `test_the_rest_of_the_roster_is_one_list_in_the_files_order_and_a_second_click_goes_back`.
-5. **Look at a free agent of another team.** The card says "Private until the
-   deadline" and has no button. "Keep" or "Let go" shows only once that team
-   shares its choices or the deadline has passed.
-   Test: `test_another_teams_free_agent_is_private_before_the_deadline_unless_that_team_shares`.
-6. **Read a card.** It has its label, with a "?" that opens a help text, the
-   salary now, and the moves: "Minor to 1st:", "Expiring:" or "Back to Minor". On a
-   Minor card: "The commissioners make this move. The owner has nothing to do."
-   Test: `test_a_minor_card_says_the_commissioners_make_the_move_and_a_tag_card_shows_its_reason_and_status`;
-   a move back to Minor:
+   the table: `test_one_table_holds_the_whole_roster_with_the_nine_columns_in_the_files_order`,
+   `test_every_player_of_the_roster_stands_in_the_table_and_a_row_with_nothing_to_decide_has_an_empty_decision`.
+4. **Sort the table.** A click on the head of Player, Position, Age, Lineup, Contract,
+   Seasons or Salary sorts by it, and a second click turns the order round (aria-sort
+   and the arrow say which). Next season and Decision do not sort. A row with no value
+   stands last both ways, and the focus stays on the head. In the whole league, Team
+   sorts in the league order (step 2).
+   Test: `test_the_first_seven_heads_sort_with_aria_sort_and_the_last_two_do_not`,
+   `test_each_sortable_head_sorts_both_ways_with_the_empty_cell_last_and_the_focus_on_the_head`,
+   `test_position_sorts_in_the_files_order_and_lineup_in_starter_bench_ir_minors_order`,
+   `test_the_team_head_of_the_whole_league_sorts_in_the_league_order_both_ways`.
+5. **Look at a free agent of another team.** The Decision cell says "Private until
+   the deadline" and has no button, and Seasons shows 1. "Keep" or "Let go" shows only
+   once that team shares its choices or the deadline has passed.
+   Test: `test_another_teams_free_agent_is_private_before_the_deadline_unless_that_team_shares`,
+   `test_a_choice_of_another_team_that_is_private_shows_one_season`.
+6. **Read a row.** The Player cell holds a button that opens the row, the name as a
+   link to the player's profile in Fantrax (opens in a new tab, `noopener noreferrer`)
+   and the NFL team. Seasons counts this season: 3 for a 1st, "3*" for a Minor, 1 for a
+   free agent that nothing decides, 2 once kept, a dash once let go. A Minor's Decision
+   cell says the games and the move ("Moves to 1st: the commissioners do it."); a Tag's
+   says "Expiring", where it moves to and its status.
+   Test: `test_a_minor_row_says_the_commissioners_make_the_move_and_a_tag_row_shows_its_reason_and_status`,
+   `test_seasons_count_this_one_and_a_minor_shows_three_with_the_asterisk`,
+   `test_a_pickup_shows_two_once_kept_and_a_dash_once_let_go`,
+   `test_the_player_name_links_to_the_full_profile_with_noopener`; a move back to Minor:
    `test_a_move_back_to_minor_reads_back_to_minor_with_no_value_and_keeps_its_reason_status_and_line`.
-7. **Read the salary bar.** It reads "Lowest", "Median" and "Highest", each with its
-   salary, and a mark for the price. A price outside the range keeps the mark at the
-   end and says "Above the highest salary now" or "Below the lowest salary now".
-   With no range for the position: "No salary range for this position."
-   Test: `test_a_price_above_below_or_inside_the_range_keeps_the_mark_at_the_end_and_says_which`;
-   no range:
-   `test_the_rest_of_the_roster_is_one_list_in_the_files_order_and_a_second_click_goes_back`.
-8. **Click a filter button.** Each shows its count: "All", "To decide", "Minor to
-   1st", "Free agents", "All Minor", "Expiring". After the deadline "Kept" and "Let
-   go" take the place of "To decide". "To decide" stands only where the view holds a
-   team of the reader's own.
-   Test: `test_the_filters_stand_in_the_briefs_order_each_with_its_count_and_all_is_pressed`,
-   `test_each_filter_shows_the_cards_its_count_says_and_only_those`,
+7. **Open a row.** The button of 44 pixels (aria-expanded, its name holds the player's
+   name) opens the row under itself, by a click or by Enter or Space; more than one
+   can be open. It shows the salary range at the player's position: "Lowest", "Median"
+   and "Highest", each with its salary, and a mark for the price. A price outside the
+   range keeps the mark at the end and says "Above the highest salary now" or "Below the
+   lowest salary now"; with no range: "No salary range for this position.". A row stays
+   open after a save or a sort.
+   Test: `test_a_row_opens_and_closes_by_click_and_by_key_and_more_than_one_can_be_open`,
+   `test_a_free_agent_row_shows_its_cells_and_its_opened_row_the_price_and_the_bar_with_the_price_marked`,
+   `test_a_price_above_below_or_inside_the_range_keeps_the_mark_at_the_end_and_says_which`,
+   `test_an_open_row_stays_open_after_a_save_and_a_sort_but_not_after_the_reader_closes_it`.
+8. **Click a filter button.** Three rows, all three at once, each button with the
+   count it would show with the other two rows as they stand. Decision: "All", "To
+   decide" (an open window, a team of the reader's own), and "Kept" and "Let go" (after
+   the deadline, or in an open window for a team whose choices the reader may see: his
+   own, or one that shares); the row is not drawn with no window. Contract: "All", "Free agents", "Contracts" (drawn only while
+   the file holds a row on the Expiring list) and "Minors". Position: "All", "Offense"
+   and its positions, "Defense" and its positions; a side releases its positions and a
+   position releases its side. "To decide" stands only where the view holds a team of
+   the reader's own. Pressing "Minors" sorts by Seasons with the rows due now on top.
+   The number shown stands under the filters: "12 of 40 players", or "No player matches".
+   Test: `test_the_filters_stand_in_three_rows_each_button_with_its_count_and_all_is_pressed`,
+   `test_each_filter_shows_the_rows_its_count_says_and_only_those`,
+   `test_the_three_rows_hold_at_once_each_count_is_what_its_button_would_show_and_no_match_is_said`,
+   `test_pressing_a_side_then_a_position_of_the_other_side_keeps_both`,
+   `test_pressing_a_side_releases_its_positions_and_a_position_releases_its_side`,
+   `test_the_last_missing_position_of_a_side_turns_into_the_side_and_both_sides_are_all`,
+   `test_all_releases_the_rest_and_a_second_press_releases_a_button_and_none_pressed_is_all`,
+   `test_pressing_minors_sorts_by_seasons_with_the_rows_due_now_on_top`,
+   `test_after_a_filter_the_pressed_button_has_the_focus_in_each_row`,
    `test_after_the_deadline_kept_and_let_go_take_the_place_of_to_decide`;
    the own-team rule:
    `test_a_view_with_no_team_of_the_readers_does_not_show_to_decide_and_one_with_a_team_does`.
-9. **Type in "Search by name".** The cards whose name holds the text show, in any
-   case, over the whole roster of the view, and the counts do not change. Under
-   "All" a search hides the roster button; clearing it brings the button back.
+9. **Type in "Search by name".** The rows whose name holds the text show, in any
+   case, over the whole roster of the view, and the counts do not change.
    Test: `test_a_search_is_case_insensitive_reads_the_whole_roster_of_the_teams_in_view_and_leaves_the_counts_alone`;
-   the button:
-   `test_the_search_typed_under_all_hides_the_show_the_rest_button_and_clearing_it_brings_it_back`.
-10. **A filter or a search with no hit.** The page says "No player matches the
-    filter <name>.", "No player matches the search "<text>".", or both together
-    ("… the filter <name> and the search "<text>"."). On the two move lists with
-    nothing in them: "Nothing is due on the Minor to 1st list." and "Nothing is
-    due on the Expiring list." Before the Expiring list opens: "The Expiring list
-    opens on <day>."
-    Test: `test_a_filter_with_no_hit_says_so_and_so_does_a_search_and_both_together`,
-    `test_expiring_with_no_row_says_the_day_it_opens_before_it_does_and_that_nothing_is_due_after`,
-    `test_a_list_of_moves_with_no_row_says_nothing_is_due_and_a_search_or_another_filter_says_no_player_matches`.
-11. **Pick another view.** The filter goes back to "All" and the search empties.
+   a filter then All, a search then a clear:
+   `test_a_filter_then_all_and_a_search_then_a_clear_bring_the_whole_roster_back`.
+10. **A filter or a search with no hit.** The table says "No player matches", and so
+    does the count under the filters. A team with no player says "No players on this
+    roster."; a league with none says "No players in the league." "Contracts" is not
+    drawn before the Expiring list holds a row; the section "What the columns mean"
+    says the day it opens.
+    Test: `test_a_filter_and_a_search_that_match_nothing_say_no_player_matches_in_the_page_and_in_the_count`,
+    `test_a_filter_with_no_hit_says_so_and_so_does_a_search_and_both_together`,
+    `test_a_team_and_a_league_with_no_player_at_all_say_so_and_not_that_nothing_matches`,
+    `test_contracts_is_drawn_only_while_a_row_is_on_the_expiring_list_and_the_columns_section_says_the_day`.
+11. **Pick another view.** The filters go back to "All" and the search empties.
     Test: `test_a_new_view_puts_the_filter_back_on_all_and_empties_the_search`.
-12. **Pick "Whole league".** The heading reads "Whole league" with the line "One row
-    per player of every team." and a table with "Team", "Player", "Position",
-    "Salary now", "<season> price" and "Due or decided". With nothing due: "Nothing
-    is due in the league."
-    The teams stand in the league order (step 2).
+12. **Pick "Whole league".** The heading reads "Whole league" and the table has the
+    same columns with "Team" in front, one row per player of every team in the league
+    order. With no player at all: "No players in the league."
     Test: `test_the_whole_league_is_one_row_per_player_of_every_team_in_the_league_order`;
     the empty case:
-    `test_a_list_with_no_row_says_nothing_is_due_in_the_league_too`.
+    `test_a_team_and_a_league_with_no_player_at_all_say_so_and_not_that_nothing_matches`.
 13. **Use the filters and the search on the league's rows.** They work on the rows
-    of the whole league. On a phone the rows stack, and on a wide screen they stay a
-    table.
+    of the whole league. At any width the league stays one table, which scrolls in its
+    own frame on a phone with the Player column in view.
     Test: `test_the_filters_and_the_search_work_on_the_rows_of_the_whole_league`;
-    `test_the_whole_league_stacks_its_rows_on_a_phone_and_stays_a_table_on_a_wide_screen`.
+    `test_the_whole_league_stays_one_table_on_a_phone_that_scrolls_in_its_own_frame`.
+    The closed section "What the columns mean" holds the texts of label, price and
+    next season, Seasons, what a game is and that amounts are rounded:
+    `test_what_the_columns_mean_is_one_closed_section_and_the_question_marks_of_the_cards_are_gone`.
 14. **Looking around writes nothing.** Picking a view, a filter, a search or the
     whole league sends no write to the backend.
     Test: `test_looking_around_the_page_writes_nothing_to_the_backend`,
@@ -155,9 +184,14 @@ shows its choice only once that team shares it or the deadline has passed (step 
     `test_a_position_with_no_values_has_a_dash_no_point_and_a_line_and_the_rest_of_the_radar_stays`,
     `test_a_half_with_one_point_is_a_dot_with_no_fill_and_never_a_fill_through_the_middle`,
     `test_a_team_with_no_values_at_any_position_has_no_radar_and_one_line`.
-18. **A phone.** At 390 pixels the page does not scroll sideways, the table scrolls in
-    its own frame and each control is 44 pixels high.
-    Test: `test_at_390_pixels_the_panel_does_not_scroll_the_page_sideways_and_each_control_is_44_pixels_high`.
+18. **A phone.** At 390 pixels the page does not scroll sideways, the roster table
+    scrolls in its own frame with the Player column in view, the three filter rows
+    stand under 300 pixels (each row one line of buttons that scrolls in its own
+    strip), every row can be open and read without scrolling sideways, and each
+    control is 44 pixels high.
+    Test: `test_at_390_pixels_the_page_does_not_scroll_sideways_the_table_does_and_each_button_is_44_high`,
+    `test_at_390_pixels_every_row_can_be_open_and_read_without_scrolling_sideways`,
+    `test_at_390_pixels_the_panel_does_not_scroll_the_page_sideways_and_each_control_is_44_pixels_high`.
 
 Count: 18 steps, 18 with a test, 0 with no test.
 
@@ -166,7 +200,7 @@ Count: 18 steps, 18 with a test, 0 with no test.
 - **No sign-in:** the page sends the person to `app.html` to sign in.
   Test: `test_a_person_with_no_session_is_sent_to_sign_in`.
 - **A person with no team:** "You own no team in GM Desk, so there are no contracts
-  for you to see." No card, no picker and no control show, so steps 1 to 14 hold
+  for you to see." No row, no picker and no control show, so steps 1 to 18 hold
   only for an owner with a team.
   Test: `test_a_person_with_no_team_is_told_so_and_sees_no_card_no_picker_and_no_control`.
 - **A failed read:** "The contracts could not be read. Try again later." The page

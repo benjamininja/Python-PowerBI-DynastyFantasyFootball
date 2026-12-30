@@ -52,6 +52,16 @@ def test_desk_js_alone_holds_the_four_constants_and_no_page_script_holds_one():
         assert BACKEND not in js and "sb_publishable_" not in js, name
 
 
+def test_the_fantrax_league_id_stands_once_in_desk_js_equal_to_the_one_of_league_config():
+    config = (Path(__file__).resolve().parent.parent / "notebooks" / "etl_helpers.py").read_text(encoding="utf-8")
+    (league_id,) = re.findall(r'^\s*fantrax_league_id: str = "([^"]+)"', config, flags=re.M)
+    assert _const("FANTRAX_LEAGUE_ID") == league_id
+    assert re.search(r"window\.Desk = \{[^}]*\bFANTRAX_LEAGUE_ID\b[^}]*\};", DESK)
+    for name, js in JS.items():
+        assert league_id not in js, name
+    assert "Desk.FANTRAX_LEAGUE_ID" in JS["app"] and "Desk.FANTRAX_LEAGUE_ID" in JS["contracts"]
+
+
 def test_desk_js_makes_the_one_client_and_no_page_script_makes_one():
     assert len(re.findall(r"\bcreateClient\(", DESK)) == 1
     assert sum(len(re.findall(r"\bcreateClient\(", js)) for js in JS.values()) == 0

@@ -34,17 +34,41 @@
   thead th { border-top: none; color: var(--muted); font-weight: 600; }
   tr.not-counted td { color: var(--muted); }
   .team-cards { margin-bottom: 18px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 8px 0; }
-  li.card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--panel); min-width: 0; }
-  li.card { overflow-wrap: anywhere; }
-  li.card.not-due { opacity: 0.85; }
-  .card-head .label-wrap { min-width: 0; max-width: 100%; }
-  ul.moves li { display: flex; flex-wrap: wrap; gap: 2px 8px; }
-  ul.moves li .commissioners { flex: 1 1 100%; }
-  .card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 4px; }
-  .card .name { font-weight: 600; }
-  .card .row { margin: 4px 0; font-size: 14px; }
-  .card .label { border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+  table.roster { min-width: 860px; }
+  table.roster th, table.roster td { text-align: left; vertical-align: top; }
+  table.roster td.num, table.roster th.num { text-align: right; }
+  table.roster thead th { white-space: nowrap; }
+  table.roster thead th button { border-color: transparent; padding: 4px 8px; white-space: nowrap; font-weight: 600; color: var(--muted); }
+  table.roster thead th[aria-sort="ascending"] button, table.roster thead th[aria-sort="descending"] button { color: var(--text); }
+  table.roster .arrow { display: inline-block; min-width: 1em; margin-left: 4px; }
+  table.roster th.col-player, table.roster td.player { position: sticky; left: 0; z-index: 1; background: var(--panel); min-width: 190px; }
+  table.roster th.col-team, table.roster td[data-cell="team"] { min-width: 120px; }
+  table.roster td[data-cell="next"] { min-width: 160px; }
+  table.roster td[data-cell="decision"] { min-width: 200px; }
+  .who { display: flex; align-items: flex-start; gap: 6px; }
+  .who .names { display: flex; flex-direction: column; min-width: 0; padding-top: 10px; overflow-wrap: anywhere; }
+  .who .name { font-weight: 600; }
+  button.open-row { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0; border-color: transparent; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
+  .dot.offense { background: var(--offense); }
+  .dot.defense { background: var(--defense); }
+  tr.player-detail td { padding: 0; }
+  .detail-body { position: sticky; left: 0; width: min(560px, calc(100vw - 50px)); padding: 8px 10px 10px 54px; background: var(--panel); }
+  .detail-body .row { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .decision { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .decision .games { font-weight: 600; }
+  .seasons-note { margin: 8px 0 0; }
+  .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .filter-name { min-width: 72px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  #shown-count { margin: 6px 0 0; }
+  .terms { margin: 8px 0 0; }
+  .terms dt { font-weight: 600; margin-top: 8px; }
+  .terms dd { margin: 2px 0 0; color: var(--text2); }
+  @media (max-width: 600px) {
+    .filter-row { flex-wrap: nowrap; overflow-x: auto; }
+    .filter-row > * { flex: 0 0 auto; }
+    .filter-name { min-width: 0; }
+  }
   .bar { position: relative; margin: 8px 0 2px; }
   .bar-track { height: 6px; background: var(--border); border-radius: 3px; }
   .bar .tick, .bar .mark { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--muted); }
@@ -74,16 +98,6 @@
   button.filter .count { margin-left: 2px; font-weight: 600; }
   .search { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .range-note { margin: 2px 0 0; }
-  table.league td, table.league th { text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-  table.league ul.moves li { padding: 2px 0; }
-  @media (max-width: 600px) {
-    table.league, table.league tbody, table.league tr, table.league td { display: block; }
-    table.league thead { display: none; }
-    table.league tr { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; background: var(--panel); }
-    table.league td { border-top: none; padding: 2px 0; }
-    table.league td::before { content: attr(data-label) ": "; color: var(--muted); font-size: 13px; }
-    table.league td[data-cell="due"]::before, table.league td[data-cell="next"]::before { display: block; }
-  }
   details { margin-bottom: 14px; }
   summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; min-height: 44px; padding: 11px 0; display: list-item; }
   li.drop { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -121,8 +135,14 @@
     <section class="panel filters" id="filters">
       <div class="filter-bar" id="filter-buttons" role="group" aria-label="Filters"></div>
       <div class="search" id="search-wrap"></div>
+      <p class="muted" id="shown-count" role="status" aria-live="polite"></p>
     </section>
     <div id="cards"></div>
+    <details id="columns" class="panel">
+      <summary>What the columns mean</summary>
+      <dl class="terms" id="terms"></dl>
+      <p class="muted" id="dates-line"></p>
+    </details>
     <section class="panel" id="standing" hidden></section>
     <div id="dead-money"></div>
   </div>

@@ -358,6 +358,23 @@ def test_a_team_with_no_copy_whose_own_position_is_dl_has_valued_count_0_value_0
     assert (t1["count"], t1["valued_count"]) == (1, 0)
 
 
+def test_valued_count_counts_only_a_copy_with_a_value_of_its_own_and_the_rank_does_not_move(monkeypatch):
+    run(monkeypatch, players=DUAL, roster=DUAL_ROSTER)
+    before = positions_of(overview.overview(), "T1", "all")["QB"]
+    run(monkeypatch, players={**DUAL, "q4": player("QB", 25, None)}, roster=DUAL_ROSTER + [("T1", "q4", "1st")])
+    after = positions_of(overview.overview(), "T1", "all")["QB"]
+    assert (before["count"], before["valued_count"]) == (1, 1)
+    assert (after["count"], after["valued_count"]) == (2, 1)
+    assert after["value"] == before["value"] / 2, "the copy with no value is still 0 in the average"
+
+
+def test_a_team_whose_only_copies_at_a_position_have_no_value_has_valued_count_0(monkeypatch):
+    players = {**DUAL, "q4": player("QB", 25, None)}
+    run(monkeypatch, players=players, roster=[r for r in DUAL_ROSTER if r[0] != "T3"] + [("T3", "q4", "1st"), ("T3", "w3", "1st")])
+    t3 = positions_of(overview.overview(), "T3", "all")["QB"]
+    assert (t3["count"], t3["valued_count"], t3["value"]) == (1, 0, 0)
+
+
 def test_the_two_sets_hold_their_own_age_players_and_ranks(monkeypatch):
     run(monkeypatch, players=DUAL, roster=DUAL_ROSTER)
     out = overview.overview()

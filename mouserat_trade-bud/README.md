@@ -50,7 +50,9 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
                       agents (data_access.next_cap_room_after_kept_free_agents), each team's
                       Fantrax id, and per Minor (or copy on the minor-to-1st list) the career
                       games played, the limit and the games left (#1107, from 02j's newest
-                      capture, `minor_games` with `minor_games_as_of`) (data/contracts.json,
+                      capture, `minor_games` with `minor_games_as_of`), each copy's `seasons`
+                      and `seasons_if_kept` (from dim_contract) and the `positions` with their
+                      side (data/contracts.json,
                       written by the exporter)
   routers/overview.py   GM Desk's overview page (#999): per team the cap room of this season and the
                       next, the age, the activity, the season's conference name and the rank at
@@ -85,8 +87,10 @@ frontend/app.html   GM Desk's front page (#999): the league's overview, open to 
                       build, desk.js and its own script; its CSP pins network calls to the
                       page itself and the one backend, and it writes nothing.
 frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the whole league), the
-  contracts.js        window line, the overview, filters with counts and a search by name, a
-                      card per player with what is due, and dead money by drop; once the deadline
+  contracts.js        window line, the overview, three rows of filters with counts (Decision,
+                      Contract, Position) and a search by name, one table of the whole roster
+                      that the reader sorts (player, position, age, lineup, contract, seasons,
+                      salary) with a row that opens, and dead money by drop; once the deadline
                       has passed, each free agent's published decision and every copy's next
                       season (#964); in the view of one team, under the lists, the panel Where
                       the team stands (#1107): a radar and a table of the team's league rank at

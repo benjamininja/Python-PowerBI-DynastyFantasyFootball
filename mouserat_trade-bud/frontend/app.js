@@ -7,7 +7,7 @@ const BYLAWS = {
   12: { label: "Sec. 12", anchor: "sec-12--player-contracts--re-signs" },
   13: { label: "Sec. 13", anchor: "sec-13--postseason--lotto" },
 };
-const FANTRAX_URL = "https://www.fantrax.com/fantasy/league/v744203wmmvjqzv6/home";
+const FANTRAX_URL = `https://www.fantrax.com/fantasy/league/${Desk.FANTRAX_LEAGUE_ID}/home`;
 const CONTRACTS_PAGE = "contracts.html";
 const EASTERN = "America/New_York";
 const MAX_LINES = 6;
