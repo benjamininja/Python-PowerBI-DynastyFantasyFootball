@@ -7,6 +7,7 @@ else. Git's global and system settings are switched off. The terminal, the
 y/n prompt, the browser and the published trade log are replaced by seams of the
 script, so no browser opens and no table is read. Every name below is invented.
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ PREFIX = "Fantrax-Transaction-History-"
 CLAIMS = PREFIX + "Claims+Drops-20261122_0930.csv"
 TRADES = PREFIX + "Trade-20261122_0931.csv"
 LIST = "review_team_names.csv"
+UPLOAD_DIR = "upload"
 SECRET_PLAYER = "Zed Madeupname"
 SECRET_TEAM = "Madeup Mudhens"
 DAY = "Sun Nov 22, 2026, 09:31AM"
@@ -62,7 +64,7 @@ def git(cwd, *args, check=True):
 class World:
     def __init__(self, root: Path):
         self.root = root
-        self.bare = root / "origin.git"
+        self.bare = root / f"{uh.PRIVATE_REPO}.git"
         self.clone = root / "private"
         subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(self.bare)],
                        check=True, capture_output=True)
@@ -390,11 +392,12 @@ def test_a_pull_that_cannot_fast_forward_stops_and_changes_nothing(world, seams,
 def test_a_failed_push_keeps_the_commit_and_the_next_run_pushes_it(world, seams, capsys, seeded, tmp_path):
     if seeded:
         world.seed()
-    git(world.clone, "config", "remote.origin.pushurl", str(tmp_path / "gone.git"))
+    git(world.clone, "config", "remote.origin.pushurl", str(tmp_path / "gone" / f"{uh.PRIVATE_REPO}.git"))
     world.drop_files()
     seams.answers = ["y"]
     assert run(world) != 0
-    assert "push" in capsys.readouterr().out.lower()
+    out = capsys.readouterr().out.lower()
+    assert "push" in out and "written to the repository since" in out
     assert world.last_commit_names() == sorted([CLAIMS, TRADES])
     assert not (world.upload / CLAIMS).exists()
     assert seams.pages == []
@@ -407,7 +410,213 @@ def test_a_failed_push_keeps_the_commit_and_the_next_run_pushes_it(world, seams,
     assert world.remote_count() == (2 if seeded else 1)
 
 
+# ---- Review of #1196: F1, F2 (blocking), F3 to F7, F9, F10 ---------------------
+def test_f1_a_clone_of_another_repository_is_refused(world, seams, tmp_path, capsys):
+    other_bare = tmp_path / "w" / "SomeOtherRepository.git"
+    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(other_bare)],
+                   check=True, capture_output=True)
+    path = tmp_path / "w" / "elsewhere"
+    subprocess.run(["git", "clone", str(other_bare), str(path)], check=True, capture_output=True)
+    git(path, "config", "user.name", "Madeup Owner")
+    git(path, "config", "user.email", "madeup-owner")
+    (path / UPLOAD_DIR).mkdir()
+    (path / UPLOAD_DIR / CLAIMS).write_bytes(claims_body())
+    (path / UPLOAD_DIR / TRADES).write_bytes(trade_body())
+    seams.answers = ["y"]
+    assert uh.main(["--folder", str(path)]) != 0
+    assert "not a clone of" in capsys.readouterr().out
+    assert seams.asked == [] and seams.pages == []
+    assert (path / UPLOAD_DIR / CLAIMS).exists()
+    done = subprocess.run(["git", "-C", str(other_bare), "rev-list", "--all", "--count"],
+                          capture_output=True, text=True)
+    assert done.stdout.strip() == "0"
+
+
+def test_f1_a_push_address_of_another_repository_is_refused_too(world, seams, tmp_path, capsys):
+    world.seed()
+    world.drop_files()
+    git(world.clone, "config", "remote.origin.pushurl", str(tmp_path / "w" / "SomeOtherRepository.git"))
+    before = world.head()
+    assert run(world) != 0
+    assert "not a clone of" in capsys.readouterr().out
+    assert (world.upload / CLAIMS).exists() and world.head() == before
+
+
+def test_f2_a_clone_on_another_branch_is_refused_and_pushes_no_side_branch(world, seams, capsys):
+    world.seed()
+    git(world.clone, "switch", "-c", "side")
+    world.drop_files()
+    seams.answers = ["y"]
+    assert run(world) != 0
+    assert "default branch" in capsys.readouterr().out
+    assert seams.asked == [] and seams.pages == []
+    assert (world.upload / CLAIMS).exists()
+    assert "side" not in git(world.bare, "branch", "--list")
+
+
+@pytest.mark.parametrize("seeded", [True, False], ids=["seeded", "first_upload"])
+def test_f3_a_failed_commit_puts_the_clone_back_and_leaves_the_files(world, seams, capsys, seeded):
+    if seeded:
+        world.seed()
+    hook = world.clone / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    world.drop_files()
+    seams.answers = ["y"]
+    before = world.head()
+    assert run(world) != 0
+    assert "nothing was changed" in capsys.readouterr().out
+    assert (world.upload / CLAIMS).exists() and (world.upload / TRADES).exists()
+    assert world.head() == before
+    assert git(world.clone, "status", "--porcelain", "--", ".", ":!upload").strip() == ""
+    assert git(world.clone, "diff", "--cached", "--name-only") == ""
+    hook.unlink()
+    seams.answers = ["y"]
+    assert run(world) == 0
+    assert CLAIMS in world.remote_names() and TRADES in world.remote_names()
+
+
+def test_f3_a_file_open_in_excel_stops_before_anything_changes(world, seams, monkeypatch, capsys):
+    world.seed()
+    world.drop_files()
+    real = uh.read_file
+
+    def locked(path):
+        if path.name == TRADES:
+            raise PermissionError
+        return real(path)
+    monkeypatch.setattr(uh, "read_file", locked)
+    before = world.head()
+    assert run(world) != 0
+    assert "open in Excel" in capsys.readouterr().out
+    assert seams.asked == []
+    assert (world.upload / CLAIMS).exists() and (world.upload / TRADES).exists()
+    assert world.head() == before
+
+
+def test_f3_a_failed_write_puts_the_first_file_back(world, seams, monkeypatch, capsys):
+    world.drop_files()
+    seams.answers = ["y"]
+    assert run(world) == 0
+    first_month = (world.clone / CLAIMS).read_bytes()
+    world.drop_files(claims_body(" Two"), trade_body(" Two"))
+    real, calls = uh.write_top, []
+
+    def second_fails(path, data):
+        calls.append(path.name)
+        if len(calls) == 2:
+            raise PermissionError
+        return real(path, data)
+    monkeypatch.setattr(uh, "write_top", second_fails)
+    seams.answers = ["y"]
+    head = world.head()
+    assert run(world) != 0
+    assert (world.clone / CLAIMS).read_bytes() == first_month
+    assert git(world.clone, "status", "--porcelain", "--", ".", ":!upload").strip() == ""
+    assert (world.upload / CLAIMS).exists() and (world.upload / TRADES).exists()
+    assert world.head() == head
+
+
+def test_f4_a_list_the_run_wrote_is_named_when_it_comes_in(world, seams, capsys):
+    world.seed()
+    other = world.make_clone("other")
+    (other / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\n")
+    git(other, "add", LIST)
+    git(other, "commit", "-m", "the run wrote a list")
+    git(other, "push", "origin", "HEAD")
+    assert run(world) != 0
+    out = capsys.readouterr().out
+    assert "came in from the repository" in out and LIST in out
+    assert (world.clone / LIST).exists()
+
+
+def test_f4_the_last_line_says_to_come_back_with_nothing_in_upload(world, seams, capsys):
+    world.drop_files()
+    seams.answers = ["y"]
+    assert run(world) == 0
+    assert "with nothing in upload" in capsys.readouterr().out
+
+
+def test_f4_a_list_edited_in_the_clone_is_set_aside_when_the_repository_changed_it(world, seams, capsys):
+    world.seed()
+    (world.clone / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\n")
+    git(world.clone, "add", LIST)
+    git(world.clone, "commit", "-m", "list")
+    git(world.clone, "push", "origin", "HEAD")
+    (world.clone / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,123\n")
+    other = world.make_clone("other")
+    (other / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\nOther Madeup,\n")
+    git(other, "add", LIST)
+    git(other, "commit", "-m", "the run wrote a newer list")
+    git(other, "push", "origin", "HEAD")
+    world.drop_files()
+    seams.answers = ["y"]
+    assert run(world) == 0
+    assert b"123" in (world.clone / (LIST + ".mine")).read_bytes()
+    assert b"Other Madeup" in (world.clone / LIST).read_bytes()
+    assert b"Other Madeup" in world.remote_file(LIST)
+    assert world.last_commit_names() == sorted([CLAIMS, TRADES])
+    assert ".mine" in capsys.readouterr().out
+
+
+def test_f6_a_deleted_list_is_not_removed_from_the_repository(world, seams):
+    world.seed()
+    (world.clone / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\n")
+    git(world.clone, "add", LIST)
+    git(world.clone, "commit", "-m", "list")
+    git(world.clone, "push", "origin", "HEAD")
+    (world.clone / LIST).unlink()
+    world.drop_files()
+    seams.answers = ["y"]
+    assert run(world) == 0
+    assert world.last_commit_names() == sorted([CLAIMS, TRADES])
+    assert LIST in world.remote_names()
+
+
+def test_f7_a_commit_made_by_hand_is_named_before_the_question(world, seams, capsys):
+    world.seed()
+    (world.clone / "by-hand.txt").write_text("by hand\n")
+    git(world.clone, "add", "by-hand.txt")
+    git(world.clone, "commit", "-m", "by hand")
+    world.drop_files()
+    seams.answers = ["y"]
+    assert run(world) == 0
+    assert "not yet in the repository" in capsys.readouterr().out
+    assert "by-hand.txt" in world.remote_names()
+
+
+def test_f9_no_terminal_is_read_from_both_streams(monkeypatch):
+    class Stream:
+        def __init__(self, tty):
+            self.tty = tty
+
+        def isatty(self):
+            return self.tty
+    for stdin, stdout, expected in ((True, True, True), (False, True, False), (True, False, False)):
+        monkeypatch.setattr(sys, "stdin", Stream(stdin))
+        monkeypatch.setattr(sys, "stdout", Stream(stdout))
+        assert uh.have_terminal() is expected
+
+
+def test_f9_the_trade_log_is_read_from_the_snapshot_and_the_setting_comes_back(monkeypatch):
+    monkeypatch.setenv("ETL_STORAGE", "postgres")
+    seen = []
+    log = pd.DataFrame({"event_date": [pd.Timestamp("2026-11-20 10:00")]})
+    monkeypatch.setattr(uh.etl, "table_exists", lambda name: seen.append(os.environ.get("ETL_STORAGE")) or True)
+    monkeypatch.setattr(uh.etl, "read_table", lambda name: seen.append(os.environ.get("ETL_STORAGE")) or log)
+    assert uh.read_trade_log() is log
+    assert seen == [None, None] and os.environ["ETL_STORAGE"] == "postgres"
+    monkeypatch.setattr(uh.etl, "table_exists", lambda name: False)
+    assert uh.read_trade_log() is None
+    assert os.environ["ETL_STORAGE"] == "postgres"
+
+
 # ---- The icon ------------------------------------------------------------------
+def test_f10_the_cmd_says_where_the_venv_commands_are():
+    text = (REPO / "scripts" / "upload_hand_load.cmd").read_text()
+    assert "run.ps1" not in text and "notebooks\\README.md" in text
+
+
 def test_the_cmd_starts_this_checkouts_venv_and_keeps_the_window_open():
     text = (REPO / "scripts" / "upload_hand_load.cmd").read_text()
     assert r"%~dp0..\.venv\Scripts\python.exe" in text
