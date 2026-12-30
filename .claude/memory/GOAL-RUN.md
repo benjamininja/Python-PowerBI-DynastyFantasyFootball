@@ -63,6 +63,8 @@ wins, except that it never loosens a line under that skill's "Never".
   (#688, #731), read as `schema-change-checks.md`, beside this file, says
   under "The order of migrations". The `stale-prs` job alone red is not a red
   `main`: it asks for no revert and holds no PR without a migration.
+- for a PR that changes a page of GM Desk, the list of roles that
+  `GOAL-RUN-MERGE.md` asks for.
 
 A merge elsewhere does not make a Green stale, except that a merged
 migration can mark a PR that adds one of its own. After each merge the
