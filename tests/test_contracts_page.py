@@ -215,7 +215,7 @@ def test_a_choice_is_saved_at_the_click_and_the_stored_choice_changes_only_after
 def test_a_saved_row_stays_in_its_filter_until_the_list_is_changed():
     assert "to_decide: (team, player) => undecided(team, player)" in _block("DECISION_TESTS", JS)
     passes = _function("passes", JS)
-    assert 'f.decision !== "all" && state.pinned.has(faKey(team, player))' in passes
+    assert 'f.decision !== "all" && f.decision === f.pinnedUnder && state.pinned.has(faKey(team, player))' in passes
     undecided = _function("undecided", JS)
     assert "isFreeAgent(player)" in undecided and "state.mine.has(team.team_key)" in undecided
     assert "!state.choices.has(" in undecided
@@ -298,6 +298,11 @@ def test_a_save_pins_its_row_only_under_a_decision_filter_and_only_while_the_lis
     for place in (_function("setView", JS), _function("ensureSearch", JS), _function("filtersChanged", JS)):
         assert place.index("state.pinned.clear();") < place.index("state.listEpoch += 1;"), place[:40]
     assert JS.count("state.listEpoch += 1;") == 3 and "state.listEpoch" not in _function("repaintChoices", JS)
+    # A pinned row counts only under the Decision button it was saved under (F1 of the review of PR #1184).
+    counted = _function("passes", JS)
+    assert counted.count("state.pinned.has(") == 1 and "f.decision === f.pinnedUnder" in counted
+    assert counted.index("f.decision === f.pinnedUnder") < counted.index("state.pinned.has(")
+    assert "pinnedUnder: decision" in _function("currentFilters", JS)
 
 
 def test_after_a_save_the_focus_moves_only_when_the_redraw_lost_it_and_the_status_is_set_after_it_is_in_the_page():
@@ -420,7 +425,9 @@ def test_the_reinvestment_row_is_named_for_what_it_gives_not_as_a_charge():
 def test_the_decision_cell_holds_the_choice_buttons_or_its_words_and_the_card_title_is_gone():
     assert "Keep or let go:" not in JS and "choice-title" not in JS
     cell = _function("decisionCell", JS)
-    assert cell.index("choicePart(team, player, wrap)") < cell.index("EXPIRING_LIST") or "expiring" in cell
+    # The first that fits: a choice, then a minor-to-1st row, then an Expiring row, then any other Minor.
+    assert (cell.index("choicePart(team, player, wrap)") < cell.index("MINOR_LIST") < cell.index("EXPIRING_LIST")
+            < cell.index("player.contract_id === MINOR_CONTRACT"))
     assert 'node("span", text, shown)' in _function("choicePart", JS)
 
 

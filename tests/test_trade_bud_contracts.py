@@ -94,11 +94,12 @@ def _tables():
         "dim_gsis_link": pd.DataFrame({"old_gsis_id": ["g-old"], "new_gsis_id": ["g-new"],
                                        "method": ["x"], "decided_date": ["2026-12-01"]}),
         "dim_position": pd.DataFrame({
-            "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB"],
-            "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB"],
-            "side_of_ball": ["Offense"] * 4 + ["Defense"] * 4,
-            "side_of_ball_sort_order": [1, 1, 1, 1, 2, 2, 2, 2],
-            "position_sort_order": [1, 2, 3, 4, 5, 5, 6, 7]}),
+            # The published table also holds OL, ST and Pick: groups that are no roster position.
+            "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB", "OL", "ST", "Pick"],
+            "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB", "OL", "ST", "Pick"],
+            "side_of_ball": ["Offense"] * 4 + ["Defense"] * 4 + ["Offense", "Special Teams", None],
+            "side_of_ball_sort_order": [1, 1, 1, 1, 2, 2, 2, 2, 1, 3, 4],
+            "position_sort_order": [1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10]}),
         "dim_nfl_players": pd.DataFrame({
             "gsis_id": ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9", "g10", None],
             "display_name": ["Pat Placeholder", "Quinn Sample", "Robin Example", "Sam Stand", "Tess Test",
@@ -354,12 +355,15 @@ def test_the_salary_range_of_a_group_is_the_lowest_median_and_highest_over_the_l
 
 def test_a_group_with_no_copy_has_null_for_all_three_and_the_groups_come_in_display_order(monkeypatch):
     rng = _run(monkeypatch)["salary_range"]
-    assert list(rng) == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
-    for group in ("RB", "TE", "LB", "DB"):
+    assert list(rng) == ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "DB", "ST", "Pick"]
+    for group in ("RB", "TE", "LB", "DB", "OL", "ST", "Pick"):
         assert rng[group] == {"low": None, "median": None, "high": None}
 
 
-def test_positions_lists_each_group_with_its_side_in_display_order(monkeypatch):
+def test_positions_lists_the_seven_roster_positions_with_their_side_in_display_order_and_no_other_group(monkeypatch):
+    # dim_position also holds OL, ST and Pick, and the salary range keeps them; the Position row of the page does not
+    # take them, so the last missing position of a side can turn into the side (as routers/overview.py limits its list).
+    assert list(_run(monkeypatch)["salary_range"]) == ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "DB", "ST", "Pick"]
     assert _run(monkeypatch)["positions"] == [
         {"position": "QB", "side": "offense"}, {"position": "RB", "side": "offense"},
         {"position": "WR", "side": "offense"}, {"position": "TE", "side": "offense"},

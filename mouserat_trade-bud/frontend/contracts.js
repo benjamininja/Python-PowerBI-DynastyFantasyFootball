@@ -1018,9 +1018,11 @@ function nameMatches(player) {
 
 const rowKey = (team, player) => `${team.team_key}|${player.scorer_id}`;
 
-// The three rows at once: `f` is {decision, contract, covered}. A row saved under a decision filter stays (pinned).
+// The three rows at once: `f` is {decision, contract, covered}. A row saved under a decision filter stays (pinned),
+// and counts only under the Decision button it was saved under: every other Decision button counts what it would show.
 function passes(team, player, f, withSearch) {
-  const decision = DECISION_TESTS[f.decision](team, player) || (f.decision !== "all" && state.pinned.has(faKey(team, player)));
+  const decision = DECISION_TESTS[f.decision](team, player)
+    || (f.decision !== "all" && f.decision === f.pinnedUnder && state.pinned.has(faKey(team, player)));
   if (!decision || !CONTRACT_TESTS[f.contract](team, player)) {
     return false;
   }
@@ -1031,7 +1033,8 @@ function passes(team, player, f, withSearch) {
 }
 
 function currentFilters() {
-  return { decision: activeDecision(), contract: activeContract(), covered: coveredPositions(state.selected, positionSpecs()) };
+  const decision = activeDecision();
+  return { decision, pinnedUnder: decision, contract: activeContract(), covered: coveredPositions(state.selected, positionSpecs()) };
 }
 
 // What a button would show with the other two rows as they stand.

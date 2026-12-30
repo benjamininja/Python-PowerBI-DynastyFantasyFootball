@@ -162,7 +162,9 @@ Each step: what the person does, what the page then shows, the test.
     (and "Commissioners can still correct a mistake until <day>." where a final
     day is set). No "Keep" or "Let go" button shows. The Decision cell of each free
     agent reads "Kept", "Let go", "No choice made", "N/A: claimed after the deadline" or
-    "Choices are being published". The filters "Kept" and "Let go" replace "To decide".
+    "Choices are being published". After the deadline the filters "Kept" and "Let go"
+    stand and "To decide" does not (in an open window "Kept" and "Let go" stand beside
+    "To decide" for the reader's own team and for a team that shares).
     Test: `test_contracts_page_browser.py`
     `test_after_the_deadline_each_free_agent_says_the_published_decision_in_its_words`,
     `test_after_the_deadline_a_card_shows_kept_let_go_or_that_the_choices_are_being_published`
@@ -231,8 +233,8 @@ The owner knows it worked when the pressed button of the row is "Keep" or "Let
 go" with "Saved." beside it, the count in the team's block has gone
 down, and the choice is still there after a reload (step 13). The result can
 be read again on the same row, in the team's view under the filter "Kept" or
-"Let go" once the deadline has passed, and by the league once the team shares
-or the deadline passes. The page writes the choice only into the app's own
+"Let go" (in an open window for the reader's own team, and after the deadline for
+every team), and by the league once the team shares or the deadline passes. The page writes the choice only into the app's own
 schema ([ADR-0025](../../adr/0025-owner-write-path-contract-choices.md)
 decision 1); it writes nothing to Fantrax.
 

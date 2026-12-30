@@ -23,6 +23,7 @@ import pandas as pd
 from fastapi import APIRouter
 
 import data_access as da
+import positional_strength as ps
 from routers import assets
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
@@ -283,9 +284,11 @@ def _sort_key(player: dict, order: dict[str, tuple[float, float]]) -> tuple:
 
 
 def _position_sides(groups: list[str]) -> list[dict]:
-    """Each group in display order with its side of ball, `offense` or `defense`, from
-    dim_position (the first position_raw alphabetically, as _position_sort_order picks its row).
-    The side is null where the table has no column, no value or a value that is neither."""
+    """Each roster position (positional_strength._POSITIONS, as routers/overview.py limits its list; the
+    other groups of dim_position, OL, ST and Pick, are no button of the page) in display order with its
+    side of ball, `offense` or `defense`, from dim_position (the first position_raw alphabetically, as
+    _position_sort_order picks its row). The side is null where the table has no column, no value or a
+    value that is neither."""
     table = da.read_parquet("dim_position")
     sides: dict[str, str | None] = {}
     if "side_of_ball" in table.columns:
@@ -293,7 +296,7 @@ def _position_sides(groups: list[str]) -> list[dict]:
         for group, side in zip(table["position_group"], table["side_of_ball"]):
             text = None if pd.isna(side) else str(side).strip().lower()
             sides[group] = text if text in ("offense", "defense") else None
-    return [{"position": group, "side": sides.get(group)} for group in groups]
+    return [{"position": group, "side": sides.get(group)} for group in groups if group in ps._POSITIONS]
 
 
 def _salary_range(players: list[dict], groups: list[str]) -> dict[str, dict]:

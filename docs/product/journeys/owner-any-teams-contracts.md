@@ -93,8 +93,9 @@ shows its choice only once that team shares it or the deadline has passed (step 
    `test_an_open_row_stays_open_after_a_save_and_a_sort_but_not_after_the_reader_closes_it`.
 8. **Click a filter button.** Three rows, all three at once, each button with the
    count it would show with the other two rows as they stand. Decision: "All", "To
-   decide", and after the deadline "Kept" and "Let go" in its place; the row is not
-   drawn with no window. Contract: "All", "Free agents", "Contracts" (drawn only while
+   decide" (an open window, a team of the reader's own), and "Kept" and "Let go" (after
+   the deadline, or in an open window for a team whose choices the reader may see: his
+   own, or one that shares); the row is not drawn with no window. Contract: "All", "Free agents", "Contracts" (drawn only while
    the file holds a row on the Expiring list) and "Minors". Position: "All", "Offense"
    and its positions, "Defense" and its positions; a side releases its positions and a
    position releases its side. "To decide" stands only where the view holds a team of

@@ -2519,6 +2519,25 @@ def test_an_open_row_stays_open_after_a_save_and_a_sort_but_not_after_the_reader
     assert not cards(page, "T1").locator('tr.player-detail[data-scorer="s-102"]').is_visible()
 
 
+def test_a_row_pinned_under_to_decide_counts_only_under_to_decide_and_not_under_kept_or_let_go(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    apply_filter(page, "to_decide")
+    assert counts(page)["to_decide"] == 2 and counts(page)["kept"] == 0 and counts(page)["let_go"] == 0
+    choice_button(page, "s-102", "let_go").click()
+    expect(status(page, "s-102")).to_have_text("Saved.")
+    assert order(page, "T1") == ["s-102", "s-101"], "the saved row stays where it is"
+    assert counts(page) == {**counts(page), "to_decide": 2, "kept": 0, "let_go": 1}, "each Decision button counts what it shows"
+    assert counts(page)["all"] == 7
+    apply_filter(page, "kept")
+    assert page.locator("#shown-count").text_content() == "No player matches"
+    assert order(page, "T1") == []
+    apply_filter(page, "let_go")
+    assert order(page, "T1") == ["s-102"]
+    assert counts(page)["to_decide"] == 1, "off the pin, to decide counts the one still undecided"
+    assert len(backend.writes) == 1
+
+
 def test_at_390_pixels_every_row_can_be_open_and_read_without_scrolling_sideways(tab):
     _, open_page, _ = tab
     page, _ = open_page("owner")
