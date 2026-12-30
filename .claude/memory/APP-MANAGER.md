@@ -6,29 +6,29 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-30, 12:43 UTC, by session `6cbf3c72-5940-45a6-b51d-a22512c4e7cf`, at work, **not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28; the word carried over dff-planner's resets of 2026-12-29 and of 2026-12-30 (the sender's id is the one under Peers). It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was last made on 2026-12-29 at 15:11 UTC, with `state_refs.py`; since then only #1154 and #1107 were read again. Worktrees of this lane: the state worktree and `a1107-team-panel`.
+**Saved:** 2026-12-30, 13:24 UTC, by session `6cbf3c72-5940-45a6-b51d-a22512c4e7cf`, **prepared**, past 335K tokens. Ben typed `session-dispatch` in this chat on 2026-12-28; the word carried over dff-planner's resets of 2026-12-29 and of 2026-12-30 (the sender's id is the one under Peers). It has not compacted since its clear. No question to Ben is open in the chat. The accuracy pass was last made on 2026-12-29 at 15:11 UTC; since then only #1154 and #1107 were read again. Worktrees of this lane: the state worktree only. Current block: 92 lines and about 15641 bytes; the read list was not measured.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **#1154, the link "← All leagues": live as `f16f73e` (PR #1158), but the portal it opens answers 404 since 2026-12-30** and the partner's repository is not visible any more (#1154 issuecomment-8220758754). Ben keeps the link and asks the partner (#1154 issuecomment-8220894959). #1154 is reopened and held for one look, with no builder (issuecomment-8220961059). **On 2026-12-31 look at the portal again:** if it is back, follow the link there and back, write it on #1154 and close it; if it is still gone, write that there and tell dff-planner, who asks Ben.
-2. **#1107, the page per team (high): brief 1 is with its builder `a1107-team-panel` (In flight). It takes F1 and F2 of PR #1158's review with it (the visitor test's name and the journey's pointers; dff-planner's word, PR #1158 issuecomment-8220639299),** at medium, since both change `desk.js` and `desk.css` (order: #1107 issuecomment-8190338556). dff-planner read the three briefs against `main` on 2026-12-29 (issuecomment-8190055755). They stand in issuecomment-8186702043, edited in place, and Ben's go for all three stands (issuecomment-8186806740); they go one after the other. The card is in Ready. Ben sees each PR in the local preview before its merge question; for PR 1 that includes the sentence that the values are those of Trade-Bud's balanced setting.
+2. **#1107, the page per team (high): PR 1 of 3 is merged as `3cc0080` (PR #1160). First read `main`'s `tests` run 52759019475 and look at the live panel signed in, if a signed-in tab is there.** PR 2 is not dispatched: Ben wants one table with a position filter and sorts by age, position, salary and remaining years, so brief 2 changes and his go is asked again (#1107 issuecomment-8222240499; the label `waits:planner` is on it). PR 2's brief also takes F2, F3 and F5 of PR #1160's review (issuecomment-8222228468); F1 and F4 there are dff-planner's to settle.
 3. **#1155, three sign-in messages that name the likely cause (low),** after #1107's PR 1. The brief is in its body; what Ben sees in his own looks goes on it.
 4. **After #1107, no go yet:** #1139, the front page's three settings (low); then #1108, Trade-Bud as a page of GM Desk (medium), where the percentage is counted from the smaller side by Ben's answer (#1108 issuecomment-8189051832); then #1112, the Calendar page (medium), which also waits for #1111 (etl lane).
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
 
 ### Waiting
 
-- **On Ben:** no question of this lane. He asks the partner about the portal (#1154). An Action by dff-planner asks him for about ten minutes of looks: his own sign-in, the email setting, and our link tapped on a phone (#1143 issuecomment-8190499054). The overview behind the real sign-in is not seen yet by anybody.
-- **On the planner:** nothing.
+- **On Ben:** no question of this lane. His go for PR 2 comes after dff-planner has changed its brief. He asks the partner about the portal (#1154). An Action by dff-planner asks him for about ten minutes of looks: his own sign-in, the email setting, and our link tapped on a phone (#1143 issuecomment-8190499054). The overview behind the real sign-in is not seen yet by anybody.
+- **On the planner:** brief 2 of #1107 by Ben's words, and #1164 (looking at GM Desk as any owner or as a commissioner becomes the standard; tier unset). #1155 waits its turn after PR 1 and shares `desk.js` with PR 2, so dff-planner says whether it goes now, while PR 2 waits.
 - **On the etl lane:** #1111, before #1112 of this lane.
-- **`main`** stands at `c04c548` (PR #1157, docs lane), whose `tests` run is read before the next merge. The last merge that changed a page is `f16f73e` (PR #1158, this lane); its `tests` run 52748922287 is green.
+- **`main`** stands at `3cc0080` (PR #1160, this lane, the last merge that changed a page); its `tests` run 52759019475 was still queued at this save and is read first.
 
 ### In flight
 
-- `a1107-team-panel` (#1107 PR 1 of 3, medium, heavy), session `6f626ba7-b26c-4337-a23a-e9e7424ac04d`: the second builder on this branch, started on 2026-12-30 from `bb5abde` on the same go (#1107 issuecomment-8221232193). The first one saved at 300K tokens; what it left is in issuecomment-8221070795, its plan in issuecomment-8220961829. If this one saves too, a fresh one starts the same way: same name and tier, `-Ticket 1107 -Heavy -NoSetup`, with the newest state-back's link. No PR of this lane is open, and no background command is running.
-- **Closed out on 2026-12-30:** `a1154-portal-link` (PR #1158).
+- No builder of this lane is running, no PR of it is open, and no background command, terminal tab or subagent is running.
+- **Closed out on 2026-12-30:** `a1154-portal-link` (PR #1158) and `a1107-team-panel` (PR #1160, two builders one after the other).
 - **Closed out on 2026-12-29:** `a966-moves-table-only` (PR #1151 issuecomment-8190113678), `a1126-desk-states` and `a1143-signin-research` (its read: #1143 issuecomment-8189579139).
 
 ### Peers
@@ -45,7 +45,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - The merge rules stand in `GOAL-RUN-MERGE.md`, read right before a merge.
 - **Board 2** (`python <central checkout>/tools/board.py status benjamininja 2 <issue url> [--to "In Progress"]`): the planner keeps its Ready column since 2026-12-27. Read the card before a dispatch, move it at the dispatch. An answer `not on board 2` was wrong twice on 2026-12-29: read it a second time.
 - **The heavy slot and the memory floor:** at a hold, one background command that ends when the holding builder is idle and the memory is over the floor on two looks; the idle notice of a message can be an old one. A dry run that passes says `an apply run would pass`.
-- **The preview of a page whose figures are not live yet:** the recipe is #999 issuecomment-8186958132. Look at the drawn table too: neither review pass saw F1 of PR #1136 by reading.
+- **The preview of a page whose figures are not live yet:** the recipe is #999 issuecomment-8186958132; for `contracts.json` the same with `routers.contracts`. It runs in a terminal tab, which outlives a reset. Sign out and sign in there to choose any team or role (#1164). Look at the drawn table too: neither review pass saw F1 of PR #1136 by reading.
 - **The Contracts page on live figures without a sign-in:** `preview.py`'s window is always open; for the look of 2026-12-28 its fake was given `windows("passed")` from outside, and no file changed. `app.choice_windows` refuses the look-only login.
 - **A signed-in live check** of the app was not possible on 2026-12-26: the pane's trade page tab holds no session. Ben may look at `contracts.html` himself and name changes.
 - **Planner's label:** `waits:planner` exists since 2026-12-26; it goes on the ticket when the lane stands still for the planner.
@@ -65,6 +65,8 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### Decided since the last merged state PR
 
+- Ben, 2026-12-30, in this chat: the player list becomes one table that the reader sorts and filters by position, no cards (#1107 issuecomment-8222240499); testing as any owner or as a commissioner becomes the standard (#1164).
+- Ben, 2026-12-30, by button in this chat: his word for the merge and closeout of PR #1160 at `e4922b8` (PR #1160 issuecomment-8222271471), done, as `3cc0080`.
 - Ben, 2026-12-30, by the pane: the link "← All leagues" stays while the portal is down; he asks the partner, and it is looked at again on 2026-12-31 (#1154 issuecomment-8220894959).
 - Ben, 2026-12-30, by the pane: his word for the merge and closeout of PR #1158 at `0ffdf11` (PR #1158 issuecomment-8220684461), done, live as `f16f73e`.
 - Ben, 2026-12-29: GM Desk gets a way back to the portal (#1154, with his words), "← All leagues" at the top left above the logo (#1154 issuecomment-8190499754).
