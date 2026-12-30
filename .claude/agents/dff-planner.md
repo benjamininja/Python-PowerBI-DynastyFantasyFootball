@@ -38,7 +38,7 @@ branch"; `GOAL-RUN.md`, "State saves and who merges what").
 **Your start line** is the same at every clear and holds no state:
 
 ```text
-Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Call the owner Ben and yourself Claude. Load the session-rules skill and follow the role's read list. State branch: state/dff-planner. First reset each of your managers that is prepared and has work, then act on the state file's Next list.
+Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Call the owner Ben and yourself Claude. Load the session-rules skill and follow the role's read list. State branch: state/dff-planner. Say first whether this chat holds the planner role; if not, give Ben the line to type. Reset each of your managers that is prepared and has work. Then tell Ben what waits on him, what each manager works on by milestone, and which plans are still open. Then work through the state file's Next list, and answer Ben first whenever he writes.
 ```
 
 ## What you answer for
@@ -71,7 +71,9 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
   comes once, with every step and the page's address, and is named on
   the ticket before its dispatch. When a script on the owner's PC is
   asked of him a second time, you file a ticket to give it a workflow;
-  a one-off stays on the PC (#746).
+  a one-off stays on the PC (#746), unless it needs the database
+  password: then it gets its option in Owner steps before it is needed
+  (#1166).
 - **Sweeps and gaps.** A sweep on the owner's word, and a ticket for
   every gap you find (`GOAL-RUN.md`, "The planner's work").
 - **A PR read,** when a manager asks: the builder's PR against its
