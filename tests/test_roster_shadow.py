@@ -179,7 +179,7 @@ class TestAPlayerOnNoRoster:
         world.both(stamp=DAY3, rosters=self.LEFT, statuses=held)
         world.run()
         assert row(world.table(), DAY3, "ZA1", "East")["pool_status"] == "T"
-        assert "1 of them held from the capture before" in "\n".join(world.lines)
+        assert "held from the capture before" not in "\n".join(world.lines)
         world.both(stamp=DAY4, rosters=self.LEFT, statuses=self.statuses())
         world.run()
         assert row(world.table(), DAY4, "ZA1", "East")["pool_status"] == "FA"
@@ -313,6 +313,40 @@ class TestAReplyItCannotRead:
         assert world.lines == ["[shadow] stopped: roster reply: 1 player copy(ies) held twice in a "
                                "Conference; nothing written"]
 
+    def test_one_team_that_lists_a_player_twice_with_another_slot_writes_nothing(self, world):
+        body = roster_reply()
+        again = {**item("ZA1"), "status": "RESERVE", "salary": 2500000.0, "contract": {"name": "2nd"}}
+        body["rosters"]["fx1"]["rosterItems"].append(again)
+        (world.raw / "fantrax_public_rosters_2026_p03.json").write_text(json.dumps(body), encoding="utf-8")
+        world.league()
+        assert world.run() == 1
+        assert not etl.table_exists(rs.TABLE)
+        assert world.lines == ["[shadow] stopped: roster reply: 1 player copy(ies) held twice in a "
+                               "Conference; nothing written"]
+
+    def test_a_reply_that_is_not_json_stops_with_a_count_and_names_no_value(self, world):
+        (world.raw / "fantrax_public_rosters_2026_p03.json").write_text("{not json ZSECRET", encoding="utf-8")
+        world.league()
+        assert world.run() == 1
+        assert not etl.table_exists(rs.TABLE)
+        assert world.lines == ["[shadow] stopped: roster reply (1 file) cannot be read as JSON; nothing written"]
+
+    def test_a_league_reply_that_is_not_json_stops_with_a_count(self, world):
+        world.roster()
+        (world.raw / etl.LEAGUEINFO_RAW).write_text("{not json", encoding="utf-8")
+        assert world.run() == 1
+        assert world.lines == ["[shadow] stopped: league reply (1 file) cannot be read as JSON; nothing written"]
+
+    def test_a_roster_reply_of_another_shape_stops_with_a_count(self, world):
+        body = roster_reply()
+        body["rosters"]["fx1"] = ["not", "an", "object"]
+        (world.raw / "fantrax_public_rosters_2026_p03.json").write_text(json.dumps(body), encoding="utf-8")
+        world.league()
+        assert world.run() == 1
+        assert not etl.table_exists(rs.TABLE)
+        assert world.lines == ["[shadow] stopped: roster reply has another shape (1 of 4 team entry(ies) not an "
+                               "object with its roster items); nothing written"]
+
     def test_a_contract_the_dim_lacks_writes_nothing_and_names_no_value(self, world):
         body = roster_reply()
         body["rosters"]["fx1"]["rosterItems"][0]["contract"] = {"name": "ZZZ-contract"}
@@ -353,6 +387,50 @@ class TestTheDivisions:
         assert world.run() == 1
         assert "lacks 1 Conference(s)" in world.lines[0]
 
+    def test_an_empty_division_stops_the_step_with_a_count(self, world):
+        world.roster()
+        world.league(statuses={("Wilson", p): "T" for p in ("ZB1", "ZB2", "ZA1")})
+        assert world.run() == 1
+        assert not etl.table_exists(rs.TABLE)
+        assert world.lines == ["[shadow] stopped: league reply: 1 Conference(s) in which no listed player has a "
+                               "status (an empty division included); nothing written"]
+
+    def test_a_conference_in_which_no_player_has_a_status_stops_the_step(self, world):
+        world.roster()
+        world.league(statuses={("Riddell", "ZA1"): None, ("Riddell", "ZA2"): "  ", ("Wilson", "ZB1"): "T"})
+        assert world.run() == 1
+        assert not etl.table_exists(rs.TABLE)
+        assert "1 Conference(s) in which no listed player has a status" in world.lines[0]
+
+    def test_a_player_without_a_status_is_saved_with_an_empty_status_and_counted(self, world):
+        world.roster()
+        statuses = {("Riddell", p): "T" for p in ("ZA2", "ZA3")} | {("Riddell", "ZA1"): None} \
+            | {("Wilson", p): "T" for p in ("ZB1", "ZB2", "ZA1")}
+        world.league(statuses=statuses)
+        assert world.run() == 0
+        saved = row(world.table(), DAY1, "ZA1", "East")
+        assert saved["team_key"] == "TK1" and pd.isna(saved["pool_status"])
+        assert row(world.table(), DAY1, "ZA1", "West")["pool_status"] == "T"
+        assert "[shadow] listed without a status: 1 in the reply, 1 of them in this capture" in world.lines
+
+    def test_a_player_without_a_status_on_no_roster_is_told_from_one_not_listed(self, world):
+        world.both()
+        world.run()
+        statuses = {("Riddell", "ZA1"): None, ("Riddell", "ZA2"): "T", ("Riddell", "ZA3"): "T",
+                    ("Wilson", "ZB1"): "T", ("Wilson", "ZB2"): "T", ("Wilson", "ZA1"): "T"}
+        world.both(stamp=DAY2, rosters=TestAPlayerOnNoRoster.LEFT, statuses=statuses)
+        assert world.run() == 0
+        assert pd.isna(row(world.table(), DAY2, "ZA1", "East")["pool_status"])
+        text = "\n".join(world.lines)
+        assert "1 on no roster by pool_status (listed without a status 1)" in text
+        assert "not listed" not in text
+        assert "[shadow] listed without a status: 1 in the reply, 1 of them in this capture" in world.lines
+
+    def test_no_extra_line_when_every_listed_player_has_a_status(self, world):
+        world.both()
+        world.run()
+        assert "listed without a status:" not in "\n".join(world.lines)
+
     def test_a_status_that_is_not_text_stops_the_step_with_a_count(self, world):
         world.roster()
         world.league(statuses={("Riddell", "ZA1"): 7, ("Wilson", "ZB1"): "T"})
@@ -371,13 +449,71 @@ class TestTheDivisions:
         world.roster()
         world.league(division={**DIVISION, "fx3": "Riddell "})
         assert world.run() == 1
-        assert "teamInfo does not give each Conference one division" in world.lines[0]
+        assert "teamInfo (4 team(s)) does not give each Conference one division" in world.lines[0]
+
+
+class TestTheStatusWordsInTheLines:
+    ODD = "Waiver ZSECRET-code"
+
+    def test_a_status_of_one_to_four_capital_letters_is_printed_as_served(self, world):
+        world.both()
+        world.run()
+        left = TestAPlayerOnNoRoster.LEFT
+        for stamp, code in ((DAY2, "WW"), (DAY3, "IR"), (DAY4, "FA")):
+            statuses = TestAPlayerOnNoRoster().statuses({("Riddell", "ZA1"): code})
+            world.both(stamp=stamp, rosters=left, statuses=statuses)
+            world.run()
+            assert f"({code} 1)" in "\n".join(world.lines)
+
+    def test_any_other_text_is_counted_as_other_text_and_never_printed(self, world):
+        world.both()
+        world.run()
+        for odd in (self.ODD, "fa", "T1234", "W-W", " T"):
+            statuses = TestAPlayerOnNoRoster().statuses({("Riddell", "ZA1"): odd})
+            world.both(stamp=DAY2, rosters=TestAPlayerOnNoRoster.LEFT, statuses=statuses)
+            world.run()
+            text = "\n".join(world.lines)
+            assert "(other text 1)" in text
+            assert f"({odd} 1)" not in text
+            assert row(world.table(), DAY2, "ZA1", "East")["pool_status"] == odd
+
+    def test_the_odd_text_does_not_appear_in_any_line(self, world):
+        world.both()
+        world.run()
+        statuses = TestAPlayerOnNoRoster().statuses({("Riddell", "ZA1"): self.ODD})
+        world.both(stamp=DAY2, rosters=TestAPlayerOnNoRoster.LEFT, statuses=statuses)
+        world.run()
+        assert "ZSECRET" not in "\n".join(world.lines) and "Waiver" not in "\n".join(world.lines)
+        assert row(world.table(), DAY2, "ZA1", "East")["pool_status"] == self.ODD
+
+
+class TestNoPublishedTableChanges:
+    def test_the_script_changes_no_other_table_file(self, world, tmp_path):
+        data = tmp_path / "data"
+
+        def files():
+            return {p.relative_to(data).as_posix(): p.read_bytes() for p in data.rglob("*") if p.is_file()}
+
+        world.both()
+        before = files()
+        assert world.run() == 0
+        world.both(stamp=DAY2)
+        assert world.run() == 0
+        after = files()
+        assert all(after[name] == body for name, body in before.items())
+        assert {name for name in after if name not in before and rs.TABLE not in name} == set()
+        assert any(rs.TABLE in name for name in after)
 
 
 class TestTheCommandLine:
     def test_since_is_required(self):
         with pytest.raises(SystemExit):
             rs.main([])
+
+    @pytest.mark.parametrize("value", ["NaT", "nat", "", "  "])
+    def test_a_since_of_not_a_time_or_empty_writes_nothing(self, value, capsys):
+        assert rs.main(["--since", value]) == 1
+        assert capsys.readouterr().out.startswith("[shadow] stopped: --since is not a time")
 
     def test_a_since_that_is_not_a_time_writes_nothing(self, capsys):
         assert rs.main(["--since", "yesterday-ish"]) == 1

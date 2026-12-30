@@ -34,7 +34,9 @@ wrote or had nothing of this run to read, 1 on a fault.
 import argparse
 import importlib
 import json
+import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pandas as pd
@@ -54,6 +56,9 @@ COLUMNS = diff.CAPTURE_COLS + ["pool_captured_at"]
 PREVIOUS_COLUMNS = ["captured_at", "conference", "scorer_id", "team_key", "pool_status"]
 KEY = ["captured_at", "conference", "scorer_id"]
 NOT_LISTED = "not listed"
+NO_STATUS = "listed without a status"
+OTHER_TEXT = "other text"
+STATUS_CODE = re.compile(r"[A-Z]{1,4}")
 
 
 class Stop(Exception):
@@ -100,9 +105,9 @@ def read_league_reply(raw_dir) -> dict | None:
     try:
         body = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        raise Stop("league reply cannot be read as JSON; nothing written") from None
+        raise Stop("league reply (1 file) cannot be read as JSON; nothing written") from None
     if not isinstance(body, dict):
-        raise Stop("league reply is not an object; nothing written")
+        raise Stop("league reply (1 file) is not an object; nothing written")
     return body
 
 
@@ -110,8 +115,18 @@ def read_roster_reply(raw_dir) -> dict | None:
     try:
         found = roster.newest_reply(raw_dir)
     except (OSError, ValueError):
-        raise Stop("roster reply cannot be read as JSON; nothing written") from None
+        raise Stop("roster reply (1 file) cannot be read as JSON; nothing written") from None
     return None if found is None else found[1]
+
+
+def odd_team_entries(body) -> tuple[int, int]:
+    """(the roster entries that are not an object with a list of rosterItems, all
+    entries) of a roster reply, for a stop's count. (0, 0) where there are none."""
+    rosters = body.get("rosters") if isinstance(body, dict) else None
+    if not isinstance(rosters, dict):
+        return 0, 0
+    odd = sum(not (isinstance(e, dict) and isinstance(e.get("rosterItems") or [], list)) for e in rosters.values())
+    return odd, len(rosters)
 
 
 def conference_of_division(info: dict, teams: pd.DataFrame) -> dict[str, str]:
@@ -120,8 +135,9 @@ def conference_of_division(info: dict, teams: pd.DataFrame) -> dict[str, str]:
     try:
         found = league.parse_divisions(info, teams, "")
     except (ValueError, KeyError, TypeError, AttributeError):
-        raise Stop("league reply: teamInfo does not give each Conference one division "
-                   "through dim_fantasy_teams; nothing written") from None
+        listed = info.get("teamInfo")
+        raise Stop(f"league reply: teamInfo ({len(listed) if hasattr(listed, '__len__') else 0} team(s)) does not "
+                   "give each Conference one division through dim_fantasy_teams; nothing written") from None
     return dict(zip(found["division_name"], found["conference"]))
 
 
@@ -188,7 +204,9 @@ def rostered_copies(body: dict, teams: pd.DataFrame, contract_ids, season_id: st
         raise Stop(f"roster reply: {len(team_ids - got)} team(s) of dim_fantasy_teams lacking, "
                    f"{len(got - team_ids)} not in it; nothing written") from None
     except (KeyError, TypeError, AttributeError):
-        raise Stop("roster reply has another shape (no period or no rosters); nothing written") from None
+        odd, total = odd_team_entries(body)
+        raise Stop(f"roster reply has another shape ({odd} of {total} team entry(ies) not an object with its "
+                   "roster items, or no period or no rosters); nothing written") from None
     repeats = repeated_copies(body, teams)
     if repeats:
         raise Stop(f"roster reply: {repeats} player copy(ies) held twice in a Conference; nothing written")
@@ -214,7 +232,9 @@ def repeated_copies(body: dict, teams: pd.DataFrame) -> int:
                 repeats += key in seen
                 seen.add(key)
     except (KeyError, TypeError, AttributeError):
-        raise Stop("roster reply has another shape (rosters or their items); nothing written") from None
+        odd, total = odd_team_entries(body)
+        raise Stop(f"roster reply has another shape ({odd} of {total} team entry(ies) not an object with its "
+                   "roster items); nothing written") from None
     return repeats
 
 
@@ -271,13 +291,28 @@ def read_previous() -> pd.DataFrame:
                              for c in PREVIOUS_COLUMNS})
 
 
-def report(capture: pd.DataFrame, added: int, carried: int) -> list[str]:
+def status_word(status, listed: bool) -> str:
+    """The word a row's pool status goes under in a line. A status of one to four
+    capital letters is printed as served; any other text is counted under one word,
+    so an unexpected text never reaches the public log."""
+    if isinstance(status, str):
+        return status if STATUS_CODE.fullmatch(status) else OTHER_TEXT
+    return NO_STATUS if listed else NOT_LISTED
+
+
+def report(capture: pd.DataFrame, added: int, pool: dict, without_status: int) -> list[str]:
     on = capture["team_key"].notna()
     off = capture[~on]
-    by_status = off["pool_status"].fillna(NOT_LISTED).value_counts().sort_index()
-    detail = ", ".join(f"{status} {n}" for status, n in by_status.items()) or "none"
-    return [f"roster_capture: wrote {len(capture)} row(s), {added} new: {int(on.sum())} on a roster, "
-            f"{len(off)} on no roster by pool_status ({detail}), {carried} of them held from the capture before"]
+    words = Counter(status_word(s, (c, i) in pool)
+                    for s, c, i in zip(off["pool_status"], off["conference"], off["scorer_id"]))
+    detail = ", ".join(f"{word} {n}" for word, n in sorted(words.items())) or "none"
+    lines = [f"roster_capture: wrote {len(capture)} row(s), {added} new: {int(on.sum())} on a roster, "
+             f"{len(off)} on no roster by pool_status ({detail})"]
+    if without_status:
+        silent = sum(pd.isna(s) and (c, i) in pool
+                     for s, c, i in zip(capture["pool_status"], capture["conference"], capture["scorer_id"]))
+        lines.append(f"listed without a status: {without_status} in the reply, {silent} of them in this capture")
+    return lines
 
 
 def run(since: pd.Timestamp, raw_dir=None, out=say) -> int:
@@ -318,7 +353,7 @@ def run(since: pd.Timestamp, raw_dir=None, out=say) -> int:
     if league_season != season_id:
         out("note: the league reply's season is not the capture's season_id; the season hold of "
             "ADR-0024 does not stop a capture")
-    for line in report(capture, added, len(held)):
+    for line in report(capture, added, pool, without_status):
         out(line)
     return 0
 
@@ -332,6 +367,8 @@ def main(argv=None) -> int:
     try:
         since = pd.Timestamp(args.since)
     except (TypeError, ValueError):
+        since = pd.NaT
+    if pd.isna(since):
         say("stopped: --since is not a time; nothing written")
         return 1
     since = since.tz_localize("UTC") if since.tzinfo is None else since.tz_convert("UTC")

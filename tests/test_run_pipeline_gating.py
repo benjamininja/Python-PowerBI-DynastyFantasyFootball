@@ -692,12 +692,12 @@ class TestTheRosterCaptureHook:
     def test_it_passes_the_instant_the_run_began_and_keeps_only_the_marked_lines(self, capsys):
         runner, calls = self.fake(
             stdout="[shadow] roster_capture: wrote 6 row(s), 6 new: 6 on a roster, 0 on no roster by pool_status (none)"
-                   ", 0 of them held from the capture before\nTraceback ZSECRET\n",
+                   "\nTraceback ZSECRET\n",
             stderr="boom ZSECRET")
         result = rp.run_roster_shadow(False, False, None, None, self.SINCE, run=runner)
         assert result == {"name": "roster_shadow", "status": "ok",
                           "detail": "[shadow] roster_capture: wrote 6 row(s), 6 new: 6 on a roster, 0 on no roster "
-                                    "by pool_status (none), 0 of them held from the capture before"}
+                                    "by pool_status (none)"}
         assert "ZSECRET" not in capsys.readouterr().out
         cmd, kwargs = calls[0]
         assert cmd[-3].endswith("roster_shadow.py") and cmd[-2:] == ["--since", self.SINCE.isoformat()]

@@ -208,7 +208,7 @@ class TestTheRosterCaptureInARun:
                         "nothing written"}
     OK = {"name": "roster_shadow", "status": "ok",
           "detail": "[shadow] roster_capture: wrote 6 row(s), 6 new: 6 on a roster, 0 on no roster by "
-                    "pool_status (none), 0 of them held from the capture before"}
+                    "pool_status (none)"}
 
     def test_a_failing_capture_turns_the_run_red_and_leaves_every_chain_as_it_was(self, pipe):
         pipe.mp.setattr(rp, "run_roster_shadow", lambda *a, **k: self.FAILED)
