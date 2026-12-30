@@ -50,7 +50,7 @@ Production still has no server of its own and no secret.
   `review.html`, their scripts and `desk.css`. The look is in the local preview
   (`preview.py`), as a visitor, as an owner and as a commissioner, also as
   the app admin where the change touches what that role sees, and as a
-  commissioner who owns a team once the preview offers one. The manager's
+  commissioner who owns a team. The manager's
   re-proof on the PR lists each role it looked at, and the merge question
   names the roles for the owner to try. The preview's sign-in and saved
   data are pretend, so it proves no rule of the database.
