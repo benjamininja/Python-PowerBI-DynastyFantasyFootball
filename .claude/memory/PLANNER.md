@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 15:43Z, session 7c4a3646-fd15-4874-abc2-765433255ab8, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). No manager was prepared at this session's start or since, so none was reset. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 83 lines, 8,068 bytes.
+**Saved:** 2026-12-30, 15:43Z, session 7c4a3646-fd15-4874-abc2-765433255ab8, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). dff-etl-manager was reset at about 15:42Z, after this save, and is at work; dff-app-manager and dff-docs-manager were not prepared and were not reset. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 83 lines, 8,068 bytes.
 
 ### Next (in order)
 
