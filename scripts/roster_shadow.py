@@ -125,15 +125,20 @@ def conference_of_division(info: dict, teams: pd.DataFrame) -> dict[str, str]:
     return dict(zip(found["division_name"], found["conference"]))
 
 
-def pool_statuses(info: dict, conferences: dict[str, str]) -> dict[tuple[str, str], str | None]:
-    """`playerInfo` as {(Conference, scorer_id): status}. A division is matched
-    to a Conference by its trimmed name against `teamInfo`'s. Any other shape
-    (not an object, a division no team names, two keys that trim to one name, a
-    Conference with no division, a row that is not an object, a status that is
-    not text) stops the step with a count."""
+def pool_statuses(info: dict, conferences: dict[str, str]) -> tuple[dict[tuple[str, str], str | None], int]:
+    """`playerInfo` as ({(Conference, scorer_id): status}, the number of listed
+    players with no status). A division is matched to a Conference by its
+    trimmed name against `teamInfo`'s. A listed player with no status, a null
+    one or a blank one is kept with status None and counted (the roster reply,
+    not this one, says where a copy stands). Any other shape stops the step with
+    a count: not an object, a division no team names, two keys that trim to one
+    name, a Conference with no division, a row that is not an object or whose
+    status is not text, and a Conference in which no listed player has a status
+    (an empty division included)."""
     pool = info.get("playerInfo")
     if not isinstance(pool, dict) or not pool:
-        raise Stop("league reply: playerInfo is missing or empty; nothing written")
+        raise Stop(f"league reply: playerInfo is missing or empty ({len(pool) if isinstance(pool, dict) else 0} "
+                   "division(s)); nothing written")
     trimmed = {}
     odd = 0
     for name, players in pool.items():
@@ -147,18 +152,27 @@ def pool_statuses(info: dict, conferences: dict[str, str]) -> dict[tuple[str, st
         raise Stop(f"league reply: playerInfo has {odd} division(s) that are repeated, unknown to teamInfo "
                    f"or not an object, and lacks {lacking} Conference(s); nothing written")
     out: dict[tuple[str, str], str | None] = {}
-    bad = 0
+    bad = without = blank = 0
     for name, players in trimmed.items():
+        labelled = 0
         for scorer_id, entry in players.items():
             status = entry.get("status") if isinstance(entry, dict) else 0
-            if status is None or isinstance(status, str):
+            if isinstance(status, str) and status.strip():
                 out[(conferences[name], str(scorer_id))] = status
+                labelled += 1
+            elif status is None or isinstance(status, str):
+                out[(conferences[name], str(scorer_id))] = None
+                without += 1
             else:
                 bad += 1
+        blank += not labelled
     if bad:
         raise Stop(f"league reply: playerInfo has {bad} row(s) that are not an object with a text status; "
                    "nothing written")
-    return out
+    if blank:
+        raise Stop(f"league reply: {blank} Conference(s) in which no listed player has a status "
+                   "(an empty division included); nothing written")
+    return out, without
 
 
 def rostered_copies(body: dict, teams: pd.DataFrame, contract_ids, season_id: str, day) -> pd.DataFrame:
@@ -175,15 +189,33 @@ def rostered_copies(body: dict, teams: pd.DataFrame, contract_ids, season_id: st
                    f"{len(got - team_ids)} not in it; nothing written") from None
     except (KeyError, TypeError, AttributeError):
         raise Stop("roster reply has another shape (no period or no rosters); nothing written") from None
+    repeats = repeated_copies(body, teams)
+    if repeats:
+        raise Stop(f"roster reply: {repeats} player copy(ies) held twice in a Conference; nothing written")
     try:
         state = roster.rosters_to_state(body, teams, set(contract_ids), season_id, int(body["period"]), day)
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise Stop(f"roster reply is refused by 04r's checks ({type(exc).__name__}); nothing written") from None
     copies = state.merge(teams[["team_key", "conference"]], on="team_key", how="left")
-    repeats = int(copies.duplicated(["conference", "scorer_id"]).sum())
-    if repeats:
-        raise Stop(f"roster reply: {repeats} player copy(ies) held twice in a Conference; nothing written")
     return copies[["conference", "team_key", "scorer_id", "roster_slot", "salary", "contract_id"]]
+
+
+def repeated_copies(body: dict, teams: pd.DataFrame) -> int:
+    """How many roster rows of the reply itself repeat a (Conference, player):
+    on one team or on two. Counted before 04r's `rosters_to_state`, which keeps
+    the first of a player a team lists twice and so hides the repeat."""
+    conference_of = dict(zip(teams["fantrax_team_id"], teams["conference"]))
+    seen: set = set()
+    repeats = 0
+    try:
+        for team_id, entry in body["rosters"].items():
+            for item in entry.get("rosterItems") or []:
+                key = (conference_of.get(team_id), item.get("id"))
+                repeats += key in seen
+                seen.add(key)
+    except (KeyError, TypeError, AttributeError):
+        raise Stop("roster reply has another shape (rosters or their items); nothing written") from None
+    return repeats
 
 
 def is_free_agent(status) -> bool:
@@ -265,7 +297,7 @@ def run(since: pd.Timestamp, raw_dir=None, out=say) -> int:
         if pd.isna(season_id):
             raise Stop("no dim_season span holds the capture day; nothing written")
         copies = rostered_copies(body, teams, etl.read_table("dim_contract")["contract_id"], season_id, day)
-        pool = pool_statuses(info, conference_of_division(info, teams))
+        pool, without_status = pool_statuses(info, conference_of_division(info, teams))
         previous = read_previous()
         held = carried_forward(previous, captured_at, set(zip(copies["conference"], copies["scorer_id"])))
         capture = build_capture(copies, held, pool, captured_at, season_id, day, pool_captured_at)
