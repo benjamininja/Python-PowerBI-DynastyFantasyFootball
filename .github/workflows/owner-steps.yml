@@ -6,9 +6,14 @@
 # (scripts/delete_rejected_sources.py), and the publish of dim_contract (#559:
 # the notebook 01b against the store, then run_pipeline.py --publish-manual,
 # which lands the table by a data PR with the GitHub App token, as the Daily Run
-# does), and the publish of fact_draft_pick_future (#394: the notebook 04u reads
-# the owner of every future pick from Fantrax's public API into the store, the
-# one step that holds the Fantrax API key, then the same publish-manual). It is
+# does). The owner of every future pick (#394) is no option here: its step,
+# 04u_future_picks, runs in the Daily Run, in a Chain of its own, and a table in
+# a Chain can't be published by hand. The monthly hand load of the transaction
+# history (#1006) has two options: count-hand-load stores nothing in the ledger,
+# store-hand-load stores it. Both bring the owner's two Fantrax files from his
+# private repository dynasty-hand-load with scripts/hand_load_files.py (a token
+# of the App for that one repository), run scripts/hand_load.py on them, and put
+# his list of team names back. The Fantrax key goes to those two steps alone. It is
 # not a Daily Run: it has its own concurrency group, apart from the
 # Daily Run's (GitHub keeps one waiting run per group and drops the older one, so
 # a shared group could drop a waiting Daily Run, #451), and its first step stops
@@ -34,7 +39,8 @@ on:
           - count-removed-sources
           - delete-removed-sources
           - publish-contract-table
-          - publish-pick-owners
+          - count-hand-load
+          - store-hand-load
 
 permissions:
   contents: read
@@ -100,17 +106,9 @@ jobs:
           fi
           echo "The dim_contract seed notebook ran."
 
-      - name: Read the pick owners into the store
-        if: inputs.step == 'publish-pick-owners'
-        env:
-          ETL_STORAGE: postgres
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          FANTRAX_API_KEY_FOOTBALL: ${{ secrets.FANTRAX_API_KEY_FOOTBALL }}
-        run: python notebooks/04u_fantrax_public_api.py
-
       - name: Mint the data-PR token
         id: app-token
-        if: inputs.step == 'publish-contract-table' || inputs.step == 'publish-pick-owners'
+        if: inputs.step == 'publish-contract-table'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: ${{ vars.ETL_APP_CLIENT_ID }}
@@ -120,7 +118,7 @@ jobs:
           permission-pull-requests: write
 
       - name: Set the git identity and the push URL
-        if: inputs.step == 'publish-contract-table' || inputs.step == 'publish-pick-owners'
+        if: inputs.step == 'publish-contract-table'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -138,10 +136,57 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: python scripts/run_pipeline.py --publish-manual dim_contract
 
-      - name: Publish fact_draft_pick_future
-        if: inputs.step == 'publish-pick-owners'
+      - name: Mint the token for the hand-load repository
+        id: hand-load-token
+        if: inputs.step == 'count-hand-load' || inputs.step == 'store-hand-load'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.ETL_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ETL_APP_PRIVATE_KEY }}
+          repositories: dynasty-hand-load
+          permission-contents: write
+
+      - name: Bring the two files from the hand-load repository
+        id: hand-load-fetch
+        if: inputs.step == 'count-hand-load' || inputs.step == 'store-hand-load'
+        env:
+          GH_TOKEN: ${{ steps.hand-load-token.outputs.token }}
+          HAND_LOAD_REPO: ${{ github.repository_owner }}/dynasty-hand-load
+        run: python scripts/hand_load_files.py fetch --to "${RUNNER_TEMP}/hand-load"
+
+      - name: Count the hand load, nothing stored in the ledger
+        if: inputs.step == 'count-hand-load'
         env:
           ETL_STORAGE: postgres
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: python scripts/run_pipeline.py --publish-manual fact_draft_pick_future
+          FANTRAX_API_KEY_FOOTBALL: ${{ secrets.FANTRAX_API_KEY_FOOTBALL }}
+        run: |
+          log="${RUNNER_TEMP}/hand-load.err"
+          if ! python scripts/hand_load.py --from "${RUNNER_TEMP}/hand-load" 2> "${log}"; then
+            sed -E 's/\x1b\[[0-9;]*m//g' "${log}" | grep -E '^\[error\]' || true
+            kind="$(sed -E 's/\x1b\[[0-9;]*m//g' "${log}" | grep -oE '^[A-Za-z_][A-Za-z0-9_.]*(Error|Exception)' | tail -n 1 || true)"
+            echo "The hand load failed (${kind:-no error class found}); nothing was stored in the ledger."
+            exit 1
+          fi
+
+      - name: Store the hand load
+        if: inputs.step == 'store-hand-load'
+        env:
+          ETL_STORAGE: postgres
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FANTRAX_API_KEY_FOOTBALL: ${{ secrets.FANTRAX_API_KEY_FOOTBALL }}
+        run: |
+          log="${RUNNER_TEMP}/hand-load.err"
+          if ! python scripts/hand_load.py --from "${RUNNER_TEMP}/hand-load" --write 2> "${log}"; then
+            sed -E 's/\x1b\[[0-9;]*m//g' "${log}" | grep -E '^\[error\]' || true
+            kind="$(sed -E 's/\x1b\[[0-9;]*m//g' "${log}" | grep -oE '^[A-Za-z_][A-Za-z0-9_.]*(Error|Exception)' | tail -n 1 || true)"
+            echo "The hand load failed (${kind:-no error class found}); the ledger is as it was."
+            exit 1
+          fi
+
+      - name: Put the list of team names back in the hand-load repository
+        if: (inputs.step == 'count-hand-load' || inputs.step == 'store-hand-load') && !cancelled() && steps.hand-load-fetch.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.hand-load-token.outputs.token }}
+          HAND_LOAD_REPO: ${{ github.repository_owner }}/dynasty-hand-load
+        run: python scripts/hand_load_files.py save

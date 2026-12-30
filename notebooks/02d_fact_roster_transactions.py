@@ -48,8 +48,9 @@
 #   ("Pick legs" below). A pick leg that resolves to no pick is written to
 #   `data/review/review_trade_log_picks.csv` and left out of the table. Pick
 #   legs stay out of `fact_roster_transactions`, so 02e's replay never sees a
-#   pick. `profiles.infer_trade_activity(team_key)` counts the distinct
-#   `transaction_id` a team is party to.
+#   pick. `profiles.infer_trade_activity(team_key)` ranks a team on the pieces
+#   it traded in the roster's season, and gives the count of distinct
+#   `transaction_id` it is party to beside it.
 # - **`dim_roster_asset.parquet`** also holds one `pick` asset for every row of
 #   `fact_draft_pick` and `fact_draft_pick_future` (ADR-0006 decision 2), with
 #   `pick_ref` set and no `scorer_id`.
@@ -82,7 +83,10 @@ import json
 import glob
 import re
 from pathlib import Path
+from collections import Counter
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from itertools import groupby
 from typing import NamedTuple
 
 import pandas as pd
@@ -998,10 +1002,12 @@ def unknown_contracts(frame: pd.DataFrame, contracts: pd.DataFrame) -> list:
 # - A claim that leaves the team before a Roster State shows it keeps its
 #   default: the trade carries the salary on, and the new team's row is not
 #   read.
-class Left(NamedTuple):
+@dataclass(frozen=True)
+class Left:
     """One departure of a copy from a team."""
     at: object       # when it left
     period: object   # the Scoring Period the departure takes effect in
+    pos: object = field(default=None, compare=False)   # its leg's place in the stream
 
 
 def index_preseason(preseason, season_id) -> dict:
@@ -1034,26 +1040,33 @@ def departures(legs: list, spans=None, season=None) -> dict:
     first: a trade away from it, or a drop by it. A leg with no date is left
     out. Given `spans` and `season`, a departure of another season carries no
     period: its number counts that season's periods, and the stint it ends
-    runs past every roster `season` holds."""
+    runs past every roster `season` holds. Each departure carries `pos`, its
+    leg's place in `legs`: pass the legs in `sort_legs`' order for `stint_end`
+    to read it."""
     left = {}
-    for l in legs:
+    for pos, l in enumerate(legs):
         team = {TRADE_IN: l["team_from"], DROP_EVENT: l["team_to"]}.get(l["kind"])
         if team is not None and pd.notna(team) and pd.notna(l["event_dt"]):
             period = _period(l.get("period"))
             if spans is not None and not _in_season(l["event_dt"], spans, season):
                 period = None
-            left.setdefault((team, l["scorer_id"]), []).append(Left(l["event_dt"], period))
+            left.setdefault((team, l["scorer_id"]), []).append(Left(l["event_dt"], period, pos))
     return {copy: sorted(times, key=lambda d: d.at) for copy, times in left.items()}
 
 
-def stint_end(departs: dict, team_key, scorer_id, joined=None):
+def stint_end(departs: dict, team_key, scorer_id, joined=None, after=None):
     """The copy's next departure from the team after joining it at `joined`;
     None when it never left. A draft pick passes no `joined`: the ledger and
     02e's replay put every transaction after the draft, so its stint ends at
     the copy's first departure, whatever its date. A departure stamped the same
-    instant as the join belongs to the stint before (sort_legs puts it first)."""
+    instant as the join belongs to the stint before, unless `after` (the join
+    leg's place in the stream) is given and the departure comes later in it:
+    sort_legs puts a same-instant drop after the claim when the team did not
+    hold the copy before, and that drop ends the claim's stint."""
     return next((left for left in departs.get((team_key, scorer_id), ())
-                 if joined is None or left.at > joined), None)
+                 if joined is None or left.at > joined
+                 or (after is not None and left.pos is not None
+                     and left.at == joined and left.pos > after)), None)
 
 
 def index_draft_salaries(adp: pd.DataFrame, season: int) -> dict:
@@ -1478,10 +1491,42 @@ def fa_terms(contracts: pd.DataFrame) -> dict:
                 contract_value=value, status="active")
 
 
-def sort_legs(legs: list[dict]) -> list[dict]:
-    """Chronological order, with the same-timestamp tiebreak in _KIND_ORDER."""
-    return sorted(legs, key=lambda l: (pd.Timestamp.min if pd.isna(l["event_dt"]) else l["event_dt"],
-                                       _KIND_ORDER[l["kind"]]))
+def _instant(leg):
+    """The leg's own moment, or None for a leg with no date."""
+    return None if pd.isna(leg["event_dt"]) else leg["event_dt"]
+
+
+def _claim_and_drop_pairs(run: list[dict]) -> set:
+    """The (team_key, scorer_id) pairs with exactly one claim and exactly one
+    drop in `run`, the legs of one instant."""
+    claims, drops = (Counter((l["team_to"], l["scorer_id"]) for l in run if l["kind"] == kind)
+                     for kind in (CLAIM_EVENT, DROP_EVENT))
+    return {pair for pair in claims if claims[pair] == 1 and drops[pair] == 1}
+
+
+def sort_legs(legs: list[dict], held=()) -> list[dict]:
+    """Chronological order, with the same-timestamp tiebreak in _KIND_ORDER.
+
+    One team's claim and drop of one player in one instant (#979) follow from
+    whether the team held the copy before: a drop goes first when it did (it
+    frees the spot a reclaim fills), the claim goes first when it did not, so
+    the drop ends the claim's stint. `held` is the set of (team_key, scorer_id)
+    the ledger holds before the stream starts: the startup draft."""
+    ordered = sorted(legs, key=lambda l: (_instant(l) or pd.Timestamp.min, _KIND_ORDER[l["kind"]]))
+    held, out = set(held), []
+    for instant, run in groupby(ordered, key=_instant):
+        run = list(run)
+        claimed_first = set() if instant is None else _claim_and_drop_pairs(run) - held
+        run.sort(key=lambda l: l["kind"] == DROP_EVENT and (l["team_to"], l["scorer_id"]) in claimed_first)
+        for l in run:
+            if l["kind"] == DROP_EVENT:
+                held.discard((l["team_to"], l["scorer_id"]))
+                continue
+            if l["kind"] == TRADE_IN:
+                held.discard((l["team_from"], l["scorer_id"]))
+            held.add((l["team_to"], l["scorer_id"]))
+        out.extend(run)
+    return out
 
 
 def _same_contract(a, b) -> bool:
@@ -1520,7 +1565,7 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
         """Departures as a leg of `season` reads them: a departure of another
         season carries no period (its number counts that season's periods)."""
         if season not in departs_of:
-            departs_of[season] = departures(legs, spans, season)
+            departs_of[season] = departures(ordered, spans, season)
         return departs_of[season]
 
     def joined_period(key, season):
@@ -1535,8 +1580,11 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
         stint_season[(r.team_key, r.asset_id)] = r.season_id
         conf_terms[(conf_lut.get(r.team_key), r.asset_id)] = (t, r.season_id)
 
+    scorer_of = {aid: sid for sid, aid in sid2aid.items()}
+    held = {(r.team_key, scorer_of[r.asset_id]) for r in base.itertuples() if r.asset_id in scorer_of}
+    ordered = sort_legs(legs, held)
     rows, missing_source, fa_fallback, sourced, roster_priced = [], [], [], [], []
-    for i, l in enumerate(sort_legs(legs)):
+    for i, l in enumerate(ordered):
         sid, kind = l["scorer_id"], l["kind"]
         aid = sid2aid[sid]
         team, season = l["team_to"], _season_id_for(l["event_dt"], spans)
@@ -1569,7 +1617,12 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
                                   status="active"))
         else:
             # Only a contract held THIS season carries over ("retain salary and
-            # contract for the season"); anything older resets to league minimum.
+            # contract for the season"); anything older resets to league
+            # minimum. A season starts on March 1, so a player on no roster in
+            # a Conference then is a plain free agent there, a dropped Minor
+            # included (Ben, 2026-12-26, #553; ADR-0019's amendment of
+            # 2026-11-14, rule 5). The team that dropped him still pays its
+            # Dead Money (02f).
             inherited = prior[0] if (prior and prior[1] == season) else None
             if inherited is None and kind == DROP_EVENT:
                 inherited = joined
@@ -1584,7 +1637,7 @@ def resolve_legs(legs, base, sid2aid, conf_lut, gsis_lut, spans, fa, src):
             else:
                 # A claim starts a stint: the first roster inside it sets the
                 # salary (see "Salary sourcing").
-                left = stint_end(departs, team, sid, l["event_dt"])
+                left = stint_end(departs, team, sid, l["event_dt"], after=i)
                 seen = first_in_stint(own.snaps, team, sid, period, l["event_dt"],
                                       left.period if left else None)
                 if in_season:

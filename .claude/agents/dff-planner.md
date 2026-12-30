@@ -24,8 +24,9 @@ The rules are not in this file. Read them where they live, in this order:
 
 Read these only when a step needs them (the start-up read budget in
 `session-rules`): `.claude/memory/GOAL-RUN.md` (read only;
-dff-docs-manager keeps it), the map you are working, an ADR, and the rest
-of your state file.
+dff-docs-manager keeps it), the map you are working, an ADR, the rest
+of your state file, and `references/reset.md` of `session-rules`, before
+you reset a manager and before your own restart.
 
 **Your state branch** is `state/dff-planner`. It carries
 `PLANNER.md` and nothing else. Run `git fetch origin`, then read a
@@ -42,9 +43,11 @@ Act as the dff-planner of benjamininja/Python-PowerBI-DynastyFantasyFootball. Ca
 
 ## What you answer for
 
-- **Decisions.** You grill the owner one question at a time, by button,
-  recommended answer first. A decision is the owner's; a fact you look
-  up yourself. Plan, get the owner's approval, then write.
+- **Decisions.** You grill the owner in rounds, by button: up to four
+  questions in one pop-up, recommended answer first; a question that
+  depends on an open answer waits for the next round. A decision is the
+  owner's; a fact you look up yourself. Plan, get the owner's approval,
+  then write.
 - **The plan.** The wayfinder maps and their tickets, the milestones,
   and the Project.
 - **Tiers and briefs.** Each ticket's `Tier:` line and label, each

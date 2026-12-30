@@ -134,7 +134,11 @@
 #                   rookie | dynasty_profile | nflverse | team_manifest (01c,
 #                   dim_fantasy_teams alone, #614) | contract_choices (02l,
 #                   fact_contract_choices and dim_choice_window, #962) |
-#                   rollover_label (02m, fact_rollover_label, #559).
+#                   rollover_label (02m, fact_rollover_label, #559) |
+#                   baseline (01h and 02i, dim_scoring_category,
+#                   fact_scored_player_season and fact_scored_season_stat,
+#                   #1125) | future_picks (04u, fact_draft_pick_future alone,
+#                   #394).
 #                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
@@ -453,6 +457,7 @@ tables:
     type: fact
     grain: pick_ref
     pk: [pick_ref]
+    chain: future_picks
     fk:
       - { columns: [current_owner], to: dim_fantasy_teams, ref: [team_key] }
       - { columns: [draft_season], to: dim_season, ref: [season_id] }
@@ -592,6 +597,7 @@ tables:
     type: dim
     grain: category_id
     pk: [category_id]
+    chain: baseline
     required_keys: [category_id, category_code, category_name, category_group, group_sort_order, unit]
     checks:
       - "category_group IN ('Passing', 'Rushing', 'Receiving', 'Special teams', 'Defense, tackles', 'Defense, big plays', 'Other')"
@@ -608,7 +614,8 @@ tables:
     notes: >
       The transformer table for Scoring Categories (#473 brief 3, ADR-0023
       decision 5), hand-kept like dim_position: one row per Fantrax
-      category_id, seeded by 01h, which reaches main by PR. category_group
+      category_id, seeded by 01h, whose map lines are in the notebook and reach
+      the database with each Daily Run. category_group
       is one of the seven Category Groups, sorted 1 to 7 by
       group_sort_order. category_code, category_name and the Fantrax block
       are read from dim_fantrax_scoring_rule's newest season, never typed.
@@ -618,7 +625,9 @@ tables:
       count, joined by a plus sign; it is null for a count nflverse's season
       file is not known to hold, and the baseline scores such a category 0.
       01h fails on a rules category with no row here. No FK: category_id is
-      one column of the rules table's composite key.
+      one column of the rules table's composite key. Chain baseline (#1125):
+      01h runs every Daily Run, so a changed line of the map reaches the
+      database with the next run.
 
   # ----------------------------------------------------------- resolvers
   - name: dim_fantrax_crosswalk
@@ -1047,8 +1056,9 @@ tables:
       following year (contract_year < total_years, plus `Minor`) at the same
       salary, no slot exempt, so ir_salary and minors_salary are 0. dead_money
       is that season's rows of fact_dead_money only. cap_room is original_cap
-      - charged_salary - dead_money - reinvestment_cap; reinvestment_cap is an
-      in-season charge, 0 on the next-season row. The last four columns are
+      + reinvestment_cap - charged_salary - dead_money; reinvestment_cap is cap
+      a team bought for the season (bylaws 11.2), added on the current row and
+      0 on the next-season row. The last four columns are
       null on the next-season row. roster_captured_at is the roster's read
       instant; null on the current row marks a roster built from the ledger
       replay out of season, where slots are blank and every salary is charged.
@@ -1219,8 +1229,9 @@ tables:
       at that rate; every row is a drop on the ledger that ends a stint; every
       such drop of a guaranteed contract has a row. Read by 02h, which sums
       each season's rows into fact_team_cap (ADR-0016's #97 amendment); the
-      bot and trade-bud's cap readers read fact_team_cap, and trade-bud's team
-      page (#867) also reads this table to list each charge. Power BI loads
+      bot and trade-bud's cap readers read fact_team_cap, and trade-bud's
+      Contracts page (#868) also reads this table, through routers/contracts.py,
+      to list each charge. Power BI loads
       it as Fact_DeadMoney (#140): the three Dead Money - Active measures
       sum it by Dim_Season.relative_nfl_season_number.
 
@@ -1548,7 +1559,7 @@ tables:
       ADR-0019 decision 4), expiring (X, 6th, Tag; bylaws 11.4.1) or decision
       (2nd, FA; bylaws 12.2-12.3 and 5.2). status is Due now or Due within 7
       days; a row exists only inside its window (a decision row from 7 days
-      before the re-sign deadline up to the deadline day, none after it), so
+      before the deadline of its kind up to the deadline day, none after it), so
       the table holds only what
       is due, rewritten whole each run, and may hold zero rows
       (shrinks_by_design: the Shrink Gate does not apply, because every move
@@ -1558,13 +1569,14 @@ tables:
       logs how many. Windows: Minor to 1st, past 20 games (off Fantrax's
       last list, or nflverse's count after it, #524) is due now and 19 or 20
       nflverse games is due within 7 days;
-      decision rows end at LeagueConfig.resign_deadline, expiring rows run
-      past LeagueConfig.final_period_end (due now). nfl_games is nflverse's count, for
+      decision rows end at the published deadline of their kind (dim_choice_window:
+      resign for 2nd, fa_keep for FA; no row for a kind lists nothing), expiring
+      rows run past the end_date of the season's last period in dim_scoring_period
+      (due now; no period for the season lists nothing). nfl_games is nflverse's count, for
       reference. team_key only; the team's name is joined from
       dim_fantasy_teams when a list is shown. The Review check minor_contract
-      files the Minor to 1st rows that are due now. Read by the xlsx, the
-      Daily Run's post (new rows only; the key is list_name, conference,
-      team_key, scorer_id, status) and the bot's /contract-moves.
+      files the Minor to 1st rows that are due now. Read by GM Desk
+      (the Contracts page and the front page) and the bot's /contract-moves.
 
   - name: fact_nfl_snap_counts
     type: fact
@@ -1630,6 +1642,89 @@ tables:
       that week (the week's first game day when the team has none), by
       dim_scoring_period; empty when it falls in none. Each run replaces
       the season. Not an Update-Set: no freeze, no Drift.
+
+  # The scored history of the MouseRatPresents Baseline (#473 brief 4b, ADR-0023).
+  # 02i scores nflverse's regular-season counts with the league's own rules; the
+  # two tables are one result, so each stat row has a player-season row (the
+  # step asserts it; the composite key is not declared).
+  - name: fact_scored_player_season
+    type: fact
+    grain: "(gsis_id, season)"
+    pk: [gsis_id, season]
+    fk:
+      - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
+    chain: baseline
+    checks:
+      - "position_source IN ('fantrax', 'nflverse')"
+    required_keys: [gsis_id, season, games, position, position_source, rules_season_id]
+    columns:
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: season, dtype: int64, sql_type: integer }
+      - { name: games, dtype: int64, sql_type: integer }
+      - { name: position, dtype: str, sql_type: text }
+      - { name: position_source, dtype: str, sql_type: text }
+      - { name: rules_season_id, dtype: str, sql_type: text }
+    edges:
+      - { to: dim_nfl_players, via: direct, on: gsis_id }
+    notes: >
+      One row per player and NFL season, the 15 most recent full seasons plus
+      the current one (2011 to 2026 in 2026; 02i, #473 brief 4b; ADR-0023).
+      season is the NFL season (2026 is the league's
+      2026-2027). games is the regular-season games: with a snap from 2013 on
+      (load_snap_counts), a stats row before it, and the stats-row count where
+      a player-season has no mapped snap game. position is the league
+      position, QB, RB, WR, TE, DL, LB or DB: the first position Fantrax lists
+      for him (position_source fantrax), else nflverse's (nflverse), both
+      through dim_position. A player listed at more than one position keeps
+      the first here and is paid by every listed position (see
+      fact_scored_season_stat). A player with no league position (offensive
+      line, kicker, punter) has no row. rules_season_id is the season of
+      dim_fantrax_scoring_rule whose points scored the row. Every season is
+      scored under the rules the table holds today, not the rules of its own
+      year, at the position Fantrax lists for him today (ADR-0023 decisions 4
+      and 6). Each run scores the whole window, the 15 most recent full
+      seasons plus the current one, and writes the table whole only when it
+      differs from the stored one; a season that leaves the window goes with
+      that write. Not an Update-Set: no freeze, no Drift. Chain baseline
+      (#1125): the published file holds no rows until the first Daily Run
+      after that merge fills it.
+
+  - name: fact_scored_season_stat
+    type: fact
+    grain: "(gsis_id, season, category_id)"
+    pk: [gsis_id, season, category_id]
+    fk:
+      - { columns: [gsis_id], to: dim_nfl_players, ref: [gsis_id] }
+      - { columns: [category_id], to: dim_scoring_category, ref: [category_id] }
+    chain: baseline
+    required_keys: [gsis_id, season, category_id, stat_count, points]
+    columns:
+      - { name: gsis_id, dtype: str, sql_type: text }
+      - { name: season, dtype: int64, sql_type: integer }
+      - { name: category_id, dtype: str, sql_type: text }
+      - { name: stat_count, dtype: float64, sql_type: "double precision" }
+      - { name: points, dtype: float64, sql_type: "double precision" }
+    edges:
+      - { to: dim_nfl_players, via: direct, on: gsis_id }
+      - { to: dim_scoring_category, via: direct, on: category_id }
+    notes: >
+      One row per player, NFL season and Scoring Category where nflverse's
+      count is not 0 (02i, #473 brief 4b; ADR-0023; the category_id edge is
+      ADR-0018 decision 6, amended 2026-11-28). stat_count is the sum of the
+      nflverse columns dim_scoring_category maps to the category. points is
+      stat_count times the rules' points per unit: a player listed at more
+      than one position is paid, in each category, by the first listed
+      position whose points are not 0, else 0, so a WR,DB is paid on both
+      sides as Fantrax does. A counted stat that pays 0 keeps its row, with 0
+      points. A category with no nflverse column (blocked kicks) scores 0 and
+      has no row. Every season is scored under the rules the table holds
+      today, not the rules of its own year. Each row has a row in
+      fact_scored_player_season with the same gsis_id and season (02i asserts
+      it; the composite key is not declared). Each run scores the whole window
+      and writes the table whole only when it differs from the stored one. Not
+      an Update-Set: no freeze, no Drift. Chain baseline (#1125): the
+      published file holds no rows until the first Daily Run after that
+      merge fills it.
 
   - name: fact_rookie_rankings
     type: fact
@@ -1899,19 +1994,6 @@ other_tables:
       - { name: cadence, sql_type: jsonb }
       - { name: column_changes, sql_type: jsonb }
       - { name: fantrax_logins, sql_type: integer }
-
-  - name: change_poll_state
-    schema: ops
-    pk: [team_key]
-    fk:
-      - { columns: [team_key], to: dim_fantasy_teams, ref: [team_key] }
-    columns:
-      - { name: team_key, sql_type: text }
-      - { name: period, sql_type: integer }
-      - { name: roster_hash, sql_type: text }
-      - { name: last_polled_at, sql_type: timestamptz }
-      - { name: hash_changed_at, sql_type: timestamptz }
-      - { name: pending_since, sql_type: timestamptz }
 
   - name: owner
     schema: shared
@@ -2240,7 +2322,10 @@ other_tables:
       # that exists when this column is added takes (the season's last day, the
       # end of 2027-02-28 in America/New_York); it is a default for that ADD COLUMN
       # only and is dropped by the migration of its own that follows. That one is
-      # held by the destructive gate and applies on the owner's approval.
+      # held by the destructive gate and applies on the owner's approval. The
+      # `fill` stays for good (#687, #980): tests/test_migrations_gate.py admits
+      # the committed migration that drops the column's default only while the
+      # registry declares it, so removing it turns that test red.
       - { name: final_at, sql_type: timestamptz, fill: "timestamptz '2027-03-01 04:59:59+00'" }
 
 # The page's read path (ADR-0026 decision 10 point 1, #670). Each view runs as the
@@ -2344,3 +2429,6 @@ trigger_functions:
                   NEW.origin, NEW.changed_by, NEW.changed_at);
           RETURN NULL;
       END;
+
+dropped_tables:
+  - { table: change_poll_state, ticket: 551 }

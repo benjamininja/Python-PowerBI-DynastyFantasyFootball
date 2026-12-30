@@ -1,12 +1,7 @@
 "use strict";
 
-const BACKEND_URL = "https://vulbdywraotfodcmlawy.supabase.co";
-const PUBLISHABLE_KEY = "sb_publishable_IehxEu_bTKdOzv0gNe9W9Q_yDcXAuSQ";
-const STORAGE_KEY = "mouserat-app-auth";
-const SHELL_URL = "app.html";
 const LOOKUP_URL = "data/review.json";
 const DUPLICATE_KEY = "23505";
-const FOOTBALL = "football";
 const SEARCH_MIN = 2;
 const SEARCH_MAX = 20;
 const REFUSED = "Not saved. The row may have changed or the save was refused. Reload to see what is saved.";
@@ -14,22 +9,17 @@ const NOT_PUBLISHED = "details not published";
 const DECISION_COLUMNS = "decision_id,review_table,row_key,row_created_at,decision,chosen_gsis_id,chosen_player_key,decided_by,decided_at";
 const WORDS = {
   same_player: "Same player",
-  another_candidate: "Another player",
-  new_player: "New player",
+  another_candidate: "Different player: pick him",
+  new_player: "Different player: he is new",
   not_sure: "Not sure",
 };
+const DECIDED_WORDS = {
+  same_player: "Same player",
+  another_candidate: "Different player, picked",
+  new_player: "Different player, he is new",
+};
 
-const client = window.supabase && window.supabase.createClient(BACKEND_URL, PUBLISHABLE_KEY, {
-  auth: {
-    flowType: "pkce",
-    storage: window.sessionStorage,
-    storageKey: STORAGE_KEY,
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: false,
-  },
-  db: { schema: "app" },
-});
+const client = Desk.client;
 
 const READS = {
   review_fuzzy_matches: () => client.from("review_open_fuzzy_matches")
@@ -236,7 +226,7 @@ function decidedLine(queue, decision) {
   const by = decision.decided_by === state.userId ? "by you" : "by another resolver";
   const at = when(decision.decided_at);
   const unsure = decision.decision === "not_sure";
-  const head = unsure ? "Marked not sure" : `Decided: ${WORDS[decision.decision]}`;
+  const head = unsure ? "Marked not sure" : `Decided: ${DECIDED_WORDS[decision.decision]}`;
   const where = [at ? `on ${at}` : null, by].filter(Boolean).join(", ");
   return `${head}, ${where}. ${unsure ? "The row stays open for the app admin." : queue.note}`;
 }
@@ -365,7 +355,7 @@ function rowNode(queue, row) {
   search.hidden = true;
   const buttons = [
     ["same_player", WORDS.same_player, () => decide(queue, row, item, status, controls, "same_player", {}), !guess.has],
-    ["another_candidate", "Pick another", () => { search.hidden = !search.hidden; }, false],
+    ["another_candidate", WORDS.another_candidate, () => { search.hidden = !search.hidden; }, false],
     ["new_player", WORDS.new_player, () => decide(queue, row, item, status, controls, "new_player", {}), false],
     ["not_sure", WORDS.not_sure, () => decide(queue, row, item, status, controls, "not_sure", {}), false],
   ];
@@ -437,27 +427,25 @@ function render() {
   refreshCounts();
 }
 
-function isResolver(roles) {
-  return roles.some((r) => r.role === "app_admin" || (r.role === "commissioner" && r.league_key === FOOTBALL));
-}
-
 async function load() {
   show("loading");
-  const { data } = await client.auth.getSession();
-  const session = data && data.session;
-  if (!session) {
-    window.location.replace(SHELL_URL);
+  const desk = await Desk.read();
+  if (desk.sessionFailed) {
+    show("read-error");
     return;
   }
-  state.userId = session.user.id;
+  if (!desk.session) {
+    window.location.replace(Desk.SHELL_URL);
+    return;
+  }
+  state.userId = desk.session.user.id;
   try {
-    const roles = await client.from("my_roles").select("role,league_key");
-    if (roles.error) {
+    if (desk.failed) {
       show("read-error");
       return;
     }
-    const mine = roles.data || [];
-    if (!isResolver(mine)) {
+    const mine = desk.roles;
+    if (!Desk.mayReview(mine)) {
       show("not-yours");
       return;
     }

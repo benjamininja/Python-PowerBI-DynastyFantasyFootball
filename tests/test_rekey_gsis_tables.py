@@ -347,7 +347,6 @@ class TestMainFiling:
         monkeypatch.setattr(rp, "run_steps", lambda *a, **k: [
             {"name": "s_nfl", "status": "ok", "detail": ""},
             {"name": "s_fx", "status": "failed", "detail": "boom"}])
-        monkeypatch.setattr(rp, "read_contract_list", lambda: None)
         monkeypatch.setattr(rp.etl_checks, "run_suite", suite)
         monkeypatch.setattr(rp.etl_checks, "file_review",
                             lambda results, run_id=None: filed.extend(r.table for r in results) or

@@ -191,7 +191,7 @@ sources:
     locator: "https://www.fantrax.com/fxea/general/getDraftPicks?leagueId=v744203wmmvjqzv6"
     purpose: "Real per-pick ownership of every future rookie-draft pick (`futureDraftPicks`, incl. executed pick-for-pick trades)"
     auth: "Fantrax API key, required on each call since 2026-12-16. The project has had one since 2026-12-21, kept as the secret FANTRAX_API_KEY_FOOTBALL of the etl environment (#849)"
-    cadence: "By button: the Owner steps workflow, option publish-pick-owners (#394), until the step joins the daily run (#394 PR 2). Not in run_pipeline.py"
+    cadence: "Every pipeline run, all phases (`04u_future_picks` step, future_picks Chain, alone: a failure holds only this table; #394)"
     feeds:
       - { notebook: 04u_fantrax_public_api.py, table: fact_draft_pick_future }
     match: ["getDraftPicks"]
@@ -295,7 +295,7 @@ sources:
       access: public_get
       permission: null
     locator: "nflreadpy package (nflverse release data)"
-    purpose: "Canonical NFL player registry, combine / pro-day metrics, IDs (gsis_id), in-season snap counts and injury report"
+    purpose: "Canonical NFL player registry, combine / pro-day metrics, IDs (gsis_id), in-season snap counts and injury report, and the regular-season stat counts of the scored history (2011 on), scored with the league's Fantrax rules for the MouseRatPresents Baseline (#473, ADR-0023)"
     auth: "None (public package)"
     cadence: "Per pipeline run"
     feeds:
@@ -303,6 +303,8 @@ sources:
       - { notebook: 02a_fact_nfl_combine_pro_day_metrics.ipynb, table: fact_nfl_combine_pro_day_metrics }
       - { notebook: 02g_nflverse_inseason.py, table: fact_nfl_snap_counts }
       - { notebook: 02g_nflverse_inseason.py, table: fact_nfl_injuries }
+      - { notebook: 02i_nflverse_scored_history.py, table: fact_scored_player_season }
+      - { notebook: 02i_nflverse_scored_history.py, table: fact_scored_season_stat }
       - { notebook: 02j_nflverse_minor_eligibility.py, table: fact_nfl_minor_eligibility }
       - { notebook: 05a_startup_draft_board.py, table: "(career-games lookup)" }
     match: ["nflreadpy"]

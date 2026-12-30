@@ -14,7 +14,7 @@ on or after CFG.digest_weekday when none has posted since, counting from the las
 summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
-(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices, rollover_label — each step
+(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices, rollover_label, baseline, future_picks — each step
 and each registry table carries one). After the steps, notebooks/etl_checks.py runs
 the Gate checks on every table of each Chain that ran. A Chain with a failed
 or skipped step or a failed Gate is held: its tracked parquet is restored
@@ -82,7 +82,6 @@ import sys
 import tempfile
 import time
 import urllib.request
-import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -110,7 +109,6 @@ CHECKS_POLL_S = 30
 
 sys.path.insert(0, str(NB))
 import etl_checks  # noqa: E402  (notebooks/ on the path, like the notebooks do)
-import etl_contract_moves  # noqa: E402
 import etl_helpers  # noqa: E402
 import etl_run_log  # noqa: E402
 
@@ -287,6 +285,16 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "team_manifest", "group": "pre_season"},
         {"name": "01f_dim_season", "cmd": _nbconvert("01f_dim_season_seed.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "pre_season"},
+        # The owner of every future pick (public getDraftPicks, one call, no
+        # sign-in; #394), in a Chain of its own so a failure of this step (no
+        # key, a refused or unreadable reply, a pick year with no season in
+        # the published dim_season) holds only fact_draft_pick_future, never
+        # the rosters. Needs nothing; it follows 01c in the list and reads its
+        # table as the run leaves it. It reads dim_season as published
+        # (data/), not as 01f leaves it: a season that a held fantrax_core
+        # does not publish would orphan the new pick rows at the publish.
+        {"name": "04u_future_picks", "cmd": _script("04u_fantrax_public_api.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "future_picks", "group": "regular_season"},
         # Public getLeagueInfo (no login): dim_scoring_period with the
         # Update-Set states, and dim_division. It checks the season against
         # dim_season, so it follows 01f.
@@ -329,6 +337,26 @@ def build_steps(profile: str | None) -> list[dict]:
         # writes the table the minor_drift check compares with 04v's.
         {"name": "02j_minor_eligibility", "cmd": _script("02j_nflverse_minor_eligibility.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["01e_dim_nfl_players", "04p_league_info"], "chain": "nflverse", "group": "pre_season"},
+        # The MouseRatPresents Baseline (#1125, ADR-0023), a Chain of its own so a
+        # drift failure holds these three tables and no other. 01h seeds the
+        # Scoring Category map every run, so a changed line of the notebook
+        # reaches the database with the next run; it reads 04p's rules table.
+        {"name": "01h_dim_scoring_category", "cmd": _nbconvert("01h_dim_scoring_category.ipynb"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["04p_league_info"], "chain": "baseline", "group": "pre_season"},
+        # Fifteen seasons of nflverse counts scored with the league's rules (no
+        # login). It reads 01e's players, 04p's rules and 01h's map. Not 04z:
+        # that step is retired (#760), and a step that needs it never runs.
+        {"name": "02i_nflverse_scored_history", "cmd": _script("02i_nflverse_scored_history.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": ["01e_dim_nfl_players", "04p_league_info", "01h_dim_scoring_category"], "chain": "baseline", "group": "pre_season"},
+        # A shadow (#522): our points per Scoring Period from nflverse against
+        # Fantrax's team scores, printed as `[shadow]` count lines (kept by
+        # run_steps for the notice). It writes no table and signs in nowhere.
+        # It sits in the baseline Chain, which holds only the scored history,
+        # so its timeout can never hold what owners read. No need: a step that
+        # is skipped holds its Chain. It runs after 04r, 04m, 01h and 02i and
+        # reads the files they leave, which are whole or absent, never partial.
+        {"name": "04q_period_points", "cmd": _script("04q_period_points.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "baseline", "group": "pre_season"},
         {"name": "04a_scrape", "cmd": _script("04a_fantrax_weekly_scrape.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "regular_season"},
         # Logged-in transaction history (04a's session, like 04v): the raw
@@ -551,6 +579,8 @@ def run_steps(steps: list[dict], phase: str, only: set[str] | None,
     retired = retired_steps(steps)
     for s in steps:
         name = s["name"]
+        if only and name in only and phase not in s["phases"]:
+            print(f"[skip] {name} (not in {phase})")
         if name in retired or not _selected(s, phase, only, groups):
             continue
         bad_dep = next((d for d in s["needs"] if status.get(d) in ("failed", "skipped")), None)
@@ -851,10 +881,11 @@ def commit_data(phase: str, week: str, push: bool, publish: list[str],
         print(f"[warn] untracked parquet left unstaged (add it by PR): {new}")
     if tracked:
         _git("add", "--", *sorted(tracked), cwd=cwd)
-    staged = [l for l in _git("diff", "--cached", "--name-only", cwd=cwd).stdout.splitlines() if l]
+    staged = [l for l in _git("diff", "--cached", "--name-only", "--no-renames",
+                              cwd=cwd).stdout.splitlines() if l]
     if not staged:
         return "no data changes — commit skipped"
-    bad = [p for p in staged if not re.fullmatch(r"data/[^/]+\.parquet", p)]
+    bad = [p for p in staged if p not in set(paths)]
     if bad:
         _git("reset", cwd=cwd)
         return f"ABORTED: non-allowlisted staged path(s): {bad}"
@@ -1413,8 +1444,9 @@ def manual_refusals(names: list[str], registry: dict[str, dict], tracked: set[st
 def manual_preflight(names: list[str], cwd: Path = REPO) -> list[str]:
     """The checkout checks of --publish-manual (#616, PR #669 review), made
     before any read: the checkout is on main, and the index holds no staged
-    path but the named tables' own, since commit_data commits all it finds
-    staged and a staged Chain table would land unchecked. Raises when git
+    path but the named tables' own. commit_data stops the run on a staged
+    path outside its tables, so this check names the files before any step
+    runs, not after the export. Raises when git
     cannot say."""
     out = []
     branch = _git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)
@@ -1526,131 +1558,6 @@ def notify(text: str) -> bool:
     except Exception as e:
         print(f"[warn] webhook failed: {type(e).__name__}")
         return False
-
-
-CONTRACT_TABLE = "fact_contract_move"
-CONTRACT_WEBHOOK_ENV = "DISCORD_WEBHOOK_URL_ADMIN"
-CONTRACT_FORMATTER = REPO / "discord_bot" / "contract_moves.py"
-XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-_CONTRACT_FMT = None
-
-
-def contract_formatter():
-    """The bot's xlsx formatter, loaded by file path: discord_bot/ has no
-    package and its sibling names (config, cap, render) would shadow others.
-    The file imports only pandas and openpyxl, so the ETL environment has all
-    it needs. Cached."""
-    global _CONTRACT_FMT
-    if _CONTRACT_FMT is None:
-        spec = importlib.util.spec_from_file_location("contract_moves_formatter", CONTRACT_FORMATTER)
-        _CONTRACT_FMT = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(_CONTRACT_FMT)
-    return _CONTRACT_FMT
-
-
-def contract_webhook(env_file: Path | None = None) -> str | None:
-    """The admin webhook: the environment variable, else the repo .env, as
-    notify() does. The runner has no .env and gets the secret in its environment;
-    the PC task has the .env and no variable."""
-    url = os.environ.get(CONTRACT_WEBHOOK_ENV)
-    if not url:
-        url = etl_run_log.env_value(CONTRACT_WEBHOOK_ENV, REPO / ".env" if env_file is None else env_file)
-    return url
-
-
-def read_contract_list(data_dir: Path | None = None):
-    """The published snapshot of the contract lists. A table with no file is the
-    first run: an empty list. Any other failure is None, which skips the post
-    instead of reading as an empty list and posting every row."""
-    try:
-        return etl_helpers.read_stored(CONTRACT_TABLE, data_dir=etl_helpers.DATA if data_dir is None else data_dir)
-    except etl_helpers.TableNotFound:
-        return etl_contract_moves.empty()
-    except Exception as exc:
-        print(f"[warn] {CONTRACT_TABLE} could not be read ({type(exc).__name__}); "
-              f"the contract-moves post is skipped")
-        return None
-
-
-def read_team_names(data_dir: Path | None = None):
-    """team_key and team_name for the xlsx; None when the table cannot be read,
-    and the file then shows team keys."""
-    try:
-        return etl_helpers.read_stored("dim_fantasy_teams", data_dir=etl_helpers.DATA if data_dir is None else data_dir)
-    except Exception:
-        return None
-
-
-def send_webhook_file(url: str, content: str, filename: str, data: bytes) -> None:
-    """One plain multipart post: a message and one file, no mention allowed.
-    Raises on any failure; the caller logs the exception type and none of its
-    text, which can hold part of the URL."""
-    boundary = uuid.uuid4().hex
-    payload = json.dumps({"content": content[:1900], "allowed_mentions": {"parse": []},
-                          "attachments": [{"id": 0, "filename": filename}]})
-    parts = [
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
-        f"Content-Type: application/json\r\n\r\n{payload}\r\n".encode("utf-8"),
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"files[0]\"; "
-        f"filename=\"{filename}\"\r\nContent-Type: {XLSX_TYPE}\r\n\r\n".encode("utf-8"),
-        data,
-        f"\r\n--{boundary}--\r\n".encode("utf-8"),
-    ]
-    req = urllib.request.Request(
-        url, data=b"".join(parts),
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
-                 "User-Agent": "DiscordBot (https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball, 1.0)"})
-    urllib.request.urlopen(req, timeout=30)
-
-
-def contract_post_text(current, new: set) -> str:
-    """A short, counts-only message: no team and no player in the text."""
-    fmt = contract_formatter()
-    keyed = current.assign(_key=list(map(tuple, current[etl_contract_moves.CHANGE_KEY].astype(str).to_numpy())))
-    rows = keyed[keyed["_key"].isin(new)]
-    by_status = " · ".join(f"{n} {s.lower()}" for s, n in rows["status"].value_counts().items())
-    by_list = " · ".join(f"{fmt.LIST_LABELS.get(n, n)} {c}" for n, c in rows["list_name"].value_counts().items())
-    return (f"**Contract moves**: {len(rows)} new on the commissioners' lists ({by_status}). "
-            f"{by_list}. The full list is attached; `/contract-moves` shows it any time.")
-
-
-def contract_post_due(dry_run: bool, no_commit: bool, commit_line: str) -> bool:
-    """Good for this table: no flag that stops short of publishing and the data
-    PR merged. The run's exit code is not part of it (ADR-0008: the publish unit
-    is a Chain, so another Chain failing must not freeze this table's post).
-    That the table itself was published this run is main()'s guard: the
-    after-list is read only when it is in the publish plan, and without it
-    post_contract_moves posts nothing."""
-    return not dry_run and not no_commit and etl_run_log.data_merged(commit_line)
-
-
-def post_contract_moves(previous, current, teams, webhook: str | None, sender=send_webhook_file,
-                        today: date | None = None) -> str:
-    """After a good run: post the xlsx and a short message to the admin webhook
-    only when a row is new by the change key (list, conference, team, player,
-    status) against the list the previous good run published. No state file: the
-    next run's previous list already holds these rows, so a failed post is not
-    retried until the list gains a row. Never raises; returns one line to log."""
-    try:
-        if previous is None or current is None:
-            return "contract-moves post skipped: no list to compare (not published this run, or not readable)"
-        if current.empty:
-            return "contract-moves post: nothing due, no post"
-        new = etl_contract_moves.new_keys(current, previous)
-        if not new:
-            return "contract-moves post: no new row, no post"
-        if not webhook:
-            return f"contract-moves post skipped: {CONTRACT_WEBHOOK_ENV} is not set ({len(new)} new row(s))"
-        fmt = contract_formatter()
-        if teams is None:
-            keys = current["team_key"].astype(str).unique()
-            teams = pd.DataFrame({"team_key": keys, "team_name": keys})
-        data = fmt.xlsx_bytes(fmt.prepare(current, teams))
-        name = f"contract-moves-{(today or league_today()).isoformat()}.xlsx"
-        sender(webhook, contract_post_text(current, new), name, data)
-        return f"contract-moves post sent: {len(new)} new row(s)"
-    except Exception as exc:
-        return f"[warn] contract-moves post failed, not retried: {type(exc).__name__}"
 
 
 def terms_line() -> str:
@@ -2214,6 +2121,39 @@ def resolve_storage_env(env_file: Path | None = None) -> str:
     return os.environ.get("ETL_STORAGE") or "parquet"
 
 
+def check_selection(raw_steps: str | None, raw_groups: str | None,
+                    profile: str | None) -> tuple[set[str] | None, set[str] | None, list[str], list[str]]:
+    """--steps and --group (#978): each comma list is split, spaces around a
+    name dropped, and every name checked before anything runs. A step is
+    known when `build_steps` holds it under any profile, or it is
+    `ACCESS_STEP`; a group, when a step holds it. Returns (only, groups,
+    errors, notes): an empty or unknown name is an error that lists the names
+    known; a known step that `profile` leaves out is a note."""
+    built = build_steps(profile)
+    every = {s["name"]: s for s in build_steps("dynasty")} | {s["name"]: s for s in build_steps(None)}
+    known_steps = sorted(set(every) | {ACCESS_STEP})
+    known_groups = sorted({s["group"] for s in every.values() if s.get("group")})
+    errors, notes, parsed = [], [], []
+    for flag, raw, known in (("--steps", raw_steps, known_steps), ("--group", raw_groups, known_groups)):
+        if raw is None:
+            parsed.append(None)
+            continue
+        names = [n.strip() for n in raw.split(",")]
+        bad = [n for n in names if n and n not in known]
+        if "" in names:
+            errors.append(f"{flag}: an empty name in '{raw}'")
+        if bad:
+            errors.append(f"{flag}: unknown {', '.join(bad)}; known: {', '.join(known)}")
+        parsed.append({n for n in names if n})
+    only, groups = parsed
+    if only:
+        built_names = {s["name"] for s in built} | {ACCESS_STEP}
+        out = sorted(n for n in only if n in every and n not in built_names)
+        if out:
+            notes.append(f"{', '.join(out)} not built under --profile {profile or 'none'}, so not run")
+    return only, groups, errors, notes
+
+
 def main() -> int:
     # Console may be cp1252 (bare python.exe outside run_weekly.ps1's
     # PYTHONUTF8): keep the summary's emoji from crashing the print. Guarded
@@ -2269,11 +2209,18 @@ def main() -> int:
     if args.check_only:
         return check_only(args.accept_shrink)
 
+    only, groups, errors, notes = check_selection(args.steps, args.group, args.profile)
+    for line in errors:
+        print(f"refused: {line}")
+    if errors:
+        return 2
+    for line in notes:
+        print(f"[info] {line}")
+
     runlog = etl_run_log.RunLog(args.trigger)
     session = None if args.dry_run else open_fantrax_session()
     logins: list[str] = []
     blocked: list[str] = []
-    contract_before = contract_after = None
     access = None
     if not args.dry_run:
         runlog.start(etl_run_log.head_sha(REPO))
@@ -2284,8 +2231,6 @@ def main() -> int:
               f"{'[DRY RUN]' if args.dry_run else ''}")
 
         steps = build_steps(args.profile)
-        only = set(args.steps.split(",")) if args.steps else None
-        groups = set(args.group.split(",")) if args.group else None
         today = league_today()
         state = close_day_state(today)
         steps, cadence = apply_cadence(steps, phase, only, groups, args.cadence, state,
@@ -2294,8 +2239,6 @@ def main() -> int:
         retired = retired_line(steps, phase, only, groups)
         if retired:
             print(f"[retired] {retired}")
-        if not args.dry_run and not args.no_commit:
-            contract_before = read_contract_list()
         results = run_steps(steps, phase, only, args.dry_run, groups)
         access = run_access_loads(args.dry_run, args.no_commit, only, groups)
         logins = fantrax_logins(session)
@@ -2364,8 +2307,6 @@ def main() -> int:
             aborted = publish_postgres(plan) if storage_is_postgres() else None
             if not aborted:
                 rows = etl_run_log.row_counts(plan["publish"])
-                if CONTRACT_TABLE in plan["publish"]:
-                    contract_after = read_contract_list()
             commit_line = aborted or commit_data(phase, week, push=not args.no_push,
                                                  publish=plan["publish"], restore=plan["restore"],
                                                  run_id=runlog.run_id, rows=rows, landed=landed)
@@ -2446,9 +2387,6 @@ def main() -> int:
     except BaseException as exc:
         runlog.add_error(f"{type(exc).__name__} {RAISED_AFTER}")
         raise
-    if contract_post_due(args.dry_run, args.no_commit, commit_line):
-        print(post_contract_moves(contract_before, contract_after, read_team_names(),
-                                  contract_webhook()))
 
     return code
 

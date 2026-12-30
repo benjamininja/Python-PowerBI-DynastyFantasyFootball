@@ -11,13 +11,13 @@ from pathlib import Path
 
 FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
 SHELL_HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
-SHELL_JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
+DESK = (FRONTEND / "desk.js").read_text(encoding="utf-8")
 HTML = (FRONTEND / "contracts.html").read_text(encoding="utf-8")
 JS = (FRONTEND / "contracts.js").read_text(encoding="utf-8")
 
 BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
 CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
-TABLES = ["choice_windows", "contract_choices", "my_teams", "team_choice_sharing"]
+TABLES = ["choice_windows", "contract_choices", "team_choice_sharing"]
 
 
 def _csp(html):
@@ -49,19 +49,19 @@ def _block(name, js):
 def test_the_policy_is_the_shells_but_for_its_own_origin_for_the_static_file():
     csp, shell = _csp(HTML), _csp(SHELL_HTML)
     assert {k: v for k, v in csp.items() if k != "connect-src"} == {k: v for k, v in shell.items() if k != "connect-src"}
-    assert shell["connect-src"] == [BACKEND]
+    assert shell["connect-src"] == csp["connect-src"] == ["'self'", BACKEND]
     assert csp["default-src"] == ["'none'"]
     assert csp["connect-src"] == ["'self'", BACKEND]
     assert csp["script-src"] == ["'self'", CDN_BUILD]
-    assert csp["style-src"] == ["'unsafe-inline'"]
+    assert csp["style-src"] == ["'self'", "'unsafe-inline'"] and csp["img-src"] == ["'self'"]
     assert csp["base-uri"] == ["'none'"] and csp["form-action"] == ["'none'"]
-    assert _const("BACKEND_URL") == BACKEND
+    assert BACKEND not in JS and BACKEND in DESK
 
 
-def test_the_page_loads_its_own_file_and_the_same_pinned_build_with_the_same_hash_and_no_inline_script():
+def test_the_page_loads_desk_js_its_own_file_and_the_same_pinned_build_with_the_same_hash_and_no_inline_script():
     scripts = _scripts(HTML)
     assert all(body.strip() == "" for _, body in scripts), "no inline script"
-    assert [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts] == [CDN_BUILD, "contracts.js"]
+    assert [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts] == [CDN_BUILD, "desk.js", "contracts.js"]
     shell_cdn = _scripts(SHELL_HTML)[0][0]
     cdn = scripts[0][0]
     assert re.search(r'integrity="([^"]+)"', cdn).group(1) == re.search(r'integrity="([^"]+)"', shell_cdn).group(1)
@@ -69,28 +69,24 @@ def test_the_page_loads_its_own_file_and_the_same_pinned_build_with_the_same_has
     assert not re.search(r"\son[a-z]+=", HTML), "no inline handler"
 
 
-def test_the_page_holds_the_shells_constants_and_the_tab_only_session():
-    for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY"):
-        assert _const(name) == _const(name, SHELL_JS), name
-    assert _const("PUBLISHABLE_KEY").startswith("sb_publishable_")
-    shell_client = _block("client", SHELL_JS)
-    assert "detectSessionInUrl: true" in shell_client
-    assert _block("client", JS) == shell_client.replace("detectSessionInUrl: true", "detectSessionInUrl: false")
-    assert "storage: window.sessionStorage" in JS
-    assert "persistSession: true" in JS and 'flowType: "pkce"' in JS and "detectSessionInUrl: false" in JS
-    assert "localStorage" not in JS and "document.cookie" not in JS
+def test_the_page_holds_no_constant_and_no_session_rule_of_the_shared_script_and_uses_its_client():
+    for name in ("BACKEND_URL", "PUBLISHABLE_KEY", "STORAGE_KEY", "PAGE_URL", "SHELL_URL"):
+        assert f"const {name}" not in JS, name
+    assert "const client = Desk.client;" in JS
+    for needle in ("storage:", "persistSession", "flowType", "detectSessionInUrl", "sessionStorage", "localStorage", "document.cookie"):
+        assert needle not in JS, needle
     assert "sb_secret_" not in JS and "service_role" not in JS
+    assert 'data-callback="no"' in HTML
 
 
-def test_sign_in_and_sign_out_stay_in_the_shell():
-    assert _const("SHELL_URL") == "app.html"
-    assert "window.location.replace(SHELL_URL)" in JS
+def test_sign_in_and_sign_out_are_the_shared_scripts_and_the_page_holds_the_head_of_no_other_page():
+    assert "window.location.replace(Desk.SHELL_URL)" in JS
     for needle in ("signInWithOAuth", "signOut", "redirectTo", "provider:"):
         assert needle not in JS, needle
-    assert '<a href="app.html" id="sign-out">Sign out</a>' in HTML
-    assert '<a href="contracts.html" aria-current="page">Contracts</a>' in HTML
-    assert '<a href="trade.html">Trade-Bud</a>' in HTML
-    assert "<span" in HTML and ">Signed in</span>" in HTML
+    assert '<header id="desk-head" data-page="contracts.html" data-callback="no"></header>' in HTML
+    assert "<h1>Contracts</h1>" in HTML
+    for gone in ('class="head"', 'id="menu"', 'id="who"', 'id="sign-out"', "Back to GM Desk", "<nav"):
+        assert gone not in HTML, gone
 
 
 def _without_writes(js):
@@ -99,8 +95,8 @@ def _without_writes(js):
     return js
 
 
-def test_the_page_uses_only_the_four_app_tables_and_writes_in_the_two_moved_functions_only():
-    assert 'db: { schema: "app" }' in JS
+def test_the_page_uses_only_its_three_app_tables_and_writes_in_the_two_moved_functions_only():
+    assert 'db: { schema: "app" }' in DESK and 'db: { schema' not in JS
     assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', JS))) == TABLES
     for needle in (".upsert(", ").delete(", ".rpc(", ".schema(", "locked_value", "changed_at", "action_id"):
         assert needle not in JS, needle
@@ -116,8 +112,8 @@ def test_the_page_uses_only_the_four_app_tables_and_writes_in_the_two_moved_func
 def test_no_discord_id_or_profile_is_read_and_nothing_is_logged():
     for needle in ("user_metadata", "identities", "provider_id", "getUser", "console."):
         assert needle not in JS, needle
-    assert JS.count("session.user") == 1 and "state.userId = session.user.id;" in _function("load", JS)
-    assert "Signed in" in HTML and "@" not in re.search(r'<header class="head">.*?</header>', HTML, flags=re.S).group(0)
+    assert JS.count("session.user") == 1 and "state.userId = desk.session.user.id;" in _function("load", JS)
+    assert "@" not in re.search(r"<header\b.*?</header>", HTML, flags=re.S).group(0)
 
 
 def test_every_value_is_written_as_text_never_as_markup():
@@ -129,21 +125,25 @@ def test_every_value_is_written_as_text_never_as_markup():
 def test_the_network_layer_is_one_static_function_and_one_client():
     assert len(re.findall(r"\bfunction api\(", JS)) == 1
     assert len(re.findall(r"\bfetch\(", JS)) == 1
-    assert len(re.findall(r"\bcreateClient\(", JS)) == 1
+    assert len(re.findall(r"\bcreateClient\(", JS)) == 0 and len(re.findall(r"\bcreateClient\(", DESK)) == 1
     for needle in ("XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "import("):
         assert needle not in JS, needle
     assert _const("CONTRACTS_URL") == "data/contracts.json"
-    assert "http://" not in JS and "http://" not in HTML
+    # The one http:// is the radar's svg namespace, a name and no address (#1107); nothing is requested with it.
+    assert 'const SVG_NS = "http://www.w3.org/2000/svg";' in JS
+    assert "http://" not in JS.replace('"http://www.w3.org/2000/svg"', "") and "http://" not in HTML
+    assert _const("OVERVIEW_URL") == "data/overview.json"
 
 
-def test_the_read_order_is_the_session_the_teams_the_windows_the_file_the_choices_and_the_sharing():
+def test_the_read_order_is_the_desk_read_the_windows_the_file_the_choices_and_the_sharing():
     load = _function("load", JS)
-    read = [m for m in re.findall(r'client\.auth\.getSession|from\("([a-z_]+)"\)|api\(([A-Z_]+)\)', load)]
-    assert [a or b or "getSession" for a, b in read] == [
-        "getSession", "my_teams", "choice_windows", "CONTRACTS_URL", "contract_choices", "team_choice_sharing"]
+    read = [m for m in re.findall(r'Desk\.read\(\)|from\("([a-z_]+)"\)|api\(([A-Z_]+)\)', load)]
+    assert [a or b or "Desk.read" for a, b in read] == [
+        "Desk.read", "choice_windows", "CONTRACTS_URL", "contract_choices", "team_choice_sharing"]
     assert 'filter((w) => w.season_id === state.seasonId)' in load
     assert load.count('.eq("season_id", state.seasonId)') == 2
-    assert load.index("window.location.replace(SHELL_URL)") < load.index('from("my_teams")')
+    assert load.index("window.location.replace(Desk.SHELL_URL)") < load.index('from("choice_windows")')
+    assert "state.mine = new Set(desk.teams.map((t) => t.team_key));" in load
 
 
 def test_the_writes_and_the_share_switch_keep_their_order_of_insert_then_update_and_their_words():
@@ -229,8 +229,11 @@ def test_the_planners_words_for_a_refused_save_and_for_the_next_season_sentence_
     assert _const("NEXT_SEASON_OWN") == ("Next season counts the contracts already set for it. "
                                          "The line below takes off the free agents you keep.")
     assert _const("NEXT_SEASON_OTHER") == "Next season counts the contracts already set for it, and no free agents yet."
+    assert _const("NEXT_SEASON_PUBLISHED") == ("Next season counts the contracts already set for it. "
+                                               "The line below takes off the free agents kept.")
     one = _function("teamOverview", JS)
-    assert 'state.mine.has(team.team_key) ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in one
+    assert 'published ? NEXT_SEASON_PUBLISHED : own ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"' in one
+    assert "if (own || published) {" in one, "after the decisions every team's view has the line"
 
 
 def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_the_published_figure():
@@ -338,12 +341,15 @@ def test_to_decide_counts_only_the_readers_own_teams():
     assert "undecided(team, player)" in re.search(r'key: "to_decide".*', JS).group(0)
 
 
-def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_files_order():
+def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order():
     assert 'const LEAGUE = "league";' in JS
     picker = _function("fillPicker", JS)
+    assert "state.league = [...teams].sort(Desk.byLeagueOrder)" in picker, "the one order, kept for the pages blocks"
+    assert "const teams = state.league;" in _function("viewTeams", JS)
+    assert "localeCompare" not in JS, "no order of the page's own"
     assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
     columns = _function("leagueColumns", JS)
-    assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "due"]
+    assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "next", "due"]
     for name in ("leagueRow", "leagueTable"):
         assert ".sort(" not in _function(name, JS), name
     assert "for (const team of viewTeams())" in _function("leagueTable", JS)
@@ -395,9 +401,15 @@ def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
     assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money", "label", "price", "bar"}
 
 
-def test_the_cap_room_help_names_the_reinvestment_charge_as_the_ledger_subtracts_it():
+def test_the_cap_room_help_names_the_reinvestment_as_the_ledger_adds_it():
     (text,) = re.findall(r'cap_room: \{\s+name: "cap room",\s+text: "([^"]+)"', JS)
-    assert "salaries counted, the dead money and any reinvestment charge" in text
+    assert "after the salaries counted and the dead money, with any reinvestment the team bought added" in text
+    assert "charge" not in text
+
+
+def test_the_reinvestment_row_is_named_for_what_it_gives_not_as_a_charge():
+    assert '{ key: "reinvestment_cap", label: "Reinvestment", hideWhenZero: true }' in JS
+    assert "Reinvestment charge" not in JS
 
 
 def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():
@@ -408,7 +420,7 @@ def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():
 
 def test_the_page_is_named_gm_desk_and_credits_its_sources():
     assert re.search(r"<title>GM Desk\b", HTML)
-    assert re.search(r"<h1>GM Desk</h1>", HTML)
+    assert re.search(r"<h1>Contracts</h1>", HTML)
     (footer,) = re.findall(r'<footer class="source-credit">(.*?)</footer>', HTML, flags=re.S)
     assert '<a href="https://nflverse.com" rel="noopener noreferrer">nflverse</a> (CC BY 4.0)' in footer
     assert "Fantrax" in footer and "https://fantrax" not in footer.lower()
@@ -428,10 +440,12 @@ def test_an_amount_is_printed_by_the_currency_format_so_a_negative_reads_minus_d
 
 def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error_text():
     load = _function("load", JS)
-    assert load.index("try {") < load.index("client.auth.getSession()") < load.index("} catch")
-    assert "const { data, error } = await client.auth.getSession();" in load
-    assert re.search(r'if \(error\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
-    assert load.index("if (error)") < load.index("window.location.replace(SHELL_URL)")
+    assert load.index("try {") < load.index("Desk.read()") < load.index("} catch")
+    assert "const desk = await Desk.read();" in load
+    assert re.search(r'if \(desk\.sessionFailed\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert re.search(r'if \(desk\.failed\) \{\s*show\("read-error"\);\s*return;\s*\}', load)
+    assert load.index("if (desk.sessionFailed)") < load.index("window.location.replace(Desk.SHELL_URL)")
+    assert 'client.auth.getSession' in DESK and 'getSession' not in JS
     assert 'catch (failure) {\n    show("read-error");' in load
 
 
@@ -465,3 +479,123 @@ def test_the_export_publishes_the_page_and_its_script():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
     assert '"contracts.html", "contracts.js"' in export
     assert 'contracts_router.contracts()' in export and '"contracts.json"' in export
+
+
+def test_the_four_decisions_are_said_in_the_briefs_words_with_their_second_line():
+    block = _block("DECISION_WORDS", JS)
+    for words in ('kept: ["Kept.", "On an X contract next season."]', 'let_go: ["Let go.", POOL]',
+                  'no_choice: ["No choice made.", POOL]', 'not_applicable: ["N/A: claimed after the deadline.", POOL]'):
+        assert words in block, words
+    assert _const("POOL") == "Returns to the free agent pool after this season."
+    assert _const("NOT_ON_ROSTER") == "Not on the roster" and _const("CHECK_BY_HAND") == "Check by hand"
+    assert _const("NO_PRICE") == "No price yet"
+    assert _const("FOLLOWS_TODAY") == "Follows today's contract. It can change when the commissioners make the move."
+    assert _const("PROVISIONAL") == "It is provisional until the commissioners set the contracts."
+
+
+def test_a_published_row_shows_only_once_the_window_has_passed_and_only_the_live_view_says_so():
+    published = _function("publishedRow", JS)
+    assert "isClosedForGood()" in published and "player.rollover" in published
+    assert re.search(r"return isClosedForGood\(\) &&[^;]*\? row : null;", published), "the gate comes first in the one return"
+    assert 'windows.get(FA_KIND)' in JS or "state.windows.get(FA_KIND)" in JS
+    for table in ("dim_choice_window", "fact_rollover_label"):
+        assert table not in JS, f"the page reads {table} from nowhere: the live view and the static file only"
+    assert 'from("choice_windows")' in JS
+    assert "provisionalNote" in _function("cardsSection", JS) and "provisionalNote" in _function("leagueTable", JS)
+    assert 'windowState() === "passed" && hasPublished(teams)' in _function("provisionalNote", JS), "never on the final day"
+    assert "hasPublished(listOf(state.file.teams))" in _function("leagueColumns", JS), "no Next season column with nothing published"
+
+
+def test_the_page_works_out_no_label_and_no_salary_from_the_published_row():
+    for name in ("publishedRow", "knownDecision", "decisionGroup", "publishedChoiceLine", "nextSeasonValue",
+                 "moveChangesLabel", "nextSeasonBlock", "publishedRoom"):
+        text = _function(name, JS)
+        for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.", "parseFloat(", "Number("):
+            assert needle not in text, (name, needle)
+        assert not re.search(r"[\w)\]] [-*/%] [\w(]", text), f"{name}: no arithmetic between two values"
+        assert not re.search(r"[\w)\]] \+ [\w(\d]", text), f"{name}: no addition of two values"
+    assert "next_cap_room_after_kept" in _function("publishedRoom", JS)
+    assert "publishedRoom(team)" in _function("nextRoom", JS)
+
+
+def test_a_filter_and_a_team_line_count_the_published_decision_and_the_live_one_only_for_a_copy_with_no_row():
+    group = _function("decisionGroup", JS)
+    assert group.index("publishedRow(player)") < group.index('saved === "keep"')
+    assert '|| "check"' in group and '"waiting"' in group
+    kept, let_go = (re.search(rf'key: "{key}".*', JS).group(0) for key in ("kept", "let_go"))
+    assert 'decisionGroup(team, player) === "kept"' in kept and 'decisionGroup(team, player) === "let_go"' in let_go
+    groups = re.findall(r'\["([a-z_]+)", "([^"]+)"\],?\n', _block("DECISION_GROUPS", JS) + "\n")
+    assert [text for _, text in groups] == ["kept", "let go", "with no choice made", "claimed after the deadline",
+                                            "to check by hand", "being published"]
+    left = _function("choicesLeftText", JS)
+    assert "hasPublished([team])" in left, "a team with no published row keeps today's line"
+    assert left.index("hasPublished([team])") < left.index("left to make."), "the old words stay for the other case"
+
+
+def test_the_note_on_a_move_stands_on_the_two_cases_of_the_brief_and_no_other():
+    move = _function("moveChangesLabel", JS)
+    assert "move.list_name === MINOR_LIST" in move
+    assert "move.move_to === FIRST_CONTRACT && row.contract_next === MINOR_CONTRACT" in move
+    assert "move.move_to === MINOR_CONTRACT && row.contract_next !== MINOR_CONTRACT" in move
+    assert _const("FIRST_CONTRACT") == "1st"
+    assert "FOLLOWS_TODAY" in _function("nextSeasonBlock", JS)
+
+
+def test_the_day_of_the_rows_is_said_beside_the_window_after_the_deadline_from_date_parts():
+    line = _function("windowLine", JS)
+    assert "rolloverDay()" in line and "isClosedForGood()" in line and "rollover-day" in line
+    day = _function("rolloverDay", JS)
+    assert "DAY_PATTERN.exec(day)" in day and "toLocale" not in day and "new Date(" not in day
+
+
+# ---- Where the team stands (#1107, PR 1 of 3) ----
+APP = (FRONTEND / "app.js").read_text(encoding="utf-8")
+
+
+def _set_notes(js):
+    return dict(re.findall(r'^  (contract|all): "([^"]+)",$', _block("SET_NOTES", js), flags=re.M))
+
+
+def test_the_notes_under_the_switch_are_the_front_pages_two_sentences_and_one_more():
+    assert _set_notes(JS) == _set_notes(APP) != {}
+    assert _const("BALANCED_NOTE") == "The values are those of Trade-Bud's balanced setting."
+    assert "`${SET_NOTES[standing.set]} ${BALANCED_NOTE}`" in _function("paintStanding", JS)
+
+
+def test_the_radar_is_made_by_createelementns_never_from_markup_and_the_file_is_read_by_the_one_api():
+    assert JS.count("document.createElementNS(SVG_NS, tag)") == 1
+    assert 'const SVG_NS = "http://www.w3.org/2000/svg";' in JS
+    assert JS.count("OVERVIEW_URL") == 2, "its constant and the one read"
+    assert "api(OVERVIEW_URL)" in _function("loadStanding", JS)
+    assert len(re.findall(r"\bfetch\(", JS)) == 1
+    assert 'id="standing"' in HTML and "<svg" not in HTML and "<svg" not in JS
+
+
+def test_the_radars_numbers_are_the_drawings():
+    assert re.search(r"const RADAR = \{ width: 400, height: 350, cx: 200, cy: 180, radius: 125, labelAt: 1\.13, floor: 0\.06 \};", JS)
+    rank = _function("rankFraction", JS)
+    assert "RADAR.floor + (1 - RADAR.floor) * (teams - rank) / (teams - 1)" in rank
+    assert "teamsInStanding()" in _function("paintStanding", JS)
+    assert "Outer edge: 1st of ${teams}. Dashed ring: the middle of the league." in JS
+    assert "fill-opacity" not in JS, "the opacity and the two colors are the stylesheet's"
+    css = (FRONTEND / "desk.css").read_text(encoding="utf-8")
+    assert "fill-opacity: 0.38" in css and "fill: var(--offense)" in css and "fill: var(--defense)" in css
+    assert "stroke: var(--offense)" in css and "stroke: var(--defense)" in css
+
+
+def test_the_panel_has_no_word_of_need_surplus_or_what_to_do():
+    panel = "\n".join(_function(name, JS) for name in (
+        "standingLines", "paintStanding", "standingControls", "renderStanding", "inWords", "standingTable"))
+    panel += "\n".join(re.findall(r'^const (?:STANDING_FAILED|VALUES_UNREADABLE|BALANCED_NOTE|SET_NOTES|SET_BUTTONS)\b.*$', JS, flags=re.M))
+    assert re.search(r"\b(need|needs|surplus|should|must|target|avoid|weak|weakness|buy|sell|upgrade)\b", panel, flags=re.I) is None
+
+
+def test_the_panels_controls_are_drawn_once_and_a_click_repaints_only_the_body():
+    paint = _function("paintStanding", JS)
+    assert "standingControls()" not in paint and "renderStanding()" not in paint
+    controls = _function("standingControls", JS)
+    assert controls.count("paintStanding()") == 2 and "renderStanding()" not in controls
+    assert "node(\"input\")" not in controls
+    assert "standing.compare = null;" in _function("renderStanding", JS)
+    assert ".sort(" not in "".join(_function(n, JS) for n in ("syncCompare", "renderStanding", "paintStanding")), "Compare with reads the league order"
+    assert "for (const team of state.league)" in _function("syncCompare", JS)

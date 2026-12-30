@@ -1,4 +1,8 @@
-"""Static checks of the signed-in shell page, app.html and app.js (#786; ADR-0025 decision 9, ADR-0026 decision 8)."""
+"""Static checks of GM Desk's front page, the league overview, app.html and app.js (#786, #999; ADR-0025 decision 9,
+ADR-0026 decision 8).
+
+The constants, the one client, the session rules, the sign-in and sign-out and the two reads moved to the shared
+banner (#1065): test_desk_banner.py holds them for desk.js and checks that this page's script holds none."""
 import re
 from pathlib import Path
 
@@ -7,22 +11,17 @@ import pytest
 FRONTEND = Path(__file__).resolve().parent.parent / "mouserat_trade-bud" / "frontend"
 HTML = (FRONTEND / "app.html").read_text(encoding="utf-8")
 JS = (FRONTEND / "app.js").read_text(encoding="utf-8")
+DESK = (FRONTEND / "desk.js").read_text(encoding="utf-8")
 TRADE = (FRONTEND / "trade.html").read_text(encoding="utf-8")
 INDEX = (FRONTEND / "index.html").read_text(encoding="utf-8")
 
 BACKEND = "https://vulbdywraotfodcmlawy.supabase.co"
 CDN_BUILD = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
-PAGE_URL = "https://benjamininja.github.io/Python-PowerBI-DynastyFantasyFootball/app.html"
 
 
 def _csp():
     (content,) = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', HTML)
     return {d.split()[0]: d.split()[1:] for d in (p.strip() for p in content.split(";")) if d}
-
-
-def _const(name, js=JS):
-    (value,) = re.findall(rf'^const {name} = "([^"]*)";$', js, flags=re.M)
-    return value
 
 
 def _index_policy(html):
@@ -33,41 +32,27 @@ def _index_policy(html):
 def test_the_policy_pins_every_network_call_to_the_one_backend():
     csp = _csp()
     assert csp["default-src"] == ["'none'"]
-    assert csp["connect-src"] == [BACKEND]
-    assert _const("BACKEND_URL") == BACKEND
+    assert csp["connect-src"] == ["'self'", BACKEND]
+    assert csp["img-src"] == ["'self'"] and csp["style-src"] == ["'self'", "'unsafe-inline'"]
     assert csp["base-uri"] == ["'none'"] and csp["form-action"] == ["'none'"]
+    assert BACKEND not in JS and BACKEND in DESK
 
 
-def test_scripts_are_the_page_own_file_and_the_one_pinned_build_with_its_hash():
+def test_scripts_are_the_one_pinned_build_desk_js_and_the_page_own_file_in_that_order():
     assert _csp()["script-src"] == ["'self'", CDN_BUILD]
     scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", HTML, flags=re.S)
     assert all(body.strip() == "" for _, body in scripts), "no inline script"
     sources = [re.search(r'src="([^"]+)"', attrs).group(1) for attrs, _ in scripts]
-    assert sources == [CDN_BUILD, "app.js"]
+    assert sources == [CDN_BUILD, "desk.js", "app.js"]
     cdn_attrs = scripts[0][0]
     assert re.search(r'integrity="sha(256|384|512)-[A-Za-z0-9+/]+={0,2}"', cdn_attrs)
     assert 'crossorigin="anonymous"' in cdn_attrs
 
 
-def test_the_session_is_kept_for_the_tab_only():
-    assert "storage: window.sessionStorage" in JS
-    assert "persistSession: true" in JS and 'flowType: "pkce"' in JS
-    assert "localStorage" not in JS and "document.cookie" not in JS
-    assert _const("STORAGE_KEY")
-
-
-def test_sign_in_is_discord_only_and_comes_back_to_the_one_ruled_address():
-    assert _const("PAGE_URL") == PAGE_URL
-    assert re.findall(r'provider: "([a-z]+)"', JS) == ["discord"]
-    assert "redirectTo: PAGE_URL" in JS
-
-
-def test_the_page_holds_only_the_publishable_key_and_reads_only_app():
-    assert _const("PUBLISHABLE_KEY").startswith("sb_publishable_")
+def test_the_page_script_uses_the_one_client_and_holds_no_key_and_no_table_read():
+    assert "Desk.client" in JS and "Desk.read()" in JS
     assert "sb_secret_" not in JS and "service_role" not in JS
-    assert 'db: { schema: "app" }' in JS
-    assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', JS))) == ["my_roles", "my_teams"]
-    assert ".rpc(" not in JS and ".schema(" not in JS
+    assert "client.from(" not in JS and ".rpc(" not in JS and ".schema(" not in JS
 
 
 def test_no_discord_id_or_profile_is_read_and_nothing_is_logged():
@@ -90,8 +75,8 @@ def test_the_trade_bud_page_keeps_no_dependency_and_its_one_api_function():
 def test_the_export_publishes_the_page_beside_index():
     export = (FRONTEND.parent / "export_static.py").read_text(encoding="utf-8")
     assert (
-        '("index.html", "trade.html", "app.html", "app.js", "choices.html",\n'
-        '                 "contracts.html", "contracts.js", "review.html", "review.js", "team.html")'
+        '("index.html", "trade.html", "app.html", "app.js", "desk.js", "desk.css", "logo.webp",\n'
+        '                 "choices.html", "contracts.html", "contracts.js", "review.html", "review.js", "team.html")'
     ) in export
 
 
@@ -115,18 +100,76 @@ def test_a_retired_address_holds_no_script_and_sends_the_visitor_on_to_contracts
     assert _index_policy(page) == _index_policy(INDEX) == "default-src 'none'; base-uri 'none'; form-action 'none'"
 
 
-def test_the_trade_tools_entry_stands_outside_the_three_state_sections():
-    (nav,) = re.findall(r'<nav class="panel" id="open-pages">(.*?)</nav>', HTML, flags=re.S)
-    assert '<a href="trade.html" id="trade-link">Trade-Bud</a>' in nav
-    assert "Open to everyone, no sign-in." in nav
-    sections = [m.span() for m in re.finditer(r'<section class="panel" id="[a-z-]+"[^>]*>.*?</section>', HTML, flags=re.S)]
-    assert len(sections) == 3
-    nav_at = HTML.index('<nav class="panel" id="open-pages">')
-    assert all(not start < nav_at < end for start, end in sections)
-    assert nav_at < sections[0][0], "above the three state sections"
-    assert HTML.index("<h1>GM Desk</h1>") < HTML.index("The league's front office") < nav_at
-    assert "hidden" not in HTML[nav_at: HTML.index("</nav>")]
-    assert "Sign in with your Discord account for your contract choices and your team's cap and dead money." in HTML
+def test_under_the_banner_stand_coming_up_the_reader_panel_the_league_and_the_footer():
+    header = HTML.index('<header id="desk-head" data-page="app.html" data-callback="yes"></header>')
+    coming = HTML.index('<h1>Coming up</h1>')
+    reader = HTML.index('id="reader"')
+    league = HTML.index('id="league"')
+    footer = HTML.index('<footer class="source-credit">')
+    assert header < coming < reader < league < footer
+    assert len(re.findall(r"<h1\b", HTML)) == 1
+    assert re.findall(r'<section class="panel" id="([a-z-]+)"', HTML) == ["coming-panel", "loading", "signed-out", "signed-in", "league"]
+    assert "The sign-in lasts for this tab only. Closing the tab signs you out." in HTML
+    assert "For league members" in HTML and "Every roster with its contracts, cap room and Dead Money. Owners keep or let go their pickups there." in HTML
+    for gone in ("trade-link", "contracts-link", "review-link", "review-item", "open-pages", "<nav", "choices.html",
+                 "team.html", "review.html", "role-list", "no-role", "Your roles:"):
+        assert gone not in HTML.replace('data-page="app.html"', ""), gone
+    for kept in ('id="signin-error"', 'id="reader-body"', 'id="overview-error"', "No date is set yet.",
+                 "The overview could not be read. Try again later.", "What the columns mean", "Contract players only",
+                 "All players", "conference-buttons"):
+        assert kept in HTML, kept
+    assert "Data: <a" in HTML and "DraftSharks and DynastySharks" in HTML
+
+
+def test_the_words_need_and_surplus_are_not_on_the_page_and_nothing_says_what_to_do_with_a_team():
+    for text in (HTML, JS.replace("provider_email_needs_verification", "")):
+        assert not re.search(r"need|surplus", text, flags=re.I)
+
+
+def _github_slug(heading):
+    kept = re.sub(r"[^\w\s-]", "", heading.strip().lower())
+    return kept.replace(" ", "-")
+
+
+def test_each_anchor_of_a_bylaws_link_is_the_anchor_of_a_heading_of_the_bylaws():
+    bylaws = (FRONTEND.parent.parent / "docs" / "league" / "BYLAWS-2026-27.md").read_text(encoding="utf-8")
+    slugs = {_github_slug(m.group(1)) for m in re.finditer(r"^#{1,6} (.+)$", bylaws, flags=re.M)}
+    anchors = re.findall(r'anchor: "([^"]+)"', JS)
+    assert anchors == ["sec-4--scoring--matchups", "sec-12--player-contracts--re-signs", "sec-13--postseason--lotto"]
+    for anchor in anchors:
+        assert anchor in slugs, anchor
+    assert JS.count("BYLAWS-2026-27.md") == 1
+    assert 'blob/main/docs/league/BYLAWS-2026-27.md' in JS
+
+
+def test_the_page_reads_one_static_file_and_no_table_but_the_two_the_banner_reads():
+    assert JS.count("fetch(") == 1 and 'const OVERVIEW_URL = "data/overview.json";' in JS
+    assert not re.search(r"\.(insert|update|upsert|delete|rpc)\(", JS + DESK)
+    assert "from(" not in JS
+    assert sorted(set(re.findall(r'client\.from\("([a-z_]+)"\)', DESK))) == ["my_roles", "my_teams"]
+
+
+def test_the_page_asks_the_one_rule_of_the_banner_who_is_a_commissioner_and_holds_no_league_word():
+    assert "Desk.mayReview(read.roles.filter((r) => r.role === \"commissioner\"))" in JS
+    assert "FOOTBALL" not in JS and '"football"' not in JS
+
+
+def test_both_sign_in_errors_and_the_library_line_are_the_pages_words():
+    assert "Discord has not verified your email. Follow the link in the verification email, then sign in again." in JS
+    assert "The sign-in did not finish. Try again." in JS
+    assert "The sign-in library did not load. Reload the page to try again." in JS
+    listener = JS[JS.index('document.addEventListener("desk:signin-failed"'):]
+    listener = listener[:listener.index("\n});")]
+    assert 'state.read.callbackError = "start_failed";' in listener and "paintReader();" in listener
+    assert 'new CustomEvent("desk:signin-failed")' in DESK
+
+
+def test_the_page_decides_nothing_about_the_tabs_and_draws_the_roles_from_the_one_read():
+    assert "function mayReview" not in JS and "review-item" not in JS
+    render = JS[JS.index("function paintReader("):]
+    render = render[:render.index("\n}\n")]
+    assert "read.failed" in render and "sentencesFor(read)" in render
+    assert 'node("p", "Your roles could not be read. Try again later.", "error")' in render
 
 
 def test_the_trade_page_is_named_gm_desk_trade_bud_in_its_title_and_heading():
@@ -135,31 +178,9 @@ def test_the_trade_page_is_named_gm_desk_trade_bud_in_its_title_and_heading():
     assert "mouserat presents" not in TRADE
 
 
-def test_the_signed_in_section_links_to_contracts_and_the_hidden_review_link_and_no_other_page():
-    (section,) = re.findall(r'<section class="panel" id="signed-in"[^>]*>(.*?)</section>', HTML, flags=re.S)
-    links = re.findall(r'<a href="([a-z]+\.html)" id="([a-z-]+)">', section)
-    assert links == [("contracts.html", "contracts-link"), ("review.html", "review-link")]
-    assert '<p><a href="contracts.html" id="contracts-link">Contracts</a></p>' in section
-    review_line = '<p id="review-item" hidden><a href="review.html" id="review-link">Review queue</a></p>'
-    assert section.index(review_line) > section.index('id="contracts-link"')
-    assert section.index(review_line) < section.index('id="sign-out"')
-    assert "choices.html" not in HTML and "team.html" not in HTML
-    assert "contracts.html" not in re.search(r'<nav class="panel" id="open-pages">(.*?)</nav>', HTML, flags=re.S).group(1)
-    assert "review.html" not in re.search(r'<nav class="panel" id="open-pages">(.*?)</nav>', HTML, flags=re.S).group(1)
-
-
-def test_the_review_link_is_hidden_at_each_render_and_decided_from_the_roles_already_read():
-    render = JS[JS.index("async function renderSignedIn()"):]
-    render = render[:render.index("\n}\n")]
-    assert render.index('el("review-item").hidden = true;') < render.index('client.from("my_teams")')
-    assert render.index('el("review-item").hidden = !mayReview(roles.data || []);') > render.index("if (teams.error || roles.error)")
-    assert render.count("client.from(") == 2, "no second read of the roles"
-    assert 'r.role === "app_admin" || (r.role === "commissioner" && String(r.league_key) === "football")' in JS
-
-
 def test_the_trade_page_links_to_gm_desk_and_app_html_is_named_gm_desk():
     assert '<div class="gm-desk"><a href="app.html">Back to GM Desk</a></div>' in TRADE
     assert TRADE.index("Dynasty trade diagnostic.") < TRADE.index('<div class="gm-desk">')
     assert re.search(r"<title>GM Desk</title>", HTML)
-    assert re.search(r"<h1>GM Desk</h1>", HTML)
+    assert re.search(r"<h1>Coming up</h1>", HTML)
     assert "mouserat app" not in HTML

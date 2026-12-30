@@ -29,6 +29,8 @@
    - the check fails when fewer than 90% of compared players pass in either season, or when any Fantrax position's summed points differ by more than 2%.
 
    Drift past the bar fails the baseline's step. The bar is measured against and never loosened.
+
+   *Amended 2026-12-28 (#1056; the owner's answers of 2026-11-28 and 2026-12-28): a compared player passes when the difference is at most 0.5 points plus 2% of Fantrax's figure; the check fails when fewer than 95% of compared players pass, or when any Fantrax position's summed points differ by more than 1%. It gates on the closed periods of the season whose rules are the newest in the rules table. An earlier season, such as 2025, is printed and fails nothing, since past seasons are scored under today's rules and at today's listed positions.*
 4. **Scored history** is two tables (owner, 2026-11-09, "Second small table"):
    - one row per player, season and scoring category: the count and the points it earned, for the 15 most recent full seasons plus the current one, in Postgres and the snapshot. Only the league's scored categories are kept;
    - one row per player and season: games, position, the position's source and the rules season used. Every player and season in the first table has a row in this one.
@@ -40,6 +42,9 @@
 10. **CollegeFootballData is for derived outputs only.** Its raw data stays private in Postgres and never enters the snapshot. Its key lives only in a GitHub secret. The yearly pull runs in a scheduled workflow (owner, 2026-11-09, "Scheduled workflow"): see decision 11.
 11. **Cadence.**
     - A Daily step recomputes only when nflverse's season stats have changed.
+
+      *Amended 2026-12-28 (#1056): the history step scores every season of decision 4 on each run and writes only what differs. What reads the history recomputes only when it was written.*
+
     - The age curve and the season weights refit once a year, after the final week.
     - The CollegeFootballData pull and the rookie refit run in a GitHub workflow on a daily schedule from 20 April to 31 May, also startable by hand. It checks whether the new class is in nflverse's draft data, runs once that year when it is (the pull, then the fit), and then idles. It writes only to Postgres; the fit reaches the snapshot through the Daily Run's export, and the workflow adds no merge path. Agents never start it.
 12. **Readers.** Trade-bud's fallback for players no board covers uses the baseline's projected points. The bot and Power BI show it beside DraftSharks. Joining trade-bud's stance boards waits for its first yardstick result.
@@ -57,9 +62,9 @@
 ## Consequences
 
 - New tables: the rules table, the category-group table, the scored history, the player-season table, and two yearly fit tables (the fit's figures and the age curve; the rookie fit shares the first).
-- The history, player-season and fit tables sit in a new `baseline` Chain, so a drift failure holds only the baseline and not the `nflverse` Chain.
+- The Chain `baseline` holds the category map (`01h`, `dim_scoring_category`), the scored history and the player-season table (both `02i`), so a drift failure holds these three and no other table. The shadow count `04q` ([#522](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/522)) runs in it and writes no table. The two fit tables join it once they are built.
 - `docs/sources.yml` gains a feed on the nflverse entry, and CollegeFootballData goes `live`.
 - The owner stores a CollegeFootballData API key in a GitHub secret before the rookie build runs.
-- The baseline publishes no value before its drift check passes on 2025 and 2026.
+- The baseline publishes no value before its drift check passes on 2026 (decision 3, as amended).
 - The yardstick page is published every year, whatever it says about the baseline.
 - The manager reports the yearly workflow's first run to the owner.

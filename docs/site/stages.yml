@@ -31,6 +31,19 @@ stages:
       - {name: 04p_league_info, summary: "Reads the league's scoring periods, divisions and scoring rules from Fantrax's published API."}
       - {name: 04r_roster_state, summary: "Reads every team's roster for each period that has started and is not closed."}
 
+  - id: future_picks
+    name: Future picks
+    description: >-
+      Reads who owns every future draft pick from Fantrax's published API, so
+      a pick traded on Fantrax shows under its new owner after the next daily
+      run. Owners see it as the picks each team holds on the trade page. It
+      publishes on its own, so a problem here never holds back the rosters,
+      and the last published owners stay until it reads again. A draft season
+      that has left the reply keeps its rows.
+    tables: [fact_draft_pick_future]
+    steps:
+      - {name: 04u_future_picks, summary: "Reads the owner of every future draft pick from Fantrax's published API."}
+
   - id: nflverse
     name: nflverse
     description: >-
@@ -44,6 +57,20 @@ stages:
       - {name: 02a_combine_metrics, summary: "Rebuilds the combine and pro-day measurements."}
       - {name: 02g_nflverse_inseason, summary: "Loads snap counts and the injury report during the season."}
       - {name: 02j_minor_eligibility, summary: "Works out from nflverse who is still minors-eligible."}
+
+  - id: baseline
+    name: Scored history
+    description: >-
+      Scores fifteen seasons of NFL stats with this league's own scoring
+      rules, so every player has a points history under the rules owners
+      play by. No page shows these points yet; the league's own rankings
+      will be built on them. It publishes on its own, so a problem here holds back only these
+      tables.
+    tables: [dim_scoring_category, fact_scored_player_season, fact_scored_season_stat]
+    steps:
+      - {name: 01h_dim_scoring_category, summary: "Refreshes the list of scoring categories and the NFL stats each one counts."}
+      - {name: 02i_nflverse_scored_history, summary: "Scores each player's past seasons with the league's scoring rules."}
+      - {name: 04q_period_points, summary: "Works out each player's points for each scoring period from NFL stats and counts how close they come to the league's team scores. It publishes nothing."}
 
   - id: fantrax_pulls
     name: Fantrax pulls
@@ -163,7 +190,6 @@ publish:
 
 manual:
   - {name: 04w, summary: "Stopped. Captured the live startup-draft results from Fantrax."}
-  - {name: 04u, summary: "Reads future draft pick ownership from Fantrax's published API."}
   - {name: 03x, summary: "Loads rankings that arrive as Excel files."}
   - {name: 03y, summary: "Backfills the player alias table from past reviews."}
   - {name: 04x, summary: "Loads dynasty rankings that arrive as Excel files."}

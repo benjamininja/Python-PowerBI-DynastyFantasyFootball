@@ -31,6 +31,7 @@ from routers import contracts  # noqa: E402
 
 TODAY = pd.Timestamp("2026-12-26")
 CAPTURED = pd.Timestamp("2026-11-22T15:30:00", tz="UTC")
+ROSTER_READ = pd.Timestamp("2026-12-27T15:00:00", tz="UTC")
 
 
 def _cap_rows(team_key, with_next=True):
@@ -48,7 +49,8 @@ def _roster_rows():
     def row(team, scorer, gsis, contract, value, slot):
         return {"team_key": team, "scorer_id": scorer, "gsis_id": gsis, "contract_id": contract,
                 "contract_value": value, "roster_slot": slot, "season": "2026-2027",
-                "ledger_captured_at": pd.Timestamp("2026-12-03T15:00:00", tz="UTC")}
+                "ledger_captured_at": pd.Timestamp("2026-12-03T15:00:00", tz="UTC"),
+                "roster_captured_at": ROSTER_READ}
     return [
         row("T1", "s1", "g1", "FA", 5.0, "Starter"),
         row("T1", "s12", "g7", "FA", 1.0, "Bench"),
@@ -66,6 +68,13 @@ def _roster_rows():
     ]
 
 
+def _eligibility(rows):
+    """(gsis_id, capture_date, career_games) as fact_nfl_minor_eligibility holds them."""
+    return pd.DataFrame([{"gsis_id": g, "season": 2026, "week": "16", "capture_date": day,
+                          "career_games": games, "eligible": games <= 20} for g, day, games in rows],
+                        columns=["gsis_id", "season", "week", "capture_date", "career_games", "eligible"])
+
+
 def _move(list_name, team, scorer, move_to, reason, status):
     return {"list_name": list_name, "team_key": team, "scorer_id": scorer, "move_to": move_to,
             "reason": reason, "status": status}
@@ -77,7 +86,13 @@ def _tables():
                                     "season_start_year": [2025, 2026, 2027]}),
         "dim_fantasy_teams": pd.DataFrame({
             "team_key": ["T2", "T1", "T3"], "team_name": ["Team Two", "Team One", "Team Three"],
+            "fantrax_team_id": ["fx2", "fx1", None],
             "conference": ["East", "East", "West"], "division": ["North", "North", "South"]}),
+        "fact_nfl_minor_eligibility": _eligibility([
+            ("g2", "2026-12-20", 10), ("g2", "2026-12-27", 18), ("g3", "2026-12-27", 40),
+            ("g6", "2026-12-27", 3), ("g9", "2026-12-20", 5)]),
+        "dim_gsis_link": pd.DataFrame({"old_gsis_id": ["g-old"], "new_gsis_id": ["g-new"],
+                                       "method": ["x"], "decided_date": ["2026-12-01"]}),
         "dim_position": pd.DataFrame({
             "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB"],
             "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB"],
@@ -116,7 +131,25 @@ def _tables():
             "season_id": ["2026-2027", "2026-2027", "2026-2027", "2027-2028", "2025-2026"],
             "period": [17, 1, 2, 1, 18],
             "end_date": pd.to_datetime(["2027-01-10", "2026-09-10", "2026-09-17", "2027-09-16", "2026-01-12"])}),
+        "dim_contract": pd.DataFrame({
+            "contract_id": ["FA", "Minor", "1st", "2nd", "X", "Tag"],
+            "contract_year": [None, None, 1, 2, 1, 1], "total_years": [None, None, 2, 2, 1, 1]}),
+        "fact_rollover_label": _labels([]),
     }
+
+
+LABEL_COLUMNS = ["season_id", "team_key", "scorer_id", "gsis_id", "contract_now", "salary_now", "contract_was",
+                 "salary_was", "decision", "contract_next", "salary_next", "action"]
+
+
+def _label(team, scorer, now, decision, label, salary, action=None, season="2026-2027"):
+    return {"season_id": season, "team_key": team, "scorer_id": scorer, "gsis_id": None, "contract_now": now,
+            "salary_now": 1.0, "contract_was": None, "salary_was": None, "decision": decision,
+            "contract_next": label, "salary_next": salary, "action": action}
+
+
+def _labels(rows):
+    return pd.DataFrame(rows, columns=LABEL_COLUMNS)
 
 
 def _run(monkeypatch, tables=None):
@@ -168,7 +201,7 @@ def test_a_player_row_carries_the_fields_the_page_prints(monkeypatch):
     p = _players(_run(monkeypatch), "T1")["s1"]
     assert p == {"scorer_id": "s1", "name": "Pat Placeholder", "position": "WR", "nfl_team": "AAA", "age": 26,
                  "contract_id": "FA", "salary": 5.0, "roster_slot": "Starter", "price": 7.0,
-                 "choice_kind": "fa_keep", "moves": [], "due": True}
+                 "choice_kind": "fa_keep", "moves": [], "due": True, "rollover": None, "minor_games": None}
 
 
 def test_an_age_is_whole_years_to_the_day_and_null_when_the_date_is_missing_or_bad(monkeypatch):
@@ -316,6 +349,111 @@ def test_the_window_is_the_seven_days_of_the_etl_lists_and_so_are_the_list_names
     assert contracts.FA_CONTRACT == moves.FA and contracts.FA_KIND == "fa_keep"
 
 
+def test_a_team_carries_its_fantrax_team_id_and_null_where_the_dimension_has_none(monkeypatch):
+    out = _run(monkeypatch)
+    assert [(t["team_key"], t["fantrax_team_id"]) for t in out["teams"]] == [("T1", "fx1"), ("T2", "fx2"), ("T3", None)]
+
+
+def _with_copies(tables, rows):
+    """The roster with more copies on T1: (scorer_id, gsis_id, contract_id)."""
+    more = pd.DataFrame([{"team_key": "T1", "scorer_id": s, "gsis_id": g, "contract_id": c, "contract_value": 1.0,
+                          "roster_slot": "Minors", "season": "2026-2027",
+                          "ledger_captured_at": pd.Timestamp("2026-12-03T15:00:00", tz="UTC"),
+                          "roster_captured_at": ROSTER_READ} for s, g, c in rows])
+    tables["fact_fantasy_teams"] = pd.concat([tables["fact_fantasy_teams"], more], ignore_index=True)
+    return tables
+
+
+def test_a_copy_on_a_minor_list_row_carries_the_games_played_the_limit_and_what_is_left(monkeypatch):
+    out = _run(monkeypatch)
+    t1 = _players(out, "T1")
+    assert t1["s4"]["minor_games"] == {"played": 18, "limit": 20, "left": 2}, "the newest capture, not the older one"
+    assert out["minor_games_as_of"] == "2026-12-27"
+
+
+def test_a_copy_is_given_games_only_when_it_is_on_minor_or_on_the_minor_to_1st_list(monkeypatch):
+    t1 = _players(_run(monkeypatch), "T1")
+    assert t1["s6"]["minor_games"] is None, "a 1st-contract copy with a count and no row has none"
+    assert t1["s2"]["minor_games"] is None and t1["s1"]["minor_games"] is None
+    assert t1["s3"]["minor_games"] is None, "a decision row is no minor-to-1st row"
+    assert all(p["minor_games"] is None for p in _players(_run(monkeypatch), "T2").values())
+
+
+def test_a_minor_with_no_count_has_the_limit_and_null_played_and_left(monkeypatch):
+    s5 = _players(_run(monkeypatch), "T1")["s5"]
+    assert s5["minor_games"] == {"played": None, "limit": 20, "left": None}, "no gsis_id: no count, never zero"
+
+
+def test_a_minor_with_a_count_on_a_contract_minor_and_no_list_row_has_it(monkeypatch):
+    tables = _with_copies(_tables(), [("s40", "g3", "Minor")])
+    assert _players(_run(monkeypatch, tables), "T1")["s40"]["minor_games"] == {"played": 40, "limit": 20, "left": 0}
+
+
+def test_what_is_left_is_never_below_zero_and_zero_games_is_a_count(monkeypatch):
+    tables = _with_copies(_tables(), [("s41", "g3", "Minor"), ("s42", "g11", "Minor")])
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("g3", "2026-12-27", 23), ("g11", "2026-12-27", 0)])
+    t1 = _players(_run(monkeypatch, tables), "T1")
+    assert t1["s41"]["minor_games"] == {"played": 23, "limit": 20, "left": 0}
+    assert t1["s42"]["minor_games"] == {"played": 0, "limit": 20, "left": 20}
+
+
+def test_a_player_the_newest_capture_does_not_hold_has_no_count_even_if_an_older_one_does(monkeypatch):
+    tables = _with_copies(_tables(), [("s43", "g9", "Minor")])
+    assert _players(_run(monkeypatch, tables), "T1")["s43"]["minor_games"] == {"played": None, "limit": 20, "left": None}
+
+
+def test_a_roster_id_replaced_by_a_newer_one_is_looked_up_by_the_newest_id(monkeypatch):
+    tables = _with_copies(_tables(), [("s44", "g-old", "Minor")])
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("g-new", "2026-12-27", 7)])
+    assert _players(_run(monkeypatch, tables), "T1")["s44"]["minor_games"] == {"played": 7, "limit": 20, "left": 13}
+
+
+@pytest.mark.parametrize("old, new, played", [(5, 7, 7), (9, 7, 9)])
+def test_a_player_holding_two_ids_in_the_newest_capture_has_the_larger_count(monkeypatch, old, new, played):
+    tables = _with_copies(_tables(), [("s45", "g-new", "Minor")])
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("g-old", "2026-12-27", old), ("g-new", "2026-12-27", new)])
+    assert _players(_run(monkeypatch, tables), "T1")["s45"]["minor_games"]["played"] == played
+
+
+def test_a_chain_of_links_is_followed_to_the_newest_id_like_the_etls_own_map(monkeypatch):
+    sys.path.insert(0, str(REPO / "notebooks"))
+    import etl_helpers as etl
+    links = pd.DataFrame({"old_gsis_id": ["a", "b"], "new_gsis_id": ["b", "c"]})
+    ids = pd.Series(["a", "b", "c", "z", None])
+    assert contracts.da.current_gsis(ids, links).tolist()[:4] == etl.current_gsis(ids, links).tolist()[:4] == ["c", "c", "c", "z"]
+    assert contracts.da.current_gsis(ids, links).isna().tolist() == [False, False, False, False, True]
+    assert contracts.da.current_gsis(ids, links.iloc[0:0]).tolist()[:4] == ["a", "b", "c", "z"]
+
+
+def test_a_loop_in_the_links_does_not_hang_the_file(monkeypatch):
+    tables = _with_copies(_tables(), [("s46", "ga", "Minor")])
+    tables["dim_gsis_link"] = pd.DataFrame({"old_gsis_id": ["ga", "gb"], "new_gsis_id": ["gb", "ga"]})
+    tables["fact_nfl_minor_eligibility"] = _eligibility([("ga", "2026-12-27", 4)])
+    assert _players(_run(monkeypatch, tables), "T1")["s46"]["minor_games"]["limit"] == 20
+
+
+def test_no_eligibility_rows_give_a_null_day_and_null_counts_never_a_guess(monkeypatch):
+    tables = _tables()
+    tables["fact_nfl_minor_eligibility"] = tables["fact_nfl_minor_eligibility"].iloc[0:0]
+    out = _run(monkeypatch, tables)
+    assert "minor_games_as_of" in out and out["minor_games_as_of"] is None
+    assert _players(out, "T1")["s4"]["minor_games"] == {"played": None, "limit": 20, "left": None}
+
+
+def test_the_day_of_the_counts_is_the_newest_capture_date_as_an_iso_day_even_from_a_timestamp(monkeypatch):
+    tables = _tables()
+    tables["fact_nfl_minor_eligibility"]["capture_date"] = pd.to_datetime(tables["fact_nfl_minor_eligibility"]["capture_date"])
+    assert _run(monkeypatch, tables)["minor_games_as_of"] == "2026-12-27"
+
+
+def test_the_games_limit_is_the_one_of_the_etls_minors_eligibility_step():
+    import importlib
+    sys.path.insert(0, str(REPO / "notebooks"))
+    step = importlib.import_module("02j_nflverse_minor_eligibility")
+    assert contracts.GAMES_LIMIT == step.GAMES_LIMIT == 20
+    assert contracts.da.MINOR_CONTRACT == "Minor"
+
+
 def test_an_unknown_season_gives_no_season_no_price_and_an_empty_file_is_still_a_file(monkeypatch):
     tables = _tables()
     tables["fact_fantasy_teams"] = tables["fact_fantasy_teams"].iloc[0:0]
@@ -372,3 +510,199 @@ def test_the_dev_server_serves_the_route():
     server = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(server)
     assert "/contracts/roster" in {route.path for route in server.app.routes}
+
+
+PUBLISHED = [
+    _label("T1", "s1", "FA", "kept", "X", 7.0),
+    _label("T1", "s12", "FA", "kept", "X", None),
+    _label("T1", "s7", "FA", "let_go", None, None),
+    _label("T1", "s2", "1st", None, "2nd", 9.0),
+    _label("T3", "s300", "FA", "kept", "X", 5.0),
+    _label("T2", "s8", "1st", None, "2nd", 2.0),
+]
+
+
+def _published(monkeypatch, rows=PUBLISHED):
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(rows)
+    return _run(monkeypatch, tables)
+
+
+def _room(out, key):
+    return _team(out, key)["next_cap_room_after_kept"]
+
+
+def test_a_copy_carries_its_published_row_and_a_copy_with_none_carries_null(monkeypatch):
+    out = _published(monkeypatch)
+    t1 = _players(out, "T1")
+    assert t1["s1"]["rollover"] == {"decision": "kept", "contract_next": "X", "salary_next": 7.0, "action": None}
+    assert t1["s7"]["rollover"] == {"decision": "let_go", "contract_next": None, "salary_next": None, "action": None}
+    assert t1["s2"]["rollover"] == {"decision": None, "contract_next": "2nd", "salary_next": 9.0, "action": None}
+    assert t1["s3"]["rollover"] is None, "a copy claimed since the last run has no row"
+    assert out["rollover_as_of"] == "2026-12-27"
+
+
+def test_the_day_of_the_rows_is_the_day_of_the_roster_read_not_of_the_ledger(monkeypatch):
+    out = _published(monkeypatch)
+    assert out["dead_money_as_of"] == "2026-12-03", "the ledger's day is another day, and stays its own field"
+    assert out["rollover_as_of"] == "2026-12-27" != out["dead_money_as_of"]
+
+
+def test_the_day_is_the_oldest_roster_read_on_the_leagues_eastern_clock_and_none_with_no_read(monkeypatch):
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(PUBLISHED)
+    roster = tables["fact_fantasy_teams"].copy()
+    roster.loc[roster.index[0], "roster_captured_at"] = pd.Timestamp("2026-12-26T02:00:00", tz="UTC")
+    tables["fact_fantasy_teams"] = roster
+    assert _run(monkeypatch, tables)["rollover_as_of"] == "2026-12-25", "21:00 Eastern on the 25th"
+    tables["fact_fantasy_teams"] = roster.assign(roster_captured_at=pd.NaT)
+    assert _run(monkeypatch, tables)["rollover_as_of"] is None, "no read time, no day: never the ledger's"
+
+
+def test_an_empty_table_gives_no_row_no_day_and_no_cap_room_figure(monkeypatch):
+    out = _run(monkeypatch)
+    assert all(p["rollover"] is None for t in out["teams"] for p in t["players"])
+    assert out["rollover_as_of"] is None
+    assert [t["next_cap_room_after_kept"] for t in out["teams"]] == [None, None, None]
+
+
+def test_the_row_is_joined_on_the_season_and_the_team_as_well_as_the_player(monkeypatch):
+    over = _published(monkeypatch, [_label("T1", "s1", "FA", "kept", "X", 7.0, season="2025-2026")])
+    assert _players(over, "T1")["s1"]["rollover"] is None, "rows of a season that is over match no copy of this one"
+    assert over["rollover_as_of"] is None and _room(over, "T1") is None
+    other = _published(monkeypatch, [_label("T2", "s1", "FA", "kept", "X", 7.0)])
+    assert _players(other, "T1")["s1"]["rollover"] is None, "the same scorer on another team is not this copy"
+
+
+def test_an_unexpected_decision_or_label_is_written_as_empty_and_action_stays_only_where_there_is_no_decision(monkeypatch):
+    out = _published(monkeypatch, [
+        _label("T1", "s1", "FA", "maybe", "ZZ", 7.0, action="Set by hand"),
+        _label("T1", "s12", "FA", "kept", "X", 7.0, action="Release to the pool before the day"),
+        _label("T1", "s7", "FA", "", "  ", None, action=" Check by hand: another team kept him "),
+        _label("T1", "s2", "1st", None, "2nd", 9.0, action=float("nan"))])
+    t1 = _players(out, "T1")
+    assert t1["s1"]["rollover"] == {"decision": None, "contract_next": None, "salary_next": 7.0, "action": "Set by hand"}
+    assert t1["s12"]["rollover"]["action"] is None, "no other row shows the commissioners' instruction"
+    assert t1["s7"]["rollover"] == {"decision": None, "contract_next": None, "salary_next": None,
+                                    "action": "Check by hand: another team kept him"}
+    assert t1["s2"]["rollover"]["action"] is None
+
+
+def test_a_copy_with_a_published_decision_is_due_whatever_its_label_is_today(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s6", "X", "kept", "X", 1.0), _label("T1", "s2", "1st", None, "2nd", 9.0)])
+    t1 = _players(out, "T1")
+    assert t1["s6"]["contract_id"] == "1st" and t1["s6"]["choice_kind"] is None and t1["s6"]["due"] is True
+    assert t1["s2"]["due"] is False, "a label with no decision is not a decision"
+
+
+def test_the_four_decisions_are_the_check_of_the_published_table():
+    text = (REPO / "docs" / "data_model.yml").read_text(encoding="utf-8")
+    (words,) = re.findall(r'name: fact_rollover_label\n(?:.*\n)*?\s+- "decision IN \(([^)]*)\)"', text)
+    assert tuple(w.strip().strip("'") for w in words.split(",")) == contracts.DECISIONS
+
+
+def test_the_cap_room_after_the_kept_free_agents_takes_their_prices_off_each_teams_next_season(monkeypatch):
+    out = _published(monkeypatch, [r for r in PUBLISHED if r["scorer_id"] != "s12"])
+    assert _room(out, "T1") == {"value": 33.0, "unpriced": []}
+    assert _room(out, "T3") == {"value": 35.0, "unpriced": []}, "another team's kept player counts too"
+    assert _room(out, "T2") == {"value": None, "unpriced": []}, "a team with no next season row has no figure"
+
+
+def test_a_kept_player_with_no_price_makes_the_figure_unknown_and_is_named(monkeypatch):
+    room = _room(_published(monkeypatch), "T1")
+    assert room == {"value": None, "unpriced": ["Vic Vee"]}
+
+
+def test_a_kept_player_relabelled_early_to_x_still_has_his_price_taken_off(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s1", "X", "kept", "X", 7.0)])
+    assert _room(out, "T1") == {"value": 33.0, "unpriced": []}, "X is year 1 of 1: next season's row does not count it"
+    unpriced = _published(monkeypatch, [_label("T1", "s12", "X", "kept", "X", None)])
+    assert _room(unpriced, "T1") == {"value": None, "unpriced": ["Vic Vee"]}
+
+
+def test_a_kept_copy_on_a_label_that_carries_into_next_season_is_not_taken_off_again(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s5", "Minor", "kept", "X", 7.0), _label("T1", "s12", "Minor", "kept", "X", None)])
+    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}, "already in the next season row, priced or not"
+    termed = _published(monkeypatch, [_label("T1", "s3", "1st", "kept", "X", 7.0)])
+    assert _room(termed, "T1") == {"value": 40.0, "unpriced": []}, "a termed contract with a year to come carries too"
+
+
+def test_the_test_contract_table_gives_x_one_year_of_one_like_the_real_one():
+    terms = _tables()["dim_contract"].set_index("contract_id")
+    assert (terms.at["X", "contract_year"], terms.at["X", "total_years"]) == (1, 1)
+
+
+def test_a_team_with_rows_and_no_kept_player_has_its_published_figure(monkeypatch):
+    assert _room(_published(monkeypatch), "T3")["value"] == 35.0
+    out = _published(monkeypatch, [_label("T1", "s2", "1st", None, "2nd", 9.0), _label("T1", "s7", "FA", "let_go", None, None)])
+    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}
+    assert _room(out, "T3") is None, "no row, no figure"
+
+
+WRITTEN_WHILE_OPEN = [
+    _label("T1", "s1", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+    _label("T1", "s12", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+    _label("T1", "s7", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+    _label("T1", "s2", "1st", None, "2nd", 9.0),
+    _label("T1", "s5", "Minor", None, "Minor", 0.5),
+    _label("T3", "s300", "FA", None, None, None, action="Wait: the FA keep window is still open"),
+]
+
+
+def test_rows_written_while_the_window_was_open_are_no_decision_and_a_free_agent_copy_counts_as_one_with_no_row(monkeypatch):
+    out = _published(monkeypatch, WRITTEN_WHILE_OPEN)
+    t1 = _players(out, "T1")
+    assert [t1[s]["rollover"] for s in ("s1", "s12", "s7")] == [None, None, None], "no action line, no 'wait'"
+    assert t1["s2"]["rollover"] == {"decision": None, "contract_next": "2nd", "salary_next": 9.0, "action": None}
+    assert t1["s5"]["rollover"]["contract_next"] == "Minor", "a copy that is not a free agent depends on no decision"
+    assert t1["s1"]["due"] is True and t1["s12"]["choice_kind"] == "fa_keep"
+
+
+def test_while_no_row_holds_a_decision_the_cap_room_stands_as_before_the_choices(monkeypatch):
+    out = _published(monkeypatch, WRITTEN_WHILE_OPEN)
+    assert [t["next_cap_room_after_kept"] for t in out["teams"]] == [None, None, None]
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(WRITTEN_WHILE_OPEN)
+    monkeypatch.setattr(contracts.da, "read_parquet", lambda name: tables[name])
+    assert contracts.da.next_cap_room_after_kept_free_agents("2026-2027") == {}
+
+
+def test_a_decision_outside_the_four_words_is_not_a_published_decision(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s1", "FA", "maybe", None, None), _label("T1", "s7", "FA", " ", None, None)])
+    assert _players(out, "T1")["s1"]["rollover"] is None and _room(out, "T1") is None
+
+
+def test_with_only_free_agent_rows_and_no_decision_no_day_is_named(monkeypatch):
+    out = _published(monkeypatch, [_label("T1", "s1", "FA", None, None, None, action="Wait: the FA keep window is still open")])
+    assert out["rollover_as_of"] is None, "no copy carries a row, so no day is named"
+
+
+def test_once_any_row_holds_a_decision_an_empty_decision_is_as_the_ticket_says(monkeypatch):
+    out = _published(monkeypatch, WRITTEN_WHILE_OPEN + [_label("T3", "s301", "FA", "let_go", None, None)])
+    t1 = _players(out, "T1")
+    assert t1["s1"]["rollover"] == {"decision": None, "contract_next": None, "salary_next": None,
+                                    "action": "Wait: the FA keep window is still open"}
+    assert _room(out, "T1") == {"value": 40.0, "unpriced": []}
+    assert out["rollover_as_of"] == "2026-12-27"
+
+
+def test_the_figure_function_reads_the_season_it_is_given_and_none_gives_nothing(monkeypatch):
+    tables = _tables()
+    tables["fact_rollover_label"] = _labels(PUBLISHED)
+    monkeypatch.setattr(contracts.da, "read_parquet", lambda name: tables[name])
+    assert contracts.da.next_cap_room_after_kept_free_agents(None) == {}
+    assert contracts.da.next_cap_room_after_kept_free_agents("2025-2026") == {}
+    assert contracts.da.next_cap_room_after_kept_free_agents("2026-2027")["T3"] == {"value": 35.0, "unpriced": []}
+    assert contracts.da.next_cap_room_after_kept_free_agents("2026-2027")["T1"] == {"value": None, "unpriced": ["s12"]}
+
+
+def test_the_published_rows_reach_the_file_as_strict_json(monkeypatch, tmp_path):
+    src = (REPO / "mouserat_trade-bud" / "export_static.py").read_text(encoding="utf-8")
+    ns = {"json": json, "Path": Path, "pd": pd}
+    exec(src[src.index("def _nulls_for_nan"): src.index("def export(")], ns)
+    rows = [dict(r, salary_next=float("nan")) if r["scorer_id"] == "s12" else r for r in PUBLISHED]
+    path = tmp_path / "contracts.json"
+    ns["_write_json"](path, _published(monkeypatch, rows))
+    parsed = json.loads(path.read_text(encoding="utf-8"), parse_constant=lambda token: pytest.fail(token))
+    assert _players(parsed, "T1")["s12"]["rollover"]["salary_next"] is None
+    assert _room(parsed, "T1") == {"value": None, "unpriced": ["Vic Vee"]}

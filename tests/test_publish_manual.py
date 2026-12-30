@@ -293,6 +293,23 @@ class TestChangeDetection:
         changed = git(world.origin, "show", "--name-only", "--format=", "main").stdout.split()
         assert changed == ["data/man_a.parquet"]
 
+    def test_a_parquet_staged_after_the_preflight_aborts_the_commit(self, world, monkeypatch):
+        gh = world.gh()
+        gate = rp.etl_checks.run_suite
+
+        def stage_then_gate(tables=None, accepted_shrink=(), **kw):
+            _write(world.repo, "chained", 7)
+            git(world.repo, "add", "data/chained.parquet")
+            return gate(tables, accepted_shrink, **kw)
+        monkeypatch.setattr(rp.etl_checks, "run_suite", stage_then_gate)
+        assert publish(world, "man_a") == 1
+        assert gh.calls == []
+        assert FakeRunLog.instances[-1].finished["error"].startswith(
+            "ABORTED: non-allowlisted staged path(s): ['data/chained.parquet']")
+        assert git(world.repo, "diff", "--cached", "--name-only").stdout == ""
+        assert git(world.repo, "log", "-1", "--format=%s").stdout.strip() == "seed"
+        assert git(world.origin, "log", "-1", "--format=%s", "main").stdout.strip() == "seed"
+
     def test_a_checkout_off_main_is_refused_before_any_read(self, world, capsys):
         gh = world.gh()
         git(world.repo, "switch", "-q", "-c", "side")
@@ -309,6 +326,41 @@ class TestChangeDetection:
         assert git(world.repo, "log", "-1", "--format=%s").stdout.strip() == (
             f"data: manual publish {TODAY} (man_a)")
         assert git(world.origin, "log", "-1", "--format=%s", "main").stdout.strip() == "seed"
+
+
+class TestCommitDataStagedPaths:
+    def _seed(self, repo):
+        for t in ("ra", "fa"):
+            _write(repo, t, 5)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "seed")
+
+    def test_a_scheduled_call_aborts_on_a_staged_parquet_outside_publish(self, git_repo):
+        self._seed(git_repo)
+        _write(git_repo, "ra", 9)
+        _write(git_repo, "fa", 9)
+        git(git_repo, "add", "data/fa.parquet")
+        line = rp.commit_data("INSEASON", "8", push=False, publish=["ra"], restore=[], cwd=git_repo)
+        assert line == "ABORTED: non-allowlisted staged path(s): ['data/fa.parquet']"
+        assert git(git_repo, "diff", "--cached", "--name-only").stdout == ""
+        assert git(git_repo, "log", "-1", "--format=%s").stdout.strip() == "seed"
+
+    def test_a_staged_rename_onto_a_published_path_aborts_and_names_the_old_path(self, git_repo):
+        self._seed(git_repo)
+        git(git_repo, "mv", "data/fa.parquet", "data/new_table.parquet")
+        line = rp.commit_data("INSEASON", "8", push=False, publish=["new_table"], restore=[], cwd=git_repo)
+        assert line == "ABORTED: non-allowlisted staged path(s): ['data/fa.parquet']"
+        assert git(git_repo, "diff", "--cached", "--name-only").stdout == ""
+        assert git(git_repo, "log", "-1", "--format=%s").stdout.strip() == "seed"
+
+    def test_the_normal_case_still_commits_only_the_published_parquet(self, git_repo):
+        self._seed(git_repo)
+        _write(git_repo, "ra", 9)
+        _write(git_repo, "fa", 9)
+        line = rp.commit_data("INSEASON", "8", push=False, publish=["ra"], restore=[], cwd=git_repo)
+        assert line == "committed 1 file(s), push skipped (--no-push)"
+        changed = git(git_repo, "show", "--name-only", "--format=", "HEAD").stdout.split()
+        assert changed == ["data/ra.parquet"]
 
 
 class TestMain:

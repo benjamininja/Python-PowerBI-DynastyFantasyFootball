@@ -94,8 +94,10 @@ free agent never acquired that way stays on `FA`, even when eligible. The stage
 before `1st`: off the 3-year clock, and dropping the player costs 0% (as a
 `1st` the 50% penalty applies). The player moves to `1st` in the Scoring Period
 after they pass 20 games (game 21), with the same salary, and that season is
-year 1. A full season unrostered in free agency resets the contract (bylaws
-section 12.5).
+year 1. A player on no roster in a Conference when a new season starts on
+March 1 is a plain free agent there, and the contract resets, a dropped Minor
+included (owner's ruling, 2026-12-26). Inside one season a drop keeps the
+contract.
 _Avoid_: Minors (that's the slot), stash, minor-league contract
 
 **Roster Move**:
@@ -150,8 +152,9 @@ stored on `fact_fantasy_teams`.
 _Avoid_: dead money (that's a dropped player's charge), salary (charged or not)
 
 **Cap Room**:
-What a team has left under the cap for a season: its cap minus charged salary,
-that season's Dead Money and, this season, its reinvestment charge. Published in
+What a team has left under the cap for a season: its cap and, this season, the
+cap it bought through a Reinvestment Tier (bylaws 11.2), minus charged salary
+and that season's Dead Money. Published in
 `fact_team_cap`, this season and next. This season is the one on the roster table,
 never the calendar. Fantrax's own figure is **Salary Remaining**, which also
 charges IR salary.
@@ -250,10 +253,10 @@ _Avoid_: estimated move, guess
 ### Checks
 
 **Chain**:
-A group of pipeline steps whose tables publish together or not at all: the
-Fantrax core, the rookie scrapes, the dynasty profile, nflverse, the team
-manifest (`dim_fantasy_teams` alone). A failed Chain
-keeps its last good tables; the others still publish.
+A group of pipeline steps whose tables publish together or not at all, such as
+the Fantrax core or the rookie scrapes. `docs/data_model.yml` lists them all. A
+failed Chain keeps its last good tables, and as a rule the others still publish
+(ADR-0008, decision 3, has the exception).
 _Avoid_: run (one run holds several Chains), job, group
 
 **Gate check**:

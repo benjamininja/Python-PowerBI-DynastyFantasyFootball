@@ -416,6 +416,14 @@ class TestCapSummary:
         assert out.loc["A01", "cap_room"] == 300.0 - 10.0 - 10.0
         assert out.loc["B01", "cap_room"] == 289.0
 
+    def test_a_bought_tier_adds_to_the_cap_room(self):
+        fact = pd.DataFrame({"team_key": ["A01", "B01"], "cap_hit": [10.0, 11.0],
+                             "season": [SEASON, SEASON]})
+        teams = TEAMS.assign(reinvestment_cap=[5.0, 0.0])
+        out = fe.cap_summary(fact, DEAD, teams).set_index("team_key")
+        assert out.loc["A01", "cap_room"] == 300.0 + 5.0 - 10.0 - 10.0
+        assert out.loc["B01", "cap_room"] == 289.0
+
     def test_a_team_exactly_at_the_cap_is_not_over(self):
         teams = TEAMS.assign(original_cap=300_000_000.0)
         fact = pd.DataFrame({"team_key": ["A01"] * 3 + ["B01"],

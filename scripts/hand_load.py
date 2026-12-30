@@ -116,11 +116,19 @@ def names_needing_an_id(path: Path) -> int:
 
 
 def say_next(write: bool, folder) -> None:
-    command = f".\\run.ps1 -Store scripts\\hand_load.py --from \"{folder}\""
     if write:
         print("[ok] written to the store. The next Daily Run publishes it.")
         return
     need = names_needing_an_id(TEAM_NAMES)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        if need:
+            print(f"[next] {need} team name(s) need a team id. Fill them in {TEAM_NAMES.name} in the "
+                  f"private repository, on GitHub, then start Owner steps with count-hand-load again.")
+        else:
+            print("[next] If nothing above says the load refused or a Gate failed, start Owner steps "
+                  "with store-hand-load to store them.")
+        return
+    command = f".\\run.ps1 -Store scripts\\hand_load.py --from \"{folder}\""
     if need:
         path = Path(TEAM_NAMES).resolve()
         print(f"[next] {need} team name(s) need a team id. Fill them in the list at {path}")

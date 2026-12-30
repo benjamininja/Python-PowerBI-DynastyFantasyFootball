@@ -34,17 +34,18 @@ wins, except that it never loosens a line under that skill's "Never".
 |---|---|
 | Plan gate | A ticket with a build tier (haiku, low, medium or high) whose design is already in an ADR or a closed grilling ticket: post the plan as a comment on the ticket (Outline → Build mode → Rationale), then build; the PR body repeats it. A new design decision parks. |
 | Tracker | The builder posts Resolutions as comments and creates new task tickets (`Tier: unset`). A ticket closes through its PR's closing keyword when the manager merges. The manager closes or edits any other ticket and adds the pointer to the map's Decisions so far. Text goes through `check_pii.py` first. |
-| Windows | One PR per compaction: push the commits and post a state-back comment on the ticket (done, next, open), then compact, at every PR seam and at 125K–150K tokens. |
+| Windows | At every PR seam and at 300K tokens: push the commits and post a state-back comment on the ticket (done, next, open). At 300K the builder then ends, and a fresh one goes on. |
 
 **Green means all of** (owner, 2026-11-25: CI is the proof of the tests):
 - every CI check SUCCESS at the PR's head, and no conflict, on one read of
   `gh pr view <n> --json mergeStateStatus,statusCheckRollup`. The manager
   makes no local full test run for a merge;
 - the `checks` job is one of those checks (#695). It runs
-  `check_data_model.py` and `--check`, `check_sources.py --check` and
-  `run_pipeline.py --check-only`, so the manager runs none of them by
-  hand. `--check-only` fails on a Gate failure only; Review findings are
-  listed in the job's log and never fail it;
+  `check_data_model.py` and `--check`, `check_sources.py --check`,
+  `run_pipeline.py --check-only` and `tests/test_public_texts.py`, so
+  the manager runs none of them by hand. `--check-only` fails on a Gate
+  failure only; Review findings are listed in the job's log and never fail
+  it;
 - for a code PR, no blocking finding the manager upheld is still open.
   **One reviewer reads it, by this test on the changed paths** (owner,
   2026-11-29, #805): where every changed path, tests aside, is on one
@@ -112,7 +113,7 @@ in `tests/test_migrations_apply.py`.
 - any Supabase MCP server but `supabase-dynasty`, and any write
   attempted through it: no writing SQL through `execute_sql`, even though
   the server refuses it (rule and tool list in
-  `project-fantasy-football.md`, Supabase access).
+  `docs/reference/project-fantasy-football.md`, Supabase access).
 - a connection to the live database by any client or script except
   `supabase-dynasty`; reading `.env` or any other file that holds a
   secret. A test of a login is the owner's own hand. A throwaway Postgres
@@ -191,25 +192,21 @@ Three managers run side by side, on one role text
 |---|---|---|---|---|---|
 | etl | `dff-etl-manager` | `notebooks/`, `scripts/`, `supabase/`, `data/`; the registries (`docs/data_model.yml`, `docs/DATA_MODEL.md`, `docs/sources.yml`, `docs/SOURCES.md`, `docs/site/stages.yml`, `docs/steps.yml` once #391 makes it); `.github/workflows/` except `app-browser.yml`; the project's setup (`requirements.txt`, `requirements.lock`, `pyproject.toml`, `.pre-commit-config.yaml`, `run.ps1`, `run_weekly.ps1`, `.env.example`, `.gitignore`) | `state/dff-etl-manager`, `ETL-MANAGER.md` | `e` | `lane:etl` |
 | app | `dff-app-manager` | `mouserat_trade-bud/`, `discord_bot/`, `pbi/`, `.github/workflows/app-browser.yml` | `state/dff-app-manager`, `APP-MANAGER.md` | `a` | `lane:app` |
-| docs | `dff-docs-manager` | `docs/` with `docs/adr/`, except the etl row's files; the root's texts (`README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `CONTEXT.md`, `PLAN.md`, `LICENSE`, `mkdocs.yml`); `.claude/`, except state files and the owner's settings files; `skills/`, `archive/`, `workspace/`; a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
+| docs | `dff-docs-manager` | `docs/` with `docs/adr/`, except the etl row's files; the root's texts (`README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `GLOSSARY.md`, `PLAN.md`, `LICENSE`, `mkdocs.yml`); `.claude/`, except state files and the owner's settings files; `skills/`, `archive/`, `workspace/`; a folder's own README (another lane's PR may correct the one of a folder it changes) | `state/dff-docs-manager`, `DOCS-MANAGER.md` | `d` | `lane:docs` |
 
-- **The label decides who takes a ticket.** The planner sets it with the
-  tier. A manager dispatches, re-proves, merges and closes out only
-  tickets with its own label. No label, no dispatch.
-- **No fallback.** dff-docs-manager reads what no row names first and
-  drafts a proposal on the ticket: a lane, or a new one with its text. The
-  planner decides and names the lane before any dispatch; a new lane needs
-  Ben's yes. Then dff-docs-manager adds the row. A ticket of a lane with
-  no manager running goes to the planner.
-- **Before a dispatch** the manager posts one line on the ticket that
-  names its lane and the builder, after it has read the comments for an
-  earlier one.
+- **The shared rules are in `session-rules`, `references/lanes.md`:** the
+  label, the line before a dispatch, a file's one owner, opening a lane and
+  ending it. The points below are this project's own. Where the two differ,
+  this section wins.
+- **No fallback.** What no row names, dff-docs-manager reads first, and
+  dff-planner while the docs lane has no manager. A ticket of a lane with
+  no manager running goes to the planner. dff-docs-manager adds a new
+  lane's row.
 - **A file of another lane:** a PR changes it only where the ticket or its
-  brief names it. Two open PRs never change the same file across lanes:
-  the manager who is second waits. Tests go with the code they test.
-- **A ticket that needs two lanes is split,** one ticket per lane, and
-  the later one names the earlier as its blocker. A line or two in the
-  other lane's file, named in the brief, needs no split.
+  brief names it. A line or two there needs no split of the ticket. A PR
+  that makes a note in `docs/reference/` untrue corrects it, whatever its
+  lane. Two open PRs never change the same file across lanes, a generated
+  file included: the manager who is second waits.
 - **Work in the wrong lane,** a request the owner makes in a manager's
   chat included: the manager sends the planner one line with the link
   and takes its next ticket. The planner moves the label or files the
@@ -225,12 +222,13 @@ Three managers run side by side, on one role text
   `docs/data_model.yml`, a manager asks dff-etl-manager for the turn, or
   the planner while the etl lane has no manager.
 - **`scripts/run_pipeline.py` has one builder at a time.**
-- **The merge wait.** While two or more managers run, none merges until
-  the `tests` run on `main`'s newest commit has finished green. Only the
-  fix or the revert of a red `main` goes before that.
-  The manager reads `main`'s head and its run as the last call before the
-  merge; a merge of another lane that lands in those seconds is no breach,
-  and the next report names it.
+- **The merge wait** is the shared one, with no line to the other managers
+  before or after a merge. Only dff-docs-manager gets one after it, for its
+  pull. The manager reads `main`'s head and its `tests` run as the last call
+  before the merge; a merge of another lane that lands in those seconds is
+  no breach, and the next report names it.
+- **A closeout waits for no pull:** `git fetch origin` brings the merged
+  commit, and then a manager closes out the builders it dispatched.
 - **The docs manager alone** writes the owner's queue (until tools
   #401 merges; the others send it a ready entry, with their own id on
   its `Session:` line; the planner keeps its own entries), pulls the main
@@ -241,11 +239,6 @@ Three managers run side by side, on one role text
   `CONTRIBUTING.md` are changed by the planner's own PR. An ADR line that
   a ticket's brief names goes with that ticket's PR, in any lane. A state
   file is its role's own.
-- **Opening and closing.** The planner proposes, the owner decides by
-  button, and the planner then starts the manager's session. At each
-  closeout a manager checks its lane; when nothing in it is ready and
-  nothing is in flight, it tells the planner, who asks the owner whether
-  the lane ends.
 
 ## Stages
 

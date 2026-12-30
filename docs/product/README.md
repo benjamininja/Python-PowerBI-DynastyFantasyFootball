@@ -20,10 +20,11 @@ whose pages are under `docs/site/pages/`.
 | [README.md](README.md) | This outline | Written | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
 | [context.md](context.md) | What the three tools are, who uses them, their limits, and the league's principles they keep | Written | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
 | [personas.md](personas.md) | One part per role: need, today, may, may not, open questions | Written | [#1042](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1042) |
-| Journeys | What each role does, step by step, in each tool | Planned, as a ticket of its own after #1042 | Not filed |
+| Journeys | What each role does, step by step, in each tool. One page per task, in [journeys/](journeys/): [owner-contract-choices.md](journeys/owner-contract-choices.md), [owner-cap-and-dead-money.md](journeys/owner-cap-and-dead-money.md), [owner-any-teams-contracts.md](journeys/owner-any-teams-contracts.md), [owner-weigh-a-trade.md](journeys/owner-weigh-a-trade.md) and [commissioner-review-queue.md](journeys/commissioner-review-queue.md), and the front page for everyone, [league-overview.md](journeys/league-overview.md) ([#999](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/999)). Two more are planned and not written, because the pages are not built: a commissioner's fix of an owner's choice ([#663](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/663), [#1024](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1024)) and the app admin's view-as ([#664](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/664), [#1025](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1025)) | Written, the six above | [#1053](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1053) |
 | Tests per journey | One check for each journey | Only if the journeys prove useful | Not filed |
 
-The last two rows are from the text of #1042 ("Template").
+The last row is from the text of #1042 ("Template"). Each journey page names the
+test that holds each of its steps, or says `no test`.
 
 ## How a ticket cites a page
 

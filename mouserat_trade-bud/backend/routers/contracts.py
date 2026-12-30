@@ -8,6 +8,10 @@ for this season and the next from fact_team_cap, every dead money charge from
 fact_dead_money, the day the dead money is from (#927) and the locked price of the FA choice
 from fact_salary_price_list. The helpers that read them were those of the retired choices
 and team pages. The Year-2 choice kind (`resign`) is not here: its rule waits for #560.
+After the deadline (#964) each copy also carries its published row of fact_rollover_label
+(the decision and the expected label and salary of next season), joined on season, team and
+scorer_id, and each team the cap room that takes its kept free agents off
+(da.next_cap_room_after_kept_free_agents). The page works out neither a label nor a salary.
 Computed here and only exported (ADR-0012). No choice and no share state is read: they stay
 live under row-level security."""
 
@@ -29,8 +33,13 @@ MOVE_LISTS = ("minor-to-1st", "expiring")
 # The window of the ETL's lists: a list opens this many days before its deadline
 # (notebooks/etl_contract_moves.SOON_DAYS; the backend may not import it, a test holds the two equal).
 SOON_DAYS = 7
+# A player is Minor-eligible while his career games are this many or fewer
+# (notebooks/02j_nflverse_minor_eligibility.GAMES_LIMIT; the backend may not import it, a test holds the two equal).
+GAMES_LIMIT = 20
 FA_CONTRACT = "FA"
 FA_KIND = "fa_keep"
+# The four words of fact_rollover_label.decision, held equal to the table's check by a test.
+DECISIONS = da.ROLLOVER_DECISIONS
 _LAST = float("inf")
 
 SEASON_FIELDS = ("original_cap", "reinvestment_cap", "charged_salary", "ir_salary",
@@ -173,6 +182,63 @@ def _moves() -> dict[tuple[str, str], list[dict]]:
     return out
 
 
+def _word(value) -> str | None:
+    """A text cell as a word: stripped, and None for a missing or blank one."""
+    text = _text(value)
+    return None if text is None or not text.strip() else text.strip()
+
+
+def _rollover(season_id: str | None) -> dict[tuple[str, str], dict]:
+    """The published row of each copy of `season_id` in fact_rollover_label (#559), by team
+    and scorer_id. Joined on the season too: after the rollover the step writes nothing and its
+    rows stay on the season that ended, so a roster of the new season matches none of them.
+    A decision outside the table's four words, and a contract_next that dim_contract does not
+    hold, are written as empty: the page then says to check by hand, and prints no label it
+    cannot vouch for. `action` is the commissioners' instruction; it is kept only where there
+    is no decision, which is where the page says to check by hand.
+    Is a decision published at all? Step 02m writes the free agents' rows with an empty
+    decision while the window is open, and when no choice was read; until one row holds a
+    decision (`da.has_published_decision`) a free agent's copy counts as one with no row, and
+    that is told here and nowhere else (#964, F2). A copy that is not a free agent depends
+    on no decision, so its row stays."""
+    labels = da.rollover_labels(season_id).dropna(subset=["team_key", "scorer_id"])
+    if labels.empty:
+        return {}
+    contracts = set(da.read_parquet("dim_contract")["contract_id"].dropna().astype(str))
+    out = {}
+    for row in labels.itertuples(index=False):
+        decision, label = _word(row.decision), _word(row.contract_next)
+        decision = decision if decision in DECISIONS else None
+        out[(str(row.team_key), str(row.scorer_id))] = {
+            "decision": decision,
+            "contract_next": label if label in contracts else None,
+            "salary_next": _number(row.salary_next),
+            "action": _word(row.action) if decision is None else None,
+        }
+    return out
+
+
+def _minor_games(contract_id, copy_moves: list[dict], gsis_id, counts: dict[str, int]) -> dict | None:
+    """The games of a copy that is on Minor or has a row on the minor-to-1st list: the career games
+    played (02j's newest capture, by the newest gsis_id), the limit, and the games left, never below
+    zero. A copy with no count has the limit and null played and left, never a zero. Any other
+    copy has None. Worked out here so the page adds up nothing."""
+    if contract_id != da.MINOR_CONTRACT and not any(m["list_name"] == MOVE_LISTS[0] for m in copy_moves):
+        return None
+    played = counts.get(gsis_id) if gsis_id is not None else None
+    return {"played": played, "limit": GAMES_LIMIT,
+            "left": None if played is None else max(0, GAMES_LIMIT - played)}
+
+
+def _after_kept(figure: dict | None, players: list[dict]) -> dict | None:
+    """The team's entry of da.next_cap_room_after_kept_free_agents, with the name of each
+    kept player who has no price (the page names him). None when the table has no row of the team."""
+    if figure is None:
+        return None
+    names = {p["scorer_id"]: p["name"] for p in players}
+    return {"value": figure["value"], "unpriced": [names.get(s) for s in figure["unpriced"]]}
+
+
 def _sort_key(player: dict, order: dict[str, tuple[float, float]]) -> tuple:
     """Offense then defense, by dim_position's two orders; within a position the highest
     price, then the highest salary, then the name, then scorer_id. What is unknown comes last."""
@@ -201,7 +267,10 @@ def contracts() -> dict:
     price_season = _price_season(season_id)
     price = _prices(price_season)
 
-    teams = da.read_parquet("dim_fantasy_teams")[["team_key", "team_name", "conference", "division"]]
+    teams = da.read_parquet("dim_fantasy_teams")[["team_key", "team_name", "fantrax_team_id", "conference", "division"]]
+    game_counts, games_as_of = da.minor_game_counts()
+    newest_gsis = da.current_gsis(roster["gsis_id"], da.read_parquet("dim_gsis_link"))
+    roster = roster.assign(newest_gsis_id=newest_gsis)
     cap_rows = da.read_parquet("fact_team_cap")
     dead = da.read_parquet("fact_dead_money")
 
@@ -219,6 +288,9 @@ def contracts() -> dict:
         if pd.notna(s) and pd.notna(p)}
     groups = sorted(order, key=order.get)
     moves = _moves()
+    rollover = _rollover(season_id)
+    decided_somewhere = da.has_published_decision(da.rollover_labels(season_id))
+    after_kept = da.next_cap_room_after_kept_free_agents(season_id)
     today = _today()
 
     listed = set(teams["team_key"])
@@ -238,6 +310,8 @@ def contracts() -> dict:
             nfl_team = _text(listed_as["nfl_team"])
         fa = row.contract_id == FA_CONTRACT
         copy_moves = moves.get((str(row.team_key), scorer_id), [])
+        published = rollover.get((str(row.team_key), scorer_id)) if decided_somewhere or not fa else None
+        decided = published is not None and published["decision"] is not None
         by_team.setdefault(row.team_key, []).append({
             "scorer_id": scorer_id,
             "name": (_text(players.at[row.gsis_id, "display_name"]) if known else None)
@@ -251,30 +325,37 @@ def contracts() -> dict:
             "price": price.get(scorer_id) if fa else None,
             "choice_kind": FA_KIND if fa else None,
             "moves": copy_moves,
-            "due": fa or bool(copy_moves),
+            "due": fa or bool(copy_moves) or decided,
+            "rollover": published,
+            "minor_games": _minor_games(row.contract_id, copy_moves, _text(row.newest_gsis_id), game_counts),
         })
 
     league = [p for rows in by_team.values() for p in rows]
     out = []
-    for team_key, team_name, conference, division in sorted(
-            zip(teams["team_key"], teams["team_name"], teams["conference"], teams["division"])):
+    for team_key, team_name, fantrax_team_id, conference, division in sorted(
+            zip(teams["team_key"], teams["team_name"], teams["fantrax_team_id"], teams["conference"],
+                teams["division"]), key=lambda team: team[0]):
         mine = cap_rows[cap_rows["team_key"] == team_key]
         current = mine[mine["is_current_season"] == True]  # noqa: E712 -- a nullable boolean column
         out.append({
             "team_key": team_key,
             "team_name": _text(team_name),
+            "fantrax_team_id": _text(fantrax_team_id),
             "conference": _text(conference),
             "division": _text(division),
             "roster_captured_at": _instant(current["roster_captured_at"].iloc[0]) if len(current) else None,
             "seasons": _seasons(mine),
             "drops": _drops(_charged(dead, team_key, mine), players, by_scorer),
             "players": sorted(by_team.get(team_key, []), key=lambda p: _sort_key(p, order)),
+            "next_cap_room_after_kept": _after_kept(after_kept.get(team_key), by_team.get(team_key, [])),
         })
     return {
         "season_id": season_id,
         "price_season": price_season,
         "dead_money_as_of": da.dead_money_as_of(),
+        "rollover_as_of": da.roster_captured_day(season_id) if any(p["rollover"] for p in league) else None,
         "expiring_opens_on": _expiring_opens_on(season_id),
+        "minor_games_as_of": games_as_of,
         "salary_range": _salary_range(league, groups),
         "teams": out,
     }

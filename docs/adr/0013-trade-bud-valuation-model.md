@@ -20,6 +20,16 @@ The original trade-bud asset valuation blended offensive percentile ranks (acros
    - **Balanced**: Standard baseline board values.
    - **Future-Focused**: Applies a smooth age multiplier `clip(1 + (26 - age) * 0.03, 0.70, 1.20)`.
 
+   *Corrected 2026-12-29 ([#1140](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/1140)): the text above leaves out
+   that the stance first picks the ranking board, and it has done so in the code
+   since the day of this ADR ([#43](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/43)). Contending reads
+   DraftSharks' redraft board (`dsr_overall_rank`): this season's production.
+   Balanced and Future read its dynasty board (`ds_overall_rank`), alone since
+   2026-11-08 ([#468](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/468)). So Contending and Balanced are two
+   boards, not one with two names. Only Future has the age multiplier, and
+   decision 5 below moved it into the ranking. The source is
+   `_STANCE_RANK_KEYS` in `mouserat_trade-bud/backend/data_access.py`.*
+
 3. **Pick Stance Scalars**:
    Draft picks apply stance scalars to reflect temporal preference:
    - `contending`: 0.85

@@ -15,6 +15,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "notebooks"))
 
 import pandas as pd
+import pytest
 
 import etl_checks as ec
 import etl_helpers
@@ -318,6 +319,82 @@ class TestMinorEligibilityStep:
         assert ec.load_registry()["fact_nfl_minor_eligibility"]["chain"] == "nflverse"
 
 
+class TestBaselineSteps:
+    """01h and 02i run daily in a Chain of their own (#1125, ADR-0023)."""
+
+    STEPS = rp.build_steps(None)
+    TABLES = ["dim_scoring_category", "fact_scored_player_season", "fact_scored_season_stat"]
+
+    def _step(self, name):
+        return next(s for s in self.STEPS if s["name"] == name)
+
+    def test_01h_follows_the_rules_and_runs_in_all_phases(self):
+        step = self._step("01h_dim_scoring_category")
+        assert (step["chain"], step["needs"]) == ("baseline", ["04p_league_info"])
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert step["cadence"] == "daily"
+        assert step["cmd"][-1].endswith("01h_dim_scoring_category.ipynb")
+
+    def test_02i_needs_the_players_the_rules_and_the_map_not_the_retired_crosswalk(self):
+        step = self._step("02i_nflverse_scored_history")
+        assert step["chain"] == "baseline"
+        assert step["needs"] == ["01e_dim_nfl_players", "04p_league_info", "01h_dim_scoring_category"]
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert step["cmd"][-1].endswith("02i_nflverse_scored_history.py")
+        assert "04z_crosswalk" not in step["needs"]
+        assert "02i_nflverse_scored_history" not in rp.retired_steps(self.STEPS)
+        assert "01h_dim_scoring_category" not in rp.retired_steps(self.STEPS)
+
+    def test_the_list_orders_them_after_what_they_read(self):
+        names = [s["name"] for s in self.STEPS]
+        for after, before in (("04p_league_info", "01h_dim_scoring_category"),
+                              ("01e_dim_nfl_players", "02i_nflverse_scored_history"),
+                              ("01h_dim_scoring_category", "02i_nflverse_scored_history")):
+            assert names.index(after) < names.index(before)
+
+    def test_the_chain_is_these_three_steps_and_these_three_tables(self):
+        assert {s["name"] for s in self.STEPS if s["chain"] == "baseline"} == {
+            "01h_dim_scoring_category", "02i_nflverse_scored_history", "04q_period_points"}
+        assert ec.chain_tables(ec.load_registry())["baseline"] == sorted(self.TABLES)
+
+    def test_04q_is_a_shadow_in_the_baseline_chain_with_no_need_after_what_it_reads(self):
+        step = self._step("04q_period_points")
+        assert (step["chain"], step["needs"]) == ("baseline", [])
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert step["cadence"] == "daily"
+        assert step["cmd"][-1].endswith("04q_period_points.py")
+        names = [s["name"] for s in self.STEPS]
+        for before in ("04r_roster_state", "04m_matchup_scores", "01h_dim_scoring_category",
+                       "02i_nflverse_scored_history"):
+            assert names.index(before) < names.index("04q_period_points")
+
+    def test_a_failure_of_04q_holds_the_scored_history_alone(self):
+        reg = ec.load_registry()
+        chains = ec.chain_tables(reg)
+        results = [_r(s["name"], "failed" if s["name"] == "04q_period_points" else "ok") for s in self.STEPS]
+        plan = rp.plan_publish(self.STEPS, results, [], chains)
+        assert list(plan["failed"]) == ["baseline"]
+        assert sorted(plan["restore"]) == sorted(self.TABLES)
+        assert set(plan["publish"]) == {t for c, ts in chains.items() if c != "baseline" for t in ts}
+
+    def test_a_skipped_04q_never_holds_another_chain(self):
+        assert not any("04q_period_points" in s["needs"] for s in self.STEPS)
+
+    def test_a_failure_of_02i_holds_the_three_tables_and_no_other_chain(self):
+        reg = ec.load_registry()
+        chains = ec.chain_tables(reg)
+        results = [_r(s["name"], "failed" if s["name"] == "02i_nflverse_scored_history" else "ok")
+                   for s in self.STEPS]
+        plan = rp.plan_publish(self.STEPS, results, [], chains)
+        assert list(plan["failed"]) == ["baseline"]
+        assert sorted(plan["restore"]) == sorted(self.TABLES)
+        assert not set(plan["publish"]) & set(self.TABLES)
+        assert "baseline" not in plan["passed"]
+        other = {t for c, ts in chains.items() if c != "baseline" for t in ts}
+        assert set(plan["publish"]) == other
+        assert not other & set(plan["restore"])
+
+
 class TestTeamCapStep:
     """02h publishes the cap table after what it reads, in the core Chain (#97)."""
 
@@ -429,6 +506,72 @@ class TestTeamManifestKeyFileFailure:
                 assert not any(failed.get(n) for n in s["needs"]), s["name"]
 
 
+class TestFuturePicksStep:
+    """04u reads the owner of every future pick, daily, in a Chain of its own (#394)."""
+
+    STEPS = rp.build_steps(None)
+
+    def _step(self):
+        return next(s for s in self.STEPS if s["name"] == "04u_future_picks")
+
+    def test_its_place_chain_and_cadence(self):
+        step = self._step()
+        assert step["phases"] == {"INSEASON", "PRESEASON", "OFFSEASON"}
+        assert (step["needs"], step["chain"], step["cadence"]) == ([], "future_picks", "daily")
+        assert step["cmd"][-1].endswith("04u_fantrax_public_api.py")
+        assert {s["name"] for s in self.STEPS if s["chain"] == "future_picks"} == {"04u_future_picks"}
+
+    def test_it_is_in_every_profile_and_not_retired(self):
+        assert any(s["name"] == "04u_future_picks" for s in rp.build_steps("dynasty"))
+        assert "04u_future_picks" not in rp.retired_steps(self.STEPS)
+        assert not rp.signs_in(self._step())
+
+    def test_it_follows_the_calendar_and_the_team_list_it_reads_and_nothing_needs_it(self):
+        names = [s["name"] for s in self.STEPS]
+        assert all("04u_future_picks" not in s["needs"] for s in self.STEPS)
+        for read in ("01c_dim_fantasy_teams", "01f_dim_season"):
+            assert names.index(read) < names.index("04u_future_picks")
+
+    def test_the_table_carries_the_chain_line_and_is_alone_in_it(self):
+        assert ec.load_registry()["fact_draft_pick_future"]["chain"] == "future_picks"
+        assert ec.chain_tables(ec.load_registry())["future_picks"] == ["fact_draft_pick_future"]
+
+    def test_a_failing_step_holds_only_its_own_chain_and_every_other_verdict_stands(self):
+        chains = ec.chain_tables(ec.load_registry())
+        ok = [{"name": s["name"], "status": "ok"} for s in self.STEPS]
+        base = rp.plan_publish(self.STEPS, ok, [], chains)
+        assert "future_picks" in base["passed"] and base["failed"] == {}
+        failing = [{**r, "status": "failed"} if r["name"] == "04u_future_picks" else r for r in ok]
+        plan = rp.plan_publish(self.STEPS, failing, [], chains)
+        assert plan["failed"] == {"future_picks": ["step 04u_future_picks failed"]}
+        assert plan["passed"] == [c for c in base["passed"] if c != "future_picks"]
+        assert plan["restore"] == ["fact_draft_pick_future"]
+        assert plan["publish"] == [t for t in base["publish"] if t != "fact_draft_pick_future"]
+
+    def test_a_held_core_chain_does_not_hold_it(self):
+        chains = ec.chain_tables(ec.load_registry())
+        results = [{"name": s["name"], "status": "failed" if s["name"] == "01f_dim_season" else "ok"}
+                   for s in self.STEPS]
+        plan = rp.plan_publish(self.STEPS, results, [], chains)
+        assert "fantrax_core" in plan["failed"] and "future_picks" in plan["passed"]
+        assert "fact_draft_pick_future" in plan["publish"]
+
+    def test_a_step_that_exits_one_with_its_error_line_fails_and_holds_only_its_chain(self, tmp_path, monkeypatch):
+        stub = tmp_path / "stub_04u.py"
+        stub.write_text("import sys\nprint('[error] kind=season_missing count=1')\nsys.exit(1)\n", encoding="utf-8")
+        step = {**self._step(), "cmd": [rp.sys.executable, str(stub)]}
+        other = {"name": "03b_walterfootball", "cmd": [rp.sys.executable, "-c", "pass"],
+                 "phases": step["phases"], "needs": [], "chain": "rookie", "group": "rookie"}
+        steps = [step, other]
+        results = rp.run_steps(steps, "OFFSEASON", None, dry_run=False)
+        by_name = {r["name"]: r for r in results}
+        assert by_name["04u_future_picks"]["status"] == "failed"
+        assert by_name["03b_walterfootball"]["status"] == "ok"
+        plan = rp.plan_publish(steps, results, [], {"future_picks": ["fact_draft_pick_future"], "rookie": ["ra"]})
+        assert plan["failed"] == {"future_picks": ["step 04u_future_picks failed"]}
+        assert plan["restore"] == ["fact_draft_pick_future"] and plan["publish"] == ["ra"]
+
+
 class TestContractMoveStep:
     """02k publishes the commissioners' lists after the roster, in the core Chain (#545)."""
 
@@ -458,3 +601,61 @@ class TestContractMoveStep:
         assert ec.check_shrink(0, 90) is not None
         assert ec.check_shrink(0, 90, by_design=True) is None
         assert ec.check_shrink(10, 90, by_design=True) is None
+
+
+class TestSelectionNames:
+    """--steps and --group are checked before anything runs (#978)."""
+
+    def test_access_loads_alone_is_accepted(self):
+        only, groups, errors, notes = rp.check_selection(rp.ACCESS_STEP, None, None)
+        assert (only, groups, errors, notes) == ({rp.ACCESS_STEP}, None, [], [])
+
+    def test_spaces_around_a_name_are_dropped(self):
+        first, second = [s["name"] for s in rp.build_steps(None)[:2]]
+        only, groups, errors, _ = rp.check_selection(f" {first} , {second} ", " rookie ", None)
+        assert only == {first, second} and groups == {"rookie"} and errors == []
+
+    def test_an_unknown_step_lists_the_known_names(self):
+        _, _, errors, _ = rp.check_selection("no_such_step", None, None)
+        assert len(errors) == 1 and errors[0].startswith("--steps: unknown no_such_step; known: ")
+        assert rp.ACCESS_STEP in errors[0]
+
+    def test_an_unknown_group_lists_the_known_groups(self):
+        _, _, errors, _ = rp.check_selection(None, "rookie,nope", None)
+        assert errors == ["--group: unknown nope; known: injury, pre_season, regular_season, rookie"]
+
+    @pytest.mark.parametrize("raw", ["", "a,", ",", "01e_dim_nfl_players,,x"])
+    def test_an_empty_name_is_an_error(self, raw):
+        _, _, errors, _ = rp.check_selection(raw, None, None)
+        assert any(e.startswith("--steps: an empty name") for e in errors)
+
+    def test_a_step_the_profile_leaves_out_is_a_note_not_an_error(self):
+        name = next(s["name"] for s in rp.build_steps("dynasty")
+                    if s["name"] not in {t["name"] for t in rp.build_steps(None)})
+        only, _, errors, notes = rp.check_selection(name, None, None)
+        assert only == {name} and errors == []
+        assert notes == [f"{name} not built under --profile none, so not run"]
+
+    def test_a_known_step_outside_the_phase_is_named_and_not_run(self, capsys):
+        step = next(s for s in rp.build_steps(None) if s["phases"] == {"INSEASON"})
+        results = rp.run_steps([step], "OFFSEASON", {step["name"]}, True)
+        assert results == []
+        assert f"[skip] {step['name']} (not in OFFSEASON)" in capsys.readouterr().out
+
+    @pytest.fixture
+    def nothing_runs(self, monkeypatch):
+        def boom(*a, **k):
+            pytest.fail("the run started")
+        monkeypatch.setattr(rp, "resolve_storage_env", lambda *a, **k: "parquet")
+        monkeypatch.setattr(rp, "open_fantrax_session", boom)
+        monkeypatch.setattr(rp, "run_steps", boom)
+        monkeypatch.setattr(rp, "run_access_loads", boom)
+        monkeypatch.setattr(rp.etl_run_log, "RunLog", boom)
+
+    @pytest.mark.parametrize("argv", [["--steps", "no_such_step"], ["--group", "nope"],
+                                      ["--steps", "01e_dim_nfl_players,,"], ["--steps", ""]])
+    def test_a_bad_name_stops_the_run_with_exit_2_and_nothing_ran(self, nothing_runs, monkeypatch,
+                                                                  argv, capsys):
+        monkeypatch.setattr(sys, "argv", ["run_pipeline.py", *argv])
+        assert rp.main() == 2
+        assert "refused: " in capsys.readouterr().out

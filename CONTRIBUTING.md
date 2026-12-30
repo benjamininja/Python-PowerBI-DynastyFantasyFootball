@@ -40,7 +40,7 @@ owner says so on it:
 | `supabase/migrations/` | The merge applies it to the live database |
 | `.github/` | A workflow is a gate, and it can read the secrets |
 | `data/*.parquet` | The published snapshot. The pipeline's data PR writes it; a PR by hand carries only the file of a new table or of a dropped column, each made by a script ("How a schema change reaches the project", below), or of a manual-only table (one with no `chain:` in `docs/data_model.yml`) |
-| `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `.claude/` | Rule text, and the owner's agent set-up |
+| `CLAUDE.md` in any folder, `CONTRIBUTING.md`, `LICENSE`, `.claude/` | Rule text, and the owner's agent set-up |
 
 This is a written rule; the ruleset does not enforce it.
 
@@ -117,10 +117,10 @@ the six checks it waits for (named below), and merges that PR itself. Nothing is
 `main`, no ruleset or repository setting is changed and nothing is bypassed.
 This is deliberate and narrowly scoped: the orchestrator stages only the
 tracked parquet of the Chains that passed their steps and Gate checks (ADR-0008
-amendment, #115), restores a held Chain's parquet from `HEAD`, verifies every
-staged path matches `data/*.parquet` (aborts otherwise) and skips the commit
-entirely when nothing changed. One id-only exception (ADR-0008 amendment,
-#639): the `gsis_id` re-key belongs to the `nflverse` Chain and is all or
+amendment, #115), restores a held Chain's parquet from `HEAD`, verifies that
+every staged path is the file of a table this run publishes (aborts otherwise)
+and skips the commit entirely when nothing changed. One id-only exception
+(ADR-0008 amendment, #639): the `gsis_id` re-key belongs to the `nflverse` Chain and is all or
 nothing, so a table of a Chain that did not run or was held, put back to its
 published rows with only its id columns moved to the newest id, is staged with
 the `nflverse` Chain's link row, or neither is. It then commits to a new branch
@@ -308,20 +308,28 @@ Today's list:
   unless every count is zero. It refuses a login that is not `etl_writer` or
   that has BYPASSRLS or superuser.
 - `publish-contract-table`: `dim_contract` (#559).
-- `publish-pick-owners`: `fact_draft_pick_future`, read from Fantrax (#394).
+- `count-hand-load`, then `store-hand-load`: the monthly load of the league's
+  transaction history (#1006). The owner drags the two files saved from
+  Fantrax's Transactions history page into his private repository
+  `dynasty-hand-load`; `scripts/hand_load_files.py` brings the newest of each
+  to the runner, with the token of the GitHub App for that repository alone.
+  `scripts/hand_load.py` then prints counts and stores no transaction, though it
+  does refresh the current rosters in the database, and it stores the owner's
+  filled-in list of team names when there is one. The list goes back to the
+  private repository for the owner to fill in on GitHub. `store-hand-load`
+  stores the transactions. The run log is public: it holds counts, never a
+  file's name, a player or a team, and the Fantrax key goes to the two
+  hand-load steps alone.
 
 **On the owner's PC,** from the main checkout, with `ETL_STORAGE=postgres` and
 `SUPABASE_DB_URL` set (in the shell or in `.env`):
 
-- `.\run.ps1 -Store scripts\hand_load.py --from FOLDER` is the monthly load of
-  the league's transaction history (#1006). `FOLDER` holds the two files saved
-  from Fantrax's Transactions history page. It prints counts and stores no
-  transaction, though it does refresh the current rosters in the database, and
-  it stores the owner's filled-in list of team names when there is one. Add
-  `--write` to store the transactions.
 - `.\run.ps1 scripts\export_tables.py TABLE [TABLE ...] [--out DIR]` writes the
   named published tables from the database to `DIR` (an existing folder,
   default `data/`) through the same exporter the pipeline's publish step uses.
+- `.\run.ps1 -Store scripts\hand_load.py --from FOLDER [--write]` still runs the
+  same load there, for a person who has the store's settings and the two files
+  in `FOLDER`.
 
 ### Publishing a manual-only table (#616)
 

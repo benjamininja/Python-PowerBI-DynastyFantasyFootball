@@ -2624,3 +2624,32 @@ def test_etl_writer_still_reads_nothing_of_a_choice_before_its_deadline(choices)
     assert choices.execute("SELECT count(*) FROM app.contract_choices WHERE choice_kind = 'fa_keep'").fetchone()[0] == 0
     assert choices.execute("SELECT count(*) FROM app.contract_choices WHERE choice_kind = 'resign'").fetchone()[0] == 3
     choices.execute("RESET ROLE")
+
+
+def _poll_state_drop_sql():
+    (path,) = [p for p in (REPO / "supabase" / "migrations").glob("*.sql")
+               if "DROP TABLE ops.change_poll_state;" in p.read_text(encoding="utf-8")]
+    return path.read_text(encoding="utf-8")
+
+
+def _recreate_poll_state(conn, rows):
+    conn.execute("CREATE TABLE ops.change_poll_state (team_key text PRIMARY KEY, period integer)")
+    for i in range(rows):
+        conn.execute("INSERT INTO ops.change_poll_state (team_key, period) VALUES (%s, 1)", (f"T{i}",))
+
+
+def test_the_poll_state_table_is_gone_after_the_migrations(conn):
+    assert conn.execute("SELECT to_regclass('ops.change_poll_state')").fetchone()[0] is None
+
+
+def test_the_drop_of_the_poll_state_table_stops_on_a_table_with_one_row(conn):
+    _recreate_poll_state(conn, 1)
+    with pytest.raises(psycopg.errors.RaiseException, match="holds 1 row"):
+        conn.execute(_poll_state_drop_sql())
+    conn.rollback()
+
+
+def test_the_drop_of_the_poll_state_table_runs_on_an_empty_table(conn):
+    _recreate_poll_state(conn, 0)
+    conn.execute(_poll_state_drop_sql())
+    assert conn.execute("SELECT to_regclass('ops.change_poll_state')").fetchone()[0] is None

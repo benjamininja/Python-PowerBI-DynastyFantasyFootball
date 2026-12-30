@@ -263,6 +263,15 @@ def test_real_manifest_starting_values():
     ]
 
 
+def test_the_pick_owner_read_is_a_daily_step_of_its_own_chain_and_no_button():
+    by_id = {s["id"]: s for s in cs.load_yaml()["sources"]}
+    entry = by_id["fantrax_public_fxea"]
+    assert "04u_future_picks" in entry["cadence"] and "future_picks" in entry["cadence"]
+    assert "button" not in entry["cadence"].lower() and "publish-pick-owners" not in entry["cadence"]
+    assert entry["feeds"] == [{"notebook": "04u_fantrax_public_api.py", "table": "fact_draft_pick_future"}]
+    assert "publish-pick-owners" not in cs.SOURCES_MD.read_text(encoding="utf-8")
+
+
 def test_real_manifest_render_is_current():
     current = cs.SOURCES_MD.read_text(encoding="utf-8")
     assert cs.render_md(cs.load_yaml(), current) == current

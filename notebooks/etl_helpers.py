@@ -91,9 +91,6 @@ class LeagueConfig:
     rookie_class_year: int = 2027
     rookie_class_combine_end: str = "2027-03-08"
     rookie_class_draft_end: str = "2027-05-01"
-    trade_deadline: str = "2026-11-16"
-    resign_deadline: str = "2026-11-19"
-    final_period_end: str = "2027-01-07"
 
     def rookie_phase(self, on: "date | str") -> str:
         run_date = date.fromisoformat(on) if isinstance(on, str) else on
@@ -512,15 +509,26 @@ FANTRAX_LEAGUE_KEYS = {CFG.fantrax_league_id: CFG.football_league_key}
 FANTRAX_SPORT_LEAGUE_KEYS = {"NFL": CFG.football_league_key}
 
 
+class FantraxPublicError(RuntimeError):
+    # A RuntimeError with a `kind`, so a reader that must keep its log public
+    # (04u) can tell the four causes apart without printing the message:
+    # no_key (no key set up, or an empty one), refused (HTTP not 200 or an
+    # `error` body), no_answer (the request raised), unreadable (not JSON, not
+    # an object, the key in the body, a missing `expect` key).
+    def __init__(self, kind: str, message: str):
+        super().__init__(message)
+        self.kind = kind
+
+
 def fantrax_api_key_env(league_id: str | None, sport: str | None = None) -> str:
     # The name of the environment variable that holds the key for the league
     # read, or for the sport when a call names no league. Raises, naming no
     # value, when no league is known for it.
     league = FANTRAX_LEAGUE_KEYS.get(league_id) if league_id else FANTRAX_SPORT_LEAGUE_KEYS.get(sport)
     if not league:
-        raise RuntimeError("Fantrax public: no API key is set up for "
-                           + (f"league {league_id}" if league_id else f"sport {sport}")
-                           + "; add the league to FANTRAX_LEAGUE_KEYS in etl_helpers.py")
+        raise FantraxPublicError("no_key", "Fantrax public: no API key is set up for "
+                                 + (f"league {league_id}" if league_id else f"sport {sport}")
+                                 + "; add the league to FANTRAX_LEAGUE_KEYS in etl_helpers.py")
     return FANTRAX_API_KEY_ENV.format(league=league.upper())
 
 
@@ -538,9 +546,9 @@ def _fantrax_api_key(league_id: str | None, sport: str | None) -> str:
         import etl_run_log
         key = (etl_run_log.env_value(name) or "").strip()
     if not key:
-        raise RuntimeError(f"Fantrax public: the API key is not set. Set the environment variable {name} "
-                           "(a secret of the etl environment on the scheduled run) or put it in .env "
-                           "(a run by hand) and run again")
+        raise FantraxPublicError("no_key", f"Fantrax public: the API key is not set. Set the environment variable {name} "
+                                 "(a secret of the etl environment on the scheduled run) or put it in .env "
+                                 "(a run by hand) and run again")
     return key
 
 
@@ -557,29 +565,30 @@ def fantrax_public_get(method: str, league_id: str | None, expect: tuple = (),
     key = _fantrax_api_key(league_id, params.get("sport"))
     query = ({"leagueId": league_id} if league_id else {}) | params
 
-    def fail(message: str) -> RuntimeError:
-        return RuntimeError(message.replace(key, "<key>"))
+    def fail(kind: str, message: str) -> FantraxPublicError:
+        return FantraxPublicError(kind, message.replace(key, "<key>"))
 
     try:
         resp = _make_session(allowed_methods=("GET", "POST")).post(
             f"{FANTRAX_PUBLIC_API}/{method}", params=query, json=query | {"apiKey": key},
             headers={"User-Agent": FANTRAX_PUBLIC_UA}, timeout=timeout_sec)
     except requests.RequestException as e:
-        raise fail(f"Fantrax public {method}: request failed ({type(e).__name__})") from None
+        raise fail("no_answer", f"Fantrax public {method}: request failed ({type(e).__name__})") from None
     if resp.status_code != 200:
-        raise fail(f"Fantrax public {method}: HTTP {resp.status_code}")
+        raise fail("refused", f"Fantrax public {method}: HTTP {resp.status_code}")
     try:
         body = resp.json()
     except ValueError:
-        raise fail(f"Fantrax public {method}: body is not JSON") from None
+        raise fail("unreadable", f"Fantrax public {method}: body is not JSON") from None
     if not isinstance(body, dict) or "error" in body:
-        raise fail(f"Fantrax public {method}: error body "
+        raise fail("refused" if isinstance(body, dict) else "unreadable",
+                   f"Fantrax public {method}: error body "
                    f"({body.get('error') if isinstance(body, dict) else type(body).__name__})")
     if key in json.dumps(body):
-        raise fail(f"Fantrax public {method}: the response holds the API key; it is not returned or saved")
+        raise fail("unreadable", f"Fantrax public {method}: the response holds the API key; it is not returned or saved")
     missing = [k for k in expect if k not in body]
     if missing:
-        raise fail(f"Fantrax public {method}: body has no {missing}")
+        raise fail("unreadable", f"Fantrax public {method}: body has no {missing}")
     return body
 
 
@@ -714,16 +723,20 @@ def rookie_class_year(source_name: str) -> int:
 
 def repair_prospect_draft_year(prospects: pd.DataFrame, rankings: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     """`dim_rookie_prospect` with the class put right where it is wrong: a
-    prospect with no `gsis_id` whose rows in `fact_rookie_rankings` are all of
-    one `draft_year` takes that year as his own. A prospect with rows of two
-    classes, with none, or with a `gsis_id` is left as he is. Returns the frame
-    and how many prospects changed."""
+    prospect whose rows in `fact_rookie_rankings` are all of one `draft_year`
+    takes that year as his own. A prospect with rows of two classes or with
+    none is left as he is, and so is one whose `source` is `nflverse_combine`:
+    the combine a player took part in fixes his class, a ranking page does not.
+    Returns the frame and how many prospects changed."""
     if prospects is None or rankings is None or not len(prospects) or not len(rankings):
         return prospects, 0
     years = rankings.dropna(subset=["draft_year"]).groupby("player_key")["draft_year"].agg(["nunique", "first"])
     years = years[years["nunique"] == 1]["first"]
     want = prospects["player_key"].map(years)
-    free = prospects["gsis_id"].isna() | prospects["gsis_id"].astype(str).str.strip().eq("")
+    if "source" in prospects.columns:
+        free = ~prospects["source"].astype(str).str.strip().eq("nflverse_combine")
+    else:
+        free = pd.Series(True, index=prospects.index)
     wrong = free & want.notna() & prospects["draft_year"].ne(want)
     if not wrong.any():
         return prospects, 0
@@ -1965,6 +1978,17 @@ def scoring_period_on(day=None, periods: pd.DataFrame | None = None) -> pd.Serie
     if hit.empty:
         return None
     return hit.sort_values(["start_date", "period"]).iloc[0]
+
+
+def stamp_period(dates: pd.Series, periods: pd.DataFrame) -> pd.Series:
+    """The Scoring Period each date falls in: `start_date` <= date <
+    `end_date` (a period ends on the day the next one starts). Empty where
+    the date is missing or inside no period."""
+    days = pd.to_datetime(dates).dt.normalize()
+    out = pd.Series(pd.NA, index=dates.index, dtype="Int64")
+    for p in periods.itertuples():
+        out[(days >= p.start_date) & (days < p.end_date)] = p.period
+    return out
 
 
 class Week(NamedTuple):

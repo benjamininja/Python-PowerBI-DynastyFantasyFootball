@@ -57,6 +57,11 @@ def test_no_column_is_named_twice_in_one_entry(categories):
         assert len(names) == len(set(names)), entry
 
 
+def test_solo_tackles_count_a_tackle_with_an_assist_too(categories):
+    row = categories[categories["category_id"] == "3120"].iloc[0]
+    assert row["nflverse_columns"] == "def_tackles_solo+def_tackles_with_assist"
+
+
 def test_the_groups_are_the_seven_in_order(categories):
     assert set(categories["category_group"]) <= set(GROUPS)
     order = dict(zip(categories["category_group"], categories["group_sort_order"]))

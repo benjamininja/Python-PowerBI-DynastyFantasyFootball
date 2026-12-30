@@ -34,6 +34,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(hl, "TEAM_NAMES", names)
     monkeypatch.setenv("ETL_STORAGE", "postgres")
     monkeypatch.setenv("SUPABASE_DB_URL", "postgres://made-up")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     calls = []
     fail = {}
 
@@ -225,6 +226,43 @@ class TestEnd:
         assert "1 team name(s) need a team id" in out
         assert str(world.names.resolve()) in out and f'code "{world.names.resolve()}"' in out
         assert "stores them" not in out
+
+    def test_on_the_runner_the_end_names_the_list_in_the_private_repository_and_the_option(self, world, capsys,
+                                                                                         monkeypatch):
+        both(world)
+        world.names.parent.mkdir()
+        world.names.write_text(
+            "name,reason,fantrax_team_id\n"
+            f"{SECRET_NAME},not_found,\n"
+            "Other Madeup,guess_90,\n", encoding="utf-8")
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+        hl.main(["--from", str(world.inbox)])
+        out = capsys.readouterr().out
+        assert "1 team name(s) need a team id" in out
+        assert "review_team_names.csv in the private repository" in out
+        assert "count-hand-load again" in out
+        assert "run.ps1" not in out and "code " not in out and str(world.names.resolve()) not in out
+        assert SECRET_NAME not in out
+
+    def test_on_the_runner_with_no_name_waiting_the_end_names_the_store_option(self, world, capsys, monkeypatch):
+        both(world)
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+        hl.main(["--from", str(world.inbox)])
+        out = capsys.readouterr().out
+        assert "start Owner steps with store-hand-load" in out
+        assert "run.ps1" not in out and "--write" not in out
+
+    def test_on_the_runner_a_written_load_ends_as_on_the_pc(self, world, capsys, monkeypatch):
+        both(world)
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+        hl.main(["--from", str(world.inbox), "--write"])
+        assert "next Daily Run publishes it" in capsys.readouterr().out
+
+    def test_a_value_other_than_true_leaves_the_pcs_end(self, world, capsys, monkeypatch):
+        both(world)
+        monkeypatch.setenv("GITHUB_ACTIONS", "false")
+        hl.main(["--from", str(world.inbox)])
+        assert "run.ps1 -Store" in capsys.readouterr().out
 
     def test_no_printed_line_holds_a_name(self, world, capsys):
         both(world)

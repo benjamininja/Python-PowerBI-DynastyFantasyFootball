@@ -132,6 +132,6 @@ Built + merged (PR #15) against the live Riddell capture. Resolutions of the
   the Sheet (it had inferred the right mappings; re-running 01c also fixed drifted
   team names, e.g. A08's stale "Metallica").
 - **Pick horizon = current + 2** (2026/2027/2028) confirmed; `dim_season` seeds 3
-  rows. Forward-year picks (2027/2028) and the `original_owner` backfill both await
-  the `draftPicks.go` capture.
+  rows. Forward-year picks (2027/2028) are in `fact_draft_pick_future`, each with
+  its original owner, read daily ([ADR-0006](0006-draft-pick-ownership-and-trades.md)).
 - **Pick valuation** still deferred (v1 = inventory only) — unchanged.

@@ -82,8 +82,29 @@ class TestTeamCap:
         assert row["minors_salary"] == 5.0
 
     def test_cap_room_this_season(self):
-        assert table().loc[(THIS, "A01"), "cap_room"] == 300.0 - 70.0 - 10.0 - 7.0
+        assert table().loc[(THIS, "A01"), "cap_room"] == 300.0 + 7.0 - 70.0 - 10.0
         assert table().loc[(THIS, "B01"), "cap_room"] == 260.0
+
+    def test_a_bought_tier_raises_this_seasons_room_by_its_size(self):
+        bought = TEAMS.assign(reinvestment_cap=[7, 0])
+        none = TEAMS.assign(reinvestment_cap=[0, 0])
+        with_tier = cap.team_cap(ROSTER, DEAD, bought, CONTRACTS, SEASONS).set_index(["season_id", "team_key"])
+        without = cap.team_cap(ROSTER, DEAD, none, CONTRACTS, SEASONS).set_index(["season_id", "team_key"])
+        assert with_tier.loc[(THIS, "A01"), "cap_room"] - without.loc[(THIS, "A01"), "cap_room"] == 7.0
+        assert with_tier.loc[(THIS, "A01"), "reinvestment_cap"] == 7.0
+        assert with_tier.loc[(THIS, "A01"), "original_cap"] == 300.0
+        assert with_tier.loc[(THIS, "A01"), "charged_salary"] == without.loc[(THIS, "A01"), "charged_salary"]
+
+    def test_a_tier_on_the_dimension_never_reaches_next_seasons_row(self):
+        t = table()
+        assert t.loc[(NEXT, "A01"), "cap_room"] == 300.0 - 85.0 - 8.0
+        assert t.loc[(NEXT, "A01"), "reinvestment_cap"] == 0.0
+
+    def test_with_no_tier_bought_every_room_is_the_cap_less_salaries_and_dead_money(self):
+        none = TEAMS.assign(reinvestment_cap=[0, 0])
+        t = cap.team_cap(ROSTER, DEAD, none, CONTRACTS, SEASONS).set_index(["season_id", "team_key"])
+        assert t.loc[(THIS, "A01"), "cap_room"] == 300.0 - 70.0 - 10.0
+        assert t.loc[(THIS, "B01"), "cap_room"] == 260.0
 
     def test_next_season_counts_every_carried_contract_with_no_slot_exempt(self):
         row = table().loc[(NEXT, "A01")]
@@ -128,7 +149,7 @@ class TestTeamCap:
     def test_no_dead_money_charged_yet_means_nobody_owes(self):
         t = table(dead=pd.DataFrame(columns=["team_key", "season_id", "dead_money"]))
         assert t["dead_money"].tolist() == [0.0, 0.0, 0.0, 0.0]
-        assert t.loc[(THIS, "A01"), "cap_room"] == 300.0 - 70.0 - 7.0
+        assert t.loc[(THIS, "A01"), "cap_room"] == 300.0 + 7.0 - 70.0
         assert t.loc[(NEXT, "A01"), "cap_room"] == 300.0 - 85.0
 
 
@@ -260,7 +281,7 @@ class TestMain:
         _, raw = env
         t = run(raw)
         assert t["fantrax_salary_remaining"].isna().all()
-        assert t.loc[(THIS, "A01"), "cap_room"] == 213.0
+        assert t.loc[(THIS, "A01"), "cap_room"] == 227.0
 
     def test_a_file_with_no_standings_is_skipped(self, env):
         _, raw = env
@@ -280,7 +301,7 @@ class TestMain:
         t = run(raw)
         assert t["fantrax_salary_remaining"].isna().all()
         assert t["fantrax_captured_at"].isna().all()
-        assert t.loc[(THIS, "A01"), "cap_room"] == 213.0
+        assert t.loc[(THIS, "A01"), "cap_room"] == 227.0
         assert "standings not read" in capsys.readouterr().out
 
     def test_a_truncated_file_falls_back_to_the_last_good_one(self, env):
@@ -305,7 +326,7 @@ class TestMain:
         assert etl_checks.schema_errors(entry, {c: str(d) for c, d in stored.dtypes.items()}) == []
 
 
-def published(amount_a=213.0 + 7.0 - 32.0, amount_b=260.0, fantrax_at=READ):
+def published(amount_a=227.0 - 7.0 - 32.0, amount_b=260.0, fantrax_at=READ):
     """The table with Fantrax's number; the defaults agree with ours on its
     basis: A01 is 300 - 70 - 32 - 10, B01 is 300 - 40."""
     newest = (Path("x"), {"captured_at": fantrax_at, "period": 6,
@@ -392,7 +413,7 @@ class TestSalaryRemainingCheck:
         assert sr_findings(published()) == []
 
     def test_cap_room_alone_would_not_agree(self):
-        # The IR add-back and the reinvestment charge are what separate the two.
+        # The IR add-back and the reinvestment cap are what separate the two.
         row = published().set_index(["season_id", "team_key"]).loc[(THIS, "A01")]
         assert row["cap_room"] != row["fantrax_salary_remaining"]
 
@@ -491,6 +512,22 @@ class TestTeamCapGate:
         t.loc[0, "cap_room"] += 1.0
         assert any("cap_room" in e for e in self.errors(t))
 
+    def test_a_table_with_a_bought_tier_passes_when_it_adds_the_tier(self):
+        teams = self.TEAMS_28.assign(reinvestment_cap=[5] + [0] * 27)
+        t = ft.with_fantrax(cap.team_cap(self.ROSTER_28, self.DEAD_28, teams, CONTRACTS, SEASONS),
+                            self.ROSTER_28, None, teams)
+        assert t.loc[(t["team_key"] == "T00") & t["is_current_season"], "cap_room"].item() == 300.0 + 5.0 - 10.0 - 10.0
+        assert etl_checks.team_cap_errors(t, self.ROSTER_28, self.DEAD_28, teams, CONTRACTS, SEASONS) == []
+
+    def test_a_table_that_still_subtracts_a_bought_tier_fails(self):
+        teams = self.TEAMS_28.assign(reinvestment_cap=[5] + [0] * 27)
+        t = ft.with_fantrax(cap.team_cap(self.ROSTER_28, self.DEAD_28, teams, CONTRACTS, SEASONS),
+                            self.ROSTER_28, None, teams)
+        now = t["is_current_season"] & (t["team_key"] == "T00")
+        t.loc[now, "cap_room"] -= 2 * 5.0
+        errors = etl_checks.team_cap_errors(t, self.ROSTER_28, self.DEAD_28, teams, CONTRACTS, SEASONS)
+        assert any("cap_room" in e for e in errors)
+
     @pytest.mark.parametrize("col", cap.TEAM_CAP_FIGURES)
     def test_a_null_figure_fails(self, col):
         t = self.table()
@@ -542,3 +579,30 @@ class TestTeamCapGate:
     def test_it_is_registered_as_a_gate(self):
         dc = next(d for d in etl_checks.DOMAIN_CHECKS if d.name == "team_cap")
         assert (dc.tier, dc.table) == ("gate", "fact_team_cap")
+
+
+class TestPublishedSnapshot:
+    """#980: with no tier bought (the column is 0 for every team) the cap
+    table recomputed from the published tables is the published one."""
+
+    def tables(self):
+        names = ("fact_fantasy_teams", "fact_dead_money", "dim_fantasy_teams",
+                 "dim_contract", "dim_season", "fact_team_cap")
+        return {n: pd.read_parquet(REPO / "data" / f"{n}.parquet") for n in names}
+
+    def test_no_team_has_bought_a_tier(self):
+        assert (self.tables()["dim_fantasy_teams"]["reinvestment_cap"] == 0).all()
+
+    def test_every_figure_is_the_published_one(self):
+        t = self.tables()
+        want = cap.team_cap(t["fact_fantasy_teams"], t["fact_dead_money"], t["dim_fantasy_teams"],
+                            t["dim_contract"], t["dim_season"]).set_index(["season_id", "team_key"])
+        got = t["fact_team_cap"].set_index(["season_id", "team_key"]).loc[want.index]
+        for col in cap.TEAM_CAP_FIGURES:
+            pd.testing.assert_series_equal(want[col], got[col], check_exact=True, check_names=False)
+
+    def test_the_gate_passes_on_the_published_table(self):
+        t = self.tables()
+        assert etl_checks.team_cap_errors(t["fact_team_cap"], t["fact_fantasy_teams"],
+                                          t["fact_dead_money"], t["dim_fantasy_teams"],
+                                          t["dim_contract"], t["dim_season"]) == []
