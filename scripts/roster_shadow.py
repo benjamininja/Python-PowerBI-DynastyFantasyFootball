@@ -13,22 +13,25 @@ and writes one capture to `ops.fact_roster_capture` through `etl.write_table`
 (mode upsert, on the table's key): every rostered copy, and every copy the newest
 earlier capture holds on a team, or with no team and a pool status other than FA,
 that is on no roster now. A copy on no roster has an empty `team_key` and the
-status of the league reply (empty where that reply does not list him). Nothing is
-ever deleted, and the same replies twice add no row.
+status of the league reply (empty where that reply does not list him, or lists him
+with no status; a line counts the second). Nothing is ever deleted, and the same
+replies twice add no row.
 
 A reply that is missing, has no `captured_at` stamp or is stamped before `--since`
 is not of this run: nothing is written, one line names the reply, and the step
 passes. A reply that cannot be read (a team of `dim_fantasy_teams` lacking, a
-player on two teams of a Conference, a division no team maps to a Conference,
-another shape, a day no `dim_season` span holds) writes nothing and the step
-fails, naming the fault and a count.
+player listed twice in a Conference, on one team or two, a division no team maps
+to a Conference, a Conference in which no listed player has a status, an empty
+division included, another shape, a day no `dim_season` span holds) writes nothing
+and the step fails, naming the fault and a count.
 
 `season_id` is the `dim_season` season of `capture_date`, never the season a reply
 names. ADR-0024's season hold does not stop a capture; where the league reply's
 season is not the capture's, a line says so.
 
 Every line this script prints starts with `[shadow]` and holds counts only: never
-a name, an id or a row value, since the run's log is public. It exits 0 when it
+a name, an id or a row value, since the run's log is public. A pool status of one to
+four capital letters is printed as served, any other text as "other text". It exits 0 when it
 wrote or had nothing of this run to read, 1 on a fault.
 """
 import argparse
