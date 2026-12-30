@@ -1,6 +1,7 @@
 """The made-up people, rows and fake backend of the Contracts page's browser tests (#868).
 
-Everything here is invented: three signed-in people (one team, two teams, none), four teams
+Everything here is invented: signed-in people (one team, two teams, none, and three with a role and no
+team: a commissioner, a commissioner of another league and the app admin), four teams
 with their players, moves and cap figures, and the choice rows. FakeBackend answers the Data
 API reads the page makes, as the one backend would for each person: it holds each person's
 teams, the window and the choice and sharing rows, and shows a choice row only as the policies
@@ -19,7 +20,14 @@ from urllib.parse import parse_qs, urlparse
 SEASON = "2026-2027"
 KIND = "fa_keep"
 
-PEOPLE = {"owner": ["T1"], "two": ["T1", "T2"], "stranger": []}
+# "stranger" is the guest: signed in, no team and no role. A commissioner or the app admin owns no team here, and
+# "elsewhere" is a commissioner of another league only (#1107).
+PEOPLE = {"owner": ["T1"], "two": ["T1", "T2"], "stranger": [], "commissioner": [], "elsewhere": [], "admin": []}
+ROLES = {
+    "commissioner": [{"role": "commissioner", "league_key": "football"}],
+    "elsewhere": [{"role": "commissioner", "league_key": "other"}],
+    "admin": [{"role": "app_admin", "league_key": "*"}],
+}
 UIDS = {person: f"00000000-0000-0000-0000-0000000007{n:02d}" for n, person in enumerate(PEOPLE, start=1)}
 
 NEXT = "2027-2028"
@@ -302,6 +310,8 @@ class FakeBackend:
     def _read(self, table, query):
         if table == "my_teams":
             return [{"team_key": t} for t in sorted(self.mine)]
+        if table == "my_roles":
+            return [dict(r) for r in ROLES.get(self.person, [])]
         if table == "choice_windows":
             return list(self.windows.values())
         wanted = query.get("season_id", f"eq.{SEASON}").removeprefix("eq.")
