@@ -148,6 +148,35 @@ class TestFetchFiles:
         assert (gh.out / (CLAIMS + "20261122_1500.csv")).read_bytes() == CLAIM_BODY
         assert not (gh.out / (CLAIMS + "20261122_0900.csv")).exists()
 
+    def test_two_files_of_a_view_with_the_same_time_are_refused_and_not_chosen_by_name(self, gh, capsys):
+        both(gh)
+        gh.add(CLAIMS + "20261122.csv", csv_of("CLAIM_DROP", "old"), at="2026-11-22T20:05:00Z")
+        gh.add(CLAIMS + "20261122 (1).csv", CLAIM_BODY, at="2026-11-22T20:05:00Z")
+        assert fetch(gh) == 1
+        out = capsys.readouterr().out
+        assert "2 Claims+Drops files share the newest time 20261122_1405" in out
+        assert "leave only the right one" in out
+        assert not gh.out.exists() and not gh.names.exists()
+        assert not [c for c, _ in gh.calls if any("raw+json" in a for a in c)]
+        assert_no_data(out)
+
+    def test_two_typed_files_of_a_view_with_the_same_time_are_refused_too(self, gh, capsys):
+        gh.add(TRADES + "20261122_0931.csv", TRADE_BODY)
+        gh.add(TRADES + f"{LEAGUE}-20261122_0931.csv", TRADE_BODY)
+        gh.add(CLAIMS + "20261122_0930.csv", CLAIM_BODY)
+        assert fetch(gh) == 1
+        out = capsys.readouterr().out
+        assert "2 Trade files share the newest time 20261122_0931" in out
+        assert_no_data(out)
+
+    def test_an_older_tie_does_not_stop_the_newest_file(self, gh):
+        gh.add(CLAIMS + "20261001.csv", csv_of("CLAIM_DROP", "a"), at="2026-10-01T20:00:00Z")
+        gh.add(CLAIMS + "20261001 (1).csv", csv_of("CLAIM_DROP", "b"), at="2026-10-01T20:00:00Z")
+        gh.add(CLAIMS + "20261122_0930.csv", CLAIM_BODY)
+        gh.add(TRADES + "20261122_0931.csv", TRADE_BODY)
+        assert fetch(gh) == 0
+        assert (gh.out / (CLAIMS + "20261122_0930.csv")).read_bytes() == CLAIM_BODY
+
     def test_the_names_go_into_the_url_percent_encoded(self, gh):
         both(gh)
         fetch(gh)

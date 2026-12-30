@@ -112,7 +112,12 @@ def newest(repo: str, names: list[str], view: str) -> tuple[str, str, str, int]:
             stamped.append((f"{typed.group(1)}_{typed.group(2)}", name, "the file name"))
         else:
             stamped.append((committed_stamp(repo, name), name, "the time of its last commit, Central"))
-    stamp, name, origin = max(stamped, key=lambda item: (item[0], item[1]))
+    stamp = max(item[0] for item in stamped)
+    newest_ones = [item for item in stamped if item[0] == stamp]
+    if len(newest_ones) > 1:
+        raise Refusal(f"{len(newest_ones)} {label} files share the newest time {stamp}, so the newer one "
+                      f"cannot be told: leave only the right one in the private repository")
+    _, name, origin = newest_ones[0]
     return name, stamp, origin, len(found)
 
 
