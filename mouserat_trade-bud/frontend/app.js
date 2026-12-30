@@ -386,10 +386,10 @@ function renderSignedOut(errorCode) {
   show("signed-out");
   const message = el("signin-error");
   if (errorCode === "provider_email_needs_verification") {
-    message.textContent = "Discord has not verified your email. Follow the link in the verification email, then sign in again.";
+    message.textContent = "Discord has not verified your email. Verify it in Discord's settings, then sign in again.";
     message.hidden = false;
   } else if (errorCode) {
-    message.textContent = "The sign-in did not finish. Try again.";
+    message.textContent = "The sign-in did not finish. Try again. If you opened this page inside Discord, open it in your phone's browser and sign in there. Also check that your Discord account has a verified email.";
     message.hidden = false;
   } else {
     message.hidden = true;
@@ -471,7 +471,7 @@ function paintReader() {
     body.appendChild(list);
   } else if (!ownsTeam(read)) {
     body.appendChild(node("h2", "You have no team here"));
-    body.appendChild(node("p", "You are signed in, but your Discord account has no team and no role in this league. You can read the overview. Do you own a team? Ask a commissioner to link this Discord account to it."));
+    body.appendChild(node("p", "You are signed in, but your Discord account has no team and no role in this league. You can read the overview. Do you own a team? Ask a commissioner to link this Discord account to it. Check that you used the Discord account you gave the commissioner."));
   }
   const others = otherRoles(read);
   if (others.length > 0) {

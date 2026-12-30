@@ -182,7 +182,7 @@ All of these are what the page does today.
 - **No team and no role.** `app.html` reads "You have no team here": "You are signed
   in, but your Discord account has no team and no role in this league. You can read
   the overview. Do you own a team? Ask a commissioner to link this Discord account
-  to it." The dates and the table stay.
+  to it. Check that you used the Discord account you gave the commissioner." The dates and the table stay.
   (`test_app_page_browser.py` `test_each_person_signed_in_sees_their_own_roles_and_nothing_more`,
   the person with no role).
 - **The roles cannot be read.** The panel says "Your roles could not be read.
@@ -202,9 +202,11 @@ All of these are what the page does today.
   `test_a_failed_read_says_the_contracts_could_not_be_read_and_never_looks_empty`,
   `test_a_file_the_page_cannot_use_shows_as_failed` and
   `test_a_getsession_that_fails_shows_the_error_and_neither_loading_nor_sign_in`.
-- **The sign-in does not finish.** "The sign-in did not finish. Try again." after
+- **The sign-in does not finish.** "The sign-in did not finish. Try again. If you opened
+  this page inside Discord, open it in your phone's browser and sign in there. Also
+  check that your Discord account has a verified email." after
   a callback that cannot be exchanged, or "Discord has not verified your email.
-  Follow the link in the verification email, then sign in again." The address is
+  Verify it in Discord's settings, then sign in again." The address is
   cleaned in both.
   Test: `test_app_page_browser.py`
   `test_a_callback_whose_code_cannot_be_exchanged_says_the_sign_in_did_not_finish`

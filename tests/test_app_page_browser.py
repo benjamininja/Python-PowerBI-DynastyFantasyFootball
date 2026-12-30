@@ -41,7 +41,12 @@ FOR_OWNERS = "As an owner: read every team, use Trade-Bud, and keep or let go yo
 FOR_COMMISSIONER = "As a commissioner: settle the review queue."
 FOR_ADMIN = "As an app admin: settle the review queue."
 NO_TEAM_TEXT = ("You are signed in, but your Discord account has no team and no role in this league. You can read "
-                "the overview. Do you own a team? Ask a commissioner to link this Discord account to it.")
+                "the overview. Do you own a team? Ask a commissioner to link this Discord account to it. "
+                "Check that you used the Discord account you gave the commissioner.")
+SIGNIN_DID_NOT_FINISH = ("The sign-in did not finish. Try again. If you opened this page inside Discord, open it in "
+                         "your phone's browser and sign in there. Also check that your Discord account has a "
+                         "verified email.")
+SIGNIN_UNVERIFIED = "Discord has not verified your email. Verify it in Discord's settings, then sign in again."
 HEADINGS = {
     "commissioner": ["What you can do"], "app_admin": ["What you can do"],
     "owner": ["Your teams", "What you can do"], "no_role": ["You have no team here"],
@@ -311,7 +316,7 @@ def test_a_callback_whose_code_cannot_be_exchanged_says_the_sign_in_did_not_fini
     page = context.new_page()
     page.goto(f"{site}?code=made-up-code")
     page.wait_for_selector(SIGNED_OUT)
-    assert "did not finish" in page.locator("#signin-error").text_content()
+    assert page.locator("#signin-error").text_content() == SIGNIN_DID_NOT_FINISH
     assert urlparse(page.url).query == ""
 
 
@@ -338,7 +343,7 @@ def test_an_unverified_discord_email_is_told_to_verify_and_the_address_is_cleane
     page.goto(f"{site}?error=server_error&error_code=provider_email_needs_verification"
               "&error_description=made-up")
     page.wait_for_selector(SIGNED_OUT)
-    assert "verification email" in page.locator("#signin-error").text_content()
+    assert page.locator("#signin-error").text_content() == SIGNIN_UNVERIFIED
     assert urlparse(page.url).query == ""
 
 
@@ -843,11 +848,11 @@ def test_the_message_of_a_sign_in_that_did_not_finish_stays_when_the_file_arrive
     page.goto(site)
     page.wait_for_selector(SIGNED_OUT)
     page.evaluate("document.dispatchEvent(new CustomEvent('desk:signin-failed'))")
-    assert page.locator("#signin-error").text_content() == "The sign-in did not finish. Try again."
+    assert page.locator("#signin-error").text_content() == SIGNIN_DID_NOT_FINISH
     held[0].fulfill(status=200, json=OVERVIEW)
     page.locator("#league-table tbody tr").first.wait_for()
     assert page.locator("#signin-error").is_visible()
-    assert page.locator("#signin-error").text_content() == "The sign-in did not finish. Try again."
+    assert page.locator("#signin-error").text_content() == SIGNIN_DID_NOT_FINISH
 
 
 def test_a_failed_read_of_the_file_says_so_and_the_panel_of_the_reader_still_works(tab, site, people):
@@ -881,6 +886,17 @@ def test_at_390_pixels_nothing_scrolls_sideways_and_every_button_is_44_pixels_hi
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
+def test_at_390_pixels_the_longest_sign_in_message_does_not_scroll_the_page_sideways(tab, site):
+    context, _, _ = tab
+    page = context.new_page()
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.goto(f"{site}?code=made-up-code")
+    page.wait_for_selector(SIGNED_OUT)
+    assert page.locator("#signin-error").text_content() == SIGNIN_DID_NOT_FINISH
+    assert page.locator("#signin-error").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
 def test_the_dates_and_the_table_show_while_the_roles_are_still_being_read(tab, site, people):
     context, _, _ = tab
     context.route(f"{BACKEND}/rest/v1/**", lambda route: None)
@@ -898,11 +914,11 @@ def test_a_click_on_the_players_filter_keeps_the_message_of_a_sign_in_that_did_n
     page = context.new_page()
     page.goto(f"{site}?code=made-up-code")
     page.wait_for_selector(SIGNED_OUT)
-    assert "did not finish" in page.locator("#signin-error").text_content()
+    assert page.locator("#signin-error").text_content() == SIGNIN_DID_NOT_FINISH
     page.locator("#league-table tbody tr").first.wait_for()
     page.click("#set-all")
     assert page.locator("#signed-out").is_visible()
-    assert "did not finish" in page.locator("#signin-error").text_content()
+    assert page.locator("#signin-error").text_content() == SIGNIN_DID_NOT_FINISH
 
 
 def test_a_click_on_the_players_filter_keeps_the_line_of_a_library_that_did_not_load(tab, site):
