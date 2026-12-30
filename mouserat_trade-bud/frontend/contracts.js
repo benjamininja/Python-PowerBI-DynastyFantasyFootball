@@ -24,13 +24,38 @@ const NOT_SAVED = "The choice was not saved. The window may be closed or the sav
 const NEXT_SEASON_OWN = "Next season counts the contracts already set for it. The line below takes off the free agents you keep.";
 const NEXT_SEASON_OTHER = "Next season counts the contracts already set for it, and no free agents yet.";
 const NEXT_SEASON_PUBLISHED = "Next season counts the contracts already set for it. The line below takes off the free agents kept.";
-const POOL = "Returns to the free agent pool after this season.";
 const DECISION_WORDS = {
-  kept: ["Kept.", "On an X contract next season."],
-  let_go: ["Let go.", POOL],
-  no_choice: ["No choice made.", POOL],
-  not_applicable: ["N/A: claimed after the deadline.", POOL],
+  kept: "Kept",
+  let_go: "Let go",
+  no_choice: "No choice made",
+  not_applicable: "N/A: claimed after the deadline",
 };
+const KEPT_LABEL = "X";
+const TO_DECIDE = "To decide";
+const SAVED = "Saved.";
+const MILLION = 1000000;
+const LINEUP_ORDER = ["Starter", "Bench", "IR", "Minors"];
+const OTHER = "Other";
+const FIRST_MARK = "*";
+const DUE_NOW = "Due now";
+const NO_GAME_COUNT = "No game count yet";
+const FANTRAX_PLAYER = "https://www.fantrax.com/player";
+const SIDE_NAMES = { offense: "Offense", defense: "Defense" };
+const DECISION_FILTERS = {
+  all: { key: "all", name: "All" },
+  to_decide: { key: "to_decide", name: "To decide" },
+  kept: { key: "kept", name: "Kept" },
+  let_go: { key: "let_go", name: "Let go" },
+};
+const CONTRACT_FILTERS = [
+  { key: "all", name: "All" },
+  { key: "free_agents", name: "Free agents" },
+  { key: "contracts", name: "Contracts" },
+  { key: "minors", name: "Minors" },
+];
+const NO_PLAYERS = "No players on this roster.";
+const NO_MATCH = "No player matches";
+const FIRST_SORT = { player: "asc", position: "asc", age: "asc", lineup: "asc", contract: "asc", seasons: "desc", salary: "desc", team: "asc" };
 const OFF_THE_ROSTER = ["let_go", "no_choice", "not_applicable"];
 const DECISION_GROUPS = [
   ["kept", "kept"],
@@ -79,19 +104,19 @@ const HELP = {
     name: "dead money",
     text: "Cap still charged for players dropped earlier. Each charge is listed under Dead money by drop on a team's own view.",
   },
-  label: {
-    name: "the label",
-    text: "The contract the player is on. Minor is the stage before 1st. FA is a free-agent pickup that is kept or let go. X and 6th can be tagged or expire at season's end; a Tag expires at season's end.",
-  },
-  price: {
-    name: "the price",
-    text: "What the player would cost next season if kept, from the league's price list. A free agent counts in next season only once kept.",
-  },
-  bar: {
-    name: "the salary bar",
-    text: "The lowest, median and highest salary at this position in the league now. The mark is this card's price: the salary now, or for a free agent the price if kept.",
-  },
 };
+// What the columns mean: the texts of the table's columns (one closed section, as on the front page).
+const TERMS = [
+  ["Player", "Opens the row: the salary range at his position, the price if kept and the reason of a move. The name opens his full profile in Fantrax."],
+  ["Lineup", "Where Fantrax has him on the roster: Starter, Bench, IR or Minors."],
+  ["Contract", "The contract the player is on. Minor is the stage before 1st. FA is a free-agent pickup that is kept or let go. X and 6th can be tagged or expire at season's end; a Tag expires at season's end."],
+  ["Seasons", "The seasons the contract runs, this one counted. A free agent counts 1 until he is kept, then 2 (this season and the next on an X contract), and shows a dash once he is let go. A choice that the reader may not see counts 1. A Minor shows 3*: his three seasons start when he moves to 1st."],
+  ["Salary", "The salary now. Amounts are rounded to $0.1M; the cap table holds the exact figures."],
+  ["Next season", "What the player is expected to hold next season. A free agent shows X and the price if kept, from the league's price list; once kept, X and the price; once let go, Not on the roster. After the deadline it is the published row: its label and salary, Not on the roster, Check by hand or No price yet. A move can change the label: the note Follows today's contract says so."],
+  ["Decision", "A free agent pickup: Keep or Let go for an own team in an open window. The choice of another team stays private until the deadline, unless that team shares it. After the deadline: Kept (on an X contract next season), Let go or No choice made (returns to the free agent pool after this season), N/A: claimed after the deadline, Check by hand or Choices are being published. A Minor shows the NFL games he has played, then the move: the commissioners make it."],
+  ["Salary range", "The lowest, median and highest salary at this position in the league now. The mark is the player's price: the salary now, or for a free agent the price if kept."],
+  ["A game", "A regular-season game with a snap, counted from nflverse."],
+];
 
 const client = Desk.client;
 
@@ -262,8 +287,12 @@ const state = {
   sharing: new Map(),
   mine: new Set(),
   view: MINE,
-  expanded: new Set(),
-  filter: "all",
+  open: new Set(),
+  decision: "all",
+  contract: "all",
+  selected: new Set(),
+  sort: { key: null, dir: "asc" },
+  frozen: null,
   search: "",
   pinned: new Set(),
   listEpoch: 0,
@@ -494,29 +523,46 @@ function decisionGroup(team, player) {
   return saved === "let_go" ? "let_go" : "waiting";
 }
 
-function publishedChoiceLine(line, row) {
-  const decision = knownDecision(row);
-  const said = decision ? DECISION_WORDS[decision] : null;
-  const action = typeof row.action === "string" ? row.action.trim() : "";
-  const shown = node("span", said ? said[0] : action || CHECK_BY_HAND, "choice-shown");
-  shown.dataset.decision = decision || "check";
-  line.appendChild(shown);
-  if (said) {
-    line.appendChild(node("span", said[1], "choice-after"));
+// The choice the reader may see: an own team's, a team's that shares, and after the deadline whatever the database gives.
+function readableChoice(team, player) {
+  const saved = state.choices.get(choiceKey(team.team_key, player.scorer_id, FA_KIND));
+  const known = saved === "keep" || saved === "let_go" ? saved : null;
+  if (isClosedForGood()) {
+    return known;
   }
-  return line;
+  return state.mine.has(team.team_key) || state.sharing.get(team.team_key) === true ? known : null;
 }
 
-function choiceLine(team, player) {
-  const own = state.mine.has(team.team_key);
-  const saved = state.choices.get(choiceKey(team.team_key, player.scorer_id, FA_KIND));
-  const words = Object.prototype.hasOwnProperty.call(CHOICE_WORDS, saved) ? CHOICE_WORDS[saved] : null;
-  const line = node("div", null, "choice");
-  line.appendChild(node("span", "Keep or let go:", "choice-title"));
-  line.appendChild(document.createTextNode(" "));
+// kept, let_go, no_choice, not_applicable, check or waiting for a copy that has a decision the reader may see; else null.
+function decisionOf(team, player) {
+  if (!hasDecision(player)) {
+    return null;
+  }
+  if (isClosedForGood()) {
+    return decisionGroup(team, player);
+  }
+  const saved = readableChoice(team, player);
+  return saved === "keep" ? "kept" : saved === "let_go" ? "let_go" : null;
+}
+
+// The Decision cell of a copy with a decision: the choice buttons of an own team in an open window, else the words.
+function choicePart(team, player, wrap) {
   const row = publishedRow(player);
   if (row) {
-    return publishedChoiceLine(line, row);
+    const decision = knownDecision(row);
+    const action = typeof row.action === "string" ? row.action.trim() : "";
+    const shown = node("span", decision ? DECISION_WORDS[decision] : action || CHECK_BY_HAND, "choice-shown");
+    shown.dataset.decision = decision || "check";
+    wrap.appendChild(shown);
+    return;
+  }
+  const saved = state.choices.get(choiceKey(team.team_key, player.scorer_id, FA_KIND));
+  const words = Object.prototype.hasOwnProperty.call(CHOICE_WORDS, saved) ? CHOICE_WORDS[saved] : null;
+  const own = state.mine.has(team.team_key);
+  const actions = choiceActions(team, player);
+  if (actions) {
+    wrap.appendChild(actions);
+    return;
   }
   let text;
   let shown = "choice-shown";
@@ -530,8 +576,7 @@ function choiceLine(team, player) {
     text = "Private until the deadline";
     shown = "choice-shown private";
   }
-  line.appendChild(node("span", text, shown));
-  return line;
+  wrap.appendChild(node("span", text, shown));
 }
 
 function salaryBar(player, marker) {
@@ -542,7 +587,6 @@ function salaryBar(player, marker) {
   const row = node("div", null, "row range");
   const title = node("span", "Salary range at this position", "range-title");
   row.appendChild(title);
-  row.appendChild(help("bar"));
   if (!range || !values.every(Number.isFinite)) {
     row.appendChild(node("p", "No salary range for this position.", "muted no-range"));
     return row;
@@ -586,26 +630,6 @@ function salaryBar(player, marker) {
   row.appendChild(scale);
   if (outside) {
     row.appendChild(node("p", outside, "muted range-note"));
-  }
-  return row;
-}
-
-function moveRow(move) {
-  const row = node("li", null, "move");
-  row.dataset.list = move.list_name;
-  const back = move.list_name === MINOR_LIST && move.move_to === MINOR_CONTRACT;
-  row.appendChild(node("span", back ? "Back to Minor" : `${LIST_NAMES[move.list_name] || move.list_name}:`, "list-name"));
-  if (move.move_to && !back) {
-    row.appendChild(node("span", move.move_to, "move-to"));
-  }
-  if (move.reason) {
-    row.appendChild(node("span", move.reason, "reason"));
-  }
-  if (move.status) {
-    row.appendChild(node("span", move.status, "move-status"));
-  }
-  if (move.list_name === MINOR_LIST) {
-    row.appendChild(node("div", "The commissioners make this move. The owner has nothing to do.", "commissioners"));
   }
   return row;
 }
@@ -683,7 +707,7 @@ async function saveChoice(team, player, value) {
   if (state.saving.has(key)) {
     return;
   }
-  const pinning = activeFilter().key === FILTERS.to_decide.key;
+  const pinning = activeDecision() !== DECISION_FILTERS.all.key;
   const epoch = state.listEpoch;
   state.saving.add(key);
   state.notes.set(key, { text: SAVING, kind: "" });
@@ -747,36 +771,15 @@ function choiceActions(team, player) {
     wrap.appendChild(button);
   }
   const note = state.notes.get(key);
-  const status = node("span", note ? note.text : null, note && note.kind ? `status choice-status ${note.kind}` : "status choice-status");
+  const status = node("span", note ? note.text : saved ? SAVED : TO_DECIDE, note && note.kind ? `status choice-status ${note.kind}` : "status choice-status");
   status.dataset.key = key;
   status.setAttribute("role", "status");
   wrap.appendChild(status);
   return wrap;
 }
 
-function dueBlock(team, player) {
-  const due = node("div", null, "due");
-  if (hasDecision(player)) {
-    due.appendChild(choiceLine(team, player));
-    const actions = choiceActions(team, player);
-    if (actions) {
-      due.appendChild(actions);
-    }
-    if (state.mine.has(team.team_key) && state.choices.has(faKey(team, player))) {
-      due.appendChild(nextRoomLine(team, "div"));
-    }
-  }
-  const moves = listOf(player.moves);
-  if (moves.length > 0) {
-    const list = node("ul", null, "moves");
-    for (const move of moves) {
-      list.appendChild(moveRow(move));
-    }
-    due.appendChild(list);
-  } else if (!hasDecision(player)) {
-    due.appendChild(node("p", "Nothing is due.", "muted nothing"));
-  }
-  return due;
+function mil(value) {
+  return Number.isFinite(value) ? `$${(value / MILLION).toFixed(1)}M` : NOT_AVAILABLE;
 }
 
 function nextSeasonValue(row) {
@@ -784,7 +787,7 @@ function nextSeasonValue(row) {
   if (row.contract_next) {
     let price = NOT_AVAILABLE;
     if (Number.isFinite(row.salary_next)) {
-      price = money(row.salary_next);
+      price = mil(row.salary_next);
     } else if (decision === "kept") {
       price = NO_PRICE;
     }
@@ -802,18 +805,35 @@ function moveChangesLabel(player, row) {
     (move.move_to === MINOR_CONTRACT && row.contract_next !== MINOR_CONTRACT)));
 }
 
-function nextSeasonBlock(player, titled) {
-  const row = publishedRow(player);
-  if (!row) {
+// The Next season cell: what the copy is expected to hold, or null (an empty cell).
+function nextSeasonBlock(team, player) {
+  const row = player.rollover && typeof player.rollover === "object" ? player.rollover : null;
+  let text = null;
+  let published = null;
+  if (isFreeAgent(player)) {
+    published = publishedRow(player);
+    if (published) {
+      text = nextSeasonValue(published);
+    } else if (windowState() === "open") {
+      const saved = readableChoice(team, player);
+      if (saved === "let_go") {
+        text = NOT_ON_ROSTER;
+      } else if (!Number.isFinite(player.price)) {
+        text = NO_PRICE;
+      } else {
+        text = saved === "keep" ? `${KEPT_LABEL}, ${mil(player.price)}` : `${KEPT_LABEL}, ${mil(player.price)} if kept`;
+      }
+    }
+  } else if (row && (isClosedForGood() || knownDecision(row) === null)) {
+    published = row;
+    text = nextSeasonValue(row);
+  }
+  if (text === null) {
     return null;
   }
   const wrap = node("div", null, "next-season-line");
-  if (titled) {
-    wrap.appendChild(node("span", Number.isInteger(state.file.price_season) ? `Next season ${priceSeason()}:` : "Next season:", "next-title"));
-    wrap.appendChild(document.createTextNode(" "));
-  }
-  wrap.appendChild(node("span", nextSeasonValue(row), "next-value"));
-  if (moveChangesLabel(player, row)) {
+  wrap.appendChild(node("span", text, "next-value"));
+  if (published && moveChangesLabel(player, published)) {
     wrap.appendChild(node("div", FOLLOWS_TODAY, "follows-today muted"));
   }
   return wrap;
@@ -825,42 +845,6 @@ function hasPublished(teams) {
 
 function provisionalNote(teams) {
   return windowState() === "passed" && hasPublished(teams) ? node("p", PROVISIONAL, "muted provisional") : null;
-}
-
-function card(team, player) {
-  const fa = isFreeAgent(player);
-  const li = node("li", null, player.due ? "card" : "card not-due");
-  li.dataset.scorer = player.scorer_id;
-  const head = node("div", null, "card-head");
-  head.appendChild(node("span", player.name || "Unnamed player", "name"));
-  if (player.position) {
-    head.appendChild(node("span", player.position, "muted pos"));
-  }
-  if (player.nfl_team) {
-    head.appendChild(node("span", player.nfl_team, "muted nfl"));
-  }
-  if (Number.isInteger(player.age)) {
-    head.appendChild(node("span", `Age ${player.age}`, "muted age"));
-  }
-  const label = node("span", null, "label-wrap");
-  label.appendChild(node("span", player.contract_id || "No label", "label"));
-  label.appendChild(help("label"));
-  head.appendChild(label);
-  li.appendChild(head);
-  li.appendChild(node("div", `Salary now: ${money(player.salary)}`, "row salary"));
-  if (fa) {
-    const price = node("div", null, "row price");
-    price.appendChild(node("span", `${priceSeason()} price if kept: ${player.price === null || player.price === undefined ? "No price yet" : money(player.price)}`, "price-text"));
-    price.appendChild(help("price"));
-    li.appendChild(price);
-  }
-  li.appendChild(salaryBar(player, fa ? player.price : player.salary));
-  const next = nextSeasonBlock(player, true);
-  if (next) {
-    li.appendChild(next);
-  }
-  li.appendChild(dueBlock(team, player));
-  return li;
 }
 
 function isFreeAgent(player) {
@@ -875,15 +859,18 @@ function hasMove(player, list) {
   return listOf(player.moves).some((move) => move.list_name === list);
 }
 
-const FILTERS = {
-  all: { key: "all", name: "All", test: () => true },
-  to_decide: { key: "to_decide", name: "To decide", test: (team, player) => undecided(team, player) || state.pinned.has(faKey(team, player)) },
-  kept: { key: "kept", name: "Kept", test: (team, player) => decisionGroup(team, player) === "kept" },
-  let_go: { key: "let_go", name: "Let go", test: (team, player) => decisionGroup(team, player) === "let_go" },
-  minor_to_1st: { key: "minor_to_1st", name: "Minor to 1st", test: (team, player) => hasMove(player, MINOR_LIST) },
-  free_agents: { key: "free_agents", name: "Free agents", test: (team, player) => isFreeAgent(player) },
-  all_minor: { key: "all_minor", name: "All Minor", test: (team, player) => player.contract_id === MINOR_CONTRACT },
-  expiring: { key: "expiring", name: "Expiring", test: (team, player) => hasMove(player, EXPIRING_LIST) },
+// The three rows of filters. Each test is the player's own; the three rows hold at once.
+const DECISION_TESTS = {
+  all: () => true,
+  to_decide: (team, player) => undecided(team, player),
+  kept: (team, player) => decisionOf(team, player) === "kept",
+  let_go: (team, player) => decisionOf(team, player) === "let_go",
+};
+const CONTRACT_TESTS = {
+  all: () => true,
+  free_agents: (team, player) => isFreeAgent(player),
+  contracts: (team, player) => hasMove(player, EXPIRING_LIST),
+  minors: (team, player) => player.contract_id === MINOR_CONTRACT || hasMove(player, MINOR_LIST),
 };
 
 function viewTeams() {
@@ -897,28 +884,126 @@ function viewTeams() {
   return teams.filter((team) => team.team_key === state.view);
 }
 
-function availableFilters() {
-  const list = [FILTERS.all];
-  if (isClosedForGood()) {
-    list.push(FILTERS.kept, FILTERS.let_go);
-  } else if (viewTeams().some((team) => state.mine.has(team.team_key))) {
-    list.push(FILTERS.to_decide);
+// The Decision row: none with no window; To decide for an own team in an open window; Kept and Let go after the
+// deadline, or in an open window for a team whose choices the reader may see.
+function availableDecisions() {
+  if (!["open", "passed", "final"].includes(windowState())) {
+    return [];
   }
-  list.push(FILTERS.minor_to_1st, FILTERS.free_agents, FILTERS.all_minor, FILTERS.expiring);
+  const teams = viewTeams();
+  const list = [DECISION_FILTERS.all];
+  if (windowState() !== "open") {
+    list.push(DECISION_FILTERS.kept, DECISION_FILTERS.let_go);
+    return list;
+  }
+  if (teams.some((team) => state.mine.has(team.team_key))) {
+    list.push(DECISION_FILTERS.to_decide);
+  }
+  if (teams.some((team) => state.mine.has(team.team_key) || state.sharing.get(team.team_key) === true)) {
+    list.push(DECISION_FILTERS.kept, DECISION_FILTERS.let_go);
+  }
   return list;
 }
 
-function activeFilter() {
-  const chosen = Object.prototype.hasOwnProperty.call(FILTERS, state.filter) ? FILTERS[state.filter] : FILTERS.all;
-  return availableFilters().includes(chosen) ? chosen : FILTERS.all;
+function activeDecision() {
+  return availableDecisions().some((spec) => spec.key === state.decision) ? state.decision : DECISION_FILTERS.all.key;
 }
 
-function baseCards(team) {
-  const players = listOf(team.players);
-  if (state.view === LEAGUE || state.expanded.has(team.team_key)) {
-    return players;
+function hasExpiringRow() {
+  return listOf(state.file.teams).some((team) => listOf(team.players).some((player) => hasMove(player, EXPIRING_LIST)));
+}
+
+function availableContracts() {
+  return CONTRACT_FILTERS.filter((spec) => spec.key !== "contracts" || hasExpiringRow());
+}
+
+function activeContract() {
+  return availableContracts().some((spec) => spec.key === state.contract) ? state.contract : "all";
+}
+
+// The file's positions with their side, in the file's order; where the file has none, those the players hold.
+function positionList() {
+  if (positionCache.file === state.file) {
+    return positionCache.list;
   }
-  return players.filter((player) => player.due);
+  positionCache.file = state.file;
+  positionCache.list = readPositions();
+  return positionCache.list;
+}
+
+const positionCache = { file: null, list: [] };
+
+function readPositions() {
+  const listed = Array.isArray(state.file.positions) ? state.file.positions.filter((p) => p && typeof p.position === "string") : [];
+  if (listed.length > 0) {
+    return listed.map((p) => ({ position: p.position, side: p.side === "offense" || p.side === "defense" ? p.side : null }));
+  }
+  const seen = [];
+  for (const team of listOf(state.file.teams)) {
+    for (const player of listOf(team.players)) {
+      if (typeof player.position === "string" && !seen.includes(player.position)) {
+        seen.push(player.position);
+      }
+    }
+  }
+  return seen.map((position) => ({ position, side: null }));
+}
+
+// The buttons of the Position row: All, then each side with its positions, then any position with no side.
+function positionSpecs() {
+  const list = positionList();
+  const specs = [{ key: "all", name: "All", positions: [], side: null }];
+  for (const side of Object.keys(SIDE_NAMES)) {
+    const mine = list.filter((p) => p.side === side).map((p) => p.position);
+    if (mine.length > 0) {
+      specs.push({ key: side, name: SIDE_NAMES[side], positions: mine, side: null, isSide: true });
+      mine.forEach((position) => specs.push({ key: position, name: position, positions: [position], side }));
+    }
+  }
+  list.filter((p) => p.side === null).forEach((p) => specs.push({ key: p.position, name: p.position, positions: [p.position], side: null }));
+  return specs;
+}
+
+// What a press on a Position button does to the pressed set: a side and its positions release each other, the
+// last missing position of a side turns the positions into the side, and both sides are All.
+function pressPosition(pressed, spec, specs) {
+  if (spec.key === "all") {
+    return new Set();
+  }
+  const next = new Set(pressed);
+  if (next.has(spec.key)) {
+    next.delete(spec.key);
+    return next;
+  }
+  if (spec.isSide) {
+    spec.positions.forEach((position) => next.delete(position));
+    next.add(spec.key);
+  } else {
+    if (spec.side) {
+      next.delete(spec.side);
+    }
+    next.add(spec.key);
+    const side = spec.side ? specs.find((s) => s.key === spec.side) : null;
+    if (side && side.positions.every((position) => next.has(position))) {
+      side.positions.forEach((position) => next.delete(position));
+      next.add(side.key);
+    }
+  }
+  return next.has("offense") && next.has("defense") ? new Set() : next;
+}
+
+// The positions the pressed buttons cover, or null where none is pressed (All).
+function coveredPositions(pressed, specs) {
+  if (pressed.size === 0) {
+    return null;
+  }
+  const covered = new Set();
+  for (const spec of specs) {
+    if (spec.key !== "all" && pressed.has(spec.key)) {
+      spec.positions.forEach((position) => covered.add(position));
+    }
+  }
+  return covered;
 }
 
 function searchTerm() {
@@ -930,23 +1015,140 @@ function nameMatches(player) {
   return term === "" || (player.name || "").toLocaleLowerCase().includes(term);
 }
 
-function isPlain() {
-  return activeFilter().key === "all" && searchTerm() === "";
-}
+const rowKey = (team, player) => `${team.team_key}|${player.scorer_id}`;
 
-function shownCards(team) {
-  if (isPlain()) {
-    return baseCards(team);
+// The three rows at once: `f` is {decision, contract, covered}. A row saved under a decision filter stays (pinned).
+function passes(team, player, f, withSearch) {
+  const decision = DECISION_TESTS[f.decision](team, player) || (f.decision !== "all" && state.pinned.has(faKey(team, player)));
+  if (!decision || !CONTRACT_TESTS[f.contract](team, player)) {
+    return false;
   }
-  const filter = activeFilter();
-  return listOf(team.players).filter((player) => filter.test(team, player) && nameMatches(player));
+  if (f.covered !== null && !f.covered.has(player.position)) {
+    return false;
+  }
+  return !withSearch || nameMatches(player);
 }
 
-function countOf(spec) {
-  return viewTeams().reduce((sum, team) => {
-    const pool = spec.key === "all" ? baseCards(team) : listOf(team.players);
-    return sum + pool.filter((player) => spec.test(team, player)).length;
-  }, 0);
+function currentFilters() {
+  return { decision: activeDecision(), contract: activeContract(), covered: coveredPositions(state.selected, positionSpecs()) };
+}
+
+// What a button would show with the other two rows as they stand.
+function countOf(row, spec) {
+  const f = currentFilters();
+  if (row === "decision") {
+    f.decision = spec.key;
+  } else if (row === "contract") {
+    f.contract = spec.key;
+  } else {
+    f.covered = spec.key === "all" ? null : new Set(spec.positions);
+  }
+  return viewTeams().reduce((sum, team) => sum + listOf(team.players).filter((player) => passes(team, player, f, false)).length, 0);
+}
+
+function allRows() {
+  const rows = [];
+  for (const team of viewTeams()) {
+    listOf(team.players).forEach((player, index) => rows.push({ team, player, index, key: rowKey(team, player) }));
+  }
+  return rows;
+}
+
+// ---- The table's sorts: the one place the page orders players. The first order is the file's.
+const fileOrder = (a, b) => Desk.byLeagueOrder(a.team, b.team) || a.index - b.index;
+
+function lineupOf(player) {
+  if (typeof player.roster_slot !== "string" || player.roster_slot.trim() === "") {
+    return null;
+  }
+  return LINEUP_ORDER.includes(player.roster_slot) ? player.roster_slot : OTHER;
+}
+
+function seasonsOf(team, player) {
+  const base = Number.isFinite(player.seasons) ? player.seasons : null;
+  if (player.contract_id === MINOR_CONTRACT) {
+    const games = player.minor_games && Number.isFinite(player.minor_games.played) ? player.minor_games.played : -1;
+    return base === null ? { text: NO_VALUE, value: null } : { text: `${base}${FIRST_MARK}`, value: base + 1 + (games + 1) / 1000 };
+  }
+  let seasons = base;
+  if (isFreeAgent(player)) {
+    const decision = decisionOf(team, player);
+    if (decision === "kept") {
+      seasons = Number.isFinite(player.seasons_if_kept) ? player.seasons_if_kept : null;
+    } else if (["let_go", "no_choice", "not_applicable"].includes(decision)) {
+      seasons = null;
+    }
+  }
+  return seasons === null ? { text: NO_VALUE, value: null } : { text: String(seasons), value: seasons };
+}
+
+function dueRank(row) {
+  const move = listOf(row.player.moves).find((m) => m.list_name === MINOR_LIST);
+  if (!move) {
+    return 2;
+  }
+  return move.status === DUE_NOW ? 0 : 1;
+}
+
+function sortValue(row, key) {
+  const player = row.player;
+  if (key === "player") {
+    return player.name ? player.name.toLowerCase() : null;
+  }
+  if (key === "position") {
+    const at = positionList().findIndex((p) => p.position === player.position);
+    return at < 0 ? null : at;
+  }
+  if (key === "age") {
+    return Number.isInteger(player.age) ? player.age : null;
+  }
+  if (key === "lineup") {
+    const slot = lineupOf(player);
+    return slot === null ? null : LINEUP_ORDER.indexOf(slot) < 0 ? LINEUP_ORDER.length : LINEUP_ORDER.indexOf(slot);
+  }
+  if (key === "contract") {
+    return player.contract_id ? player.contract_id.toLowerCase() : null;
+  }
+  if (key === "seasons") {
+    return seasonsOf(row.team, player).value;
+  }
+  return Number.isFinite(player.salary) ? player.salary : null;
+}
+
+function compareRows(a, b, key, sign) {
+  if (key === "due") {
+    const games = (row) => (row.player.minor_games && Number.isFinite(row.player.minor_games.played) ? row.player.minor_games.played : -1);
+    return dueRank(a) - dueRank(b) || games(b) - games(a) || fileOrder(a, b);
+  }
+  if (key === "team") {
+    return sign * Desk.byLeagueOrder(a.team, b.team) || fileOrder(a, b);
+  }
+  if (key !== null) {
+    const left = sortValue(a, key);
+    const right = sortValue(b, key);
+    if (left === null || right === null) {
+      return left === right ? fileOrder(a, b) : left === null ? 1 : -1;
+    }
+    const order = left < right ? -1 : left > right ? 1 : 0;
+    if (order !== 0) {
+      return sign * order;
+    }
+  }
+  return fileOrder(a, b);
+}
+
+// A saved choice changes a row's Seasons and Next season; the order the reader last asked for is kept until he
+// sorts, filters, searches or changes the view (state.frozen).
+function sortRows(rows) {
+  const { key, dir } = state.sort;
+  const sign = dir === "asc" ? 1 : -1;
+  const frozen = state.frozen;
+  return [...rows].sort((a, b) => {
+    if (frozen && frozen.has(a.key) && frozen.has(b.key)) {
+      return frozen.get(a.key) - frozen.get(b.key);
+    }
+    return compareRows(a, b, key, sign);
+  });
 }
 
 function plainDay(day) {
@@ -967,29 +1169,251 @@ function beforeExpiring() {
   return `${today.year}-${today.month}-${today.day}` < opens;
 }
 
-function noHitText() {
-  const filter = activeFilter();
-  const term = state.search.trim();
-  if (filter.key === "expiring" && beforeExpiring()) {
-    return `The Expiring list opens on ${plainDay(state.file.expiring_opens_on)}.`;
+function gamesLimit() {
+  for (const team of listOf(state.file.teams)) {
+    for (const player of listOf(team.players)) {
+      if (player.minor_games && Number.isFinite(player.minor_games.limit)) {
+        return player.minor_games.limit;
+      }
+    }
   }
-  if (term === "" && filter.key === "minor_to_1st") {
-    return NOTHING_ON_MINOR_LIST;
-  }
-  if (term === "" && filter.key === "expiring") {
-    return NOTHING_ON_EXPIRING_LIST;
-  }
-  const parts = [];
-  if (filter.key !== "all") {
-    parts.push(`the filter ${filter.name}`);
-  }
-  if (term !== "") {
-    parts.push(`the search "${term}"`);
-  }
-  return `No player matches ${parts.join(" and ")}.`;
+  return null;
 }
 
-function cardsSection(team, title) {
+function minorGamesText(player) {
+  const games = player.minor_games;
+  if (!games || !Number.isFinite(games.played)) {
+    return NO_GAME_COUNT;
+  }
+  if (!Number.isFinite(games.limit) || games.played > games.limit || !Number.isFinite(games.left)) {
+    return `${games.played} games`;
+  }
+  return `${games.played} of ${games.limit} games, ${games.left} left`;
+}
+
+function minorMoveText(move, player) {
+  if (move.move_to === MINOR_CONTRACT) {
+    return "Moves back to Minor: the commissioners do it.";
+  }
+  if (move.status === DUE_NOW) {
+    return "Moves to 1st: the commissioners do it.";
+  }
+  const limit = player.minor_games && Number.isFinite(player.minor_games.limit) ? player.minor_games.limit : null;
+  return limit === null ? "Moves to 1st when the commissioners make the move." : `Moves to 1st once past game ${limit}.`;
+}
+
+// The Decision cell, the first that fits: a choice, a minor-to-1st row, an Expiring row, any other Minor, or empty.
+function decisionCell(team, player) {
+  const wrap = node("div", null, "decision");
+  if (hasDecision(player)) {
+    choicePart(team, player, wrap);
+    return wrap;
+  }
+  const moves = listOf(player.moves);
+  const toFirst = moves.find((move) => move.list_name === MINOR_LIST);
+  const expiring = moves.find((move) => move.list_name === EXPIRING_LIST);
+  if (toFirst) {
+    wrap.appendChild(node("span", minorGamesText(player), "games"));
+    wrap.appendChild(node("span", minorMoveText(toFirst, player), "move-status"));
+  } else if (expiring) {
+    wrap.appendChild(node("span", LIST_NAMES[EXPIRING_LIST], "list-name"));
+    if (expiring.move_to) {
+      wrap.appendChild(node("span", expiring.move_to, "move-to"));
+    }
+    if (expiring.status) {
+      wrap.appendChild(node("span", expiring.status, "move-status"));
+    }
+  } else if (player.contract_id === MINOR_CONTRACT) {
+    wrap.appendChild(node("span", minorGamesText(player), "games"));
+  }
+  return wrap;
+}
+
+// The opened row: the salary range at his position, the price if kept of a pickup, the reason of a move, and for
+// any other Minor when his three seasons start.
+function detailBody(team, player) {
+  const body = node("div", null, "detail-body");
+  const fa = isFreeAgent(player);
+  body.appendChild(salaryBar(player, fa ? player.price : player.salary));
+  if (fa) {
+    body.appendChild(node("p", `${priceSeason()} price if kept: ${Number.isFinite(player.price) ? mil(player.price) : NO_PRICE}`, "row price-text"));
+  }
+  const moves = listOf(player.moves);
+  for (const move of moves) {
+    if (move.reason) {
+      const back = move.list_name === MINOR_LIST && move.move_to === MINOR_CONTRACT;
+      body.appendChild(node("p", `${back ? "Back to Minor" : LIST_NAMES[move.list_name] || move.list_name}: ${move.reason}`, "row move-reason"));
+    }
+  }
+  if (player.contract_id === MINOR_CONTRACT && !moves.some((move) => move.list_name === MINOR_LIST)) {
+    const limit = player.minor_games && Number.isFinite(player.minor_games.limit) ? player.minor_games.limit : null;
+    body.appendChild(node("p", `His three seasons start when he moves to 1st, once he is past ${limit === null ? "the limit of" : limit} NFL games.`, "row minor-start muted"));
+  }
+  return body;
+}
+
+// The name as a link to the player's full profile in Fantrax: the name in small letters with a hyphen for each run of
+// other signs, then the team that holds him. No link where a part is missing.
+function nameNode(team, player) {
+  const name = player.name ? String(player.name) : "Unnamed player";
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  if (!player.name || !player.scorer_id || !team.fantrax_team_id || slug === "") {
+    return node("span", name, "name");
+  }
+  const link = node("a", name, "name");
+  link.href = `${FANTRAX_PLAYER}/${encodeURIComponent(player.scorer_id)}/${Desk.FANTRAX_LEAGUE_ID}/${slug}/${encodeURIComponent(team.fantrax_team_id)}`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+let detailCount = 0;
+
+function rosterRow(row, league, span) {
+  const { team, player } = row;
+  const tr = node("tr", null, "player-row");
+  tr.dataset.team = team.team_key;
+  tr.dataset.scorer = player.scorer_id;
+  const cell = (key, className) => {
+    const td = node("td", null, className);
+    td.dataset.cell = key;
+    tr.appendChild(td);
+    return td;
+  };
+  detailCount += 1;
+  const detail = node("tr", null, "player-detail");
+  detail.id = `detail-${detailCount}`;
+  detail.dataset.scorer = player.scorer_id;
+  detail.hidden = !state.open.has(row.key);
+  const detailCell = node("td");
+  detailCell.colSpan = span;
+  detail.appendChild(detailCell);
+  if (!detail.hidden) {
+    detailCell.appendChild(detailBody(team, player));
+  }
+  if (league) {
+    cell("team").textContent = team.team_name || team.team_key;
+  }
+  const who = cell("player", "player");
+  const opened = state.open.has(row.key);
+  const opener = node("button", opened ? "\u25be" : "\u25b8", "open-row");
+  opener.type = "button";
+  opener.setAttribute("aria-expanded", String(opened));
+  opener.setAttribute("aria-controls", detail.id);
+  opener.setAttribute("aria-label", `Details of ${player.name || "Unnamed player"}`);
+  opener.addEventListener("click", () => {
+    const opening = !state.open.has(row.key);
+    if (opening) {
+      state.open.add(row.key);
+      detailCell.replaceChildren(detailBody(team, player));
+    } else {
+      state.open.delete(row.key);
+    }
+    opener.setAttribute("aria-expanded", String(opening));
+    opener.textContent = opening ? "\u25be" : "\u25b8";
+    detail.hidden = !opening;
+  });
+  const line = node("div", null, "who");
+  line.appendChild(opener);
+  const names = node("div", null, "names");
+  names.appendChild(nameNode(team, player));
+  if (player.nfl_team) {
+    names.appendChild(node("small", player.nfl_team, "muted nfl"));
+  }
+  line.appendChild(names);
+  who.appendChild(line);
+  const side = (positionList().find((p) => p.position === player.position) || {}).side;
+  const where = cell("position");
+  if (player.position) {
+    where.appendChild(node("span", null, side ? `dot ${side}` : "dot"));
+    where.appendChild(document.createTextNode(player.position));
+  }
+  cell("age").textContent = Number.isInteger(player.age) ? String(player.age) : "";
+  cell("lineup").textContent = lineupOf(player) || "";
+  cell("contract").textContent = player.contract_id || "";
+  cell("seasons").textContent = seasonsOf(team, player).text;
+  cell("salary", "num").textContent = Number.isFinite(player.salary) ? mil(player.salary) : "";
+  const next = nextSeasonBlock(team, player);
+  if (next) {
+    cell("next").appendChild(next);
+  } else {
+    cell("next");
+  }
+  cell("decision").appendChild(decisionCell(team, player));
+  return [tr, detail];
+}
+
+function headCell(column, scope) {
+  const th = node("th", null, column.key === "player" ? "col-player" : column.key === "team" ? "col-team" : "");
+  th.scope = "col";
+  th.dataset.key = column.key;
+  if (!column.sort) {
+    th.textContent = column.label;
+    return th;
+  }
+  const active = state.sort.key === column.key;
+  const ascending = state.sort.dir === "asc";
+  th.setAttribute("aria-sort", active ? (ascending ? "ascending" : "descending") : "none");
+  const button = node("button", column.label);
+  button.type = "button";
+  const arrow = node("span", active ? (ascending ? "\u25b2" : "\u25bc") : "", "arrow");
+  arrow.setAttribute("aria-hidden", "true");
+  button.appendChild(arrow);
+  button.addEventListener("click", () => {
+    state.sort = state.sort.key === column.key
+      ? { key: column.key, dir: ascending ? "desc" : "asc" }
+      : { key: column.key, dir: FIRST_SORT[column.key] };
+    state.frozen = null;
+    repaintCards();
+    const where = scope === null ? "" : `section[data-team="${scope}"] `;
+    const again = el("cards").querySelector(`${where}th[data-key="${column.key}"] button`);
+    if (again) {
+      again.focus();
+    }
+  });
+  th.appendChild(button);
+  return th;
+}
+
+function columnsFor(league) {
+  const sorted = (key, label) => ({ key, label, sort: true });
+  return [
+    ...(league ? [sorted("team", "Team")] : []),
+    sorted("player", "Player"), sorted("position", "Position"), sorted("age", "Age"), sorted("lineup", "Lineup"),
+    sorted("contract", "Contract"), sorted("seasons", "Seasons"), sorted("salary", "Salary"),
+    { key: "next", label: priceSeason(), sort: false }, { key: "decision", label: "Decision", sort: false },
+  ];
+}
+
+function rosterTable(rows, league, scope) {
+  const frame = node("div", null, "table-frame roster-frame");
+  frame.setAttribute("role", "region");
+  frame.setAttribute("aria-label", league ? "Every player of the league" : "Players of the team");
+  frame.tabIndex = 0;
+  const table = node("table", null, "roster");
+  const columns = columnsFor(league);
+  const head = node("tr");
+  for (const column of columns) {
+    head.appendChild(headCell(column, scope));
+  }
+  table.appendChild(node("thead")).appendChild(head);
+  const body = node("tbody");
+  for (const row of rows) {
+    for (const made of rosterRow(row, league, columns.length)) {
+      body.appendChild(made);
+    }
+  }
+  table.appendChild(body);
+  frame.appendChild(table);
+  return frame;
+}
+
+function seasonsNote() {
+  const limit = gamesLimit();
+  return node("p", `Seasons counts this one. ${FIRST_MARK} A Minor's three seasons start when he moves to 1st, once he is past ${limit === null ? "the limit of" : limit} NFL games.`, "muted seasons-note");
+}
+
+function cardsSection(team, title, rows) {
   const section = node("section", null, "team-cards");
   section.dataset.team = team.team_key;
   section.appendChild(node("h2", title));
@@ -997,43 +1421,13 @@ function cardsSection(team, title) {
   if (provisional) {
     section.appendChild(provisional);
   }
-  const players = listOf(team.players);
-  const due = players.filter((player) => player.due);
-  const expanded = state.expanded.has(team.team_key);
-  const shown = shownCards(team);
-  if (isPlain() && due.length === 0) {
-    section.appendChild(node("p", "Nothing is due for this team.", "muted none-due"));
-  } else if (shown.length === 0) {
-    section.appendChild(node("p", noHitText(), "muted no-hit"));
-  }
-  if (shown.length > 0) {
-    const list = node("ul", null, "cards");
-    list.dataset.list = expanded || !isPlain() ? "roster" : "due";
-    for (const player of shown) {
-      list.appendChild(card(team, player));
-    }
-    section.appendChild(list);
-  }
-  const rest = players.length - due.length;
-  if (rest > 0 && isPlain()) {
-    const button = node("button", expanded ? "Show only what is due" : `Show the rest of the roster (${rest})`, "show-rest");
-    button.type = "button";
-    button.setAttribute("aria-expanded", String(expanded));
-    button.addEventListener("click", () => {
-      if (state.expanded.has(team.team_key)) {
-        state.expanded.delete(team.team_key);
-      } else {
-        state.expanded.add(team.team_key);
-      }
-      const next = cardsSection(team, title);
-      section.replaceWith(next);
-      renderFilterButtons();
-      const again = next.querySelector("button.show-rest");
-      if (again) {
-        again.focus();
-      }
-    });
-    section.appendChild(button);
+  if (listOf(team.players).length === 0) {
+    section.appendChild(node("p", NO_PLAYERS, "muted none-due"));
+  } else if (rows.length === 0) {
+    section.appendChild(node("p", `${NO_MATCH}.`, "muted no-hit"));
+  } else {
+    section.appendChild(rosterTable(rows, false, team.team_key));
+    section.appendChild(seasonsNote());
   }
   return section;
 }
@@ -1144,118 +1538,133 @@ function teamOverview(team) {
   return wrap;
 }
 
-function leagueColumns() {
-  return [
-    { cell: "team", label: "Team" },
-    { cell: "player", label: "Player" },
-    { cell: "position", label: "Position" },
-    { cell: "salary", label: "Salary now" },
-    { cell: "price", label: `${priceSeason()} price` },
-    { cell: "next", label: "Next season" },
-    { cell: "due", label: "Due or decided" },
-  ].filter((column) => column.cell !== "next" || hasPublished(listOf(state.file.teams)));
-}
-
-function leagueRow(team, player) {
-  const fa = isFreeAgent(player);
-  const row = node("tr", null, "league-row");
-  row.dataset.team = team.team_key;
-  row.dataset.scorer = player.scorer_id;
-  const values = {
-    team: team.team_name || team.team_key,
-    player: player.name || "Unnamed player",
-    position: player.position || NOT_APPLICABLE,
-    salary: money(player.salary),
-    price: fa ? (player.price === null || player.price === undefined ? "No price yet" : money(player.price)) : NOT_APPLICABLE,
-  };
-  for (const column of leagueColumns()) {
-    const cell = node("td", column.cell === "due" || column.cell === "next" ? null : values[column.cell]);
-    cell.dataset.cell = column.cell;
-    cell.dataset.label = column.label;
-    if (column.cell === "due") {
-      cell.appendChild(dueBlock(team, player));
-    }
-    if (column.cell === "next") {
-      const next = nextSeasonBlock(player, false);
-      if (next) {
-        cell.appendChild(next);
-      } else {
-        cell.textContent = NOT_APPLICABLE;
-      }
-    }
-    row.appendChild(cell);
-  }
-  return row;
-}
-
-function leagueTable() {
+function leagueTable(rows) {
   const wrap = node("section", null, "league-wrap");
-  const rows = [];
-  for (const team of viewTeams()) {
-    for (const player of shownCards(team)) {
-      rows.push(leagueRow(team, player));
-    }
-  }
   if (rows.length === 0) {
-    wrap.appendChild(isPlain() ? node("p", "Nothing is due in the league.", "muted none-due") : node("p", noHitText(), "muted no-hit"));
+    wrap.appendChild(node("p", `${NO_MATCH}.`, "muted no-hit"));
     return wrap;
   }
   const provisional = provisionalNote(viewTeams());
   if (provisional) {
     wrap.appendChild(provisional);
   }
-  const table = node("table", null, "league");
-  const head = node("tr");
-  for (const column of leagueColumns()) {
-    head.appendChild(node("th", column.label));
-  }
-  table.appendChild(node("thead")).appendChild(head);
-  const body = node("tbody");
-  for (const row of rows) {
-    body.appendChild(row);
-  }
-  table.appendChild(body);
-  wrap.appendChild(table);
+  wrap.appendChild(rosterTable(rows, true, null));
+  wrap.appendChild(seasonsNote());
   return wrap;
+}
+
+function paintCount(shown, total) {
+  let text = `${shown} of ${total} ${total === 1 ? "player" : "players"}`;
+  if (total === 0) {
+    text = NO_PLAYERS;
+  } else if (shown === 0) {
+    text = NO_MATCH;
+  }
+  el("shown-count").textContent = text;
 }
 
 function renderCards() {
   const cards = el("cards");
   cards.replaceChildren();
-  if (state.view === LEAGUE) {
-    cards.appendChild(leagueTable());
-    return;
+  const rows = allRows();
+  const f = currentFilters();
+  const shown = sortRows(rows.filter((row) => passes(row.team, row.player, f, true)));
+  if (state.frozen === null) {
+    state.frozen = new Map(shown.map((row, at) => [row.key, at]));
   }
-  for (const team of viewTeams()) {
-    cards.appendChild(cardsSection(team, state.view === MINE ? team.team_name || team.team_key : "Players"));
+  if (state.view === LEAGUE) {
+    cards.appendChild(leagueTable(shown));
+  } else {
+    for (const team of viewTeams()) {
+      cards.appendChild(cardsSection(team, state.view === MINE ? team.team_name || team.team_key : "Players", shown.filter((row) => row.team === team)));
+    }
+  }
+  paintCount(shown.length, rows.length);
+}
+
+function filtersChanged(row, key) {
+  state.pinned.clear();
+  state.listEpoch += 1;
+  state.frozen = null;
+  renderFilterButtons();
+  repaintCards();
+  const again = el("filter-buttons").querySelector(`[data-row="${row}"] button[data-filter="${key}"]`);
+  if (again) {
+    again.focus();
   }
 }
 
 function renderFilterButtons() {
   const bar = el("filter-buttons");
-  const current = activeFilter();
-  state.filter = current.key;
+  state.decision = activeDecision();
+  state.contract = activeContract();
   bar.replaceChildren();
-  for (const spec of availableFilters()) {
-    const button = node("button", null, "filter");
-    button.type = "button";
-    button.dataset.filter = spec.key;
-    button.setAttribute("aria-pressed", String(spec.key === current.key));
-    button.appendChild(document.createTextNode(`${spec.name} `));
-    button.appendChild(node("span", String(countOf(spec)), "count"));
-    button.addEventListener("click", () => {
-      state.pinned.clear();
-      state.listEpoch += 1;
-      state.filter = spec.key;
-      renderFilterButtons();
-      repaintCards();
-      const again = bar.querySelector(`button[data-filter="${spec.key}"]`);
-      if (again) {
-        again.focus();
-      }
-    });
-    bar.appendChild(button);
+  const decisions = availableDecisions();
+  const rows = [
+    {
+      name: "Decision", key: "decision", specs: decisions.length > 1 ? decisions : [],
+      pressed: (spec) => spec.key === state.decision,
+      press: (spec) => { state.decision = spec.key; },
+    },
+    {
+      name: "Contract", key: "contract", specs: availableContracts(),
+      pressed: (spec) => spec.key === state.contract,
+      press: (spec) => {
+        state.contract = spec.key;
+        if (spec.key === "minors") {
+          state.sort = { key: "due", dir: "desc" };
+        }
+      },
+    },
+    {
+      name: "Position", key: "position", specs: positionSpecs(),
+      pressed: (spec) => (spec.key === "all" ? state.selected.size === 0 : state.selected.has(spec.key)),
+      press: (spec) => { state.selected = pressPosition(state.selected, spec, positionSpecs()); },
+    },
+  ];
+  for (const row of rows) {
+    if (row.specs.length === 0) {
+      continue;
+    }
+    const group = node("div", null, "filter-row");
+    group.dataset.row = row.key;
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", row.name);
+    group.appendChild(node("span", row.name, "filter-name"));
+    for (const spec of row.specs) {
+      const button = node("button", null, "filter");
+      button.type = "button";
+      button.dataset.filter = spec.key;
+      button.setAttribute("aria-pressed", String(row.pressed(spec)));
+      button.appendChild(document.createTextNode(`${spec.name} `));
+      button.appendChild(node("span", String(countOf(row.key, spec)), "count"));
+      button.addEventListener("click", () => {
+        row.press(spec);
+        filtersChanged(row.key, spec.key);
+      });
+      group.appendChild(button);
+    }
+    bar.appendChild(group);
   }
+}
+
+function renderTerms() {
+  const terms = el("terms");
+  terms.replaceChildren();
+  for (const [name, text] of TERMS) {
+    terms.appendChild(node("dt", name));
+    terms.appendChild(node("dd", text));
+  }
+  const day = state.file.minor_games_as_of;
+  const parts = typeof day === "string" ? DAY_PATTERN.exec(day) : null;
+  const lines = [];
+  if (parts) {
+    lines.push(`Games are counted to ${plainDay(day)}.`);
+  }
+  if (!hasExpiringRow() && beforeExpiring()) {
+    lines.push(`The Contracts button appears once a player is on the Expiring list. The list opens on ${plainDay(state.file.expiring_opens_on)}.`);
+  }
+  el("dates-line").textContent = lines.join(" ");
 }
 
 function renderOverview() {
@@ -1304,6 +1713,7 @@ function render() {
   renderOverview();
   renderFilterButtons();
   renderCards();
+  renderTerms();
   renderStanding();
   renderDead();
 }
@@ -1338,7 +1748,11 @@ function setView(view, filter = "all") {
   state.pinned.clear();
   state.listEpoch += 1;
   state.view = view;
-  state.filter = filter;
+  state.decision = filter;
+  state.contract = "all";
+  state.selected = new Set();
+  state.sort = { key: null, dir: "asc" };
+  state.frozen = null;
   state.search = "";
   const box = el("search");
   if (box) {
@@ -1362,6 +1776,7 @@ function ensureSearch() {
   input.addEventListener("input", () => {
     state.pinned.clear();
     state.listEpoch += 1;
+    state.frozen = null;
     state.search = input.value;
     renderFilterButtons();
     repaintCards();
@@ -1580,7 +1995,7 @@ function standingLines(points) {
     if (!p.cell || !p.cell.has_values) {
       lines.push(`No player values for ${p.position} this week.`);
     } else if (p.cell.valued_count === 0) {
-      lines.push(`No ${who} is valued at ${p.position}, so the team ranks last there.`);
+      lines.push(`No ${who} is valued at ${p.position}, so the team ranks last or shares the last place there.`);
     }
   }
   return lines;
@@ -1676,7 +2091,18 @@ function syncCompare() {
   list.value = standing.compare === null ? "" : standing.compare;
 }
 
+// A file that does not draw shows the panel's own line, whichever team is picked, never the page's read error (F2).
 function renderStanding() {
+  try {
+    drawStanding();
+  } catch (failure) {
+    const panel = el("standing");
+    panel.replaceChildren(node("h2", "Where the team stands"), node("p", STANDING_FAILED, "error"));
+    panel.hidden = state.view === MINE || state.view === LEAGUE;
+  }
+}
+
+function drawStanding() {
   const panel = el("standing");
   panel.replaceChildren();
   const single = state.view !== MINE && state.view !== LEAGUE;
@@ -1776,9 +2202,13 @@ async function load() {
       return;
     }
     state.view = MINE;
-    state.filter = "all";
+    state.decision = "all";
+    state.contract = "all";
+    state.selected = new Set();
+    state.sort = { key: null, dir: "asc" };
+    state.frozen = null;
     state.search = "";
-    state.expanded = new Set();
+    state.open = new Set();
     state.pinned = new Set();
     state.saving = new Set();
     state.notes = new Map();
