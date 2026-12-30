@@ -6,17 +6,17 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 17:58 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `9bb125a` (PR #1202); its `tests` run 52807371402 was not finished at this save. This block: 53 lines, about 5,500 bytes.
+**Saved:** 2026-12-30, 18:03 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `9bb125a` (PR #1202); its `tests` run 52807371402 was not finished at this save. This block: 53 lines, about 5,500 bytes.
 
 ### Next (in order)
 
 1. **Read `main`'s `tests` run 52807371402** on `9bb125a`; no merge before it is green.
 2. **#1106:** its builder reports PR #1203 green at `78cedd4`; nothing of it is checked yet. Next: two review passes, dff-planner's read, the re-proof and Ben's word (In flight).
-   **A place is free for a builder with no turn: #1195** (low, no go needed; read its card and its conditions first).
-   **#1182:** Ben never approved "completed trades only" (his words are on the ticket, 2026-12-30). dff-planner has it with him; no step for Ben from this manager before its word.
+   **First dispatch: #1204** (low, Ben's go is his "Two files" answer, #1006 issuecomment-8229923581), once its card is in Ready: Ben's first upload waits for it. Both his trade files stand on the PC and fit its design (its newest comment). Then #1195 (low, no go needed).
+   **#1182** closes after Ben's first upload, which waits for #1204. After that merge, one line to dff-planner, which writes his queue entry.
 3. **#1006:** at the next `count-hand-load`, is the count of older trades 3 or less for the right file (issuecomment-8226263787)?
 4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (In flight), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #1195, #1128, #1173 (free to start: #522 brief 2 is merged), #1135 (on `main` by 2027-02-15).
-5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** the turn is free (#1109 is merged). Next #1147 PR 1, #1111, #1041, #1130, #981, #719 with #720, #996. Ben's word ahead for #1109, #981, #719 with #720 and #1041 does not count until dff-planner says on #884 that tools #659 is live.
+5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** the turn is free (#1109 is merged). Next #1147 PR 1, #1111, #1041, #1130, #981, #719 with #720, #996. Ben's word ahead for #981, #719 with #720 and #1041 counts since 2026-12-30 (#884 issuecomment-8229899272): read "A word in advance" in `references/merge.md` of `session-rules` first.
 6. **#953:** Ben's two starts (in the queue); then read the published table, as issuecomment-8127306095 says, and close it. **#954** follows.
 7. **#1006:** after Ben's first `count-hand-load`, read its log once: no name, and "from the time of its last commit" with "2 file(s)" or more; post the counts and close it.
 8. **#551** brief 5 after brief 4. **#391** (no go yet) after the list in 5, then #392, #393 and #906.
@@ -25,7 +25,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 ### Waiting
 
-- **On Ben,** in the queue: the icon's entry (#1182) is being withdrawn at dff-planner's ask; dff-planner's entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
+- **On Ben,** in the queue: dff-planner's entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
 - **On dff-planner:** the go of #790 and #391.
 - **Behind other tickets:** #523 on #522; #111 on #523.
 
