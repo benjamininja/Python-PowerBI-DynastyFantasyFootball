@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 15:49 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). One background run: `main`'s `tests` at `700cdce`. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `700cdce` (PR #1185).
+**Saved:** 2026-12-30, 15:56 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). No background run. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main`'s `tests` at `700cdce` (PR #1185) finished green; another lane's merge `a8719b1` came after it and is not read yet.
 
 ### Next (in order)
 
-1. **Read `main`'s `tests` at `700cdce`** before the next merge. Then the two PRs of In flight: review, re-proof, merge. #484's changes `docs/`, so Ben's word merges it; #1004's is on the closed list unless it changes more than its brief names (cap-ledger-auditor's file at re-proof).
+1. **The two PRs of In flight:** review, re-proof, merge. #484's changes `docs/`, so Ben's word merges it; #1004's is on the closed list unless it changes more than its brief names (cap-ledger-auditor's file at re-proof).
 2. **#1182** (medium; Ben's go is in its body; Ben's word merges it), at the next free place: its card is asked of dff-planner (#1182 issuecomment-8226263821, `waits:planner`).
 3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 15:49 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
