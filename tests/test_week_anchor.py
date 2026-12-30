@@ -370,7 +370,7 @@ def code_of(notebook: str) -> str:
 class TestNotebooksWriteTheAnchor:
     @pytest.mark.parametrize("notebook", [
         "04d_draftpick_value_curve.ipynb",
-        "04e_dim_position_ceiling.ipynb"])
+        "04e_dim_position_ceiling.ipynb", "04h_draftsharks_boards.ipynb"])
     def test_snapshot_date_comes_from_the_anchor(self, notebook):
         code = code_of(notebook)
         assert "etl.week_anchor()" in code

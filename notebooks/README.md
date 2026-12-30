@@ -253,7 +253,7 @@ long EAV fact** — even rank is just another metric:
   new sources/metrics add rows, never columns. (The separate `fact_dynasty_rankings`
   ranking backbone is **retired**.)
 - `dim_dynasty_crosswalk` — `(source, source_player_id) → gsis_id + player_key` (unified across sources).
-- `dim_dynasty_metric` — curated index for `metric_key` (`metric_label`/`metric_group`/`metric_order`/`direction`); use as the matrix **column axis**, sort `metric_label` by `metric_order`. The 6 per-source rank rows are generated from `SOURCE_PREFIX` (one source list shared with `04h`).
+- `dim_dynasty_metric` — curated index for `metric_key` (`metric_label`/`metric_group`/`metric_order`/`direction`); use as the matrix **column axis**, sort `metric_label` by `metric_order`. The 6 per-source rank rows are generated from `SOURCE_PREFIX`.
 
 Formats are a dimension (`SF`, `TEPP`, `IDP`, …). Sources: DynastySharks =
 `04h` (every board, on each Close Day; it replaced the scrape and the manual

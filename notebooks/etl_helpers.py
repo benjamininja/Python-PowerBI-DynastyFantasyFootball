@@ -1254,8 +1254,7 @@ def stored_manual_overrides(crosswalk, source=None) -> dict:
 # ---- Dynasty metrics: shared vocabulary (single source of truth) -------------
 # Source -> metric_key prefix. The refactor's load-bearing invariant is that each
 # metric_key maps to exactly ONE source (so SourceName lives on Dim_DynastyMetric),
-# which means rank keys must be source-prefixed. Adding a source = one entry here;
-# 04h reads this map instead of hardcoding prefixes.
+# which means rank keys must be source-prefixed. Adding a source = one entry here.
 SOURCE_PREFIX = {"DynastySharks": "ds"}
 
 # metric_keys where 0 is an upstream "no value recorded" sentinel, not a real
