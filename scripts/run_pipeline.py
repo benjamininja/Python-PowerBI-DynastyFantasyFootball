@@ -1865,16 +1865,16 @@ def failure_post(phase: str, week: str, results: list[dict], plan: dict | None,
     lines.append(f"**Pipeline {date.today().isoformat()} failed** — phase {phase}, week {week}")
     if note:
         lines.append(note)
+    if (plan or {}).get("reload_refused"):
+        lines.append(f"♻️ {RELOAD_REFUSED}")
+    if commit_line.startswith("ABORTED"):
+        lines.append(f"📦 {commit_line}")
     lines += [step_line(r) for r in results if r["status"] in ("failed", "skipped")]
     if access and access["status"] == "failed":
         lines += access_result_lines(access)
     if shadow and shadow["status"] == "failed":
         lines += access_result_lines(shadow)
     lines += held_lines(plan)
-    if (plan or {}).get("reload_refused"):
-        lines.append(f"♻️ {RELOAD_REFUSED}")
-    if commit_line.startswith("ABORTED"):
-        lines.append(f"📦 {commit_line}")
     if quiet:
         lines.append(QUIET_LINE)
     return "\n".join(lines)

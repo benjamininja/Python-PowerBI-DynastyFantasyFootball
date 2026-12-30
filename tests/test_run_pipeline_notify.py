@@ -1446,6 +1446,31 @@ class TestTheRedPostNamesItsCause:
         assert len(text) < 2000
 
 
+class TestTheCauseLinesComeBeforeTheDetails:
+    """F1 and F2 of the review of PR #1197: notify sends only the first 1,900
+    characters, so the reload and ABORTED lines stand before the step and held
+    lines, whose length has no limit as a whole."""
+
+    def test_the_reload_and_aborted_lines_are_in_the_first_1900_characters(self):
+        tail = "\n".join(f"line {i} of a long error tail " + "e" * 80 for i in range(8))
+        steps = [{"name": f"step_{i}", "status": "failed", "detail": tail} for i in range(2)]
+        reasons = [long_reason("coverage", f"table_{i}") for i in range(8)]
+        plan = {"failed": {"c1": reasons, "c2": reasons}, "reload_refused": True}
+        warning = rl.NOT_WRITTEN + " (" + "w" * 120 + ")"
+        text = rp.failure_post("OFFSEASON", "PRE", steps, plan, "ABORTED: data PR #9 left open", warning=warning)
+        assert len(text) > 1900
+        head = text[:1900]
+        assert f"♻️ {REFUSED}" in head and "📦 ABORTED: data PR #9 left open" in head
+
+    def test_the_lines_follow_the_header_and_the_note(self):
+        steps = [{"name": "s1", "status": "failed", "detail": "boom"}]
+        plan = {"failed": {"c1": ["step s1 failed"]}, "reload_refused": True}
+        lines = rp.failure_post("OFFSEASON", "PRE", steps, plan, "ABORTED: x", note=rp.CAUSE_CHANGED).splitlines()
+        assert lines[1] == rp.CAUSE_CHANGED
+        assert lines[2] == f"♻️ {REFUSED}" and lines[3] == "📦 ABORTED: x"
+        assert lines[4].startswith("❌ s1")
+
+
 class TestSeasonNoteReading:
     def test_the_two_notes_are_read_apart(self):
         error = ("Chain c1 held; Gate coverage fa, grain fb would fail, Chain fantrax_core "
