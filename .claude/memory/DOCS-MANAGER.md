@@ -72,32 +72,32 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-30, 16:32Z, session `3761944c-5c37-4534-9772-8d4d6ce18cbb`. **At work, not prepared.** Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over dff-planner's resets of 2026-12-30, the last about 15:42Z (the sender's id is the one under Peers). Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-30, 16:37Z, session `3761944c-5c37-4534-9772-8d4d6ce18cbb`. **At work, not prepared.** Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over dff-planner's resets of 2026-12-30, the last about 15:42Z (the sender's id is the one under Peers). Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
-0a. **#1147, the team name is a label, never a key.** Decided by Ben on 2026-12-29 (issuecomment-8189596323); it is of the etl lane now, tier medium; its go is asked in Ben's queue by dff-planner. Left for this manager: at each start, look for a reply on `hod-decision-engine` issue 5 on whether Fantrax keeps team ids at a renewal, and put its link on #1147 for dff-planner, as a report and no instruction. On 2026-12-30 GitHub answered "not found" for that whole repository with Ben's login, at two starts (#1147 issuecomment-8220100480), and it is not among that account's public repositories; the same at both later starts, the last at 15:45Z (the owner of it is `SpunkyLlama`): try again at the next start.
+0a. **#1147, the team name is a label, never a key.** Decided by Ben on 2026-12-29 (issuecomment-8189596323); it is of the etl lane now, tier medium, with Ben's go (issuecomment-8227578716). Left for this manager: at each start, look for a reply on `hod-decision-engine` issue 5 on whether Fantrax keeps team ids at a renewal, and put its link on #1147 for dff-planner, as a report and no instruction. On 2026-12-30 GitHub answered "not found" for that whole repository with Ben's login, at two starts (#1147 issuecomment-8220100480), and it is not among that account's public repositories; the same at both later starts, the last at 15:45Z (the owner of it is `SpunkyLlama`): try again at the next start.
 0b. **PR #865 (#673)** has to take `main` in, since it also touches the root `CLAUDE.md`; dff-planner's. 
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Two cards for dff-planner: #918 issuecomment-8223537037. Checked last on 2026-12-30, 15:44Z: 300 cards read of 300, every open ticket has one, every closed one that has a card is in Done. Look at `totalCount` before trusting a clean result (#918 issuecomment-8190144459). Known lines: #1135 stands in Ready while #1125 blocks it, as dff-planner's order intends; #869 shows as `held-closed` and its line is right until 2027-03-01; #237 is a standing record with no kind label.
-2. **The pull of the main checkout** is up to date: `cdf69e1` (PR #1191, etl), pulled 2026-12-30. Next: #1184 (app), #1192 and #1196 (etl). The pull is due at each merge of another lane, on its manager's line, which asks for a line back when a closeout waits for it.
+2. **The pull of the main checkout** is up to date: `d5da67a` (PR #1192, etl), pulled 2026-12-30. Next: #1196 (etl). The pull is due at each merge of another lane, on its manager's line, which asks for a line back when a closeout waits for it.
 3. **Pre-flight reads for the other lanes,** on Ben's answer (a) (#884 issuecomment-8124118994: his comment there says how a read is written, as a starting packet for a builder who starts cold: what holds, where to work, what to reuse, what differs, questions). Facts only; the brief stays dff-planner's.
    Every read asked for so far is answered, and none other is asked for now.
 4. **The bylaws draft (#864)** holds all of Ben's answers: only 7 (#560), 14 (the theme), 15 and 16 (#1113) are left in part A (issuecomment-8126832893, edited 2026-12-28, 20:40Z). Also open: Fantrax's price for 2027-28, the hours of the night in 8.1, and part C, by 2027-03-01. This manager puts each answer, and the confirmed values of #1113, into the draft once it stands on the ticket. Nothing to do until then.
-6. **#1133** (tier none, this manager writes it itself): the Fantrax sign-in lines of `GOAL-RUN.md` and `CLAUDE.md`, blocked by #996 (etl). Ben's question on the plain Never line goes with its merge word. It also settles whether a deny rule still holds the five script names (PR #1141 issuecomment-8188246298).
+6. **#1133** (tier none, this manager writes it itself): the Fantrax sign-in lines of `GOAL-RUN.md` and `CLAUDE.md`, blocked by #996 (etl); one more line for it: issuecomment-8227617257. Ben's question on the plain Never line goes with its merge word. It also settles whether a deny rule still holds the five script names (PR #1141 issuecomment-8188246298).
 7. **#1131** is parked on Ben's word (`held`, issuecomment-8185703449): nothing to do. #237 has no open box. Ben was given the text to send his partner for PR #865 on 2026-12-27; no reply stands on that PR yet. The order of all work: #884 issuecomment-8046088876, issuecomment-8070080540 and issuecomment-8120512475.
 
 ### Waiting
 
 - **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **dff-planner's entries in the queue file,** which carry its live id (7d406aeb-a8bf-48d7-b03c-62bd04aa8680 on 2026-12-30): one Decision, the go for #1147, and three Actions, on #1006, #1113 and #953.
+- **dff-planner's entries in the queue file,** which carry its live id (7d406aeb-a8bf-48d7-b03c-62bd04aa8680 on 2026-12-30): three Actions, on #1006, #1113 and #953.
 
 ### In flight
 
 - For the next text PR of this lane: a few words of `mouserat_trade-bud/CLAUDE.md`, line 53 (#1164 issuecomment-8227019220).
 - No builder of this lane runs, and no ticket of this lane is free to build: #1133 waits for #996, #1131 and #1163 are `held`.
-- Open PRs: #1184 at `6aec439` (app); #1192 at `d14e496` (#484, #997) and #1196 at `f272a54`, etl; #865 (#673) at `19f8748`, dff-planner's, a draft.
-- The main checkout is at `cdf69e1`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `3c00cc1` is green; the run on `cdf69e1` was in progress at this save.
+- Open PRs: #1196 at `255456c`, etl; #865 (#673) at `19f8748`, dff-planner's, a draft.
+- The main checkout is at `d5da67a`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `cdf69e1` is green; the run on `d5da67a` was in progress at this save.
 
 ### The ground
 
