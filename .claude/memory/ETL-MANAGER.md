@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 14:29 UTC, session `eb67e49e-110b-4626-b135-ad952d3654b0`, the lane's forty-seventh, started by Ben's own start line. **Prepared, at the size alarm of 300K;** three builders are listed (In flight), and no background run or subagent of this session is left. No compact since the clear. Current block: 108 lines, about 16,400 bytes. **Ben's `session-dispatch` word:** Ben typed the command in this chat again on 2026-12-30, after the clear; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `839704f` (PR #1168); its `tests` run is green.
+**Saved:** 2026-12-30, 14:29 UTC, session `eb67e49e-110b-4626-b135-ad952d3654b0`, the lane's forty-seventh, started by Ben's own start line. **Prepared, at the size alarm of 300K;** three builders are listed (In flight), and no background run or subagent of this session is left. No compact since the clear. Current block: 108 lines, about 16,400 bytes. **Ben's `session-dispatch` word:** Ben typed the command in this chat again on 2026-12-30, after the clear; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `68d02c5`, a merge of another lane whose `tests` run was not read; `839704f` (PR #1168), the last one of this lane, is green.
 
 ### Next (in order)
 
