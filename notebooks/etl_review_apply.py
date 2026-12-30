@@ -223,7 +223,9 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
     clean name and position, or that row points where an older applied decision
     of the same name and position pointed. An alias that points anywhere else is
     not lost, and a prospect that is missing while his alias stands was removed
-    by `01a`, so he stays removed. A `new_player` applied again whose own
+    by `01a`, so he stays removed: a `new_player` row whose alias points at a key
+    that is no prospect any more is not lost, whichever older decision wrote that
+    key (#1045). A `new_player` applied again whose own
     `player_key` is still a prospect writes only his alias. The alias is compared
     with the key the row writes: for a `new_player` row that joined another one
     (`_new_player_anchors`) the key of the prospect it joined (#1093).
@@ -259,6 +261,8 @@ def plan_fuzzy(rows, live, stored, now) -> etl.Applied:
         have = points.get(_fuzzy_target(row))
         if have is None:
             return True
+        if d["decision"] == "new_player" and have not in known:
+            return False
         return have != written(row, d) and have in {written(r, o) for r, o in older}
 
     cands = []

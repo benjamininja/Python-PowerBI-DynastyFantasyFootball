@@ -1083,6 +1083,18 @@ class TestAWriteThatWasLostIsAppliedAgain:
                                    stored(apply.FUZZY))):
             pd.testing.assert_frame_equal(was, now)
 
+    def test_a_prospect_01a_removed_does_not_come_back_after_new_then_another_candidate_then_new(self, fuzzy_store):
+        rows, run, made = self.a_player_with_three_rows_at_one_position()
+        seeded = etl.read_table("dim_rookie_prospect")
+        put_back("dim_rookie_prospect", seeded[seeded["player_key"].isin(["pk1", "pk2"])])
+        kept = (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS), stored(apply.FUZZY))
+        assert etl.read_table(EMPTY_ALIAS).set_index("position_raw")["player_key"].to_dict() == {"DT": made, "NT": made}
+        report = run(rows, 3)
+        assert (report["applied"], report["again"], report["refused"]) == (0, 0, [])
+        for was, now in zip(kept, (etl.read_table("dim_rookie_prospect"), etl.read_table(EMPTY_ALIAS),
+                                   stored(apply.FUZZY))):
+            pd.testing.assert_frame_equal(was, now)
+
     def test_an_alias_of_that_player_that_is_really_gone_is_written_again(self, fuzzy_store):
         rows, run, made = self.a_player_with_three_rows_at_one_position()
         aliases = etl.read_table(EMPTY_ALIAS)
