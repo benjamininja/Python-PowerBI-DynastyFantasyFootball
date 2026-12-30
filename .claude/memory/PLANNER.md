@@ -15,7 +15,7 @@ diff shows what moved and what was decided. The rules are in the
 
 0. **2026-12-30, the day is running** (first pieces per lane: #884 issuecomment-8190439731). `main` is at `c04c548`. All three managers are at work, none is prepared.
    - **#1149:** PR #1157 is merged. Ben's hand step (move the old copy aside) is in his queue. Once it is ticked: a new session in this project must take the skill from the repository; then a second entry, whether the moved folder `old-discord-skill` may be deleted.
-   - **The portal of the three leagues answers 404** since today, and the partner's repository `hod-decision-engine` is not visible (#1154 issuecomment-8220758754). Ben keeps the link and asks the partner; dff-app-manager looks again on 2026-12-31. Still gone then: ask Ben again, and look at PR #865's list of projects (#673 issuecomment-8220824174) and at #1147's open question.
+   - **The portal of the three leagues answers 404** since today, and the partner's repository `hod-decision-engine` is not visible (#1154 issuecomment-8220758754). Ben keeps the link and asks the partner. #1154 is open again, held for one look by dff-app-manager on 2026-12-31. Still gone then: ask Ben again, and look at PR #865's list of projects (#673 issuecomment-8220824174) and at #1147's open question.
    - **etl:** the Daily Run of 2026-12-30 had not run at 12:30Z. After it: #1125, #522's counts, #965, #592; then #1135. #394's PR 2 (PR #1159) builds the ruling that `04u` asks the published `dim_season` (issuecomment-8220331808); then its review and Ben's word.
    - **app:** #1107's PR 1 is with builder `a1107-team-panel`, then #1155 (low; Ben's three looks are done, the brief stands), then PR 2.
    - **#1108** waits for #1107 and **#1139** (low, brief in its body; read again when #1107 is closed). Its own brief comes then (packet: issuecomment-8187032655), then his go.
@@ -50,7 +50,7 @@ diff shows what moved and what was decided. The rules are in the
    j. **PR #865** (draft, Refs #673; it takes `main` in first, for the root `CLAUDE.md`): Ben sends it to SpunkyLlama, who posts `I accept the terms in CONTRIBUTORS.md.` from his login; check that comment's author, then ask for the merge word at its head. #673 closes when the partner's two repositories carry the pointer lines; #678 waits for the merge and `fantasy-baseball-etl`'s `LICENSE` line.
    k. **One view for Ben** of what is in work and held (#918). Ben uses By Milestone and the Milestones page. Left to settle by button once he has seen #981's age line in a weekly digest: is that enough, or does he want a page?
    l. **The source checks:** #463, one run over five sites (its body; no go; after #491; built by 2027-04-15, Ben's run in May 2027).
-5. **Not ready for Ben:** the approval pattern for hand-run workflows (#746 issuecomment-7244391153); the draft advisory's new day (#564 issuecomment-7239843007): the Tools planner was asked on 2026-12-30 whether a fix is left and answers on #564; then ask Ben for the day. A new detail of an open gap goes in the tools repository's second draft advisory; the first is full (#564 issuecomment-7260528321).
+5. **Not ready for Ben:** the approval pattern for hand-run workflows (#746 issuecomment-7244391153); the draft advisory's new day (#564 issuecomment-7239843007): the Tools planner says on #564 whether a fix is left; only then ask Ben for the day. A new detail of an open gap goes in the tools repository's second draft advisory; the first is full (#564 issuecomment-7260528321).
 
 ### Lane board
 
