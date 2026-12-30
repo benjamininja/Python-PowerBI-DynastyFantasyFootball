@@ -47,13 +47,23 @@ Production still has no server of its own and no secret.
   figures from `routers/contracts.py` through `data/contracts.json`.
 - **A page change is looked at as each role before its merge** (the owner,
   2026-12-30, #1164). It holds for `app.html`, `contracts.html`,
-  `review.html` and their scripts. The look is in the local preview
+  `review.html`, their scripts and `desk.css`. The look is in the local preview
   (`preview.py`), as a visitor, as an owner and as a commissioner, also as
   the app admin where the change touches what that role sees, and as a
   commissioner who owns a team once the preview offers one. The manager's
   re-proof on the PR lists each role it looked at, and the merge question
   names the roles for the owner to try. The preview's sign-in and saved
   data are pretend, so it proves no rule of the database.
+- **The preview shows figures that are not live yet** with a short script
+  outside the repository, since the owner's PC cannot make the whole export
+  that `--data` takes. It runs the branch's own router function on the
+  published tables, with `fastapi` stubbed, and serves that one file beside
+  the live site's others: the recipe for `overview.json` is on
+  [#999](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/999#issuecomment-8186958132),
+  and `contracts.json` goes the same way with `routers.contracts`. The
+  preview's keep window is always open; for a passed one such a script gives
+  its fake `windows("passed")` of `tests/app_page_contracts.py`. No file of
+  the repository changes for either.
 - **CI installs `docs/site/requirements.lock`, which is made from
   `backend/requirements.txt`** (and `docs/site/requirements.txt`), so
   `backend/requirements.txt` must still cover the whole
