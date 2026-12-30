@@ -120,7 +120,7 @@ def test_a_team_s_link_leads_back_signed_in_and_the_contracts_page_shows_that_te
     page.goto(site + "/contracts.html")
     page.locator(CONTRACTS_SETTLED).first.wait_for()
     page.locator('section.team-cards[data-team="T1"]').wait_for()
-    assert page.locator('li.card[data-scorer="s-102"]').count() == 1
+    assert page.locator('tr.player-row[data-scorer="s-102"]').count() == 1
     assert page.locator('section.team-cards[data-team="T2"]').count() == 0
     only_the_page_the_build_and_the_preview(requested, site)
 
@@ -130,15 +130,15 @@ def test_a_keep_choice_is_saved_and_still_there_after_a_reload(tab, site):
     sign_in_as(page, site, "Owner of Test Team One")
     page.goto(site + "/contracts.html")
     page.locator(CONTRACTS_SETTLED).first.wait_for()
-    card = page.locator('section.team-cards[data-team="T1"] li.card[data-scorer="s-102"]')
+    card = page.locator('section.team-cards[data-team="T1"] tr.player-row[data-scorer="s-102"]')
     card.locator('button[data-choice="keep"]').click()
     expect(card.locator(".choice-status")).to_have_text("Saved.")
-    assert card.locator(".choice-shown").text_content() == "Your choice: Keep"
+    assert card.locator('button[data-choice="keep"]').get_attribute("aria-pressed") == "true"
     page.reload()
     page.locator(CONTRACTS_SETTLED).first.wait_for()
-    card = page.locator('section.team-cards[data-team="T1"] li.card[data-scorer="s-102"]')
-    expect(card.locator(".choice-shown")).to_have_text("Your choice: Keep")
-    assert card.locator('button[data-choice="keep"]').get_attribute("aria-pressed") == "true"
+    card = page.locator('section.team-cards[data-team="T1"] tr.player-row[data-scorer="s-102"]')
+    expect(card.locator('button[data-choice="keep"]')).to_have_attribute("aria-pressed", "true")
+    expect(card.locator(".choice-status")).to_have_text("Saved.")
     only_the_page_the_build_and_the_preview(requested, site)
 
 
