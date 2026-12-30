@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 14:42Z (read comments from 14:34Z on), session b52fcfc3-747f-413b-b3da-2fd4cb7d06e5, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`, at the size alarm: the read of #963 behind its brief took most of it, so such a read goes to a subagent. **Prepared:** Ben types the clear and the start line. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Not compacted. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 112 lines, about 17207 bytes.
+**Saved:** 2026-12-30, 14:46Z (read comments from 14:37Z on), session b52fcfc3-747f-413b-b3da-2fd4cb7d06e5, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`, at the size alarm: the read of #963 behind its brief took most of it, so such a read goes to a subagent. **Prepared:** Ben types the clear and the start line. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Not compacted. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 112 lines, about 17207 bytes.
 
 ### Next (in order)
 
@@ -22,7 +22,7 @@ diff shows what moved and what was decided. The rules are in the
    - **#1108** waits for #1107 and **#1139** (low, brief in its body; read again when #1107 is closed). Its own brief comes then (packet: issuecomment-8187032655), then his go.
    - **#1147** (medium, etl) is cut in two PRs, in its body: the record, then the use. PR 1 comes after #1109; its brief 1 and Ben's go when #1109 starts. Its date can move (#884 issuecomment-8222836133).
 1. **This planner, first:**
-   - **#1176** (medium, app; where the commissioners see which contracts Fantrax still has wrong after March 1): Ben's choice is in his queue. Then its brief and his go; after #1107; live by 2027-02-28.
+   - **#1176** (medium, app; where the commissioners see which contracts Fantrax still has wrong after March 1): **Ben chose the Contracts page** (issuecomment-8224324240; the body is corrected). Next is its brief, then his go; after #1107; live by 2027-02-28.
    - **#1004** (medium, etl; after #963, the same file): the open point has a likely answer (issuecomment-8224220811). Write its brief, then ask Ben's go.
    - **#1106** (medium, etl; a decision that the run refuses says so on the review page): no go. **Its brief is next here once PR #1171 is merged**, with the point its body leaves open; then Ben's go; by 2027-05-01.
    - **#1006, the hand load by button:** once PR #1175 is on `main`, a short entry for Ben's queue: download the two files, drag them in, start `count-hand-load`; nothing else goes into that repository. The Fantrax page is `transactions/history`, views `CLAIM_DROP` and `TRADE`; where its download button stands is on no ticket: ask Ben. The first upload makes the repository's branch. It takes the two points of issuecomment-8222551341. After the first count: give the team ids with him. The first store waits for 4i.
@@ -64,12 +64,12 @@ Three lanes, no fallback (Ben, 2026-12-26). The order: #884 issuecomment-8046088
 | Lane | In flight | Ready | Waiting, and on what |
 |---|---|---|---|
 | etl | #551 brief 3 (PR #1177); #1045 (PR #1171); #1174 (PR #1175); #522 and #1125 (merged; each open until a Daily Run has shown its result); #394 (merged; open until a Daily Run has published the pick owners); #558 brief 5 (merged); #1079 (open for the next Close Day's draft years); #1060 (open for the start times, from 2027-01-10); #953 (Ben's two starts); #1006 (the first count) | #963 (free to dispatch); #1135 (low) after #1125's proof, by 2027-02-15 | #1173 (low) after #1125; #954 after #953. On `run_pipeline.py`, one at a time (#551 issuecomment-8222898464; #884 issuecomment-8120512475): #551 brief 3, #1109 (low), #1147 PR 1 (medium, no go), #1111 (medium, go given), #1041 (low) with #1130 (low), #719 with #720 (Ben's go), #981 (go given; issuecomment-8124820177), then #996 (no go yet; the six advisories of PR #993 ride there). #1128 (low; by 2027-03-01). #484, with #997 riding (low; after #1045). #1106 (medium, no go; after #1045). #1004 (after #963; no go). #1115 (medium, no go; after #1111; by 2027-06-01). #790 (no go). #391 after that chain, then #392, #393 and #906 (held until #392). #523, after #522 (by 2027-02-15). #1055 (medium, no go; by 2027-06-01). #393, then #566 (both by 2027-06-01; no go). #1166 (go given; before #906). #93 (February). #1038 (held for the vote), #1039 (held for a takeover), #663 (after the work for 2027-03-01; no go yet). #403 (July). Held: #664 (#1169), #1072 (the score of #551), #1075 (the grill of #560), #111 (after #523), #462 (Ben's sites), #464 (27 of 30 sources to re-cite), #478 (#473 brief 7). No order yet: #116, #407, #430, #491, then #463, #475, #476, #676 |
-| app | #1107 PR 2 (being built) | #1164 (medium, waits for a heavy place) | #1107 PR 3, #1139 (low), #1108, #1176 (Ben's choice), #1112. #1024 (after #663 and #1107), then #665. #869 (held until 2027-03-01, no go). #398 (after the talk #407). #875 (held until February; its list holds the first looks in Discord). #1025 (held, #1169), #1169 (backlog research), #477 (held) |
+| app | #1107 PR 2 (being built) | #1164 (medium, waits for a heavy place) | #1107 PR 3, #1139 (low), #1108, #1176 (medium, no go), #1112. #1024 (after #663 and #1107), then #665. #869 (held until 2027-03-01, no go). #398 (after the talk #407). #875 (held until February; its list holds the first looks in Discord). #1025 (held, #1169), #1169 (backlog research), #477 (held) |
 | docs | none | none | #1163 (held; after 2027-03-01). #1133 (after #996). #864 (above). #1113 (the other commissioner). #673 (4j). #746. #1131 (parked). Standing: #237, #564, #884, #918 |
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: b52fcfc3-747f-413b-b3da-2fd4cb7d06e5`. Decision: "Where the commissioners see which contracts Fantrax still has wrong after March 1" (#1176). Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953; after a Daily Run with a green mark).
+**On Ben, in the queue,** `Session: b52fcfc3-747f-413b-b3da-2fd4cb7d06e5`. No decision. Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953; after a Daily Run with a green mark).
 
 **On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j), after his answer on the missing page.
 
@@ -114,6 +114,7 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
+- 2026-12-30, Ben: the contracts that Fantrax still has wrong after March 1 show on the Contracts page, for every signed-in owner (#1176 issuecomment-8224324240).
 - 2026-12-30, dff-planner: F1 of PR #1171 is ruled A (PR #1171 issuecomment-8224139886); #963 reads the current roster, not the Roster State (its issuecomment-8224170164); the state files are trimmed (#884 issuecomment-8224186530).
 - 2026-12-30, Ben: the private repository's name may stand in the code (#1006 issuecomment-8223910678); the role switch in the preview, and the live view to the backlog (#1164 issuecomment-8223459862).
 - 2026-12-30, Ben: the roster capture goes right after PR #1100, and a date that holds work is asked as a question of its own (#551 issuecomment-8222898464, tools #642).
