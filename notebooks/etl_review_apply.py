@@ -444,7 +444,7 @@ def _ranking_fixes(ranking, ids: dict) -> pd.DataFrame | None:
 def plan_dynasty(rows, live, stored, now) -> etl.Applied:
     """A dynasty decision is kept on the player's own row of
     `dim_dynasty_crosswalk`, marked `manual` (`new` for a player in no registry),
-    and 04h and 04x read those rows first (`etl.stored_manual_overrides`), so the
+    and 04h reads those rows first (`etl.stored_manual_overrides`), so the
     next rebuild keeps it. A review row carries no guess id (the resolver leaves
     `gsis_id` empty for `review` and `unmatched`), so `same_player` has nothing to
     record and is refused; `another_candidate` records the chosen `gsis_id`

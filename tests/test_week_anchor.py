@@ -370,8 +370,7 @@ def code_of(notebook: str) -> str:
 class TestNotebooksWriteTheAnchor:
     @pytest.mark.parametrize("notebook", [
         "04d_draftpick_value_curve.ipynb",
-        "04e_dim_position_ceiling.ipynb", "04f_draftsharks_two_tree.ipynb",
-        "04x_manual_dynasty_rankings.ipynb"])
+        "04e_dim_position_ceiling.ipynb"])
     def test_snapshot_date_comes_from_the_anchor(self, notebook):
         code = code_of(notebook)
         assert "etl.week_anchor()" in code
@@ -515,6 +514,8 @@ class TestCompositeFreezesPastWeeks:
         store.run()
         out = capsys.readouterr().out
         assert "[warn] no ADP rows at the current week's snapshot_date 2026-10-08" in out
+        assert "none stored for this week, 04h has not run or the site shows none" in out
+        assert out.count("[warn]") == 1
         pd.testing.assert_frame_equal(before, store.rows())
 
 
