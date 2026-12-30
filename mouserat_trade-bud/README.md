@@ -47,7 +47,10 @@ backend/            FastAPI app - local dev server + the exporter's source of tr
                       group, FA price and due moves, beside its cap and dead money, and each
                       copy's published row of fact_rollover_label (#964: the decision and next
                       season's label and salary) with each team's next cap room less its kept free
-                      agents (data_access.next_cap_room_after_kept_free_agents) (data/contracts.json,
+                      agents (data_access.next_cap_room_after_kept_free_agents), each team's
+                      Fantrax id, and per Minor (or copy on the minor-to-1st list) the career
+                      games played, the limit and the games left (#1107, from 02j's newest
+                      capture, `minor_games` with `minor_games_as_of`) (data/contracts.json,
                       written by the exporter)
   routers/overview.py   GM Desk's overview page (#999): per team the cap room of this season and the
                       next, the age, the activity, the season's conference name and the rank at
@@ -65,7 +68,10 @@ frontend/desk.js    GM Desk's one banner (#1065) for app.html, contracts.html an
                       the logo, the four tabs, Discord sign-in and sign-out, the one client
                       (the backend's address, the publishable key, the session kept for the
                       tab only) and the one read of app.my_teams and app.my_roles, which each
-                      page's script then uses. Every value is written as text.
+                      page's script then uses. Every value is written as text. It also holds
+                      the one order of teams, `Desk.byLeagueOrder` (#1107): the conference,
+                      then the team's name, then its key. The front page's block and table and
+                      the Contracts page's list use it; Trade-Bud follows (#1108).
 frontend/desk.css   The one style sheet of those three pages: the colors, the banner, the link, the tabs.
 frontend/logo.webp  The banner's logo, already on main; the exporter and the preview carry it.
 frontend/app.html   GM Desk's front page (#999): the league's overview, open to everyone. app.js
@@ -82,7 +88,10 @@ frontend/contracts.html GM Desk's Contracts page (#868): the picker (with the wh
   contracts.js        window line, the overview, filters with counts and a search by name, a
                       card per player with what is due, and dead money by drop; once the deadline
                       has passed, each free agent's published decision and every copy's next
-                      season (#964)
+                      season (#964); in the view of one team, under the lists, the panel Where
+                      the team stands (#1107): a radar and a table of the team's league rank at
+                      each position, from data/overview.json, with a switch between contract
+                      players and all players and a list to compare with another team
                       (data/contracts.json, from routers/contracts.py); the owner's teams, the
                       window and the saved choices through the Data API. It writes the owner's
                       choices and the share switch through the Data API, only while a window is
