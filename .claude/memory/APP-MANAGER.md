@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-30, 12:29 UTC, by session `6cbf3c72-5940-45a6-b51d-a22512c4e7cf`, at work, **not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28; the word carried over dff-planner's resets of 2026-12-29 and of 2026-12-30 (the sender's id is the one under Peers). It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was last made on 2026-12-29 at 15:11 UTC, with `state_refs.py`; since then only #1154 and #1107 were read again. Worktrees of this lane: the state worktree and `a1107-team-panel`.
+**Saved:** 2026-12-30, 12:33 UTC, by session `6cbf3c72-5940-45a6-b51d-a22512c4e7cf`, at work, **not prepared**. Ben typed `session-dispatch` in this chat on 2026-12-28; the word carried over dff-planner's resets of 2026-12-29 and of 2026-12-30 (the sender's id is the one under Peers). It has not compacted since its clear. No question to Ben is open in the chat. **The accuracy pass** was last made on 2026-12-29 at 15:11 UTC, with `state_refs.py`; since then only #1154 and #1107 were read again. Worktrees of this lane: the state worktree and `a1107-team-panel`.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **#1154, the link "← All leagues": live as `f16f73e` (PR #1158), but the portal it opens answers 404 since 2026-12-30** and the partner's repository is not visible any more (#1154 issuecomment-8220758754). Ben keeps the link and asks the partner (#1154 issuecomment-8220894959). **On 2026-12-31 look at the portal again** and write the finding on #1154; still 404 means a new question to Ben. The live link is followed there and back once the portal answers. dff-planner is asked whether #1154 is reopened.
+1. **#1154, the link "← All leagues": live as `f16f73e` (PR #1158), but the portal it opens answers 404 since 2026-12-30** and the partner's repository is not visible any more (#1154 issuecomment-8220758754). Ben keeps the link and asks the partner (#1154 issuecomment-8220894959). #1154 is reopened and held for one look, with no builder (issuecomment-8220961059). **On 2026-12-31 look at the portal again:** if it is back, follow the link there and back, write it on #1154 and close it; if it is still gone, write that there and tell dff-planner, who asks Ben.
 2. **#1107, the page per team (high): brief 1 is with its builder `a1107-team-panel` (In flight). It takes F1 and F2 of PR #1158's review with it (the visitor test's name and the journey's pointers; dff-planner's word, PR #1158 issuecomment-8220639299),** at medium, since both change `desk.js` and `desk.css` (order: #1107 issuecomment-8190338556). dff-planner read the three briefs against `main` on 2026-12-29 (issuecomment-8190055755). They stand in issuecomment-8186702043, edited in place, and Ben's go for all three stands (issuecomment-8186806740); they go one after the other. The card is in Ready. Ben sees each PR in the local preview before its merge question; for PR 1 that includes the sentence that the values are those of Trade-Bud's balanced setting.
 3. **#1155, three sign-in messages that name the likely cause (low),** after #1107's PR 1. The brief is in its body; what Ben sees in his own looks goes on it.
 4. **After #1107, no go yet:** #1139, the front page's three settings (low); then #1108, Trade-Bud as a page of GM Desk (medium), where the percentage is counted from the smaller side by Ben's answer (#1108 issuecomment-8189051832); then #1112, the Calendar page (medium), which also waits for #1111 (etl lane).
@@ -21,7 +21,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** no question of this lane. He asks the partner about the portal (#1154). An Action by dff-planner asks him for about ten minutes of looks: his own sign-in, the email setting, and our link tapped on a phone (#1143 issuecomment-8190499054). The overview behind the real sign-in is not seen yet by anybody.
-- **On the planner:** whether #1154 is reopened or gets a follow-up. Nothing stands still for it.
+- **On the planner:** nothing.
 - **On the etl lane:** #1111, before #1112 of this lane.
 - **`main`** stands at `f16f73e` (PR #1158, this lane, the last merge that changed a page); its `tests` run 52748922287 is green.
 
