@@ -9,11 +9,14 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 16:57Z, session a3828a2f-928e-4d59-8c10-0001562e8a73, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted since the clear of 16:36Z. No background run or subagent is at work, and no question is open. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Resets by this planner today: all three managers at about 15:43Z, dff-app-manager at 16:18Z and 16:50Z, dff-etl-manager at 16:28Z. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 82 lines, 8,908 bytes; the read list 19,610 bytes with it.
+**Saved:** 2026-12-30, 17:01Z, session a3828a2f-928e-4d59-8c10-0001562e8a73, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted since the clear of 16:36Z. No background run or subagent is at work, and no question is open. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Resets by this planner today: all three managers at about 15:43Z, dff-app-manager at 16:18Z and 16:50Z, dff-etl-manager at 16:28Z and 17:02Z. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 85 lines, 9,496 bytes; the read list 20,198 bytes with it.
 
 ### Next (in order)
 
-Between two items: `waits:planner`, issues and PRs. **First, asked by dff-etl-manager after the green Daily Run, each answered on its ticket:** (1) does #522 close, and does its N1 need a change (issuecomment-8228143790); (2) may brief 4 of #551 go before a status code was seen (issuecomment-8228144023); (3) #558 is the planner's to close (issuecomment-8228143794).
+Between two items: `waits:planner`, issues and PRs. **First, on Ben's word of 17:00Z that what takes too long comes right after the clear** (answered so far on the tickets; dff-etl-manager waits for a and b):
+   a. **#522, brief 2** (issuecomment-8228266824): Fantrax's `position` is the lineup slot. The three shared slots ID, RWT and SFX get their pay rule, traced to its source (#473 issuecomment-7244163995: by the measured ratios a DB or DL in a shared slot seems paid as a LB; TE is not settled), and the line of the codes stands alone (N1). Still a shadow. Then read #523 again.
+   b. **#551, brief 4** (issuecomment-8228266784): it need not wait for a status code. Read it against `main` with issuecomment-8097036284, 8124511534 and 8124975929, then say on #551 that it may go, and give it its place.
+   c. **#558** (issuecomment-8228266869): check the five briefs (PRs #571, #938, #1083, #899, #1100) against the body's Done when, the season-one equality check too; then close it, or ask Ben if closing a stage is his.
 
 1. **Ben's trade file (#1006).** Unchanged at 16:39Z: the file in `upload` is still the list of all offers (316 rows, the same bytes as the kept copy). When he says it is saved, or when it changes on the PC: count its rows, counts only (issuecomment-8225045091). About 196 rows and no older trade that the log lacks: write on #1006 that it is right, and tell Ben to go on with his queue entry.
 2. **#1147, the team names:** brief 1 is in the body, and Ben's go for both PRs is given (issuecomment-8227578716). To Ready once #1109 and #1106 are merged. Brief 2 once PR 1 is merged.
@@ -21,12 +24,12 @@ Between two items: `waits:planner`, issues and PRs. **First, asked by dff-etl-ma
 4. **#1188, the activity in units** (medium, lane app, Ben's go: issuecomment-8226016411): once PR 3 of #1107 is merged, read it against `main` and move it to Ready. #1139 follows it and is read again then.
 5. **#1180, the offers:** Ben's rounds two and three stand in issuecomment-8225687807 and issuecomment-8225993697. Four points are open for the next talk, once #1188 is live and one monthly load has gone through; #1182 is read again then for the third file.
 6. **#1176** has Ben's go: read again, and to Ready once #1107 and #1194 are closed.
-7. **#551, the statuses of the roster capture:** the first capture (run 52792445592) wrote 1,128 rows, all on a roster, so it shows no status yet. Read the next runs' `[shadow] roster_capture` line; a code other than `T` and `FA` comes here before brief 4. The two texts left by the review of PR #1177 are in brief 1 of #1147.
-8. **The Daily Run of 2026-12-30 is green** (16:53Z, data PR #1198 merged as `a95a2be`) and read by dff-etl-manager; #1125 and #394 are closed. The counts for #522 go to Ben with the questions in the bodies of #522 and #116. **#953:** Ben was told that his two starts can go, and his queue entry says so; after them, `fact_rookie_rankings` has 423 rows.
+7. **#551, the statuses of the roster capture:** none was seen yet (1,128 rows, all on a roster). A code other than `T` and `FA` comes here; the switch to the ledger waits until a live reply has shown a dropped player. The two texts left by the review of PR #1177 are in brief 1 of #1147.
+8. **The Daily Run of 2026-12-30 is green** (16:53Z, data PR #1198 merged as `a95a2be`) and read by dff-etl-manager; #1125 and #394 are closed. The questions to Ben in the bodies of #522 and #116 wait for the run with #522's brief 2. **#953:** Ben was told that his two starts can go, and his queue entry says so; after them, `fact_rookie_rankings` has 423 rows.
 9. **#1178** is answered (issuecomment-8224494795); read it again once the script of tools #648 is live.
 10. **The partner's side:** #1147's open question and PR #865's list (#673 issuecomment-8220824174).
 11. **When #1107 closes:** write #1108's brief (packet: issuecomment-8187032655), then #1112's.
-12. **#551 brief 4**: read it again after one saved day of brief 3 (issuecomment-8124975929).
+12. **#1173** (low): read it, then to Ready; #1125 is closed.
 13. **After the first store of a hand load:** the leave-shadow decision for Ben (#770 issuecomment-7243792330; F4 of PR #928; F4 of #879), then #1072's brief. With the first count: the team ids of three names with Ben.
 14. **Bylaws, #864:** what is left stands in the draft (issuecomment-8126832893). **PR #865:** the partner's line, then the merge word (#673).
 15. **For Ben's hand, later:** three read-only tools for the builders' settings (#564 issuecomment-8188329561).
@@ -39,7 +42,7 @@ The order of all work: #884 issuecomment-8046088876, 8070080540, 8092449588, 809
 
 | Lane | In flight | Next, in order | Waits |
 |---|---|---|---|
-| etl | #1109 (PR #1197), #1194 (PR #1199), #1182 (PR #1196). Open until a run or a step of Ben's shows the result: #522, #551, #558, #953, #1006, #1060, #1079 | In Ready: #1106, #1195, #1128, #1135. Then #1173 (nothing before it now: to Ready). By turn on `run_pipeline.py`, after #1109: #1147, #1111, #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
+| etl | #1109 (PR #1197), #1194 (PR #1199), #1182 (PR #1196). Open until a run or a step of Ben's shows the result: #522, #551, #558, #953, #1006, #1060, #1079 | In Ready: #1106, #1195, #1128, #1135. Then #1173. By turn on `run_pipeline.py`, after #1109: #1147, #1111, #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
 | app | #1107 PR 3 (builder `a1107-team-page`, the second one, on brief 3 with its new point 8: issuecomment-8227651854), #1164 (merged; open until Ben has used the role switch once) | #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1169, #1178 |
 | docs | none | none | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
 
@@ -87,7 +90,7 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
-Each decision stands on its ticket. Ben's, 2026-12-29 and 2026-12-30: #522, #551, #1006, #1106 with #1193, #1107, #1147, #1163, #1164, #1166, #1154, #1176, #1180, #1182, #1187, #1188. dff-planner's: #484, #884, #963, #997, #1106, #1107 (point 8 of brief 3), #1128, #1178, #1182 (the plain stop), #1193, #1194, #1195, PR #1171, PR #1177, PR #1192 (its read: no breach).
+Each decision stands on its ticket. Ben's, 2026-12-29 and 2026-12-30: #522, #551, #1006, #1106 with #1193, #1107, #1147, #1163, #1164, #1166, #1154, #1176, #1180, #1182, #1187, #1188. dff-planner's: #484, #522, #551, #884, #963, #997, #1106, #1107 (point 8 of brief 3), #1128, #1178, #1182 (the plain stop), #1193, #1194, #1195, PR #1171, PR #1177, PR #1192 (its read: no breach).
 
 ## Reference
 
