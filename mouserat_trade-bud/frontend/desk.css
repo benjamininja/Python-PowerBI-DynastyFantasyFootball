@@ -66,3 +66,28 @@ select, input[type="search"], input[type="text"] {
 .league-table td.rank.top { font-weight: 700; }
 .league-table td.rank.top.offense { background: #4a3c1a; }
 .league-table td.rank.top.defense { background: #26365f; }
+
+/* Where the team stands (Contracts page): the radar is drawn by contracts.js; its colors are the two of the front page's table. */
+.standing-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.standing-controls .group { display: flex; flex-wrap: wrap; gap: 6px; }
+.standing-controls button[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--on-main); }
+.standing-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.standing-age { margin: 4px 0 10px; font-size: 14px; }
+.standing-age strong { margin-left: 4px; }
+.standing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 18px; align-items: start; }
+.standing-grid > * { min-width: 0; }
+svg.radar { display: block; width: 100%; max-width: 400px; height: auto; margin: 0 auto; }
+svg.radar text { fill: var(--text2); font-size: 15px; font-family: inherit; }
+svg.radar .radar-axis { stroke: var(--line); stroke-width: 1; }
+svg.radar .radar-edge { fill: none; stroke: var(--border); stroke-width: 1; }
+svg.radar .radar-middle { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+svg.radar .radar-fill { fill-opacity: 0.38; stroke: none; }
+svg.radar .radar-fill.offense, svg.radar .radar-dot.offense { fill: var(--offense); }
+svg.radar .radar-fill.defense, svg.radar .radar-dot.defense { fill: var(--defense); }
+svg.radar .radar-line { fill: none; stroke-width: 2; }
+svg.radar .radar-line.offense { stroke: var(--offense); }
+svg.radar .radar-line.defense { stroke: var(--defense); }
+svg.radar .radar-other { fill: none; stroke: var(--text); stroke-width: 2; }
+svg.radar .radar-other-dot { fill: var(--text); }
+.standing-table td, .standing-table th { white-space: nowrap; }
+.standing-lines p { margin: 4px 0; }

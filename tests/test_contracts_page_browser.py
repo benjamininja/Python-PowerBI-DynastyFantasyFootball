@@ -23,6 +23,7 @@ import pytest
 from app_page_contracts import (BACK_TO_MINOR, CONTRACTS, DEAD_MONEY_LINE, DEAD_MONEY_UNKNOWN, MINOR_TO_FIRST, UIDS,
                                 FakeBackend, choice_row, player, published, session, windows, with_players,
                                 with_rollover)
+from app_page_overview import OVERVIEW, variant
 
 pytestmark = pytest.mark.browser
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -98,12 +99,22 @@ def tab(browser, site, request):
     context.on("request", lambda r: requested.append(r.url))
 
     def open_page(person, window_rows=None, choices=(), sharing=(), fail=(), file_status=200, get_session=None,
-                  file=None, refuse=False, unseen=(), refuse_tables=(), hold=(), unseen_sharing=(), fragment=""):
+                  file=None, refuse=False, unseen=(), refuse_tables=(), hold=(), unseen_sharing=(), fragment="",
+                  overview=None, overview_status=200, hold_overview=None):
         backend = FakeBackend(person, windows() if window_rows is None else window_rows, choices, sharing, fail,
                               refuse, unseen, refuse_tables, hold, unseen_sharing)
         context.route(f"{BACKEND}/**", backend.handle)
         body = CONTRACTS if file is None else file
         context.route("**/data/contracts.json", lambda route: route.fulfill(status=file_status, json=body))
+        overview_body = OVERVIEW if overview is None else overview
+
+        def answer_overview(route):
+            if hold_overview is not None:
+                hold_overview.append(route)
+            else:
+                route.fulfill(status=overview_status, json=overview_body)
+
+        context.route("**/data/overview.json", answer_overview)
         page = context.new_page()
         if get_session:
             page.add_init_script(script=_BREAK_GET_SESSION.replace("MODE", get_session))
@@ -1851,3 +1862,362 @@ def test_on_a_phone_the_decisions_and_next_season_stay_inside_the_screen(tab):
     pick(page, "T1")
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     assert card(page, "s-103").locator(".follows-today").is_visible()
+
+
+# ---- Where the team stands (#1107, PR 1 of 3) ----
+# The made-up overview is app_page_overview's: six teams, seven positions, two sets of ranks. T1's ranks in the
+# contract set are 2, 2, 4, 5, 6, 6, 3; in the all-players set 7 minus each; its average age 24.0 and 26.0.
+POSITIONS = ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
+STANDING_FAILED = "Where the team stands could not be read. Try again later."
+UNREADABLE = "The player values could not be read, so no rank is shown."
+NOTE_CONTRACT = "Free agent pickups are left out of the ranks and the age. The values are those of Trade-Bud's balanced setting."
+NOTE_ALL = "Free agent pickups count in the ranks and the age. The values are those of Trade-Bud's balanced setting."
+OFFENSE, DEFENSE = "rgb(227, 179, 65)", "rgb(126, 164, 255)"
+
+
+def overview_where(team, position, **changes):
+    """The made-up overview with one team's cell at one position changed, in both sets."""
+    made = variant()
+    for t in made["teams"]:
+        if t["team_key"] == team:
+            for s in t["sets"].values():
+                s["positions"][position].update(changes)
+    return made
+
+
+def stand(page, team="T1"):
+    """Choose a team in the page's list and wait until its panel has drawn."""
+    page.select_option("#picker", team)
+    page.locator(f'.team-overview[data-team="{team}"]').wait_for()
+    page.locator("#standing-body, #standing .error").first.wait_for()
+
+
+def panel_text(page):
+    return page.locator("#standing").inner_text()
+
+
+def table_rows(page):
+    return [[td.text_content() for td in tr.locator("td").all()] for tr in page.locator("#standing tbody tr").all()]
+
+
+def lines_under(page):
+    return [p.text_content() for p in page.locator("#standing .standing-lines p").all()]
+
+
+def label_of(page):
+    return page.locator("#standing svg.radar").get_attribute("aria-label")
+
+
+def test_the_panel_stands_in_the_view_of_one_team_under_the_player_lists_and_nowhere_else(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    assert page.locator("#standing").is_hidden(), "My teams has none"
+    pick_league(page)
+    assert page.locator("#standing").is_hidden(), "Whole league has none"
+    stand(page)
+    assert page.locator("#standing").is_visible()
+    assert page.locator("#standing h2").text_content() == "Where the team stands"
+    assert page.evaluate("[...document.querySelectorAll('#cards, #standing, #dead-money')].map(e => e.id).join(',')") == (
+        "cards,standing,dead-money")
+    page.select_option("#picker", "mine")
+    assert page.locator("#standing").is_hidden()
+
+
+def test_the_switch_the_note_the_age_and_compare_with_open_on_contract_players_and_nobody(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page)
+    group = page.locator('#standing [role="group"]')
+    assert group.get_attribute("aria-label") == "Players counted"
+    assert group.locator("button").all_text_contents() == ["Contract players only", "All players"]
+    assert group.locator("button[aria-pressed=true]").all_text_contents() == ["Contract players only"]
+    assert page.locator("#standing-note").text_content() == NOTE_CONTRACT
+    assert page.locator("#standing-age").text_content() == "Average age:24.0"
+    assert page.locator('label[for="standing-compare"]').text_content() == "Compare with"
+    # The league order (conference, then name): Three is in the first conference, Two in the second, Four in none.
+    assert page.locator("#standing-compare option").all_text_contents() == [
+        "Nobody", "Test Team Three", "Test Team Two", "Test Team Four"]
+    assert page.input_value("#standing-compare") == ""
+    assert page.locator("#standing svg.radar path.radar-other").count() == 0
+
+
+def test_the_radar_is_drawn_in_the_svg_namespace_with_the_numbers_of_the_drawing_and_the_two_colors(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page)
+    svg = page.locator("#standing svg.radar")
+    assert svg.get_attribute("role") == "img" and svg.get_attribute("viewBox") == "0 0 400 350"
+    assert page.evaluate("[...document.querySelectorAll('#standing svg.radar, #standing svg.radar *')]"
+                         ".every(e => e.namespaceURI === 'http://www.w3.org/2000/svg')")
+    assert svg.locator("line.radar-axis").count() == 7 and svg.locator("circle.radar-dot").count() == 7
+    assert svg.locator("text").all_text_contents() == ["QB 2", "RB 2", "WR 4", "TE 5", "DL 6", "LB 6", "DB 3"]
+    assert svg.locator("circle.radar-edge").get_attribute("r") == "125"
+    # 6 teams: the middle of the league is rank 3.5, 0.06 + 0.94 x (6 - 3.5) / 5 = 0.53 of the radius.
+    assert float(svg.locator("circle.radar-middle").get_attribute("r")) == pytest.approx(125 * 0.53, abs=0.1)
+    assert svg.locator("circle.radar-middle").evaluate("e => getComputedStyle(e).strokeDasharray") != "none"
+    # QB is rank 2 of 6: 0.06 + 0.94 x 4 / 5 = 0.812 of the radius, straight up from the center (200, 180).
+    qb = svg.locator("circle.radar-dot").first
+    assert float(qb.get_attribute("cx")) == pytest.approx(200.0, abs=0.1)
+    assert float(qb.get_attribute("cy")) == pytest.approx(180 - 125 * 0.812, abs=0.1)
+    fill = svg.locator("path.radar-fill.offense").evaluate("e => [getComputedStyle(e).fill, getComputedStyle(e).fillOpacity]")
+    assert fill == [OFFENSE, "0.38"]
+    assert svg.locator("path.radar-fill.defense").evaluate("e => getComputedStyle(e).fill") == DEFENSE
+    assert svg.locator("path.radar-line.offense").evaluate("e => getComputedStyle(e).stroke") == OFFENSE
+    assert svg.locator("path.radar-line.defense").evaluate("e => getComputedStyle(e).stroke") == DEFENSE
+    assert page.locator("#standing .standing-grid > div > p.muted").text_content() == (
+        "Outer edge: 1st of 6. Dashed ring: the middle of the league.")
+
+
+def test_the_label_of_the_radar_says_every_rank_in_words_and_the_table_matches_it(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page)
+    assert label_of(page) == (
+        "League ranks of Test Team One, contract players only. Test Team One: QB 2nd of 6, RB 2nd of 6, WR 4th of 6, "
+        "TE 5th of 6, DL 6th of 6, LB 6th of 6, DB 3rd of 6.")
+    assert [r[0] for r in table_rows(page)] == POSITIONS
+    assert page.locator("#standing thead th").all_text_contents() == ["Position", "League rank", "From middle", "Players"]
+    assert table_rows(page)[0] == ["QB", "2", "+1.0", "3"]
+    assert [r[1] for r in table_rows(page)] == ["2", "2", "4", "5", "6", "6", "3"]
+
+
+@pytest.mark.parametrize("value,text", [(1.24, "+1.2"), (0.0, "0.0"), (-0.84, "\u22120.8"), (0.04, "0.0"), (-0.04, "0.0")])
+def test_the_distance_from_the_middle_has_a_sign_and_one_decimal(tab, value, text):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", overview=overview_where("T1", "QB", from_middle=value))
+    stand(page)
+    assert table_rows(page)[0][2] == text
+
+
+def test_the_switch_changes_the_age_the_radar_its_table_and_the_team_compared_and_nothing_outside_the_panel(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page)
+    page.select_option("#standing-compare", "T2")
+
+    def outside():
+        return page.evaluate("['#window-line', '#overview', '#filters', '#cards', '#dead-money']"
+                             ".map(s => document.querySelector(s).innerText)")
+
+    before, ranks, label = outside(), [r[1] for r in table_rows(page)], label_of(page)
+    page.locator("#standing-all").click()
+    assert page.locator('#standing [role="group"] button[aria-pressed=true]').all_text_contents() == ["All players"]
+    assert page.locator("#standing-note").text_content() == NOTE_ALL
+    assert page.locator("#standing-age").text_content() == "Average age:26.0"
+    assert [r[1] for r in table_rows(page)] == ["5", "5", "3", "2", "1", "1", "4"]
+    assert "all players" in label_of(page) and label_of(page) != label
+    assert "Test Team Two: QB 6th of 6" in label_of(page), "T2 is first in the contract set, last in the other"
+    assert page.input_value("#standing-compare") == "T2" and page.locator("#standing path.radar-other").count() == 1
+    assert outside() == before
+    page.locator("#standing-contract").click()
+    assert page.locator("#standing-age").text_content() == "Average age:24.0"
+    assert [r[1] for r in table_rows(page)] == ranks
+
+
+def test_a_team_compared_is_a_white_line_and_its_ranks_are_in_the_label_and_nobody_takes_it_away(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page)
+    page.select_option("#standing-compare", "T3")
+    other = page.locator("#standing svg path.radar-other")
+    assert other.count() == 1
+    assert other.evaluate("e => getComputedStyle(e).stroke") == "rgb(244, 233, 238)"
+    assert label_of(page).endswith(
+        " Test Team Three: QB 3rd of 6, RB 1st of 6, WR 1st of 6, TE 2nd of 6, DL 4th of 6, LB 5th of 6, DB 5th of 6.")
+    assert "White line" in page.locator("#standing .standing-grid > div > p.muted").text_content()
+    page.select_option("#standing-compare", "")
+    assert page.locator("#standing svg path.radar-other").count() == 0
+    assert "Test Team Three" not in label_of(page)
+
+
+def test_another_team_chosen_in_the_page_keeps_the_switch_and_puts_compare_with_back_on_nobody(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("two")
+    stand(page, "T1")
+    page.locator("#standing-all").click()
+    page.select_option("#standing-compare", "T3")
+    stand(page, "T2")
+    assert page.locator('#standing [role="group"] button[aria-pressed=true]').all_text_contents() == ["All players"]
+    assert page.input_value("#standing-compare") == ""
+    assert page.locator("#standing path.radar-other").count() == 0
+    listed = page.locator("#standing-compare option").all_text_contents()
+    assert "Test Team Two" not in listed and "Test Team One" in listed
+
+
+def test_a_click_or_a_choice_in_the_panel_keeps_the_keyboard_focus_where_it_was(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page)
+    page.locator("#standing-all").focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.id") == "standing-all"
+    assert page.locator("#standing-all").get_attribute("aria-pressed") == "true"
+    page.locator("#standing-compare").focus()
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate("document.activeElement.id") == "standing-compare"
+    assert page.input_value("#standing-compare") != ""
+
+
+def test_a_position_nobody_on_the_team_is_valued_at_keeps_the_rank_and_gets_a_line_that_names_it(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", overview=overview_where("T1", "DL", valued_count=0))
+    stand(page)
+    assert lines_under(page) == ["No contract player is valued at DL, so the team ranks last there."]
+    assert table_rows(page)[4][:2] == ["DL", "6"], "the rank stays as the file gives it"
+    assert page.locator("#standing svg circle.radar-dot").count() == 7
+    page.locator("#standing-all").click()
+    assert lines_under(page) == ["No player is valued at DL, so the team ranks last there."]
+
+
+def test_two_such_positions_have_a_line_each_in_the_order_of_the_radar(tab):
+    _, open_page, _ = tab
+    file = overview_where("T1", "DB", valued_count=0)
+    for t in file["teams"]:
+        if t["team_key"] == "T1":
+            for s in t["sets"].values():
+                s["positions"]["QB"]["valued_count"] = 0
+    page, _ = open_page("owner", overview=file)
+    stand(page)
+    assert lines_under(page) == ["No contract player is valued at QB, so the team ranks last there.",
+                                 "No contract player is valued at DB, so the team ranks last there."]
+
+
+def test_a_position_with_no_values_has_a_dash_no_point_and_a_line_and_the_rest_of_the_radar_stays(tab):
+    _, open_page, _ = tab
+    file = overview_where("T1", "TE", has_values=False, rank=None, from_middle=None, value=None)
+    page, _ = open_page("owner", overview=file)
+    stand(page)
+    assert table_rows(page)[3][:3] == ["TE", "–", "–"]
+    assert lines_under(page) == ["No player values for TE this week."]
+    svg = page.locator("#standing svg.radar")
+    assert svg.locator("circle.radar-dot").count() == 6
+    assert svg.locator("text").all_text_contents()[3] == "TE –"
+    assert "TE no values" in label_of(page)
+    assert svg.locator("path.radar-fill.offense").count() == 1 and svg.locator("path.radar-fill.defense").count() == 1
+    page.select_option("#standing-compare", "T3")
+    assert page.locator("#standing path.radar-other").count() == 1
+
+
+def test_a_half_with_one_point_is_a_dot_with_no_fill_and_never_a_fill_through_the_middle(tab):
+    _, open_page, _ = tab
+    file = variant()
+    for t in file["teams"]:
+        if t["team_key"] == "T1":
+            for s in t["sets"].values():
+                for p in ("RB", "WR", "TE"):
+                    s["positions"][p].update(has_values=False, rank=None, from_middle=None)
+    page, _ = open_page("owner", overview=file)
+    stand(page)
+    svg = page.locator("#standing svg.radar")
+    assert svg.locator("path.radar-fill.offense").count() == 0, "one offense point"
+    assert svg.locator("path.radar-fill.defense").count() == 1
+    assert svg.locator("circle.radar-dot.offense").count() == 1
+
+
+def test_a_team_with_no_values_at_any_position_has_no_radar_and_one_line(tab):
+    _, open_page, _ = tab
+    file = variant()
+    for t in file["teams"]:
+        if t["team_key"] == "T1":
+            for s in t["sets"].values():
+                for p in s["positions"].values():
+                    p.update(has_values=False, rank=None, from_middle=None, value=None)
+    page, _ = open_page("owner", overview=file)
+    stand(page)
+    assert page.locator("#standing svg").count() == 0
+    assert lines_under(page) == [UNREADABLE]
+    assert [r[1] for r in table_rows(page)] == ["–"] * 7
+
+
+@pytest.mark.parametrize("status,body", [
+    (500, {}), (404, {}), (200, {"teams": "no", "positions": []}),
+    (200, {"teams": [], "positions": [{"position": "QB", "side": "offense"}]}),
+    (200, {"teams": [{"team_key": "T1"}], "positions": [{"position": "QB", "side": "offense"}]}),
+])
+def test_a_file_that_is_not_read_or_holds_nothing_for_the_team_says_so_and_the_page_works_as_before(tab, status, body):
+    _, open_page, _ = tab
+    page, _ = open_page("owner", overview=body, overview_status=status)
+    stand(page)
+    assert page.locator("#standing p.error").text_content() == STANDING_FAILED
+    assert page.locator("#standing h2").text_content() == "Where the team stands"
+    assert page.locator("#standing svg, #standing button").count() == 0
+    assert page.locator("#content").is_visible() and page.locator("#read-error").is_hidden()
+    assert page.locator('.team-overview[data-team="T1"]').is_visible()
+    assert page.locator('li.card[data-scorer="s-102"]').count() == 1
+    pick_league(page)
+    assert page.locator("tr.league-row").count() == 10
+
+
+def test_until_the_file_has_come_the_panel_says_loading_and_the_rest_of_the_page_is_there(tab):
+    _, open_page, _ = tab
+    held = []
+    page, _ = open_page("owner", hold_overview=held)
+    page.select_option("#picker", "T1")
+    page.locator('.team-overview[data-team="T1"]').wait_for()
+    page.wait_for_timeout(300)
+    assert len(held) == 1
+    assert page.locator("#standing").inner_text().split("\n")[-1] == "Loading…"
+    assert page.locator('li.card[data-scorer="s-102"]').count() == 1
+    held[0].fulfill(status=200, json=OVERVIEW)
+    page.locator("#standing-body").wait_for()
+    assert "Loading" not in panel_text(page)
+
+
+def test_a_file_that_comes_after_the_person_has_gone_to_whole_league_draws_nothing_there(tab):
+    _, open_page, _ = tab
+    held = []
+    page, _ = open_page("owner", hold_overview=held)
+    pick_league(page)
+    page.wait_for_timeout(300)
+    held[0].fulfill(status=200, json=OVERVIEW)
+    page.wait_for_timeout(300)
+    assert page.locator("#standing").is_hidden() and page.locator("#standing").inner_text() == ""
+
+
+def test_the_panel_says_nothing_of_need_surplus_or_what_to_do(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page)
+    page.select_option("#standing-compare", "T2")
+    words = re.compile(r"\b(need|needs|surplus|should|must|target|avoid|weak|weakness|strength|buy|sell|upgrade)\b", re.I)
+    for set_button in ("#standing-all", "#standing-contract"):
+        page.locator(set_button).click()
+        text = panel_text(page) + " " + (label_of(page) or "")
+        assert not words.search(text), words.search(text)
+
+
+def test_a_view_of_the_panel_writes_nothing_to_the_backend(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    stand(page)
+    page.locator("#standing-all").click()
+    page.select_option("#standing-compare", "T2")
+    assert backend.writes == []
+
+
+def test_at_390_pixels_the_panel_does_not_scroll_the_page_sideways_and_each_control_is_44_pixels_high(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    page.set_viewport_size({"width": 390, "height": 844})
+    stand(page)
+    page.select_option("#standing-compare", "T3")
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    for control in ("#standing-contract", "#standing-all", "#standing-compare"):
+        assert page.locator(control).bounding_box()["height"] >= 44, control
+    page.locator("#standing-all").click()
+    assert page.evaluate(SIDEWAYS) <= 0
+    box = page.locator("#standing svg.radar").bounding_box()
+    assert 250 < box["width"] <= 390
+    # The label text is 15 units in a view 400 wide: on the screen it is 11 pixels or more.
+    assert 15 * box["width"] / 400 >= 11
+    assert page.locator("#standing .table-frame").bounding_box()["width"] <= 390
+
+
+def test_compare_with_follows_the_league_order_of_the_pages_list(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    stand(page, "T2")
+    listed = page.locator("#standing-compare option").all_text_contents()[1:]
+    in_page = [t for t in page.locator("#picker option").all_text_contents() if t.startswith("Test Team ")]
+    assert listed == [t for t in in_page if t != "Test Team Two"]

@@ -1,6 +1,22 @@
 "use strict";
 
 const CONTRACTS_URL = "data/contracts.json";
+const OVERVIEW_URL = "data/overview.json";
+const LOADING = "Loading…";
+const NO_VALUE = "–";
+const MINUS = "\u2212";
+const STANDING_FAILED = "Where the team stands could not be read. Try again later.";
+const VALUES_UNREADABLE = "The player values could not be read, so no rank is shown.";
+// The two sentences of the front page's note line (app.js SET_NOTES, held equal by a test), then the one more.
+const SET_NOTES = {
+  contract: "Free agent pickups are left out of the ranks and the age.",
+  all: "Free agent pickups count in the ranks and the age.",
+};
+const BALANCED_NOTE = "The values are those of Trade-Bud's balanced setting.";
+const SET_WORDS = { contract: "contract players only", all: "all players" };
+const SET_BUTTONS = [["contract", "Contract players only"], ["all", "All players"]];
+const SVG_NS = "http://www.w3.org/2000/svg";
+const RADAR = { width: 400, height: 350, cx: 200, cy: 180, radius: 125, labelAt: 1.13, floor: 0.06 };
 const FA_KIND = "fa_keep";
 const DUPLICATE_KEY = "23505";
 const NEXT_ROOM = "Next season's cap room with the kept players";
@@ -1288,6 +1304,7 @@ function render() {
   renderOverview();
   renderFilterButtons();
   renderCards();
+  renderStanding();
   renderDead();
 }
 
@@ -1390,6 +1407,327 @@ function decodeHash(hash) {
   }
 }
 
+// Where the team stands: the panel of one team's view. It reads data/overview.json, the file of the front page,
+// and works out nothing but the radar's points; every rank, distance and count is the file's.
+const standing = { file: undefined, set: "contract", compare: null, team: null };
+
+function ordinal(number) {
+  const tail = number % 100;
+  if (tail >= 11 && tail <= 13) {
+    return `${number}th`;
+  }
+  return `${number}${["th", "st", "nd", "rd"][number % 10] || "th"}`;
+}
+
+function svgNode(tag, attributes, text) {
+  const made = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes || {})) {
+    made.setAttribute(name, String(value));
+  }
+  if (text !== undefined) {
+    made.textContent = text;
+  }
+  return made;
+}
+
+function usableOverview(file) {
+  return Boolean(file) && Array.isArray(file.teams) && Array.isArray(file.positions) && file.positions.length > 0;
+}
+
+// The team's block of the chosen set, or null where the file holds none for it.
+function standingBlock(teamKey) {
+  const entry = standing.file.teams.find((t) => t.team_key === teamKey);
+  const block = entry && entry.sets && entry.sets[standing.set];
+  return block && block.positions && typeof block.positions === "object" ? block : null;
+}
+
+function teamsInStanding() {
+  return Number.isFinite(standing.file.n_teams) && standing.file.n_teams > 1 ? standing.file.n_teams : standing.file.teams.length;
+}
+
+function rankFraction(rank, teams) {
+  if (teams < 2) {
+    return 1;
+  }
+  return Math.min(1, Math.max(RADAR.floor, RADAR.floor + (1 - RADAR.floor) * (teams - rank) / (teams - 1)));
+}
+
+function radarXY(index, count, fraction) {
+  const angle = -Math.PI / 2 + (2 * Math.PI * index) / count;
+  return [RADAR.cx + RADAR.radius * fraction * Math.cos(angle), RADAR.cy + RADAR.radius * fraction * Math.sin(angle)];
+}
+
+function standingPoints(block, teams) {
+  const count = standing.file.positions.length;
+  return standing.file.positions.map((p, index) => {
+    const cell = block.positions[p.position];
+    const has = Boolean(cell && cell.has_values && Number.isFinite(cell.rank));
+    return {
+      position: p.position, side: p.side, index, cell, has,
+      rank: has ? cell.rank : null,
+      xy: has ? radarXY(index, count, rankFraction(cell.rank, teams)) : null,
+    };
+  });
+}
+
+const pathOf = (points) => points.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+const middleOf = (a, b) => (a && b ? [(a.xy[0] + b.xy[0]) / 2, (a.xy[1] + b.xy[1]) / 2] : null);
+
+function addHalves(svg, points) {
+  const present = points.filter((p) => p.xy);
+  const offense = present.filter((p) => p.side === "offense");
+  const defense = present.filter((p) => p.side === "defense");
+  const start = middleOf(defense[defense.length - 1], offense[0]);
+  const end = middleOf(offense[offense.length - 1], defense[0]);
+  const halves = [["offense", offense, start, end], ["defense", defense, end, start]];
+  for (const [side, list, from, to] of halves) {
+    const edge = [from, ...list.map((p) => p.xy), to].filter(Boolean);
+    if (list.length >= 2) {
+      svg.appendChild(svgNode("path", { class: `radar-fill ${side}`, d: `${pathOf([[RADAR.cx, RADAR.cy], ...edge])} Z` }));
+      svg.appendChild(svgNode("path", { class: `radar-line ${side}`, d: pathOf(edge) }));
+    }
+  }
+  for (const p of present) {
+    svg.appendChild(svgNode("circle", { class: `radar-dot ${p.side}`, cx: p.xy[0].toFixed(1), cy: p.xy[1].toFixed(1), r: 3.5 }));
+  }
+}
+
+function addCompared(svg, points) {
+  const present = points.filter((p) => p.xy).map((p) => p.xy);
+  if (present.length >= 2) {
+    svg.appendChild(svgNode("path", { class: "radar-other", d: present.length > 2 ? `${pathOf(present)} Z` : pathOf(present) }));
+  }
+  for (const [x, y] of present) {
+    svg.appendChild(svgNode("circle", { class: "radar-other-dot", cx: x.toFixed(1), cy: y.toFixed(1), r: 3 }));
+  }
+}
+
+function inWords(name, points, teams) {
+  const parts = points.map((p) => (p.has ? `${p.position} ${ordinal(p.rank)} of ${teams}` : `${p.position} no values`));
+  return `${name}: ${parts.join(", ")}.`;
+}
+
+function radarFor(points, other, label, teams) {
+  const svg = svgNode("svg", {
+    class: "radar", viewBox: `0 0 ${RADAR.width} ${RADAR.height}`, role: "img", "aria-label": label,
+  });
+  svg.appendChild(svgNode("circle", { class: "radar-edge", cx: RADAR.cx, cy: RADAR.cy, r: RADAR.radius }));
+  svg.appendChild(svgNode("circle", {
+    class: "radar-middle", cx: RADAR.cx, cy: RADAR.cy, r: (RADAR.radius * rankFraction((teams + 1) / 2, teams)).toFixed(1),
+  }));
+  for (const p of points) {
+    const [x, y] = radarXY(p.index, points.length, 1);
+    svg.appendChild(svgNode("line", { class: "radar-axis", x1: RADAR.cx, y1: RADAR.cy, x2: x.toFixed(1), y2: y.toFixed(1) }));
+  }
+  addHalves(svg, points);
+  if (other) {
+    addCompared(svg, other);
+  }
+  for (const p of points) {
+    const [x, y] = radarXY(p.index, points.length, RADAR.labelAt);
+    const anchor = x > RADAR.cx + 10 ? "start" : x < RADAR.cx - 10 ? "end" : "middle";
+    svg.appendChild(svgNode("text", {
+      x: x.toFixed(1), y: (y + 5).toFixed(1), "text-anchor": anchor,
+    }, `${p.position} ${p.has ? p.rank : NO_VALUE}`));
+  }
+  return svg;
+}
+
+function fromMiddle(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+    return NO_VALUE;
+  }
+  const rounded = Math.round(Math.abs(Number(value)) * 10) / 10;
+  if (rounded === 0) {
+    return "0.0";
+  }
+  return `${Number(value) < 0 ? MINUS : "+"}${rounded.toFixed(1)}`;
+}
+
+function standingTable(points) {
+  const table = node("table", null, "standing-table");
+  const head = node("tr");
+  for (const name of ["Position", "League rank", "From middle", "Players"]) {
+    const th = node("th", name);
+    th.scope = "col";
+    head.appendChild(th);
+  }
+  table.appendChild(node("thead")).appendChild(head);
+  const body = node("tbody");
+  for (const p of points) {
+    const row = node("tr");
+    row.dataset.position = p.position;
+    const count = p.cell && Number.isFinite(p.cell.count) ? String(p.cell.count) : NO_VALUE;
+    row.appendChild(node("td", p.position));
+    row.appendChild(node("td", p.has ? String(p.rank) : NO_VALUE));
+    row.appendChild(node("td", p.has ? fromMiddle(p.cell.from_middle) : NO_VALUE));
+    row.appendChild(node("td", count));
+    body.appendChild(row);
+  }
+  table.appendChild(body);
+  const frame = node("div", null, "table-frame");
+  frame.appendChild(table);
+  return frame;
+}
+
+function standingLines(points) {
+  const lines = [];
+  if (points.every((p) => !p.has)) {
+    return [VALUES_UNREADABLE];
+  }
+  const who = standing.set === "contract" ? "contract player" : "player";
+  for (const p of points) {
+    if (!p.cell || !p.cell.has_values) {
+      lines.push(`No player values for ${p.position} this week.`);
+    } else if (p.cell.valued_count === 0) {
+      lines.push(`No ${who} is valued at ${p.position}, so the team ranks last there.`);
+    }
+  }
+  return lines;
+}
+
+function nameInStanding(teamKey) {
+  const team = state.league.find((t) => t.team_key === teamKey);
+  return (team && team.team_name) || teamKey;
+}
+
+// The age, the radar, its table and the lines. The two controls are not drawn again, so the focus stays on them.
+function paintStanding() {
+  const body = el("standing-body");
+  body.replaceChildren();
+  const block = standingBlock(standing.team);
+  const teams = teamsInStanding();
+  for (const [key, button] of Object.entries({ contract: el("standing-contract"), all: el("standing-all") })) {
+    button.setAttribute("aria-pressed", key === standing.set ? "true" : "false");
+  }
+  el("standing-note").textContent = `${SET_NOTES[standing.set]} ${BALANCED_NOTE}`;
+  const age = block.age === null || block.age === undefined || !Number.isFinite(Number(block.age)) ? NOT_AVAILABLE : Number(block.age).toFixed(1);
+  el("standing-age").replaceChildren(document.createTextNode("Average age:"), node("strong", age));
+  const points = standingPoints(block, teams);
+  const lines = standingLines(points);
+  const grid = node("div", null, "standing-grid");
+  if (points.some((p) => p.has)) {
+    const otherBlock = standing.compare === null ? null : standingBlock(standing.compare);
+    const other = otherBlock ? standingPoints(otherBlock, teams) : null;
+    let label = `League ranks of ${nameInStanding(standing.team)}, ${SET_WORDS[standing.set]}. ${inWords(nameInStanding(standing.team), points, teams)}`;
+    if (other) {
+      label += ` ${inWords(nameInStanding(standing.compare), other, teams)}`;
+    }
+    const figure = node("div");
+    figure.appendChild(radarFor(points, other, label, teams));
+    const legend = `Outer edge: 1st of ${teams}. Dashed ring: the middle of the league.${other ? " White line: the team compared." : ""}`;
+    figure.appendChild(node("p", legend, "muted"));
+    grid.appendChild(figure);
+  }
+  grid.appendChild(standingTable(points));
+  body.appendChild(grid);
+  const notes = node("div", null, "standing-lines");
+  for (const text of lines) {
+    notes.appendChild(node("p", text, "muted"));
+  }
+  body.appendChild(notes);
+}
+
+function standingControls() {
+  const controls = node("div", null, "standing-controls");
+  const group = node("div", null, "group");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Players counted");
+  for (const [key, text] of SET_BUTTONS) {
+    const button = node("button", text);
+    button.type = "button";
+    button.id = `standing-${key}`;
+    button.addEventListener("click", () => {
+      standing.set = key;
+      standing.compare = standing.compare !== null && standingBlock(standing.compare) ? standing.compare : null;
+      syncCompare();
+      paintStanding();
+    });
+    group.appendChild(button);
+  }
+  controls.appendChild(group);
+  const label = node("label", "Compare with");
+  label.htmlFor = "standing-compare";
+  const list = node("select");
+  list.id = "standing-compare";
+  list.addEventListener("change", () => {
+    standing.compare = list.value === "" ? null : list.value;
+    paintStanding();
+  });
+  controls.appendChild(label);
+  controls.appendChild(list);
+  return controls;
+}
+
+// Compare with holds Nobody and the other teams of the league that have ranks in the chosen set, in the league order.
+function syncCompare() {
+  const list = el("standing-compare");
+  list.replaceChildren();
+  const nobody = node("option", "Nobody");
+  nobody.value = "";
+  list.appendChild(nobody);
+  for (const team of state.league) {
+    if (team.team_key !== standing.team && standingBlock(team.team_key)) {
+      const option = node("option", team.team_name || team.team_key);
+      option.value = team.team_key;
+      list.appendChild(option);
+    }
+  }
+  list.value = standing.compare === null ? "" : standing.compare;
+}
+
+function renderStanding() {
+  const panel = el("standing");
+  panel.replaceChildren();
+  const single = state.view !== MINE && state.view !== LEAGUE;
+  panel.hidden = !single;
+  if (!single) {
+    standing.team = null;
+    return;
+  }
+  if (standing.team !== state.view) {
+    standing.team = state.view;
+    standing.compare = null;
+  }
+  panel.appendChild(node("h2", "Where the team stands"));
+  if (standing.file === undefined) {
+    panel.appendChild(node("p", LOADING, "muted"));
+    return;
+  }
+  if (standing.file === null || !standingBlock(standing.team)) {
+    panel.appendChild(node("p", STANDING_FAILED, "error"));
+    return;
+  }
+  panel.appendChild(standingControls());
+  const age = node("p", null, "standing-age");
+  age.id = "standing-age";
+  panel.appendChild(age);
+  const note = node("p", null, "muted");
+  note.id = "standing-note";
+  panel.appendChild(note);
+  const body = node("div");
+  body.id = "standing-body";
+  panel.appendChild(body);
+  syncCompare();
+  paintStanding();
+}
+
+async function loadStanding() {
+  standing.file = undefined;
+  try {
+    const file = await api(OVERVIEW_URL);
+    standing.file = usableOverview(file) ? file : null;
+  } catch (failure) {
+    standing.file = null;
+  }
+  try {
+    renderStanding();
+  } catch (failure) {
+    standing.file = null;
+    renderStanding();
+  }
+}
+
 async function load() {
   show("loading");
   try {
@@ -1453,6 +1791,7 @@ async function load() {
     }
     ensureSearch();
     el("search").value = "";
+    loadStanding();
     render();
     show("content");
   } catch (failure) {
