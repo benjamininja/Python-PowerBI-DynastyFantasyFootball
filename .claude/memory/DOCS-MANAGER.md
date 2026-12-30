@@ -72,11 +72,10 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-30, 15:59Z, session `3761944c-5c37-4534-9772-8d4d6ce18cbb`. **At work, not prepared.** Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over dff-planner's resets of 2026-12-30, the last about 15:42Z (the sender's id is the one under Peers). Not compacted since the last clear. One background command runs, a watch of `main`'s tests on `a8719b1`; no edit is left half done, and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-30, 15:59Z, session `3761944c-5c37-4534-9772-8d4d6ce18cbb`. **At work, not prepared.** Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over dff-planner's resets of 2026-12-30, the last about 15:42Z (the sender's id is the one under Peers). Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
-0z. **Read `main`'s `tests` run on `a8719b1`** (PR #1190, merged 2026-12-30 on Ben's word; #1183 closed, closeout done, the site published at that commit, #884 issuecomment-8226493698). It was in progress at this save. Red means a revert PR and an Action for Ben.
 0a. **#1147, the team name is a label, never a key.** Decided by Ben on 2026-12-29 (issuecomment-8189596323); it is of the etl lane now, tier medium, and has no go yet. Left for this manager: at each start, look for a reply on `hod-decision-engine` issue 5 on whether Fantrax keeps team ids at a renewal, and put its link on #1147 for dff-planner, as a report and no instruction. On 2026-12-30 GitHub answered "not found" for that whole repository with Ben's login, at two starts (#1147 issuecomment-8220100480), and it is not among that account's public repositories; the same at both later starts, the last at 15:45Z (the owner of it is `SpunkyLlama`): try again at the next start.
 0b. **PR #865 (#673)** has to take `main` in, since it also touches the root `CLAUDE.md`; dff-planner's. 
 1. **Board 2 and every milestone stay up to date: a standing duty of this manager** (Ben, 2026-12-27, #918 issuecomment-8122194835). At each start and each closeout: `board.py items` and `work_check.py --lanes --board` ("The ground"), then each open ticket's column, `Held:` line and blockers. Repair what needs no decision; milestone, tier, `held` on an open ticket, ticket texts and Ready go to dff-planner, on #918. **Ben's view is By Milestone, view 1, with the nesting on; do not ask him to switch it off** (#918 issuecomment-8122801525). Two cards for dff-planner: #918 issuecomment-8223537037. Checked last on 2026-12-30, 15:44Z: 300 cards read of 300, every open ticket has one, every closed one that has a card is in Done. Look at `totalCount` before trusting a clean result (#918 issuecomment-8190144459). Known lines: #1135 stands in Ready while #1125 blocks it, as dff-planner's order intends; #869 shows as `held-closed` and its line is right until 2027-03-01; #237 is a standing record with no kind label.
@@ -97,7 +96,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - No builder of this lane runs, and no ticket of this lane is free to build: #1133 waits for #996, #1131 and #1163 are `held`.
 - Open PRs: #1184 at `259e101`, #1186 at `1ba9470` and #1189 at `a3b7add` (app), with their manager; #1191 at `1d03b81` (#1004) and #1192 at `a20cc55` (#484, #997), etl; #865 (#673) at `19f8748`, dff-planner's, a draft.
-- The main checkout is at `a8719b1`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `700cdce` is green.
+- The main checkout is at `a8719b1`, with no change to a tracked file. Its untracked folder `shared/` holds Ben's two logo files for GM Desk's banner: leave them (#1065 issuecomment-8150816188). `tests` on `a8719b1` is green.
 
 ### The ground
 
