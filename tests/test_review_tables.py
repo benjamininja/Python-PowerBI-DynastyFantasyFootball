@@ -221,6 +221,8 @@ def test_the_mark_the_apply_step_writes_is_the_one_the_database_read_looks_for()
     import etl_review_apply as ra
     import generate_migrations as gm
     assert etl.REFUSED_MARK == ra.REFUSED == gm.REFUSED_MARK == "refused:"
+
+
 FILED = [
     ("review_fantrax_crosswalk", ["scorer_id"], lambda g, score=80: fantrax("s1", gsis=g).assign(match_score=score)),
     ("review_dynasty_crosswalk", ["source_uid"], lambda g, score=80: dynasty("p1", gsis=g).assign(match_score=score)),
