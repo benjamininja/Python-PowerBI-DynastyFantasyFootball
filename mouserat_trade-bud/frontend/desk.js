@@ -8,6 +8,7 @@
   const SHELL_URL = "app.html";
   const LOGO_URL = "logo.webp";
   const LOGO_ALT = "Mr. PigSkin's DEAD MONEY";
+  const PORTAL_URL = "https://spunkyllama.github.io/hod-decision-engine/";
   const FOOTBALL = "football";
   const UNCHECKED = "Your sign-in could not be checked. Reload the page.";
   const TABS = [
@@ -94,7 +95,14 @@
   bar.appendChild(side);
   const tabs = node("nav", null, "desk-tabs");
   tabs.setAttribute("aria-label", "Pages");
+  const portal = node("a", null, "desk-portal");
+  portal.href = PORTAL_URL;
+  const arrow = node("span", "\u2190", "desk-portal-arrow");
+  arrow.setAttribute("aria-hidden", "true");
+  portal.appendChild(arrow);
+  portal.appendChild(node("span", "All leagues"));
   const inner = node("div", null, "desk-inner");
+  inner.appendChild(portal);
   inner.appendChild(bar);
   inner.appendChild(tabs);
   head.className = "desk";

@@ -60,11 +60,13 @@ frontend/trade.html Single dependency-free page. No build step, no framework.
 frontend/index.html The site's main address (#944): no script, no style; it sends the
                     visitor on to app.html, GM Desk's front page.
 frontend/desk.js    GM Desk's one banner (#1065) for app.html, contracts.html and review.html:
+                      the link "← All leagues" back to the page of the three leagues (#1154,
+                      the one PORTAL_URL, same tab, drawn for everyone, above the logo),
                       the logo, the four tabs, Discord sign-in and sign-out, the one client
                       (the backend's address, the publishable key, the session kept for the
                       tab only) and the one read of app.my_teams and app.my_roles, which each
                       page's script then uses. Every value is written as text.
-frontend/desk.css   The one style sheet of those three pages: the colors, the banner, the tabs.
+frontend/desk.css   The one style sheet of those three pages: the colors, the banner, the link, the tabs.
 frontend/logo.webp  The banner's logo, already on main; the exporter and the preview carry it.
 frontend/app.html   GM Desk's front page (#999): the league's overview, open to everyone. app.js
   app.js              reads data/overview.json (from routers/overview.py) and draws, with no

@@ -305,13 +305,90 @@ def test_at_390_pixels_no_page_scrolls_sideways_and_every_tab_and_button_is_44_p
         wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         assert wide <= 0, wide
         small = page.evaluate(
-            "[...document.querySelectorAll('.desk-tab, button')]"
+            "[...document.querySelectorAll('.desk-tab, .desk-portal, button')]"
             ".filter(e => e.getClientRects().length > 0)"
             ".map(e => [e.className || e.id || e.textContent.trim(), e.getBoundingClientRect().height])"
             ".filter(([, h]) => h < 44)")
         assert small == [], small
     finally:
         context.close()
+
+
+PORTAL = "https://spunkyllama.github.io/hod-decision-engine/"
+SIGNED_IN = "owner_commissioner_and_admin"
+
+
+def _answer_the_portal(context, site):
+    """The test answers the portal's address itself, with one small page that links back to app.html."""
+    hits = []
+
+    def answer(route, request):
+        hits.append(request.url)
+        route.fulfill(status=200, content_type="text/html",
+                      body=f'<!DOCTYPE html><title>portal</title><a id="back" href="{site}/app.html">GM Desk</a>')
+
+    context.route("https://spunkyllama.github.io/**", answer)
+    return hits
+
+
+@pytest.mark.parametrize("person, page_name", [("visitor", "app.html")]
+                         + [(who, page) for who in ("owner_and_commissioner", SIGNED_IN) for page in PAGES])
+def test_the_link_back_to_the_three_leagues_shows_first_at_the_left_above_the_logo_for_everyone(tab, site, person, page_name):
+    hits = _answer_the_portal(tab, site)
+    page, _ = _open(tab, site, person, page_name)
+    _settle(page, person)
+    link = page.locator(".desk-portal")
+    assert link.count() == 1
+    assert page.evaluate("document.querySelector('#desk-head .desk-inner').firstElementChild.className") == "desk-portal"
+    assert link.get_attribute("href") == PORTAL
+    assert link.get_attribute("target") is None
+    assert link.text_content() == "\u2190All leagues"
+    assert link.locator("span.desk-portal-arrow").get_attribute("aria-hidden") == "true"
+    assert link.locator("span:not([aria-hidden])").text_content() == "All leagues"
+    assert page.get_by_role("link", name="All leagues", exact=True).count() == 1
+    box, logo, inner = link.bounding_box(), page.locator(".desk-logo").bounding_box(), page.locator(".desk-inner").bounding_box()
+    assert box["y"] + box["height"] <= logo["y"] + 0.5
+    assert abs(box["x"] - inner["x"]) <= 13
+    assert hits == []
+
+
+@pytest.mark.parametrize("page_name", PAGES)
+def test_a_click_opens_the_portal_in_the_same_tab_and_the_way_back_keeps_the_sign_in(tab, site, page_name):
+    hits = _answer_the_portal(tab, site)
+    page, _ = _open(tab, site, SIGNED_IN, page_name)
+    _settle(page, SIGNED_IN)
+    assert hits == [], "no request goes to the portal before the click"
+    page.locator(".desk-portal").click()
+    page.wait_for_url(PORTAL)
+    assert len(tab.pages) == 1
+    assert len(hits) == 1
+    page.go_back()
+    page.wait_for_url(f"{site}/{page_name}")
+    page.wait_for_selector("#who")
+    assert page.locator("#who").text_content() == PEOPLE[SIGNED_IN]["who"]
+    assert page.locator("#sign-in").count() == 0
+    page.locator(".desk-portal").click()
+    page.wait_for_url(PORTAL)
+    page.locator("#back").click()
+    page.wait_for_url(f"{site}/app.html")
+    page.wait_for_selector("#who")
+    assert page.locator("#who").text_content() == PEOPLE[SIGNED_IN]["who"]
+    assert page.locator("#sign-in").count() == 0
+    assert page.evaluate(f"sessionStorage.getItem({json.dumps(STORAGE_KEY)})") is not None
+    assert len(tab.pages) == 1
+
+
+def test_the_link_back_to_the_three_leagues_shows_and_a_click_and_the_way_back_keep_the_sign_in(tab, site):
+    hits = _answer_the_portal(tab, site)
+    page, _ = _open(tab, site, "visitor", "app.html")
+    _settle(page, "visitor")
+    assert hits == []
+    page.locator(".desk-portal").click()
+    page.wait_for_url(PORTAL)
+    page.locator("#back").click()
+    page.wait_for_url(f"{site}/app.html")
+    page.wait_for_selector("#sign-in")
+    assert page.locator("#who").count() == 0
 
 
 UNCHECKED = "Your sign-in could not be checked. Reload the page."
