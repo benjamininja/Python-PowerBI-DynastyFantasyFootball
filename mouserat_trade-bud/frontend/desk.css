@@ -37,6 +37,7 @@ select, input[type="search"], input[type="text"] {
 
 .desk { background: var(--banner); border-bottom: 1px solid var(--border); }
 .desk-inner { max-width: 1120px; margin: 0 auto; padding: 0 12px; }
+.desk-portal { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: 44px; font-size: 14px; }
 .desk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; }
 .desk-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
 .desk-logo { display: block; width: 240px; height: 104px; max-width: 100%; border-radius: 12px; overflow: hidden; flex: 0 0 auto; }
