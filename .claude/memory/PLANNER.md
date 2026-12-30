@@ -9,14 +9,14 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 16:34Z, session 7d406aeb-a8bf-48d7-b03c-62bd04aa8680, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted since the clear of 16:24Z. No background run or subagent is at work; the one open question, the go for #1147, stands in Ben's queue. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Resets by this planner today: all three managers at about 15:43Z, dff-app-manager at 16:18Z, dff-etl-manager at 16:28Z. At 16:34Z none of the three was prepared, by its state file. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 82 lines, 9,168 bytes; the read list 19,833 bytes with it.
+**Saved:** 2026-12-30, 16:36Z, session 7d406aeb-a8bf-48d7-b03c-62bd04aa8680, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted since the clear of 16:24Z. No background run or subagent is at work, and no question is open. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Resets by this planner today: all three managers at about 15:43Z, dff-app-manager at 16:18Z, dff-etl-manager at 16:28Z. At 16:34Z none of the three was prepared, by its state file. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 82 lines, 8,959 bytes; the read list 19,624 bytes with it.
 
 ### Next (in order)
 
 Between two items: `waits:planner`, issues and PRs. **First, asked by dff-app-manager:** do F4, the second half of F6 and F7 of PR #1184 (open and advisory, its issuecomment-8227483688) go into brief 3 of #1107? Answer on #1107 before the builder of PR 3 starts, which is right after Ben's word for PR #1184.
 
 1. **Ben's trade file (#1006).** Unchanged at 16:34Z: the file in `upload` is still the list of all offers (316 rows, the same bytes as the kept copy). When he says it is saved, or when it changes on the PC: count its rows, counts only (issuecomment-8225045091). About 196 rows and no older trade that the log lacks: write on #1006 that it is right, and tell Ben to go on with his queue entry.
-2. **#1147, the team names:** brief 1 is in the body, and Ben's go for both PRs is asked in his queue. On his go: note it on the ticket, and to Ready once #1109 and #1106 are merged. Brief 2 once PR 1 is merged.
+2. **#1147, the team names:** brief 1 is in the body, and Ben's go for both PRs is given (issuecomment-8227578716). To Ready once #1109 and #1106 are merged. Brief 2 once PR 1 is merged.
 3. **When PR #1192 is merged:** #1195 to Ready (low, ruled and briefed). When #1106 is closed: #1193 to Ready (low, lane app; both have Ben's go: issuecomment-8227222109, issuecomment-8227223166). #1194 goes before #1176, whose test compares with it. **#1182** is with its builder (PR #1196, two blocking findings in work); after its merge, Ben's one step (the desktop icon, in the ticket's body) goes to his queue.
 4. **#1188, the activity in units** (medium, lane app, Ben's go: issuecomment-8226016411): once PR 3 of #1107 is merged, read it against `main` and move it to Ready. #1139 follows it and is read again then.
 5. **#1180, the offers:** Ben's rounds two and three stand in issuecomment-8225687807 and issuecomment-8225993697. Four points are open for the next talk, once #1188 is live and one monthly load has gone through; #1182 is read again then for the third file.
@@ -47,7 +47,7 @@ Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 7d406aeb-a8bf-48d7-b03c-62bd04aa8680`, one Decision, "Go for the daily run to write down each team's name with its Fantrax id, and then to use it when a team is renamed?" (#1147), and three Actions: "Save the trade file again with completed trades only, then upload both files and start the count" (#1006); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953).
+**On Ben, in the queue,** `Session: 7d406aeb-a8bf-48d7-b03c-62bd04aa8680`, three Actions: "Save the trade file again with completed trades only, then upload both files and start the count" (#1006); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953).
 
 **On Ben, by hand:** the partner's line for PR #865; the open points of the bylaws; the league notice about the bot's downtime.
 
