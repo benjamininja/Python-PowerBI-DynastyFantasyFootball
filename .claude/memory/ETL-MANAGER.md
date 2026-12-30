@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 17:12 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `8029f00` (PR #1199); its `tests` run was not finished at this save.
+**Saved:** 2026-12-30, 17:16 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `8029f00` (PR #1199); its `tests` run was not finished at this save.
 
 ### Next (in order)
 
@@ -14,26 +14,26 @@ GitHub and does not replace it. Only the newest state is kept here.
 2. **PR #1197** (#1109, low): the two mends at `1055a5b` are read and right. The re-proof goes up once `storage-pg` is green there; then Ben's word, asked with #1196 in one question. One merge at a time, each after `main`'s `tests` are green.
    **After the merges:** one line to dff-docs-manager for its pull, which holds #1199 too; without it Ben's icon has no script to start.
 3. **#1006:** at the next `count-hand-load`, is the count of older trades 3 or less for the right file (issuecomment-8226263787)?
-4. **#1135** (low, in Ready), then **#1173** (low): #1125 is closed.
-5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** #1109 has the turn (In flight). Then #1147 part 1 (Ben's go for both parts: its issuecomment-8227578716; it waits for #1106 too), #1111, #1041, #1130, #981, #719 with #720, #996.
-   **The next dispatches, in dff-planner's order (#884 issuecomment-8227376701):** #1106 (medium, Ben's go: its issuecomment-8227222109) with the turn on `docs/data_model.yml` and on migrations; #1195 and #1128 (both low, in Ready), side by side after it. A free place is all that holds them.
+4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (medium, Ben's go: its issuecomment-8227222109; the prompt is written, the card is in Ready), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #522 brief 2 (In flight), #1195, #1128, #1173 (never beside #522 brief 2), #1135 (on `main` by 2027-02-15).
+5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** #1109 has the turn (In flight). Then #1147 PR 1, #1111, #1041, #1130, #981, #719 with #720, #996. Ben's word ahead for #1109, #981, #719 with #720 and #1041 does not count until dff-planner says on #884 that tools #659 is live.
 6. **#953:** Ben's two starts (in the queue); then read the published table, as issuecomment-8127306095 says, and close it. **#954** follows.
 7. **#1006:** after Ben's first `count-hand-load`, read its log once: no name, and "from the time of its last commit" with "2 file(s)" or more; post the counts and close it.
-8. **#551** briefs 4 and 5 after dff-planner's word on the ticket. **#391** (no go yet) after the list in 5, then #392, #393 and #906.
+8. **#551** brief 5 after brief 4. **#391** (no go yet) after the list in 5, then #392, #393 and #906.
 
 The order is dff-planner's, on #884; a go, a date and a hold stand on each ticket.
 
 ### Waiting
 
 - **On Ben,** in the queue, dff-planner's entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
-- **On dff-planner:** the brief of a second small PR on #522 (issuecomment-8228266824); its read of #551 brief 4 against `main`, no dispatch before its word there (issuecomment-8228266784); the close of #558; the go of #790 and #391.
+- **On dff-planner:** the go of #790 and #391.
 - **Behind other tickets:** #523 on #522; #111 on #523.
 
 ### In flight
 
 - `e1182-upload-icon` (#1182, medium): session `ebea4449-caf7-4b94-ba04-e3451dfd0ba4`. It has reported PR #1196 and is idle.
 - `e1109-red-post-cause` (#1109, low, no go needed): session `de5b6234-e8c8-4afa-83af-bceac2ef747e`, dispatched on 2026-12-30. It holds the turn on `scripts/run_pipeline.py`. PR #1197 at `1055a5b`.
-- Open PRs of this lane: #1196 and #1197, both at this manager. Two builders at work at most; #1106 starts once one of these two has ended.
+- `e522-shared-slots` (#522 brief 2, medium, Ben's go: its issuecomment-8228511205): session `a416ac93-2645-4e40-a341-c09a1467ca30`, dispatched on 2026-12-30. It takes no turn. At the re-proof this manager runs `notebooks/04q_period_points.py` itself.
+- Open PRs of this lane: #1196 and #1197, both at this manager. #1106 starts once #1196 or #1197 is merged and its builder closed out.
 - Worktrees, 16:58 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
