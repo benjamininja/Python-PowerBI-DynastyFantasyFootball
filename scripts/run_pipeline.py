@@ -282,9 +282,11 @@ def build_steps(profile: str | None) -> list[dict]:
         # The owner of every future pick (public getDraftPicks, one call, no
         # sign-in; #394), in a Chain of its own so a failure of this step (no
         # key, a refused or unreadable reply, a pick year with no season in
-        # dim_season) holds only fact_draft_pick_future, never the rosters.
-        # Needs nothing; it follows 01f and 01c in the list and reads their
-        # tables as the run leaves them.
+        # the published dim_season) holds only fact_draft_pick_future, never
+        # the rosters. Needs nothing; it follows 01c in the list and reads its
+        # table as the run leaves it. It reads dim_season as published
+        # (data/), not as 01f leaves it: a season that a held fantrax_core
+        # does not publish would orphan the new pick rows at the publish.
         {"name": "04u_future_picks", "cmd": _script("04u_fantrax_public_api.py"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "future_picks", "group": "regular_season"},
         # Public getLeagueInfo (no login): dim_scoring_period with the

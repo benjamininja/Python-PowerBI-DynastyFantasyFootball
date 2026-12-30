@@ -73,8 +73,10 @@ class PickReplyRefused(Exception):
 
 # A division's Fantrax id is read from the reply, else from the stored table.
 # Only when neither holds it do these two stand, and only for the league they
-# belong to: a renewed league may have other ids (#395), so another league id
-# stops the step (division_id_unknown) instead of taking these. Same strings as
+# belong to: the stop for another league id (division_id_unknown) comes only
+# when neither the reply nor the stored table holds the id. After a renewal
+# (#395, other ids possible) the stored ids are used until the reply names
+# others; the typed ids are never taken for another league. Same strings as
 # 04w's draft-results capture; dim_fantasy_teams stores only the name.
 DIVISION_IDS_BY_LEAGUE = {
     "v744203wmmvjqzv6": {
