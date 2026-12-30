@@ -13,6 +13,11 @@ from etl_helpers import stamp_period
 
 REGULAR = "REG"
 LEAGUE_POSITIONS = ("QB", "RB", "WR", "TE", "DL", "LB", "DB")
+# A shared lineup slot (Fantrax's `position` in the roster reply) is no position and has no
+# row in dim_position. Fantrax's rules name an override for three positions only (TE, DL,
+# DB), so a shared slot is paid each category's default, and LB and WR carry the default:
+# ID (DL, LB, DB) is paid as LB, RWT (RB, WR, TE) and SFX (QB, RB, WR, TE) as WR (#522).
+SHARED_SLOTS = {"ID": "LB", "RWT": "WR", "SFX": "WR"}
 
 
 def mapped_columns(colmap: dict[str, list[str]]) -> list[str]:

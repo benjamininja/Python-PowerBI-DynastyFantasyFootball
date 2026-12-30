@@ -25,10 +25,16 @@
 # first listed position that pays a category.
 #
 # **Reply position:** where `04r` saved the reply of a period in this run
-# (`data/raw/`), a Starter is paid at the position in his row of it, when that
-# code maps through `dim_position` to one of the league's seven positions. A
-# code that does not map, and a Starter with no row in the reply, is counted
-# and paid at his own position. A period with no saved reply says so.
+# (`data/raw/`), the `position` in a Starter's row is the lineup slot he fills.
+# A shared slot (`etl_scoring.SHARED_SLOTS`: ID, RWT, SFX) is paid as Fantrax
+# pays it, at LB, WR and WR; any other code maps through `dim_position` to one of
+# the league's seven positions. The Starter is paid by that position first, then
+# the positions of his Fantrax list in order, so a two-sided player keeps both
+# sides. A code that does not map, and a Starter with no row in the reply, is
+# counted and paid at his own position. "Differs from own position" counts a
+# Starter only where the slot pays other points than his own position does. A
+# period with no saved reply says so. The Starters per code print on lines of
+# their own, whole.
 #
 # **Period Scoring:** for the periods `fact_period_scoring` holds, each row is
 # compared with our own-position points by `02i`'s bar (`inside`).
@@ -54,9 +60,9 @@ for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
 import etl_helpers as etl
 from etl_checks import POINTS_TOLERANCE
 from etl_helpers import CFG as FX_CFG, read_table, table_exists
-from etl_scoring import (LEAGUE_POSITIONS, check_columns, column_map, fantrax_position_lists,
-                         fantrax_positions, mapped_columns, rule_points, score, scored_weeks,
-                         stamped_weeks, to_players)
+from etl_scoring import (LEAGUE_POSITIONS, SHARED_SLOTS, check_columns, column_map,
+                         fantrax_position_lists, fantrax_positions, mapped_columns, rule_points, score,
+                         scored_weeks, stamped_weeks, to_players)
 
 sh = importlib.import_module("02i_nflverse_scored_history")
 rs = importlib.import_module("04r_fantrax_roster_state")
@@ -186,35 +192,64 @@ def read_replies(raw_dir, year: int, periods, teams: pd.DataFrame, season_id: st
 def attach_reply(starters: pd.DataFrame, replies: pd.DataFrame, lookup: pd.Series) -> pd.DataFrame:
     """`starters` with `has_reply` (a reply is saved for the period), `code`
     (the reply's code, `(no row)` where the Starter has no row in a saved
-    reply) and `reply_pos` (the league position the code maps to through
+    reply) and `reply_pos` (the position that pays the Starter: the shared
+    slot's position first, else the league position the code maps to through
     dim_position, else empty)."""
     out = starters.merge(replies, on=["period", "team_key", "scorer_id"], how="left")
     out["has_reply"] = out["period"].isin(set(replies["period"]))
     out["code"] = out["code"].where(out["code"].notna() | ~out["has_reply"], NO_ROW)
     mapped = out["code"].map(lookup)
-    out["reply_pos"] = mapped.where(mapped.isin(LEAGUE_POSITIONS)).astype("object")
+    mapped = mapped.where(mapped.isin(LEAGUE_POSITIONS))
+    slot = out["code"].map(SHARED_SLOTS)
+    out["reply_pos"] = slot.where(slot.notna(), mapped).astype("object")
     return out
 
 
+def pay_tuple(reply_pos: str, listed) -> tuple[str, ...]:
+    """The positions that pay a Starter of the reply half, in order: the reply
+    position, then the league positions of his Fantrax list, each once."""
+    return tuple(dict.fromkeys([reply_pos, *(p for p in listed if p in LEAGUE_POSITIONS)]))
+
+
+def pay_alike(points: pd.Series):
+    """`alike(a, b)`: positions `a` and `b` carry the same points in every
+    category of `points` (per (category_id, position)). A position the rules
+    lack is alike to itself alone."""
+    table = points.unstack("position").fillna(0.0)
+
+    def alike(a, b) -> bool:
+        if a == b:
+            return True
+        if a not in table.columns or b not in table.columns:
+            return False
+        return bool(((table[a] - table[b]).abs() < EPS).all())
+    return alike
+
+
 def points_at(counts: pd.DataFrame, wanted: pd.DataFrame, colmap: dict[str, list[str]],
-              points: pd.Series) -> pd.Series:
-    """Points per (gsis_id, period, position), each player paid at that
-    position alone. `counts` is nflverse counts per player and period;
-    `wanted` holds the (gsis_id, period, position) triples to score."""
+              points: pd.Series, lists: pd.Series | None = None) -> pd.Series:
+    """Points per (gsis_id, period, position), each player paid by `pay_tuple`
+    of that position and his Fantrax list in `lists` (gsis_id -> positions;
+    none given means the position alone). `counts` is nflverse counts per
+    player and period; `wanted` holds the (gsis_id, period, position) triples
+    to score."""
     triples = wanted.drop_duplicates()
     frame = counts.merge(triples, on=["gsis_id", "period"])
-    frame["pay"] = [(p,) for p in frame["position"]]
+    listed = frame["gsis_id"].map(lists) if lists is not None and len(lists) else pd.Series(None, index=frame.index)
+    frame["pay"] = [pay_tuple(p, lst if isinstance(lst, tuple) else ()) for p, lst in zip(frame["position"], listed)]
     long = score(frame, ["gsis_id", "period"], colmap, points)
     return long.groupby(["gsis_id", "period", "position"])["points"].sum()
 
 
 def starter_points(starters: pd.DataFrame, ours: pd.Series, at_reply: pd.Series,
-                   own_pos: pd.Series) -> pd.DataFrame:
+                   own_pos: pd.Series, alike=None) -> pd.DataFrame:
     """`starters` with `own` (his points at the position `02i` pays him: 0 for
     a Starter with no gsis_id or no points), `reply` (at the reply position
     where it is mapped, else `own`), `differs` (the reply position is mapped
-    and is not his own known position) and `own_unknown` (it is mapped and he
-    has no known own position, so there is nothing to differ from)."""
+    and pays other points than his own known position, by `alike(a, b)`; the
+    default is the same position) and `own_unknown` (it is mapped and he has no
+    known own position, so there is nothing to differ from)."""
+    alike = alike or (lambda a, b: a == b)
     out = starters.copy()
     by_player = pd.MultiIndex.from_arrays([out["gsis_id"], out["period"]])
     out["own"] = ours.reindex(by_player).fillna(0.0).to_numpy()
@@ -224,7 +259,9 @@ def starter_points(starters: pd.DataFrame, ours: pd.Series, at_reply: pd.Series,
     out["reply"] = pd.Series(paid, index=out.index).where(mapped, out["own"])
     own = own_pos.reindex(out.index)
     out["own_unknown"] = mapped & own.isna()
-    out["differs"] = mapped & own.notna() & (out["reply_pos"] != own)
+    known = mapped & own.notna()
+    unlike = pd.Series([not alike(r, o) for r, o in zip(out["reply_pos"], own)], index=out.index)
+    out["differs"] = known & unlike
     return out
 
 
@@ -248,18 +285,35 @@ def team_lines(starters: pd.DataFrame, matchup: pd.DataFrame, season_id: str) ->
 
 def reply_line(starters: pd.DataFrame) -> str:
     """The Starters of the periods with a saved reply: how many differ from
-    their own known position, how many have no known own position, how many
-    codes did not map, and then the Starters per code (last, since the list
-    is open-ended and the line is cut at LINE_MAX)."""
+    their own known position (the slot pays other points), how many have no
+    known own position, and how many codes did not map. The codes are in
+    `codes_lines`."""
     got = starters[starters["has_reply"]]
     if got.empty:
         return shadow("no roster reply is saved for the periods compared: reply position not compared")
-    codes = Counter(got["code"])
-    per_code = ", ".join(f"{c} {n}" for c, n in sorted(codes.items()))
     return shadow(f"replies read, periods {spans(got['period'])}: {len(got)} Starters; "
                   f"differ from own position {int(got['differs'].sum())}; "
                   f"own position unknown {int(got['own_unknown'].sum())}; "
-                  f"code not mapped {int(got['reply_pos'].isna().sum())}; by code {per_code}")
+                  f"code not mapped {int(got['reply_pos'].isna().sum())}")
+
+
+def codes_lines(starters: pd.DataFrame) -> list[str]:
+    """The Starters per code of the periods with a saved reply, all of them:
+    one line when they fit under LINE_MAX, else as many as it takes, so the
+    cut never takes a code. No line when no reply is saved."""
+    got = starters[starters["has_reply"]]
+    if got.empty:
+        return []
+    head = f"[shadow] Starters by code, periods {spans(got['period'])}: "
+    lines, current = [], []
+    for code, n in sorted(Counter(got["code"]).items()):
+        entry = f"{code} {n}"
+        if current and len(head) + len(", ".join([*current, entry])) > LINE_MAX:
+            lines.append(shadow(head[len("[shadow] "):] + ", ".join(current)))
+            current = []
+        current.append(entry)
+    lines.append(shadow(head[len("[shadow] "):] + ", ".join(current)))
+    return lines
 
 
 def scoring_line(scoring: pd.DataFrame, ours: pd.Series, scorer_gsis: pd.Series, own_pos: pd.Series) -> str:
@@ -361,13 +415,13 @@ def run(weeks_loader=load_weeks, raw_dir=None) -> list[str]:
                            mapped_columns(colmap), links, known)
     wanted = starters.loc[starters["reply_pos"].notna() & starters["gsis_id"].notna(), ["gsis_id", "period"]]
     wanted = wanted.assign(position=starters.loc[wanted.index, "reply_pos"])
-    at_reply = points_at(counts, wanted, colmap, points)
-    starters = starter_points(starters, ours, at_reply, own_pos)
+    at_reply = points_at(counts, wanted, colmap, points, lists)
+    starters = starter_points(starters, ours, at_reply, own_pos, pay_alike(points))
 
     lines = team_lines(starters, matchup, season_id)
     if len(scoring) and held:
         lines.append(scoring_line(scoring[scoring["period"].isin(held)], ours, scorer_gsis, pos_of))
-    lines += [reply_line(starters), playoff_line(season_periods)]
+    lines += [reply_line(starters), *codes_lines(starters), playoff_line(season_periods)]
     return lines
 
 
