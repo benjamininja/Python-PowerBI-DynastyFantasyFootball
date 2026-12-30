@@ -17,7 +17,7 @@ Between two items: `waits:planner`, issues and PRs.
 
 1. **Ben's trade file (#1006).** Unchanged at 16:39Z: the file in `upload` is still the list of all offers (316 rows, the same bytes as the kept copy). When he says it is saved, or when it changes on the PC: count its rows, counts only (issuecomment-8225045091). About 196 rows and no older trade that the log lacks: write on #1006 that it is right, and tell Ben to go on with his queue entry.
 2. **#1147, the team names:** brief 1 is in the body, and Ben's go for both PRs is given (issuecomment-8227578716). To Ready once #1109 and #1106 are merged. Brief 2 once PR 1 is merged.
-3. **When #1106 is closed:** #1193 to Ready (low, lane app; both have Ben's go: issuecomment-8227222109, issuecomment-8227223166). **#1182** is with its builder (PR #1196, its fixes at `255456c` wait for the re-check); after its merge, Ben's one step (the desktop icon, in the ticket's body) goes to his queue.
+3. **When #1106 is closed:** #1193 to Ready (low, lane app; both have Ben's go: issuecomment-8227222109, issuecomment-8227223166). **#1182** is with its builder (PR #1196: the plain stop, ruled in its issuecomment-8227792711, then F13 and F14); after its merge, Ben's one step (the desktop icon, in the ticket's body) goes to his queue.
 4. **#1188, the activity in units** (medium, lane app, Ben's go: issuecomment-8226016411): once PR 3 of #1107 is merged, read it against `main` and move it to Ready. #1139 follows it and is read again then.
 5. **#1180, the offers:** Ben's rounds two and three stand in issuecomment-8225687807 and issuecomment-8225993697. Four points are open for the next talk, once #1188 is live and one monthly load has gone through; #1182 is read again then for the third file.
 6. **#1176** has Ben's go: read again, and to Ready once #1107 and #1194 are closed.
@@ -87,7 +87,7 @@ Send to the `local_...` id; a clear keeps it.
 
 ### Decided since the last merged state PR
 
-Each decision stands on its ticket. Ben's, 2026-12-29 and 2026-12-30: #522, #551, #1006, #1106 with #1193, #1107, #1147, #1163, #1164, #1166, #1154, #1176, #1180, #1182, #1187, #1188. dff-planner's: #484, #884, #963, #997, #1106, #1107 (point 8 of brief 3), #1128, #1178, #1193, #1194, #1195, PR #1171, PR #1177, PR #1192 (its read: no breach).
+Each decision stands on its ticket. Ben's, 2026-12-29 and 2026-12-30: #522, #551, #1006, #1106 with #1193, #1107, #1147, #1163, #1164, #1166, #1154, #1176, #1180, #1182, #1187, #1188. dff-planner's: #484, #884, #963, #997, #1106, #1107 (point 8 of brief 3), #1128, #1178, #1182 (the plain stop), #1193, #1194, #1195, PR #1171, PR #1177, PR #1192 (its read: no breach).
 
 ## Reference
 
