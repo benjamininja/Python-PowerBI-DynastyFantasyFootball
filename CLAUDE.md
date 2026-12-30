@@ -128,9 +128,9 @@ the parquet alone.
   reviews a builder's code PR against the `mrp-dff-code-review` skill
   (`.claude/skills/mrp-dff-code-review/SKILL.md`); it loads only when the
   reviewer's packet names it.
-- **Execution loop**: long agentic builds follow the token-gated
-  `grill/plan → consolidate → compact → execute → compact ↺` loop (compact at
-  ~125K–150K tokens) — see
+- **Execution loop**: long agentic builds run in stages, with a save at each
+  seam and no planned compact. When a session saves, and what follows, is in
+  the `session-rules` skill; why builds are staged is in
   [ADR-0001](docs/adr/0001-token-gated-grill-execute-loop.md). `PLAN.md` is the
   heartbeat, updated every seam; ADR/CONTEXT/memory crystallize on real signal.
 - **Git**: feature branch → `main` via PR, squash-merge without
