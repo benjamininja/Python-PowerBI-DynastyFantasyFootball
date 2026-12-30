@@ -185,6 +185,12 @@ def build(roster: pd.DataFrame, ledger: pd.DataFrame, teams: pd.DataFrame, windo
     return out
 
 
+def salary_matches(shown, expected) -> bool:
+    """The roster's salary against an expected one, to the cent. A salary the
+    roster does not show never matches."""
+    return bool(pd.notna(shown) and math.isclose(shown, expected, abs_tol=0.005))
+
+
 def _judge(copy, label_next, salary_next, no_salary=ACT_NO_PRICE) -> str:
     """What the roster's label and salary say against an expected label and
     salary. An expected label with no expected salary never says done: for a
@@ -194,7 +200,7 @@ def _judge(copy, label_next, salary_next, no_salary=ACT_NO_PRICE) -> str:
         return ACT_DIFFERS.format(expected=label_next, label=copy.contract_id)
     if salary_next is None or pd.isna(salary_next):
         return no_salary
-    if not (pd.notna(copy.contract_value) and math.isclose(copy.contract_value, salary_next, abs_tol=0.005)):
+    if not salary_matches(copy.contract_value, salary_next):
         return ACT_DIFFERS_SALARY.format(label=copy.contract_id)
     return ACT_DONE
 

@@ -44,6 +44,7 @@ import yaml
 import etl_cap as cap
 import etl_contract_moves as contract_moves
 import etl_helpers as etl
+import etl_rollover as rollover
 from etl_helpers import DATA, REVIEW, TableNotFound, is_private, read_stored
 
 log = logging.getLogger(__name__)
@@ -646,9 +647,9 @@ def minor_contract_findings(roster: pd.DataFrame, teams: pd.DataFrame, players: 
     the current Roster State, in both directions. One finding per copy, keyed by
     team, scorer and the contract it should hold, from the rows of the Minor to
     1st list that are due now (the 19-or-20-games rows are a heads-up, not a
-    mismatch). The list is the one the xlsx and the bot show, so they agree, and
-    so is the eligibility: Fantrax's newest list, or nflverse's count after it
-    (#524; `crosswalk` lets nflverse decide).
+    mismatch). The list is the one GM Desk and the bot's `/contract-moves` show,
+    so they agree, and so is the eligibility: Fantrax's newest list, or
+    nflverse's count after it (#524; `crosswalk` lets nflverse decide).
     Findings name the scorer id and the team key, never a player."""
     if fantrax.empty:
         raise NotComparable("fact_minor_eligibility holds no capture")
@@ -663,6 +664,88 @@ def minor_contract_findings(roster: pd.DataFrame, teams: pd.DataFrame, players: 
         out.append((f"{r.team_key}|{r.scorer_id}|{r.move_to}",
                     f"{r.scorer_id} on {r.team_key} holds {r.contract_now}, belongs on "
                     f"{r.move_to}: {r.reason}{games}"))
+    return out
+
+
+def rollover_label_findings(roster: pd.DataFrame, labels: pd.DataFrame, periods: pd.DataFrame,
+                            seasons: pd.DataFrame, teams: pd.DataFrame) -> list[tuple[str, str]]:
+    """After the rollover (#963, ADR-0024 decisions 1 and 7): the roster of the
+    new season against the labels and salaries that `fact_rollover_label`
+    expected of the season before it (02m stops writing once the roster's season
+    changes, so those rows stay as last built). Joined on team and scorer. One
+    finding per copy, the first that fits: a label other than `contract_next`;
+    the label right and a salary other than `salary_next` (to the cent); a copy
+    that should be back in the pool (`decision` let_go, no_choice or
+    not_applicable) and is still on its team.
+
+    No mismatch: a copy with no expected row (it joined after the rollover); a
+    copy acquired in the roster's season (released and claimed again); a copy
+    expected on Minor that shows 1st once Period 1 of the roster's season has
+    started by the roster's read time (`minor_contract` reads that); a row with
+    no `contract_next` and no `decision` (it says "check by hand" itself,
+    counted); a kept player with no price is compared on the label alone.
+
+    NotComparable: the roster holds no single season, has no read time, is
+    still of a season the label table holds rows for, the table holds no row
+    of the season before the roster's, or dim_season holds no span of the
+    roster's season (a copy's acquisition could not be placed). One line of counts is logged once
+    something was compared; findings name the scorer id and the team key, never
+    a player."""
+    held = roster["season"].dropna().unique()
+    if len(held) != 1:
+        raise NotComparable("the roster holds no single season")
+    season = str(held[0])
+    read = pd.to_datetime(roster["roster_captured_at"], utc=True).max()
+    if pd.isna(read):
+        raise NotComparable("the roster has no read time: it is a replay of the ledger")
+    if (labels["season_id"] == season).any():
+        raise NotComparable(f"the roster is still of {season}, the season that ended")
+    start_year = int(season.split("-")[0])
+    expected = labels[labels["season_id"] == f"{start_year - 1}-{start_year}"]
+    if expected.empty:
+        raise NotComparable("fact_rollover_label holds no row of the season before the roster's")
+    first = periods[(periods["season_id"] == season) & (periods["period"] == 1)]
+    started = not first.empty and read >= pd.to_datetime(first["start_at"], utc=True).min()
+    spans = etl.season_spans(seasons)
+    if season not in {span[2] for span in spans}:
+        raise NotComparable("dim_season holds no span of the roster's season")
+    conference = dict(zip(teams["team_key"], teams["conference"]))
+    held_in: dict = {}
+    for team, scorer in zip(expected["team_key"], expected["scorer_id"]):
+        held_in.setdefault(scorer, set()).add(conference.get(team))
+    n = {"compared": 0, "label": 0, "salary": 0, "pool": 0, "hand": 0, "traded": 0}
+    out = []
+    for r in roster.merge(expected, on=["team_key", "scorer_id"], how="left").itertuples(index=False):
+        if pd.isna(r.season_id):
+            home = conference.get(r.team_key)
+            n["traded"] += home is not None and home in held_in.get(r.scorer_id, ())
+            continue
+        acquired = etl.season_id_for(r.acquired_date, spans)
+        if pd.notna(acquired) and acquired == season:
+            continue
+        if pd.isna(r.contract_next) and pd.isna(r.decision):
+            n["hand"] += 1
+            continue
+        n["compared"] += 1
+        who = f"{r.scorer_id} on {r.team_key}"
+        kind = text = None
+        if pd.notna(r.contract_next):
+            graduated = r.contract_next == rollover.MINOR and r.contract_id == rollover.FIRST and started
+            if r.contract_id != r.contract_next:
+                if not graduated:
+                    kind, text = "label", f"{who}: expected {r.contract_next}, the roster shows {r.contract_id}"
+            elif pd.notna(r.salary_next) and not rollover.salary_matches(r.contract_value, r.salary_next):
+                shown = "none" if pd.isna(r.contract_value) else f"{r.contract_value:,.2f}"
+                kind, text = "salary", (f"{who}: the label {r.contract_id} is right, the salary shows "
+                                        f"{shown}, expected {r.salary_next:,.2f}")
+        elif r.decision in (rollover.LET_GO, rollover.NO_CHOICE, rollover.NOT_APPLICABLE):
+            kind, text = "pool", f"{who} is expected back in the pool, the roster still shows {r.contract_id}"
+        if kind:
+            n[kind] += 1
+            out.append((f"{r.team_key}|{r.scorer_id}", text))
+    log.warning("rollover_label: %d compared, %d label, %d salary, %d back in the pool, %d to check by "
+                "hand, %d on another team of the Conference not compared",
+                n["compared"], n["label"], n["salary"], n["pool"], n["hand"], n["traded"])
     return out
 
 
@@ -794,6 +877,10 @@ DOMAIN_CHECKS = [
                     load("dim_nfl_players"), load("fact_minor_eligibility"),
                     _nflverse_or_empty(load), load("fact_roster_transactions"),
                     _optional(load, "dim_gsis_link"), load("dim_fantrax_crosswalk"))),
+    DomainCheck("rollover_label", "review", "fact_fantasy_teams",
+                lambda load: rollover_label_findings(
+                    load("fact_fantasy_teams"), load("fact_rollover_label"),
+                    load("dim_scoring_period"), load("dim_season"), load("dim_fantasy_teams"))),
     DomainCheck("team_cap", "gate", "fact_team_cap",
                 lambda load: team_cap_errors(load("fact_team_cap"), load("fact_fantasy_teams"),
                                              load("fact_dead_money"), load("dim_fantasy_teams"),
