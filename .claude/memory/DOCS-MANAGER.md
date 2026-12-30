@@ -72,7 +72,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ## Current
 
-**Saved:** 2026-12-30, 17:57Z, session `3b8e7c19-9481-4fc9-b0fd-900a9702c8da`. **At work, not prepared;** the start-up reads and the board check are done, and what is left is the standing jobs: the pull after PR #1203, Ben's queue, and #1200 (0z). Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over dff-planner's resets of 2026-12-30, the last about 17:42Z (the sender's id is the one under Peers). Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
+**Saved:** 2026-12-30, 18:02Z, session `3b8e7c19-9481-4fc9-b0fd-900a9702c8da`. **At work, not prepared;** the start-up reads and the board check are done, and what is left is the standing jobs: the pull after PR #1203, Ben's queue, and #1200 (0z). Ben typed `session-dispatch` in this chat on 2026-12-29; the word carried over dff-planner's resets of 2026-12-30, the last about 17:42Z (the sender's id is the one under Peers). Not compacted since the last clear. No background command runs, no edit is left half done, and no builder of this lane runs. The last accuracy pass was made on 2026-12-29, 16:37Z. The start line is the one in `.claude/agents/dff-lane-manager.md`, with `docs` in all three places.
 
 ### Next (in order)
 
@@ -91,7 +91,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 - **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
-- **Other sessions' entries in the queue file,** each with its own live id: three Actions of dff-planner, on #1006, #1113 and #953, and one of dff-etl-manager, the desktop icon (#1182).
+- **Other sessions' entries in the queue file,** each with its own live id: two Actions of dff-planner, on #1113 and #953. The desktop icon's entry (#1182) and the one on #1006 left on 2026-12-30: Ben said that the trade file holds all trades, not completed ones only. dff-planner writes the new plan on #1006 and brings a new entry; #1182 stays open.
 
 ### In flight
 
