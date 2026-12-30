@@ -137,7 +137,8 @@
 #                   rollover_label (02m, fact_rollover_label, #559) |
 #                   baseline (01h and 02i, dim_scoring_category,
 #                   fact_scored_player_season and fact_scored_season_stat,
-#                   #1125).
+#                   #1125) | future_picks (04u, fact_draft_pick_future alone,
+#                   #394).
 #                   Absent = manual-only
 #                   (written by hand-run notebooks, reaches main by PR; the
 #                   pipeline never stages it). Steps in run_pipeline.py carry
@@ -456,6 +457,7 @@ tables:
     type: fact
     grain: pick_ref
     pk: [pick_ref]
+    chain: future_picks
     fk:
       - { columns: [current_owner], to: dim_fantasy_teams, ref: [team_key] }
       - { columns: [draft_season], to: dim_season, ref: [season_id] }

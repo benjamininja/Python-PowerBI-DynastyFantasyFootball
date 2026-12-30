@@ -118,7 +118,7 @@ class TestFuturePicks:
         assert len(df) == len(raw["futureDraftPicks"]) == 20
         assert df["pick_ref"].is_unique
         assert int((df["original_owner"] != df["current_owner"]).sum()) == 1
-        assert set(df["division_id"]) == set(fu.DIVISION_ID_BY_NAME.values())
+        assert set(df["division_id"]) == set(fu.DIVISION_IDS_BY_LEAGUE[fu.FX_CFG.fantrax_league_id].values())
         assert not df["is_slotted"].any() and not df["is_made"].any()
         assert set(df["draft_season"]) == {"2027-2028", "2028-2029"}
 
@@ -154,6 +154,58 @@ class TestFuturePicks:
             fu.check_reply(raw, teams, n_teams=2)
         assert (e.value.kind, e.value.count) == ("season_not_whole", 1)
 
+    def test_a_reply_with_no_pick_is_refused_by_name_before_anything_is_built(self, raw, teams):
+        for empty in ([], None):
+            raw["futureDraftPicks"] = empty
+            with pytest.raises(fu.PickReplyRefused) as e:
+                fu.check_reply(raw, teams, n_teams=2)
+            assert (e.value.kind, e.value.count) == ("empty_reply", 0)
+
+    def test_a_new_pick_year_with_its_season_is_whole_and_built(self, raw, teams):
+        raw["futureDraftPicks"] += [{**p, "year": 2029} for p in raw["futureDraftPicks"] if p["year"] == 2028]
+        seasons = {"2026-2027", "2027-2028", "2028-2029", "2029-2030"}
+        fu.check_reply(raw, teams, n_teams=2, seasons=seasons)
+        df = fu.build_future_picks(raw, teams)
+        assert set(df["draft_season"]) == {"2027-2028", "2028-2029", "2029-2030"}
+
+    def test_a_pick_year_with_no_season_in_dim_season_is_refused(self, raw, teams):
+        raw["futureDraftPicks"] += [{**p, "year": 2029} for p in raw["futureDraftPicks"] if p["year"] == 2028]
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.check_reply(raw, teams, n_teams=2, seasons={"2026-2027", "2027-2028", "2028-2029"})
+        assert (e.value.kind, e.value.count) == ("season_missing", 1)
+
+    def test_the_division_id_comes_from_the_reply_first(self, raw, teams):
+        first = teams["fantrax_team_id"][0]
+        for p in raw["futureDraftPicks"]:
+            p["divisionId"] = "reply-a" if p["originalOwnerTeamId"] == first else "reply-b"
+        stored = pd.DataFrame({"original_owner": ["T1"], "division_id": ["stored-a"]})
+        assert fu.division_ids(raw, teams, stored) == {"Riddell": "reply-a", "Wilson": "reply-b"}
+
+    def test_the_division_id_comes_from_the_stored_table_before_the_typed_ones(self, raw, teams):
+        stored = pd.DataFrame({"original_owner": ["T1", "T2"], "division_id": ["stored-a", "stored-b"]})
+        ids = fu.division_ids(raw, teams, stored)
+        assert ids == {"Riddell": "stored-a", "Wilson": "stored-b"}
+        assert set(fu.build_future_picks(raw, teams, ids)["division_id"]) == {"stored-a", "stored-b"}
+
+    def test_a_division_with_two_stored_ids_is_not_held_and_takes_the_typed_one(self, raw, teams):
+        stored = pd.DataFrame({"original_owner": ["T1", "T1"], "division_id": ["x", "y"]})
+        typed = fu.DIVISION_IDS_BY_LEAGUE[fu.FX_CFG.fantrax_league_id]
+        assert fu.division_ids(raw, teams, stored)["Riddell"] == typed["Riddell"]
+
+    def test_the_typed_ids_stand_when_nothing_else_holds_them(self, raw, teams):
+        typed = fu.DIVISION_IDS_BY_LEAGUE[fu.FX_CFG.fantrax_league_id]
+        assert fu.division_ids(raw, teams, None) == typed
+
+    def test_another_league_id_stops_when_nothing_else_holds_the_ids(self, raw, teams):
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.division_ids(raw, teams, None, league_id="renewed-league")
+        assert (e.value.kind, e.value.count) == ("division_id_unknown", 2)
+
+    def test_a_division_the_typed_ids_lack_stops_by_its_count(self, raw, teams):
+        with pytest.raises(fu.PickReplyRefused) as e:
+            fu.division_ids(raw, teams.assign(division=["Riddell", "Other"]), None)
+        assert (e.value.kind, e.value.count) == ("division_id_unknown", 1)
+
     def test_owner_changes_count_against_the_stored_table(self, raw, teams):
         df = fu.build_future_picks(raw, teams)
         stored = df[["pick_ref", "current_owner"]].copy()
@@ -170,11 +222,14 @@ class TestFuturePicksRun:
         ids = sorted({p["originalOwnerTeamId"] for p in raw["futureDraftPicks"]})
         teams = pd.DataFrame({"fantrax_team_id": ids, "team_key": ["T1", "T2"],
                               "division": ["Riddell", "Wilson"]})
-        state = {"raw": raw, "teams": teams, "stored": None, "writes": []}
+        state = {"raw": raw, "teams": teams, "stored": None, "writes": [],
+                 "seasons": ["2026-2027", "2027-2028", "2028-2029"]}
 
         def read(name):
             if name == "dim_fantasy_teams":
                 return state["teams"]
+            if name == "dim_season":
+                return pd.DataFrame({"season_id": state["seasons"]})
             if state["stored"] is None:
                 raise fu.TableNotFound(name)
             return state["stored"]
@@ -194,16 +249,64 @@ class TestFuturePicksRun:
 
     def test_it_writes_the_table_and_prints_counts_only(self, run, capsys):
         full = fu.build_future_picks(run["raw"], run["teams"])
-        run["stored"] = full[["pick_ref", "current_owner"]].assign(current_owner="T-before")
+        run["stored"] = full.assign(current_owner="T-before")
         assert fu.main(n_teams=2) == 0
         out = capsys.readouterr().out
         assert out == ("[ok] fact_draft_pick_future: 20 picks written, 1 held by another team "
-                       "than their first owner, 20 changed owner against the stored table\n")
+                       "than their first owner, 20 changed owner against the stored table, "
+                       "0 stored draft seasons kept that the reply no longer holds\n")
         (name, df, kw), = run["writes"]
         assert name == "fact_draft_pick_future" and len(df) == 20
         assert kw == {"mode": "replace_partition", "keys": ("draft_season",)}
         for secret in ("brkcyuhbmmyzna5f", "s6y6g0eamo6p5bqg", "T1", "T2"):
             assert secret not in out
+
+    def test_the_ok_line_counts_the_stored_draft_seasons_the_reply_no_longer_holds(self, run, capsys):
+        full = fu.build_future_picks(run["raw"], run["teams"])
+        gone = full.iloc[:2].assign(draft_season="2026-2027", pick_ref=["2026|T1|1", "2026|T1|2"])
+        run["stored"] = pd.concat([full, gone], ignore_index=True)
+        assert fu.main(n_teams=2) == 0
+        assert capsys.readouterr().out.endswith(
+            "0 changed owner against the stored table, "
+            "1 stored draft seasons kept that the reply no longer holds\n")
+        (name, df, kw), = run["writes"]
+        assert "2026-2027" not in set(df["draft_season"])
+
+    def test_a_reply_with_no_pick_prints_empty_reply_and_builds_nothing(self, run, capsys, monkeypatch):
+        monkeypatch.setattr(fu, "build_future_picks", lambda *a, **k: pytest.fail("nothing is built"))
+        run["raw"] = {"futureDraftPicks": []}
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=empty_reply count=0\n"
+        assert run["writes"] == []
+
+    def test_a_new_pick_year_is_written_like_any_other(self, run, capsys):
+        picks = run["raw"]["futureDraftPicks"]
+        picks += [{**p, "year": 2029} for p in picks if p["year"] == 2028]
+        run["seasons"].append("2029-2030")
+        assert fu.main(n_teams=2) == 0
+        (name, df, kw), = run["writes"]
+        assert set(df["draft_season"]) == {"2027-2028", "2028-2029", "2029-2030"} and len(df) == 30
+        assert " 30 picks written" in capsys.readouterr().out
+
+    def test_a_new_pick_year_with_no_season_stops_with_one_line_and_writes_nothing(self, run, capsys):
+        picks = run["raw"]["futureDraftPicks"]
+        picks += [{**p, "year": 2029} for p in picks if p["year"] == 2028]
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=season_missing count=1\n"
+        assert run["writes"] == []
+
+    @pytest.mark.parametrize("kind", ["no_key", "refused", "no_answer", "unreadable"])
+    def test_each_cause_of_a_failed_call_prints_its_own_kind_and_never_its_message(self, run, capsys, kind):
+        run["raw"] = fu.FantraxPublicError(kind, "message with key abc123 and team brkcyuhbmmyzna5f")
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == f"[error] kind={kind} count=1\n"
+        assert run["writes"] == []
+
+    def test_a_league_id_the_division_ids_do_not_belong_to_stops_the_step(self, run, capsys, monkeypatch):
+        monkeypatch.setattr(fu.FX_CFG, "fantrax_league_id", "renewed-league")
+        assert fu.main(n_teams=2) == 1
+        assert capsys.readouterr().out == "[error] kind=division_id_unknown count=2\n"
+        assert run["writes"] == []
 
     def test_the_raw_folder_is_made_when_it_is_missing(self, run):
         assert not run["raw_dir"].exists()

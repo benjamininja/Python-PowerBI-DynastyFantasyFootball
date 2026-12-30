@@ -14,7 +14,7 @@ on or after CFG.digest_weekday when none has posted since, counting from the las
 summary goes to the console and pipeline_summary.md every run.
 
 Publish gate (ADR-0008 amendment, #115): the publish unit is a Chain
-(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices, rollover_label, baseline — each step
+(fantrax_core, rookie, dynasty_profile, nflverse, team_manifest, contract_choices, rollover_label, baseline, future_picks — each step
 and each registry table carries one). After the steps, notebooks/etl_checks.py runs
 the Gate checks on every table of each Chain that ran. A Chain with a failed
 or skipped step or a failed Gate is held: its tracked parquet is restored
@@ -279,6 +279,14 @@ def build_steps(profile: str | None) -> list[dict]:
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "team_manifest", "group": "pre_season"},
         {"name": "01f_dim_season", "cmd": _nbconvert("01f_dim_season_seed.ipynb"),
          "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "fantrax_core", "group": "pre_season"},
+        # The owner of every future pick (public getDraftPicks, one call, no
+        # sign-in; #394), in a Chain of its own so a failure of this step (no
+        # key, a refused or unreadable reply, a pick year with no season in
+        # dim_season) holds only fact_draft_pick_future, never the rosters.
+        # Needs nothing; it follows 01f and 01c in the list and reads their
+        # tables as the run leaves them.
+        {"name": "04u_future_picks", "cmd": _script("04u_fantrax_public_api.py"),
+         "phases": {"INSEASON", "PRESEASON", "OFFSEASON"}, "needs": [], "chain": "future_picks", "group": "regular_season"},
         # Public getLeagueInfo (no login): dim_scoring_period with the
         # Update-Set states, and dim_division. It checks the season against
         # dim_season, so it follows 01f.

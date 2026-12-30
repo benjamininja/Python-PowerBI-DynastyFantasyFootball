@@ -328,6 +328,44 @@ class TestFantraxPublicGet:
             etl.fantrax_public_get("getLeagueInfo", LEAGUE, expect=("teamInfo",))
         assert FAKE_KEY not in str(err.value)
 
+    @pytest.mark.parametrize("response, kind", [
+        (_FakeResponse(status_code=503, body={}), "refused"),
+        (_FakeResponse(status_code=403, body={}), "refused"),
+        (_FakeResponse(body={"error": "League not found"}), "refused"),
+        (_FakeResponse(text="<html>"), "unreadable"),
+        (_FakeResponse(body=[]), "unreadable"),
+        (_FakeResponse(body={"teamInfo": {"note": FAKE_KEY}}), "unreadable"),
+        (_FakeResponse(body={"scoringPeriods": []}), "unreadable"),
+    ])
+    def test_the_error_carries_the_kind_of_the_failure(self, reply, response, kind):
+        reply(response)
+        with pytest.raises(etl.FantraxPublicError) as err:
+            etl.fantrax_public_get("getLeagueInfo", LEAGUE, expect=("teamInfo",))
+        assert err.value.kind == kind
+        assert isinstance(err.value, RuntimeError)
+        assert FAKE_KEY not in str(err.value)
+
+    def test_a_call_with_no_answer_is_no_answer(self, reply):
+        import requests
+        reply(requests.ConnectionError("down"))
+        with pytest.raises(etl.FantraxPublicError) as err:
+            etl.fantrax_public_get("getLeagueInfo", LEAGUE)
+        assert err.value.kind == "no_answer"
+
+    @pytest.mark.parametrize("value", [None, "", "   "])
+    def test_a_missing_key_is_no_key_and_so_is_a_league_with_no_entry(self, reply, monkeypatch, value):
+        calls = reply(RuntimeError("no request expected"))
+        if value is None:
+            monkeypatch.delenv(KEY_ENV)
+        else:
+            monkeypatch.setenv(KEY_ENV, value)
+        with pytest.raises(etl.FantraxPublicError) as err:
+            etl.fantrax_public_get("getLeagueInfo", LEAGUE)
+        assert err.value.kind == "no_key"
+        with pytest.raises(etl.FantraxPublicError) as err:
+            etl.fantrax_public_get("getLeagueInfo", "OTHER")
+        assert err.value.kind == "no_key" and calls == []
+
 
 class TestPfrToGsisMap:
     @pytest.mark.parametrize("live_last", [True, False])
