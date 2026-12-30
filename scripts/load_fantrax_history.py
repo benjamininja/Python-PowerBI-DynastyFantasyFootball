@@ -69,6 +69,12 @@ storage seam. It makes no network request.
   types into the file name from the PC's clock), read as Central time (the
   owner's ruling, #879) and stored in UTC. A download with a date and no time
   sets none: the stored value stays (02e's default), never null.
+- A download of every submitted trade, completed or not, has the same columns
+  as the right one. The load counts the different minutes of its trades that
+  are no later than the newest stored trade and are not stored (a trade left
+  out for a name is not counted): every run prints the count, above
+  `OLDER_TRADES_MAX` it is a warning and `--write` refuses before the store is
+  touched (#1181).
 - Output is counts only: no name, scorer, team or pick (#761).
 
 Run from the repo root, against the store (ETL_STORAGE=postgres and
@@ -128,6 +134,10 @@ UNIT_TABLES = ("dim_roster_asset", "fact_roster_transactions", "fact_trade_log",
 GATE_INPUTS = ("dim_fantasy_teams", "dim_contract", "dim_season")
 GATE_VIEW = "gate_view"
 HEAD_ROWS = etl_checks.head_row_count
+# Older trades the store lacks that a load lets through. Not 0: a completed
+# download can hold a few, one an earlier load left out for a name that
+# resolves now (#1181).
+OLDER_TRADES_MAX = 3
 
 
 # ---- Files ---------------------------------------------------------------------
@@ -307,6 +317,19 @@ def stored_ids(ledger, trade_log) -> tuple:
     return moves, picks
 
 
+def older_trades(minutes, trade_log) -> int:
+    """How many different minutes of `minutes` are no later than the newest
+    `event_date` of `trade_log` (floored to the minute) and are not in it. A
+    download of every submitted trade, completed or not, holds many; a
+    completed one holds a few at most (#1181). No log, or an empty one, gives 0.
+    It takes minutes, not rows, so the upload script can call it too."""
+    if trade_log is None or trade_log.empty:
+        return 0
+    stored = pd.to_datetime(trade_log["event_date"]).dt.floor("min")
+    newest, held = stored.max(), set(stored)
+    return len({m for m in minutes if m <= newest and m not in held})
+
+
 # ---- Rows of 04t's shape -------------------------------------------------------
 def _cell(key, **kw):
     return {"key": key, **kw}
@@ -362,14 +385,14 @@ def _components(legs: list) -> list:
 
 
 def trade_rows(frame, names: Names, moves: dict, picks: dict, review: list, counts: dict,
-               left_picks: list | None = None) -> list:
+               left_picks: list | None = None, minutes: list | None = None) -> list:
     """Trade rows -> 04t rows. The file has no trade id: legs of one minute
     whose teams connect are one trade. A trade the store already holds keeps
     its id; legs one minute groups but the store holds under several ids keep
     theirs, and a leg among them the store lacks is counted as ungroupable.
     A pick's owner hint is a team name too, so it is looked up (and listed)
     like the others. `left_picks` gets the (year, round) of each pick leg
-    left out."""
+    left out. `minutes` gets the minute of each leg kept."""
     legs = []
     for r in frame.itertuples():
         (from_key, from_id), (to_key, to_id), at = names.team(r[4]), names.team(r.to), minute(r.date)
@@ -394,6 +417,8 @@ def trade_rows(frame, names: Names, moves: dict, picks: dict, review: list, coun
         else:
             leg["known"] = moves.get((rt.TRADE_IN, sid, to_key, at))
         legs.append(leg)
+        if minutes is not None:
+            minutes.append(at)
 
     by_minute = {}
     for leg in legs:
@@ -651,7 +676,7 @@ def check_download_time(raw_dir, newest_at) -> None:
                           f"be charged twice; run 04r with {RUN_04R}")
 
 
-def build_unit(raw_dir, ledger_at, newest_at=None) -> dict:
+def build_unit(raw_dir, ledger_at, newest_at) -> dict:
     """02f, 02e, 02h and 02k, in that order, through their own `main`, inside
     capture mode: each reads the shadow ledger and what the one before wrote.
     Returns each table's row count. Their own output holds team keys, so it is
@@ -808,9 +833,16 @@ def main(argv=None) -> dict:
     ledger, trade_log = _read("fact_roster_transactions"), _read("fact_trade_log")
     moves, picks = stored_ids(ledger, trade_log)
 
-    review, counts, left_picks = [], {}, []
-    rows = (trade_rows(frames["TRADE"], names, moves, picks, review, counts, left_picks)
+    review, counts, left_picks, trade_minutes = [], {}, [], []
+    rows = (trade_rows(frames["TRADE"], names, moves, picks, review, counts, left_picks, trade_minutes)
             + claim_drop_rows(frames["CLAIM_DROP"], names, moves, review, counts))
+    older = older_trades(trade_minutes, trade_log)
+    too_old = older > OLDER_TRADES_MAX
+    print(f"[warn] {older} trade(s) are older than the newest stored one and are not in the store "
+          f"(the limit is {OLDER_TRADES_MAX}); is this the download with completed trades only?"
+          if too_old else
+          f"[info] {older} trade(s) are older than the newest stored one and are not in the store "
+          f"(the limit is {OLDER_TRADES_MAX})")
     team_names_review(names)
     lk = lk._replace(name_lut=names.pick_hints())
     if review:
@@ -865,7 +897,7 @@ def main(argv=None) -> dict:
     failed = [] if refused else gate_unit(args.shadow_dir)
 
     reply_at = roster_reply_at(args.raw_dir)
-    result = {"store_only": len(store_only), "review": len(review), **counts,
+    result = {"store_only": len(store_only), "review": len(review), "older_trades": older, **counts,
               "team_names": names.name_counts(),
               "pick_gaps": pick_gaps(args.shadow_dir, left_picks),
               "unit": unit, "unit_refused": refused, "roster_reply_at": reply_at,
@@ -891,6 +923,10 @@ def main(argv=None) -> dict:
     for check, table, findings in failed:
         print(f"[error] Gate {check} on {table}: {findings} message(s)")
     if args.write:
+        if too_old:
+            raise SystemExit(f"[error] --write: {older} trade(s) are older than the newest stored one and "
+                             f"are not in the store (the limit is {OLDER_TRADES_MAX}); is this the download "
+                             f"with completed trades only? Nothing written to the store")
         hold = season_hold_now(args.raw_dir)
         if hold:
             raise SystemExit(f"[error] --write: {hold} (ADR-0024, decision 10); the next Daily Run would put "
