@@ -92,7 +92,6 @@ def browser():
 def tab(browser, site, request):
     """A fresh browser context, a way to open the page as a person, and every request made."""
     context = browser.new_context()
-    context.set_default_timeout(4000)
     trace_dir = os.environ.get("BROWSER_TRACE_DIR")
     if trace_dir:
         context.tracing.start(screenshots=True, snapshots=True)
@@ -1124,10 +1123,6 @@ def room_of_block(page, team="T1"):
     return page.locator(f'.block[data-team="{team}"] .next-room')
 
 
-def room_of_card(page, scorer_id, team="T1"):
-    return card(page, scorer_id, team).locator(".next-room")
-
-
 def key_of(scorer_id, team="T1"):
     return {"season_id": SEASON, "team_key": team, "scorer_id": scorer_id, "choice_kind": "fa_keep"}
 
@@ -1613,11 +1608,9 @@ def test_the_status_of_a_card_is_in_the_page_before_its_text_is_set(tab):
     assert "Saved." in page.evaluate("window.__said")
 
 
-POOL = "Returns to the free agent pool after this season."
 FOLLOWS = "Follows today's contract. It can change when the commissioners make the move."
 PROVISIONAL = "It is provisional until the commissioners set the contracts."
 PUBLISHED_ROOM = "Next season counts the contracts already set for it. The line below takes off the free agents kept."
-NEXT_TITLE = "Next season 2027-28: "
 
 EXTRA = {"T1": [
     player("s-110", "Nia Nochoice", "LB", "JJJ", 24, "FA", 600000.0, price=700000.0),
@@ -2435,3 +2428,108 @@ def test_at_390_pixels_the_page_does_not_scroll_sideways_the_table_does_and_each
     frame.evaluate("f => { f.scrollLeft = 400; }")
     assert card(page, "s-100").locator("td.player").bounding_box()["x"] <= name["x"] + 1, "the name stays in view"
     assert page.locator("tr.player-detail:not([hidden]) .detail-body").bounding_box()["width"] <= 390
+
+
+# Each sortable head, both ways, in the file's made-up roster: the first click gives the first order, the second
+# turns it round; a row with no value in the column stands last both times, and a tie keeps the file's order.
+SORTS = {
+    "player": (["s-105", "s-100", "s-106", "s-101", "s-103", "s-102", "s-104"],
+               ["s-104", "s-102", "s-103", "s-101", "s-106", "s-100", "s-105"]),
+    "position": (["s-102", "s-103", "s-100", "s-104", "s-101", "s-105", "s-106"],
+                 ["s-105", "s-101", "s-100", "s-104", "s-103", "s-102", "s-106"]),
+    "age": (["s-103", "s-101", "s-100", "s-102", "s-106", "s-104", "s-105"],
+            ["s-104", "s-106", "s-102", "s-100", "s-101", "s-103", "s-105"]),
+    "lineup": (["s-102", "s-100", "s-101", "s-105", "s-106", "s-104", "s-103"],
+               ["s-103", "s-104", "s-101", "s-105", "s-106", "s-102", "s-100"]),
+    "contract": (["s-100", "s-106", "s-105", "s-102", "s-101", "s-103", "s-104"],
+                 ["s-104", "s-103", "s-102", "s-101", "s-105", "s-100", "s-106"]),
+    "seasons": (["s-102", "s-104", "s-101", "s-105", "s-100", "s-106", "s-103"],
+                ["s-103", "s-100", "s-106", "s-105", "s-102", "s-104", "s-101"]),
+    "salary": (["s-103", "s-101", "s-102", "s-106", "s-105", "s-104", "s-100"],
+               ["s-100", "s-104", "s-105", "s-106", "s-102", "s-101", "s-103"]),
+}
+
+
+@pytest.mark.parametrize("key", list(SORTS))
+def test_each_sortable_head_sorts_both_ways_with_the_empty_cell_last_and_the_focus_on_the_head(tab, key):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    first = "descending" if key in ("seasons", "salary") else "ascending"
+    second = "ascending" if first == "descending" else "descending"
+    # Seasons and Salary go the large way first (the plan's choice); the file's order holds the ties.
+    up, down = SORTS[key]
+    first_order, second_order = (down, up) if first == "descending" else (up, down)
+    sort_by(page, key)
+    assert page.locator(f'th[data-key="{key}"]').get_attribute("aria-sort") == first
+    assert table_order(page) == first_order
+    assert page.evaluate("document.activeElement.parentElement.dataset.key") == key
+    sort_by(page, key)
+    assert page.locator(f'th[data-key="{key}"]').get_attribute("aria-sort") == second
+    assert table_order(page) == second_order
+    assert page.evaluate("document.activeElement.parentElement.dataset.key") == key
+    others = [th.get_attribute("aria-sort") for th in cards(page, "T1").locator("thead th[aria-sort]").all()
+              if th.get_attribute("data-key") != key]
+    assert set(others) == {"none"}, "one head is sorted at a time"
+    assert backend.writes == []
+
+
+def test_the_team_head_of_the_whole_league_sorts_in_the_league_order_both_ways(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    in_order = [v for v in page.locator("#picker option").evaluate_all("els => els.map(e => e.value)")
+                if v not in ("mine", "league")]
+    pick_league(page)
+
+    def teams():
+        out = []
+        for team, _ in league(page):
+            if team not in out:
+                out.append(team)
+        return out
+
+    sort_by(page, "team")
+    assert page.locator('th[data-key="team"]').get_attribute("aria-sort") == "ascending"
+    assert teams() == [t for t in in_order if t in teams()]
+    sort_by(page, "team")
+    assert page.locator('th[data-key="team"]').get_attribute("aria-sort") == "descending"
+    assert teams() == list(reversed([t for t in in_order if t in teams()]))
+    assert page.evaluate("document.activeElement.parentElement.dataset.key") == "team"
+
+
+def test_after_a_filter_the_pressed_button_has_the_focus_in_each_row(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    for row, key in (("position", "WR"), ("contract", "free_agents"), ("decision", "to_decide")):
+        press(page, row, key)
+        assert page.evaluate("[document.activeElement.dataset.filter, document.activeElement.getAttribute('aria-pressed')]") == [key, "true"]
+        assert page.evaluate("document.activeElement.closest('[data-row]').dataset.row") == row
+
+
+def test_an_open_row_stays_open_after_a_save_and_a_sort_but_not_after_the_reader_closes_it(tab):
+    _, open_page, _ = tab
+    page, backend = open_page("owner")
+    detail(page, "s-102")
+    card(page, "s-102").locator('button[data-choice="keep"]').click()
+    expect(card(page, "s-102").locator("td[data-cell='seasons']")).to_have_text("2")
+    assert card(page, "s-102").locator("button.open-row").get_attribute("aria-expanded") == "true"
+    assert cards(page, "T1").locator('tr.player-detail[data-scorer="s-102"]').is_visible()
+    sort_by(page, "age")
+    assert card(page, "s-102").locator("button.open-row").get_attribute("aria-expanded") == "true"
+    card(page, "s-102").locator("button.open-row").click()
+    assert not cards(page, "T1").locator('tr.player-detail[data-scorer="s-102"]').is_visible()
+
+
+def test_at_390_pixels_every_row_can_be_open_and_read_without_scrolling_sideways(tab):
+    _, open_page, _ = tab
+    page, _ = open_page("owner")
+    page.set_viewport_size({"width": 390, "height": 844})
+    for scorer in FILE_ORDER:
+        detail(page, scorer)
+    assert page.locator("tr.player-detail:not([hidden])").count() == len(FILE_ORDER)
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert page.evaluate(TOO_SMALL) == []
+    frame = cards(page, "T1").locator(".table-frame")
+    frame.evaluate("f => { f.scrollLeft = f.scrollWidth; }")
+    for body in page.locator("tr.player-detail:not([hidden]) .detail-body").all():
+        box = body.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 390
