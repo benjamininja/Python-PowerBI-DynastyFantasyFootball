@@ -6,7 +6,10 @@ The daily run's 04h_apply_review step, before 04h and 04x rebuild the crosswalk.
 It reads the live decisions on the open rows of `ops.review_dynasty_crosswalk`
 from `app.review_decision` and keeps each one on the player's own row of
 `dim_dynasty_crosswalk` (`match_method` `manual`, or `new`), which the rebuild
-reads first (`etl.stored_manual_overrides`). It stamps each row it applied. A
+reads first (`etl.stored_manual_overrides`). It also sets the empty `gsis_id` on
+that player's loaded rows of `fact_dynasty_ranking_metrics`, in the source's
+newest snapshot, in the same transaction as the crosswalk row. It stamps each
+row it applied. A
 decision the checks refuse leaves its row open. Nothing signs in and no file is
 read. Without a database (`ETL_STORAGE` is not postgres) it says so and applies
 nothing.
