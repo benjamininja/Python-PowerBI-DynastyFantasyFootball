@@ -10,7 +10,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Next (in order)
 
-**The morning of 2026-12-30, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 11:52 UTC.
+**The morning of 2026-12-30, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 12:37 UTC. **It may fail at the database login:** the password of `etl_writer` was changed that morning, and GitHub's secret `SUPABASE_DB_URL` holds the old one until Ben has done two steps of his queue (#1006 issuecomment-8221096899). Such a failure is no fault of a merge; the four reads below then wait for the next green run.
 
 1. **Read the scheduled Daily Run of 2026-12-30** and post on each ticket:
    - **#1125** (PR #1132): the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. Then the ticket closes. If a new category or a held `baseline` turns the data PR red: #1135. A fault in `02i` gets its fix first.
@@ -63,7 +63,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e394-daily-pick-owners` (#394 PR 2, medium): dispatched 2026-12-30, session `86885cab-fb0a-4395-a31f-a64d214617a6`, on Ben's go in the ticket's body. PR #1159 is open. dff-planner ruled (a): `04u` asks the published `dim_season` (#394 issuecomment-8220331808); the builder has it and builds it there. The review starts at the new head once CI is green. **The merge question names the wait in one line:** a new pick year waits until the run after the one that published its season, and longer while `fantrax_core` is held.
+- `e394-daily-pick-owners` (#394 PR 2, medium): dispatched 2026-12-30, session `86885cab-fb0a-4395-a31f-a64d214617a6`, on Ben's go in the ticket's body. PR #1159 is open. dff-planner ruled (a): `04u` asks the published `dim_season` (#394 issuecomment-8220331808); the builder has it and builds it there. It is built at `188e0d4`, and the review there found nothing blocking (PR #1159 issuecomment-8221100931). Left: the builder corrects three texts, Green at the new head, dff-planner's read of the workflow change on the PR, then Ben's word. **The merge question names the wait in one line:** a new pick year waits until the run after the one that published its season, and longer while `fantrax_core` is held.
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
 - Open PRs of this lane: #1100 and #1159. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
 
