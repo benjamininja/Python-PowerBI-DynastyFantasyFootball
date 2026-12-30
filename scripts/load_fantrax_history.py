@@ -45,7 +45,10 @@ storage seam. It makes no network request.
   publishes any table of a passing Chain. The load changes no publish rule
   and no Gate. If the Chain is held that day for any reason, the publish step
   reloads all seven tables from the snapshot and the load is gone: read that
-  run, and load again.
+  run, and load again. The season hold (ADR-0024, decision 10) is such a
+  day: while the saved getTeamRosters reply's season is not the dim_season
+  season of the league day, in either direction, `--write` refuses with a
+  line that says why and writes nothing. A shadow load is unchanged.
 - 02e builds the roster from the newest saved getTeamRosters reply (04r
   saves it, with no sign-in) in the raw folder, whatever its age, and the
   Daily Run moves the stored roster every day. So the load stops, building
@@ -586,6 +589,19 @@ def roster_reply_at(raw_dir):
     return None if newest is None else newest[2]
 
 
+def season_hold_now(raw_dir) -> str | None:
+    """The season hold's line (ADR-0024, decision 10) when the saved
+    getTeamRosters reply is of a season that is not the dim_season season of
+    the league day, in either direction; None when they agree or no reply is
+    saved. The Daily Run puts the fantrax_core tables back to the snapshot on a
+    held day, so a load written then is undone by the next run."""
+    newest = derive.rs.newest_reply(raw_dir)
+    if newest is None:
+        return None
+    spans = etl.season_spans(etl.read_table("dim_season"))
+    return etl_checks.season_hold(newest[3], etl.league_date(), spans)
+
+
 RUN_04R = (".\\run.ps1 -Store notebooks\\04r_fantrax_roster_state.py (a public call, no sign-in; "
            "without -Store it rewrites the checkout's data/ files), into the raw folder this load "
            "reads (04r saves to data/raw, so leave --raw-dir off), and load again")
@@ -875,6 +891,11 @@ def main(argv=None) -> dict:
     for check, table, findings in failed:
         print(f"[error] Gate {check} on {table}: {findings} message(s)")
     if args.write:
+        hold = season_hold_now(args.raw_dir)
+        if hold:
+            raise SystemExit(f"[error] --write: {hold} (ADR-0024, decision 10); the next Daily Run would put "
+                             f"the tables back to the snapshot. Nothing written to the store; load again "
+                             f"from the first day the two seasons agree")
         if names.guessed():
             raise SystemExit(f"[error] --write: {names.guessed()} team name(s) resolve only by a "
                              f"guess not yet applied -- run load_team_names.py --apply on "

@@ -29,6 +29,8 @@ LEAGUE = "Madeup League"
 SECRET_PLAYER = "Zed Madeupname"
 SECRET_TEAM = "Madeup Mudhens"
 LIST = hlf.LIST_NAME
+LEFT_OUT = loader.REVIEW_PATH.name
+LEFT_ROWS = f"view,line,player,team,reason\nTRADE,2,{SECRET_PLAYER},{SECRET_TEAM},team_not_found\n"
 
 
 def csv_of(view, *rows):
@@ -86,10 +88,12 @@ def gh(tmp_path, monkeypatch):
     fake = Gh()
     monkeypatch.setattr(hlf, "run_gh", fake)
     monkeypatch.setattr(hlf, "TEAM_NAME_REVIEW_PATH", tmp_path / "review" / LIST)
+    monkeypatch.setattr(hlf, "LEFT_OUT_PATH", tmp_path / "review" / LEFT_OUT)
     monkeypatch.setenv("GH_TOKEN", "made-up-token")
-    monkeypatch.setenv("HAND_LOAD_REPO", "madeup-owner/dynasty-hand-load")
+    monkeypatch.setenv("HAND_LOAD_REPO", "madeup-owner/DeadMoney_FantasyFootball_Private")
     fake.out = tmp_path / "out"
     fake.names = tmp_path / "review" / LIST
+    fake.left = tmp_path / "review" / LEFT_OUT
     return fake
 
 
@@ -385,6 +389,101 @@ class TestRoundTrip:
         gh.names.parent.rmdir()
         fetch(gh)
         assert SECRET_TEAM in gh.names.read_text(encoding="utf-8")
+
+
+def local_left(gh, text):
+    gh.left.parent.mkdir(parents=True, exist_ok=True)
+    gh.left.write_bytes(text.encode("utf-8"))
+
+
+class TestLeftOutList:
+    def test_the_path_is_the_loaders_own(self):
+        assert hlf.LEFT_OUT_PATH.name == "review_txn_history.csv"
+        text = (REPO / "scripts" / "hand_load_files.py").read_text(encoding="utf-8")
+        assert '"review_txn_history' not in text
+
+    def test_fetch_brings_the_list_where_the_loader_writes_it(self, gh, capsys):
+        both(gh)
+        gh.add(LEFT_OUT, LEFT_ROWS.encode())
+        assert fetch(gh) == 0
+        assert gh.left.read_text(encoding="utf-8") == LEFT_ROWS
+        assert not gh.names.exists()
+        out = capsys.readouterr().out
+        assert f"{LEFT_OUT}: fetched" in out
+        assert f"{LIST}: none in the private repository" in out
+        assert_no_data(out)
+
+    def test_fetch_with_no_such_list_makes_none(self, gh, capsys):
+        both(gh)
+        fetch(gh)
+        assert not gh.left.exists()
+        assert f"{LEFT_OUT}: none in the private repository" in capsys.readouterr().out
+
+    def test_a_new_list_is_saved(self, gh, capsys):
+        local_left(gh, LEFT_ROWS)
+        assert hlf.main(["save"]) == 0
+        assert gh.files[LEFT_OUT][0] == LEFT_ROWS.encode()
+        out = capsys.readouterr().out
+        assert f"{LEFT_OUT}: saved in the private repository" in out
+        assert_no_data(out)
+
+    def test_an_unchanged_list_makes_no_commit(self, gh, capsys):
+        gh.add(LEFT_OUT, LEFT_ROWS.encode())
+        local_left(gh, LEFT_ROWS)
+        assert hlf.main(["save"]) == 0
+        assert not [c for c, _ in gh.calls if "PUT" in c or "DELETE" in c]
+        assert f"{LEFT_OUT}: unchanged" in capsys.readouterr().out
+
+    def test_a_changed_list_is_put_back_with_its_sha(self, gh):
+        gh.add(LEFT_OUT, b"view,line,player,team,reason\n")
+        local_left(gh, LEFT_ROWS)
+        assert hlf.main(["save"]) == 0
+        assert json.loads([s for c, s in gh.calls if "PUT" in c][0])["sha"] == "sha-1"
+        assert gh.files[LEFT_OUT][0] == LEFT_ROWS.encode()
+
+    def test_a_list_the_load_removed_is_removed(self, gh, capsys):
+        gh.add(LEFT_OUT, LEFT_ROWS.encode())
+        assert hlf.main(["save"]) == 0
+        assert LEFT_OUT not in gh.files
+        out = capsys.readouterr().out
+        assert f"{LEFT_OUT}: removed from the private repository" in out
+        assert_no_data(out)
+
+    def test_a_load_that_failed_before_it_wrote_the_list_leaves_the_last_one(self, gh):
+        both(gh)
+        gh.add(LEFT_OUT, LEFT_ROWS.encode())
+        fetch(gh)
+        assert hlf.main(["save"]) == 0
+        assert gh.files[LEFT_OUT][0] == LEFT_ROWS.encode()
+        assert not [c for c, _ in gh.calls if "PUT" in c or "DELETE" in c]
+
+    def test_one_files_state_never_touches_the_others(self, gh):
+        gh.add(LIST, b"name,reason,fantrax_team_id\nold,not_found,\n")
+        local_left(gh, LEFT_ROWS)
+        assert hlf.main(["save"]) == 0
+        assert LIST not in gh.files
+        assert gh.files[LEFT_OUT][0] == LEFT_ROWS.encode()
+
+    def test_a_failure_on_one_file_is_loud_and_the_other_is_still_saved(self, gh, capsys):
+        local_left(gh, LEFT_ROWS)
+        local_list(gh, f"name\n{SECRET_TEAM}\n")
+        gh.fail[LEFT_OUT] = (1, f"gh: {SECRET_PLAYER} (HTTP 409)".encode())
+        assert hlf.main(["save"]) == 1
+        assert gh.files[LIST][0].startswith(b"name")
+        assert LEFT_OUT not in gh.files
+        out = capsys.readouterr().out
+        assert f"[error] {LEFT_OUT}: " in out and "(HTTP 409)" in out
+        assert f"{LIST}: saved" in out
+        assert_no_data(out)
+
+    def test_a_failure_on_the_first_file_does_not_stop_the_second(self, gh, capsys):
+        local_left(gh, LEFT_ROWS)
+        local_list(gh, f"name\n{SECRET_TEAM}\n")
+        gh.fail[LIST] = (1, b"gh: (HTTP 500)")
+        assert hlf.main(["save"]) == 1
+        assert gh.files[LEFT_OUT][0] == LEFT_ROWS.encode()
+        assert LIST not in gh.files
+        assert f"{LIST}: " in capsys.readouterr().out
 
 
 class TestOutput:

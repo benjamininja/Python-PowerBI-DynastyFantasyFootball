@@ -94,7 +94,9 @@ The sections that sit around the table, quoted for the rules a row does not carr
 
 ## Built for 2027
 
-Everything below is a child of map #557 and goes live by Mar 1, 2027. Nothing switches between 2026-12-03 and 2027-01-07.
+Everything below is a child of map #557 and goes live by Mar 1, 2027. The Fantrax data feed, meaning the pulls and the published tables they fill, is not switched before 2027-01-07 has closed (the owner, 2026-11-09, [#429](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/429#issuecomment-6731430909), Q8). No merge waits for that date.
+
+*Corrected 2026-12-30 ([#558](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/issues/558#issuecomment-8222898456)): this paragraph said that nothing switches between 2026-12-03 and 2027-01-07. It was read as a bar on merges in that window, which the owner never decided.*
 
 *Amended 2026-12-25 by the owner ([#938](https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/pull/938), by button in dff-planner's chat): brief 2 of #558 may merge inside this window. It switches no data feed, and `02d` runs only with a hand load since 2026-11-28 (#760).*
 

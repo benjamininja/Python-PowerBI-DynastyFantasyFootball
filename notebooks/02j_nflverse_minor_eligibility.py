@@ -24,8 +24,12 @@
 # with no game yet has 0 and is eligible.
 #
 # **`fact_nfl_minor_eligibility`**, grain `(gsis_id, season, week)`: the count
-# and the verdict per player. `week` is the Scoring Period holding the run
-# (two digits), PRE before the season's first period, or POST after its last;
+# and the verdict per player. `season` is the `dim_season` season of the run's
+# league day (Mar 1 to the end of February), never the newest season
+# `dim_scoring_period` holds, so a Fantrax renewal made early or late moves it
+# not at all (ADR-0024, decision 10). `week` is the Scoring Period of that
+# season holding the run (two digits), PRE before the season's first period
+# (and while it has none), or POST after its last;
 # each run replaces its own `(season, week)`, as `04v` does, so the table keeps
 # one capture per period, and a POST run never touches the PRE capture. Each run also moves every
 # capture it keeps to the newest gsis_id of `dim_gsis_link` (#629). Every row
@@ -70,21 +74,32 @@ DTYPES = {"gsis_id": "str", "season": "int64", "week": "str", "capture_date": "s
 
 
 # %%
-def current_season(periods: pd.DataFrame) -> int:
-    """The NFL season of the newest league season on dim_scoring_period;
-    `season_id` reads `2026-2027`, and the NFL season is its first year."""
-    return int(str(periods["season_id"].max())[:4])
+def season_id_of_day(day, season_dim: pd.DataFrame) -> str:
+    """The `dim_season` season of `day` (Mar 1 to the end of February), not the
+    newest season `dim_scoring_period` holds: a renewal Fantrax makes early or
+    late must not move this step's season (ADR-0024, decision 10)."""
+    season_id = etl.season_id_for(day, etl.season_spans(season_dim))
+    if pd.isna(season_id):
+        raise ValueError(f"no dim_season span holds {day}")
+    return str(season_id)
 
 
-def week_label(day, periods: pd.DataFrame) -> str:
-    """The Scoring Period holding `day`, two digits. POST for a day after the
-    last period of the newest season, PRE for any other day no period holds
-    (before its first period, or between two seasons)."""
-    period = etl.scoring_period_on(day, periods)
+def current_season(season_id: str) -> int:
+    """The NFL season of a league season; `season_id` reads `2026-2027`, and the
+    NFL season is its first year."""
+    return int(str(season_id)[:4])
+
+
+def week_label(day, periods: pd.DataFrame, season_id: str) -> str:
+    """The Scoring Period of `season_id` holding `day`, two digits. Only that
+    season's periods are read: none yet means PRE. POST for a day after its
+    last period, PRE for any other day no period holds (before its first
+    period)."""
+    mine = periods[periods["season_id"] == season_id]
+    period = etl.scoring_period_on(day, mine)
     if period is not None:
         return f"{int(period['period']):02d}"
-    newest = periods[periods["season_id"] == periods["season_id"].max()]
-    if not newest.empty and pd.Timestamp(day).normalize() > newest["end_date"].max():
+    if not mine.empty and pd.Timestamp(day).normalize() > mine["end_date"].max():
         return POSTSEASON_LABEL
     return PRESEASON_LABEL
 
@@ -183,8 +198,10 @@ def main() -> int:
     periods = read_table("dim_scoring_period")
     players = read_table("dim_nfl_players")
     links = read_table(etl.GSIS_LINK_TABLE) if etl.table_exists(etl.GSIS_LINK_TABLE) else pd.DataFrame()
-    season, day = current_season(periods), etl.league_date()
-    week, capture_date = week_label(day, periods), day.isoformat()
+    day = etl.league_date()
+    season_id = season_id_of_day(day, read_table("dim_season"))
+    season = current_season(season_id)
+    week, capture_date = week_label(day, periods, season_id), day.isoformat()
     nfl = load_nflverse(season)
 
     snap, unmapped = snap_games(nfl["snaps"], pfr_lookup(players, nfl["ids"]))

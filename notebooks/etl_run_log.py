@@ -30,7 +30,9 @@ RECENT = ("SELECT run_id::text, trigger, started_at, finished_at, status, error 
           "FROM ops.etl_run_log WHERE started_at >= %s ORDER BY started_at")
 ADD_ERROR = ("UPDATE ops.etl_run_log SET error = CASE WHEN error IS NULL THEN %s "
              "ELSE error || '; ' || %s END WHERE run_id = %s")
-HELD = re.compile(r"\bChain (\S+) held\b")
+SEASON_NOTE = "held for the season"
+HELD = re.compile(r"\bChain (\S+) held\b(?! for the season)")
+SEASON_HELD = re.compile(rf"^(?:Gate (.+?) would fail, )?Chain (\S+) {SEASON_NOTE}$")
 COUNT_STALE = ("SELECT count(*) FROM ops.etl_run_log WHERE status = 'running' "
                "AND finished_at IS NULL AND started_at < now() - interval '6 hours'")
 
@@ -126,6 +128,19 @@ def held_chains(error: str | None) -> list[str]:
     return HELD.findall(error or "")
 
 
+def season_held(error: str | None) -> list[tuple[str, list[str]]]:
+    """The Chains a run's `error` names as held for the season (the hold's note,
+    which run_pipeline adds after the run finished), each with the Gates that
+    would have failed, as `check table`. Not a failure: `held_chains` leaves
+    them out."""
+    out = []
+    for part in (error or "").split("; "):
+        found = SEASON_HELD.match(part)
+        if found:
+            out.append((found.group(2), found.group(1).split(", ") if found.group(1) else []))
+    return out
+
+
 def _secrets() -> list[str]:
     url = database_url() or ""
     found = [url]
@@ -182,6 +197,8 @@ def failure_summary(results: list[dict], plan: dict | None, commit_line: str,
         parts.append(f"Fantrax login cap reached ({len(blocked)} step(s) blocked)")
     for reasons in held.values():
         parts += [r.split(":", 1)[0] for r in reasons if not r.startswith("step ")]
+    if (plan or {}).get("reload_refused"):
+        parts.append("reload of the held tables refused, nothing published")
     if commit_line.startswith("ABORTED"):
         parts.append(":".join(commit_line.split(":")[:2]))
     return ("; ".join(parts) or "run exited non-zero")[:LINE_LIMIT * 2]

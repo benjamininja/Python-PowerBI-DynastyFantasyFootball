@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "notebooks"))
 import pandas as pd
 import pytest
 
+import etl_checks as ec
 from conftest import closeable
 
 lg = importlib.import_module("04p_fantrax_league_info")
@@ -220,7 +221,25 @@ class TestClosing:
         def load(name):
             raise FileNotFoundError(f"{name}.parquet")
         assert lg.close_checks("2026-2027", [1], load) == {
-            1: ["check raised: dim_fantasy_teams.parquet"]}
+            1: ["check raised: FileNotFoundError: dim_fantasy_teams.parquet"]}
+
+    def test_a_failed_read_is_worded_as_describe_read_error_words_it(self):
+        failure = RuntimeError("could not reach db.example.invalid as role etl_writer")
+
+        def load(name):
+            raise failure
+        assert lg.close_checks("2026-2027", [1, 2], load) == {
+            n: [f"check raised: {ec.describe_read_error(failure)}"] for n in (1, 2)}
+
+    def test_a_driver_error_is_worded_without_its_message(self):
+        psycopg = pytest.importorskip("psycopg")
+        failure = psycopg.errors.UndefinedTable("relation secret-cell-91827 does not exist")
+
+        def load(name):
+            raise failure
+        got = lg.close_checks("2026-2027", [1], load)
+        assert got == {1: [f"check raised: {ec.describe_read_error(failure)}"]}
+        assert "secret-cell-91827" not in got[1][0] and "UndefinedTable" in got[1][0]
 
 
 FIRST_2027 = ts("2027-09-09 00:15")

@@ -32,7 +32,7 @@ OPTIONS = [COUNT, DELETE, PUBLISH, COUNT_LOAD, STORE_LOAD]
 TOKEN_IF = f"inputs.step == '{PUBLISH}'"
 EITHER_LOAD = f"inputs.step == '{COUNT_LOAD}' || inputs.step == '{STORE_LOAD}'"
 SAVE_IF = f"({EITHER_LOAD}) && !cancelled() && steps.hand-load-fetch.outcome == 'success'"
-HAND_REPO = "${{ github.repository_owner }}/dynasty-hand-load"
+HAND_REPO = "${{ github.repository_owner }}/DeadMoney_FantasyFootball_Private"
 LOAD_TOKEN = "${{ steps.hand-load-token.outputs.token }}"
 
 
@@ -321,7 +321,7 @@ def test_the_hand_load_token_is_for_the_one_private_repository_with_contents_wri
     assert mint["uses"] == _daily_uses()["actions/create-github-app-token"]
     assert mint["with"] == {"client-id": "${{ vars.ETL_APP_CLIENT_ID }}",
                             "private-key": "${{ secrets.ETL_APP_PRIVATE_KEY }}",
-                            "repositories": "dynasty-hand-load", "permission-contents": "write"}
+                            "repositories": "DeadMoney_FantasyFootball_Private", "permission-contents": "write"}
     publish_mint = next(s for s in _steps() if s.get("id") == "app-token")
     assert publish_mint["with"]["repositories"] == "${{ github.event.repository.name }}"
 

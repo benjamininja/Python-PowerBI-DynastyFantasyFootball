@@ -407,6 +407,51 @@ class TestSlugOwner:
         aligned, rep = self.claim(nb, frames, stored_row("g9"), {"1": "g1", "2": "g2"})
         assert list(rep["no_owner"]) == ["same-name"] and len(aligned["dynasty SF"]) == 0
 
+    def test_a_decided_id_no_candidate_resolves_to_goes_by_the_stored_position_group(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        for position, owner, gone in (("WR", "1", "redraft TEPP"), ("LB", "2", "dynasty SF")):
+            aligned, rep = self.claim(nb, frames, stored_row("g9", position), overrides={"same-name": "g9"})
+            assert rep["owners"] == {"same-name": owner} and rep["no_owner"] == {}
+            lost = "WR" if gone == "dynasty SF" else "LB"
+            assert len(aligned[gone]) == 0 and rep["dropped"] == [(gone, "same-name", lost, True)]
+            assert list(nb["build_identities"](aligned)["position_raw"]) == [position]
+
+    def test_a_stored_id_that_came_by_name_with_no_candidate_that_resolves_leaves_no_owner_and_the_row_its_id(
+            self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, stored_row("g9", "LB"))
+        assert rep["owners"] == {} and rep["no_owner"] == {"same-name": "0 candidates hold the known id"}
+        assert len(aligned["dynasty SF"]) == 0
+        existing = pd.DataFrame({"source": [nb["SOURCE"]], "source_player_id": ["same-name"], "gsis_id": ["g9"]})
+        merged = nb["merge_crosswalk"](existing, existing.iloc[0:0])
+        assert merged["gsis_id"].tolist() == ["g9"]
+
+    def test_an_override_with_no_stored_row_and_no_candidate_that_resolves_leaves_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, NO_STORED, overrides={"same-name": "g9"})
+        assert rep["owners"] == {} and rep["no_owner"] == {"same-name": "0 candidates hold the known id"}
+        assert len(aligned["dynasty SF"]) == 0 and len(aligned["redraft TEPP"]) == 0
+
+    def test_a_decided_id_no_candidate_resolves_to_leaves_no_owner_when_both_are_in_the_stored_group(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "WR"))}
+        aligned, rep = self.claim(nb, frames, stored_row("g9", "WR"), overrides={"same-name": "g9"})
+        assert rep["owners"] == {} and rep["no_owner"] == {"same-name": "2 candidates in the stored position group WR"}
+        assert len(aligned["dynasty SF"]) == 0
+
+    def test_a_decided_id_a_candidate_resolves_to_still_picks_that_candidate(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        _, rep = self.claim(nb, frames, stored_row("g9", "WR"), {"2": "g9"}, overrides={"same-name": "g9"})
+        assert rep["owners"] == {"same-name": "2"}
+
+    def test_a_decided_id_with_one_candidate_resolving_to_another_id_leaves_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        _, rep = self.claim(nb, frames, stored_row("g9", "WR"), {"1": "g1"}, overrides={"same-name": "g9"})
+        assert rep["owners"] == {} and list(rep["no_owner"]) == ["same-name"]
+
     def test_two_candidates_with_one_id_leave_no_owner(self, nb):
         frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "WR"))}
         aligned, rep = self.claim(nb, frames, stored_row("g1"), {"1": "g1", "2": "g1"})

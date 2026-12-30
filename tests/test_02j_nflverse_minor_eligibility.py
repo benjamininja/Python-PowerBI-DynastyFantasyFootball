@@ -38,32 +38,58 @@ def players(*rows):
     return pd.DataFrame(rows, columns=["gsis_id", "pfr_id", "last_season"])
 
 
+SEASON = "2026-2027"
+SEASONS = pd.DataFrame({
+    "season_id": ["2026-2027", "2027-2028"],
+    "season_fantasy_start_date": pd.to_datetime(["2026-03-01", "2027-03-01"]),
+    "season_fantasy_end_date": pd.to_datetime(["2027-02-28", "2028-02-29"]),
+})
+NEXT_PERIODS = PERIODS.assign(season_id="2027-2028",
+                              start_date=PERIODS["start_date"] + pd.Timedelta(days=365),
+                              end_date=PERIODS["end_date"] + pd.Timedelta(days=365))
+
+
 class TestSeasonAndWeek:
-    def test_the_season_is_the_first_year_of_the_newest_league_season(self):
-        both = pd.concat([PERIODS.assign(season_id="2025-2026"), PERIODS])
-        assert ne.current_season(both) == 2026
+    def test_the_season_is_the_first_year_of_the_league_season(self):
+        assert ne.current_season("2026-2027") == 2026
+        assert ne.current_season("2027-2028") == 2027
+
+    def test_the_season_of_a_day_is_the_dim_season_span_holding_it(self):
+        assert ne.season_id_of_day(date(2027, 2, 28), SEASONS) == "2026-2027"
+        assert ne.season_id_of_day(date(2027, 3, 1), SEASONS) == "2027-2028"
+
+    def test_a_day_no_span_holds_has_no_season(self):
+        with pytest.raises(ValueError, match="no dim_season span holds"):
+            ne.season_id_of_day(date(2029, 3, 1), SEASONS)
 
     def test_the_week_is_the_two_digit_period_holding_the_day(self):
-        assert ne.week_label(date(2026, 9, 10), PERIODS) == "01"
-        assert ne.week_label(date(2026, 9, 20), PERIODS) == "02"
+        assert ne.week_label(date(2026, 9, 10), PERIODS, SEASON) == "01"
+        assert ne.week_label(date(2026, 9, 20), PERIODS, SEASON) == "02"
 
     def test_a_day_before_the_first_period_is_pre(self):
-        assert ne.week_label(date(2026, 7, 1), PERIODS) == "PRE"
+        assert ne.week_label(date(2026, 7, 1), PERIODS, SEASON) == "PRE"
 
     def test_a_day_after_the_last_period_is_post(self):
-        assert ne.week_label(date(2026, 9, 25), PERIODS) == "POST"
-        assert ne.week_label(date(2027, 1, 20), PERIODS) == "POST"
+        assert ne.week_label(date(2026, 9, 25), PERIODS, SEASON) == "POST"
+        assert ne.week_label(date(2027, 1, 20), PERIODS, SEASON) == "POST"
 
     def test_the_last_day_of_the_last_period_still_holds_its_two_digits(self):
-        assert ne.week_label(date(2026, 9, 24), PERIODS) == "02"
+        assert ne.week_label(date(2026, 9, 24), PERIODS, SEASON) == "02"
 
-    def test_a_day_between_two_seasons_is_pre_of_the_newest(self):
-        older = PERIODS.assign(season_id="2025-2026",
-                               start_date=PERIODS["start_date"] - pd.Timedelta(days=365),
-                               end_date=PERIODS["end_date"] - pd.Timedelta(days=365))
-        both = pd.concat([older, PERIODS])
-        assert ne.week_label(date(2026, 3, 1), both) == "PRE"
-        assert ne.week_label(date(2026, 9, 25), both) == "POST"
+    def test_a_day_between_two_seasons_is_pre_of_the_next_season_with_no_period_yet(self):
+        assert ne.week_label(date(2027, 3, 5), PERIODS, "2027-2028") == "PRE"
+
+    def test_an_early_renewal_leaves_the_day_in_the_season_it_is_in(self):
+        both = pd.concat([PERIODS, NEXT_PERIODS])
+        assert ne.week_label(date(2027, 2, 20), both, SEASON) == "POST"
+        assert ne.week_label(date(2027, 2, 20), both, ne.season_id_of_day(date(2027, 2, 20), SEASONS)) == "POST"
+
+    def test_the_periods_of_another_season_are_not_read(self):
+        both = pd.concat([PERIODS.assign(season_id="2025-2026",
+                                         start_date=PERIODS["start_date"] - pd.Timedelta(days=365),
+                                         end_date=PERIODS["end_date"] - pd.Timedelta(days=365)), PERIODS])
+        assert ne.week_label(date(2025, 9, 10), both, SEASON) == "PRE"
+        assert ne.week_label(date(2026, 3, 1), both, SEASON) == "PRE"
 
 
 class TestPfrLookup:
@@ -203,6 +229,7 @@ class TestMain:
         root = Path(__file__).resolve().parents[1] / "data"
         published = pd.read_parquet(root / "dim_scoring_period.parquet")
         etl.write_table("dim_scoring_period", published[published["season_id"] == "2026-2027"])
+        etl.write_table("dim_season", pd.read_parquet(root / "dim_season.parquet"))
         dim = pd.read_parquet(root / "dim_nfl_players.parquet").iloc[:3].copy()
         dim["gsis_id"], dim["pfr_id"], dim["last_season"] = ["g1", "g2", "g3"], ["p1", "p2", None], 2026
         etl.write_table("dim_nfl_players", dim)
@@ -286,6 +313,26 @@ class TestMain:
         etl.write_table("dim_scoring_period", pd.concat([older, table], ignore_index=True))
         got = run_on(gap.date())
         assert set(got["week"]) == {"PRE"}
+
+    def test_an_early_renewal_writes_no_2027_row_before_march_first(self, season):
+        run_on, _, _, newest, table = season
+        renewed = newest.assign(season_id="2027-2028",
+                                start_date=newest["start_date"] + pd.Timedelta(days=365),
+                                end_date=newest["end_date"] + pd.Timedelta(days=365))
+        etl.write_table("dim_scoring_period", pd.concat([table, renewed], ignore_index=True))
+        got = run_on(date(2027, 2, 20))
+        assert set(got["season"]) == {2026} and set(got["week"]) == {"POST"}
+
+    def test_a_late_renewal_writes_no_post_row_under_2027(self, season):
+        run_on, _, _, _, _ = season
+        got = run_on(date(2027, 3, 5))
+        assert set(got["season"]) == {2027} and set(got["week"]) == {"PRE"}
+
+    def test_a_day_no_dim_season_span_holds_writes_nothing(self, season):
+        run_on, _, _, _, _ = season
+        with pytest.raises(ValueError, match="no dim_season span holds"):
+            run_on(date(2031, 3, 5))
+        assert not etl.table_exists(ne.TABLE)
 
     def test_an_empty_load_writes_nothing(self, env, monkeypatch):
         empty = {"snaps": self.SNAPS.iloc[:0], "stats": self.STATS.iloc[:0], "ids": self.IDS}

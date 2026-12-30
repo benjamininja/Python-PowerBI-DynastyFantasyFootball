@@ -771,3 +771,233 @@ class TestFiling:
         assert list(back.columns) == ec.FILING_COLUMNS and len(back) == 1
         clean = [ec.Result("grain_null_key", "t", "rookie", "review", True)]
         assert ec.file_review(clean, "r3", path=path, now="2026-11-12T11:17:00Z")["cleared"] == 1
+
+
+class TestSeasonHold:
+    """ADR-0024, decision 10, and the hold both ways (#558, brief 5): the season
+    Fantrax reports against the dim_season season of the run's league day."""
+
+    SPANS = ec.etl.season_spans(pd.DataFrame({
+        "season_id": ["2026-2027", "2027-2028"],
+        "season_fantasy_start_date": pd.to_datetime(["2026-03-01", "2027-03-01"]),
+        "season_fantasy_end_date": pd.to_datetime(["2027-02-28", "2028-02-29"]),
+    }))
+
+    def hold(self, day, fantrax):
+        return ec.season_hold(fantrax, pd.Timestamp(day).date(), self.SPANS)
+
+    def test_an_early_renewal_holds(self):
+        line = self.hold("2027-02-20", "2027-2028")
+        assert line and "2027-2028" in line and "2026-2027" in line
+
+    def test_the_first_day_of_the_new_season_does_not_hold(self):
+        assert self.hold("2027-03-01", "2027-2028") is None
+
+    def test_a_day_in_the_season_fantrax_reports_does_not_hold_today(self):
+        assert self.hold("2026-11-14", "2026-2027") is None
+
+    def test_a_late_renewal_holds(self):
+        line = self.hold("2027-03-05", "2026-2027")
+        assert line and "2026-2027" in line and "2027-2028" in line
+
+    def test_the_last_day_of_february_belongs_to_the_old_season(self):
+        assert self.hold("2027-02-28", "2026-2027") is None
+        assert self.hold("2027-02-28", "2027-2028")
+
+    def test_a_day_no_span_holds_holds(self):
+        assert "no dim_season span holds the league day" in self.hold("2031-03-05", "2026-2027")
+
+    def test_the_line_names_the_two_seasons_and_no_row_value(self):
+        line = self.hold("2027-02-20", "2027-2028")
+        assert line == ("Fantrax reports season 2027-2028, the league day is in 2026-2027, so fantrax_core "
+                        "publishes nothing until the two agree")
+
+    def test_the_result_is_one_review_finding_of_the_chain(self):
+        res = ec.season_hold_result(self.hold("2027-02-20", "2027-2028"))
+        assert (res.check, res.table, res.chain, res.tier, res.ok) == (
+            "season_hold", "dim_scoring_period", "fantrax_core", "review", False)
+        assert [k for k, _ in res.findings] == ["fantrax_core"]
+
+    def test_no_hold_is_an_ok_result_with_no_finding(self):
+        res = ec.season_hold_result(None)
+        assert res.ok and res.findings == [] and res.ran
+
+    def test_one_open_row_for_the_whole_hold_and_the_first_agreeing_run_clears_it(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
+        path = tmp_path / "review_check.csv"
+        held = [ec.season_hold_result(self.hold("2027-02-20", "2027-2028"))]
+        assert ec.file_review(held, "r1", path=path, now="2027-02-20T11:17:00Z")["opened"] == 1
+        assert ec.file_review(held, "r2", path=path, now="2027-02-21T11:17:00Z") == {
+            "opened": 0, "repeated": 1, "cleared": 0, "open": 1}
+        agreed = [ec.season_hold_result(self.hold("2027-03-01", "2027-2028"))]
+        assert ec.file_review(agreed, "r3", path=path, now="2027-03-01T11:17:00Z")["cleared"] == 1
+        back = pd.read_csv(path, dtype=str, keep_default_na=False)
+        assert len(back) == 1 and back.loc[0, "resolution"] == "cleared"
+
+    def test_a_run_that_made_no_season_check_clears_nothing(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
+        path = tmp_path / "review_check.csv"
+        held = [ec.season_hold_result(self.hold("2027-02-20", "2027-2028"))]
+        ec.file_review(held, "r1", path=path, now="2027-02-20T11:17:00Z")
+        other = [ec.Result("grain_null_key", "t", "rookie", "review", True)]
+        assert ec.file_review(other, "r2", path=path, now="2027-02-21T11:17:00Z")["open"] == 1
+
+
+class TestRolloverLabel:
+    """#963: the roster of the new season against the expected labels of the
+    season that ended (`fact_rollover_label`), on made-up rows."""
+    READ = pd.Timestamp("2027-03-05T15:00:00Z")
+    PERIOD_ONE = pd.Timestamp("2027-09-10T00:00:00Z")
+
+    @staticmethod
+    def roster(*rows, season="2027-2028", read=READ):
+        base = {"team_key": "T00", "scorer_id": "s1", "contract_id": "X", "contract_value": 5.0,
+                "acquired_date": pd.Timestamp("2026-06-01"), "season": season, "roster_captured_at": read}
+        return pd.DataFrame([{**base, **r} for r in rows])
+
+    @staticmethod
+    def labels(*rows, season="2026-2027"):
+        base = {"season_id": season, "team_key": "T00", "scorer_id": "s1", "decision": "kept",
+                "contract_next": "X", "salary_next": 5.0}
+        return pd.DataFrame([{**base, **r} for r in rows])
+
+    seasons = pd.DataFrame({"season_id": ["2026-2027", "2027-2028"],
+                            "season_fantasy_start_date": pd.to_datetime(["2026-03-01", "2027-03-01"]),
+                            "season_fantasy_end_date": pd.to_datetime(["2027-02-28", "2028-02-29"])})
+    periods = pd.DataFrame({"season_id": ["2027-2028"], "period": [1], "start_at": [PERIOD_ONE]})
+
+    def run(self, roster, labels, periods=None, teams=None):
+        return ec.rollover_label_findings(roster, labels, self.periods if periods is None else periods,
+                                          self.seasons, _teams() if teams is None else teams)
+
+    def test_a_matching_roster_files_nothing(self):
+        assert self.run(self.roster({}), self.labels({})) == []
+
+    def test_a_wrong_label_a_wrong_salary_and_a_copy_that_should_be_back_in_the_pool_file_one_row_each(self):
+        roster = self.roster({"scorer_id": "s1", "contract_id": "2nd"},
+                             {"scorer_id": "s2", "contract_value": 6.0},
+                             {"scorer_id": "s3"})
+        labels = self.labels({"scorer_id": "s1"}, {"scorer_id": "s2"},
+                             {"scorer_id": "s3", "decision": "let_go", "contract_next": None, "salary_next": None})
+        found = self.run(roster, labels)
+        assert [k for k, _ in found] == ["T00|s1", "T00|s2", "T00|s3"]
+        assert all("T00" in d for _, d in found)
+        assert "expected X" in found[0][1] and "shows 2nd" in found[0][1]
+        assert "salary" in found[1][1]
+        assert "back in the pool" in found[2][1]
+
+    @pytest.mark.parametrize("decision", ["let_go", "no_choice", "not_applicable"])
+    def test_every_decision_that_ends_in_the_pool_is_a_mismatch_while_the_copy_stays(self, decision):
+        labels = self.labels({"decision": decision, "contract_next": None, "salary_next": None})
+        assert [k for k, _ in self.run(self.roster({}), labels)] == ["T00|s1"]
+
+    def test_a_wrong_label_and_a_wrong_salary_on_one_copy_file_one_row(self):
+        found = self.run(self.roster({"contract_id": "2nd", "contract_value": 9.0}), self.labels({}))
+        assert [k for k, _ in found] == ["T00|s1"]
+
+    def test_after_the_label_is_set_and_the_salary_is_not_the_same_row_stays_open(self):
+        wrong_both = self.run(self.roster({"contract_id": "2nd", "contract_value": 9.0}), self.labels({}))
+        label_set = self.run(self.roster({"contract_value": 9.0}), self.labels({}))
+        assert [k for k, _ in wrong_both] == [k for k, _ in label_set] == ["T00|s1"]
+        assert "salary" in label_set[0][1]
+
+    def test_the_salary_is_compared_to_the_cent(self):
+        assert self.run(self.roster({"contract_value": 5.004}), self.labels({})) == []
+        assert self.run(self.roster({"contract_value": 5.01}), self.labels({}))
+
+    def test_a_copy_with_no_expected_row_files_nothing(self):
+        assert self.run(self.roster({"scorer_id": "s9", "contract_id": "FA"}), self.labels({})) == []
+
+    def test_a_copy_acquired_in_the_new_season_files_nothing(self):
+        roster = self.roster({"contract_id": "FA", "acquired_date": pd.Timestamp("2027-03-02")})
+        assert self.run(roster, self.labels({})) == []
+
+    def test_the_last_day_of_the_old_season_still_counts_as_the_old_one(self):
+        roster = self.roster({"contract_id": "FA", "acquired_date": pd.Timestamp("2027-02-28")})
+        assert self.run(roster, self.labels({}))
+
+    def test_a_row_to_check_by_hand_files_nothing(self):
+        labels = self.labels({"decision": None, "contract_next": None, "salary_next": None})
+        assert self.run(self.roster({"contract_id": "FA"}), labels) == []
+
+    def test_a_kept_player_with_no_price_is_compared_on_the_label_alone(self):
+        labels = self.labels({"salary_next": None})
+        assert self.run(self.roster({"contract_value": 1.0}), labels) == []
+        assert self.run(self.roster({"contract_id": "FA"}), labels)
+
+    def test_minor_who_shows_1st_files_a_row_before_period_1(self):
+        labels = self.labels({"decision": None, "contract_next": "Minor", "salary_next": 1.0})
+        roster = self.roster({"contract_id": "1st", "contract_value": 1.0})
+        assert [k for k, _ in self.run(roster, labels)] == ["T00|s1"]
+
+    def test_minor_who_shows_1st_files_nothing_from_the_start_of_period_1(self):
+        labels = self.labels({"decision": None, "contract_next": "Minor", "salary_next": 1.0})
+        roster = self.roster({"contract_id": "1st", "contract_value": 1.0}, read=self.PERIOD_ONE)
+        assert self.run(roster, labels) == []
+
+    def test_a_table_with_no_period_of_the_season_counts_as_before_period_1(self):
+        labels = self.labels({"decision": None, "contract_next": "Minor", "salary_next": 1.0})
+        roster = self.roster({"contract_id": "1st", "contract_value": 1.0}, read=self.PERIOD_ONE)
+        assert self.run(roster, labels, periods=self.periods.iloc[0:0])
+
+    def test_minor_who_shows_another_label_than_1st_files_a_row_in_period_1_too(self):
+        labels = self.labels({"decision": None, "contract_next": "Minor", "salary_next": 1.0})
+        roster = self.roster({"contract_id": "2nd", "contract_value": 1.0}, read=self.PERIOD_ONE)
+        assert self.run(roster, labels)
+
+    def test_a_roster_of_the_season_that_ended_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}, season="2026-2027"), self.labels({}))
+
+    def test_a_roster_of_two_seasons_is_not_comparable(self):
+        roster = pd.concat([self.roster({}), self.roster({"scorer_id": "s2"}, season="2026-2027")])
+        with pytest.raises(ec.NotComparable):
+            self.run(roster, self.labels({}))
+
+    def test_a_roster_with_no_read_time_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}, read=pd.NaT), self.labels({}))
+
+    def test_no_label_row_of_the_season_before_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}), self.labels({}, season="2025-2026"))
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}), self.labels({}).iloc[0:0])
+
+    def test_no_dim_season_span_of_the_rosters_season_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            ec.rollover_label_findings(self.roster({}), self.labels({}), self.periods,
+                                       self.seasons.iloc[:1], _teams())
+
+    def test_a_check_that_could_not_compare_leaves_an_open_row_open(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
+        path = tmp_path / "review_check.csv"
+        found = ec.Result("rollover_label", "fact_fantasy_teams", "fantrax_core", "review", False,
+                          findings=[("T00|s1", "a mismatch")])
+        ec.file_review([found], "r1", path=path, now="2027-03-05T11:17:00Z")
+        unread = ec.Result("rollover_label", "fact_fantasy_teams", "fantrax_core", "review", True,
+                           detail="not compared: x", ran=False)
+        assert ec.file_review([unread], "r2", path=path, now="2027-03-06T11:17:00Z")["open"] == 1
+
+    def test_the_log_line_holds_counts_only(self, caplog):
+        roster = self.roster({"scorer_id": "s1", "contract_id": "2nd"},
+                             {"scorer_id": "s2", "contract_value": 6.0},
+                             {"scorer_id": "s3"},
+                             {"scorer_id": "s4"},
+                             {"scorer_id": "s5", "team_key": "T01"},
+                             {"scorer_id": "s6", "contract_id": "FA"})
+        labels = self.labels({"scorer_id": "s1"}, {"scorer_id": "s2"},
+                             {"scorer_id": "s3", "decision": "let_go", "contract_next": None, "salary_next": None},
+                             {"scorer_id": "s4"},
+                             {"scorer_id": "s5", "team_key": "T00"},
+                             {"scorer_id": "s6", "decision": None, "contract_next": None, "salary_next": None})
+        with caplog.at_level("WARNING", logger="etl_checks"):
+            self.run(roster, labels)
+        lines = [r.getMessage() for r in caplog.records if "rollover_label" in r.getMessage()]
+        assert lines == ["rollover_label: 4 compared, 1 label, 1 salary, 1 back in the pool, "
+                         "1 to check by hand, 1 on another team of the Conference not compared"]
+        assert not any(s in lines[0] for s in ("s1", "s2", "T00", "T01"))
+
+    def test_the_check_is_a_review_check_of_the_roster(self):
+        (dc,) = [c for c in ec.DOMAIN_CHECKS if c.name == "rollover_label"]
+        assert (dc.tier, dc.table) == ("review", "fact_fantasy_teams")

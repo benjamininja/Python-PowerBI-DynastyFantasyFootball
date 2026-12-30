@@ -1908,6 +1908,37 @@ def league_date(day=None) -> date:
     return stamp.date()
 
 
+LEAGUEINFO_RAW = "fantrax_public_leagueinfo.json"
+
+
+def season_id_of(info: dict) -> str:
+    """The season id of a Fantrax getLeagueInfo reply: `seasonYear` 2026 is
+    `2026-2027`."""
+    year = int(info["seasonYear"])
+    return f"{year}-{year + 1}"
+
+
+def season_spans(season_dim: pd.DataFrame) -> list[tuple]:
+    """dim_season -> [(fantasy start, fantasy end, season_id)]."""
+    return [(pd.Timestamp(r.season_fantasy_start_date),
+             pd.Timestamp(r.season_fantasy_end_date), r.season_id)
+            for r in season_dim.itertuples()]
+
+
+def season_id_for(dt, spans):
+    """Event datetime -> league season_id, read straight off dim_season's own
+    fantasy-year span (2026-03-01..2027-02-28). Replaces an earlier month>=8
+    heuristic that mis-filed the June/July startup-era trades under
+    "2025-2026" -- a season that doesn't exist in dim_season at all."""
+    if pd.isna(dt):
+        return pd.NA
+    d = pd.Timestamp(dt).normalize()
+    for start, end, sid in spans:
+        if start <= d <= end:
+            return sid
+    return pd.NA
+
+
 class CalendarUnreadable(RuntimeError):
     """dim_scoring_period cannot be read, so no week can be named."""
 

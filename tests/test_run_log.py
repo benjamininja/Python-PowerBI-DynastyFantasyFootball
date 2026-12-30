@@ -133,6 +133,17 @@ class TestHelpers:
                         "grain dim_a; ABORTED: push failed")
         assert SENTINEL not in text
 
+    def test_failure_summary_leaves_a_season_hold_out(self):
+        plan = {"failed": {"nflverse": ["step s1 failed"]},
+                "held": {"fantrax_core": ["Fantrax reports season 2027-2028", f"grain dim_a: {SENTINEL}"]}}
+        text = rl.failure_summary([{"name": "s1", "status": "failed", "detail": ""}], plan, "committed")
+        assert text == "Chain nflverse held; step s1 failed"
+
+    def test_a_season_hold_note_is_not_a_held_chain_and_reads_back(self):
+        note = "Gate grain dim_a would fail, Chain fantrax_core held for the season"
+        assert rl.held_chains(f"Chain nflverse held; {note}") == ["nflverse"]
+        assert rl.season_held(f"Chain nflverse held; {note}") == [("fantrax_core", ["grain dim_a"])]
+
     def test_failure_summary_with_no_reason_still_says_something(self):
         assert rl.failure_summary([], None, "") == "run exited non-zero"
 
