@@ -9,15 +9,16 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 14:47Z, session 2e06e79e-42b7-45db-b6c7-e7620cefbee6, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Not prepared: at work.** Not compacted. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Trimmed on Ben's word: a ticket's go, date, order and hold stand on the ticket and not here. Current block: 80 lines, 6,646 bytes.
+**Saved:** 2026-12-30, 14:51Z, session 2e06e79e-42b7-45db-b6c7-e7620cefbee6, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Trimmed on Ben's word: a ticket's go, date, order and hold stand on the ticket and not here. Current block: 81 lines, 7,280 bytes.
 
 ### Next (in order)
 
 Between two items: `waits:planner`, issues and PRs.
 
-1. **#1176**, the Contracts page shows what Fantrax still has wrong: write the brief, then Ben's go.
-2. **#1004**, a claimed player on an old contract: write the brief, then Ben's go.
-3. **#1006** with #429, the first hand load: an entry in Ben's queue (PR #1175 is merged). Two points to take in: issuecomment-8222551341. After the first count: give the team ids with Ben (three names).
+0. **PR #1177** (#551 brief 3) carries `waits:planner`: dff-etl-manager asks for the read against the brief (#551 issuecomment-8223750687). Before anything else.
+1. **#1176 and #1004:** the briefs are in the bodies; Ben's go is asked in the queue. On a yes: record it, and with the first answer of #1004 its copies are the fourth kind in #1176. #1004 goes to Ready once #963 is closed, #1176 once #1107 and #963 are.
+2. **#1178** is answered (issuecomment-8224494795); read it again once the script of tools #648 is live.
+3. **#1006** with #429, the first hand load: in Ben's queue. dff-etl-manager reads the log. After it: the team ids of three names with Ben.
 4. **The 13 how-to notes** of dff-app-manager: name the place of each (#884 issuecomment-8224348191).
 5. **#1106**: its brief, once PR #1171 is merged; then Ben's go.
 6. **The Daily Run of 2026-12-30.** Green: tell Ben that his two starts of #953 can go. A refused login: an entry for Ben (#1006 issuecomment-8221286054). Then #522's counts go to Ben with the questions in the bodies of #522 and #116.
@@ -45,7 +46,7 @@ Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 2e06e79e-42b7-45db-b6c7-e7620cefbee6`, two Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953).
+**On Ben, in the queue,** `Session: 2e06e79e-42b7-45db-b6c7-e7620cefbee6`, two Decisions: "Go for the Contracts page after March 1: it shows which contracts Fantrax still has wrong" (#1176); "Go for a check on players claimed after March 1 who still show an old contract" (#1004). Three Actions: "Load the first two Fantrax files by the button: a count only, nothing is stored in the ledger" (#1006); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953).
 
 **On Ben, by hand:** the partner about the portal, then PR #865; the open points of the bylaws; the league notice about the bot's downtime.
 
