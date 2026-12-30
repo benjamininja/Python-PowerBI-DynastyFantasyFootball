@@ -417,10 +417,22 @@ class TestSlugOwner:
             assert len(aligned[gone]) == 0 and rep["dropped"] == [(gone, "same-name", lost, True)]
             assert list(nb["build_identities"](aligned)["position_raw"]) == [position]
 
-    def test_a_decided_id_from_the_stored_row_alone_goes_by_the_stored_position_group(self, nb):
+    def test_a_stored_id_that_came_by_name_with_no_candidate_that_resolves_leaves_no_owner_and_the_row_its_id(
+            self, nb):
         frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "LB"))}
         aligned, rep = self.claim(nb, frames, stored_row("g9", "LB"))
-        assert rep["owners"] == {"same-name": "2"} and list(aligned["dynasty SF"]["vendor_key"]) == ["2"]
+        assert rep["owners"] == {} and rep["no_owner"] == {"same-name": "0 candidates hold the known id"}
+        assert len(aligned["dynasty SF"]) == 0
+        existing = pd.DataFrame({"source": [nb["SOURCE"]], "source_player_id": ["same-name"], "gsis_id": ["g9"]})
+        merged = nb["merge_crosswalk"](existing, existing.iloc[0:0])
+        assert merged["gsis_id"].tolist() == ["g9"]
+
+    def test_an_override_with_no_stored_row_and_no_candidate_that_resolves_leaves_no_owner(self, nb):
+        frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR")),
+                  "redraft TEPP": same_name(nb, (2, "Same Name", "LB"))}
+        aligned, rep = self.claim(nb, frames, NO_STORED, overrides={"same-name": "g9"})
+        assert rep["owners"] == {} and rep["no_owner"] == {"same-name": "0 candidates hold the known id"}
+        assert len(aligned["dynasty SF"]) == 0 and len(aligned["redraft TEPP"]) == 0
 
     def test_a_decided_id_no_candidate_resolves_to_leaves_no_owner_when_both_are_in_the_stored_group(self, nb):
         frames = {"dynasty SF": same_name(nb, (1, "Same Name", "WR"), (2, "Same Name", "WR"))}
