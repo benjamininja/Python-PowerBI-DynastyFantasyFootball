@@ -6,7 +6,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 15:25 UTC, session `17a89290-5636-42cb-9781-27a8ebeb0510`, after dff-planner's reset. **At work, not prepared.** No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `3ac77d7` (PR #1179); its `tests` run was not finished at 15:12 UTC. One background wait of this session runs: the end of today's Daily Run.
+**Saved:** 2026-12-30, 15:17 UTC, session `17a89290-5636-42cb-9781-27a8ebeb0510`, after dff-planner's reset. **At work, not prepared.** No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `3ac77d7` (PR #1179); its `tests` run was not finished at 15:12 UTC. One background wait of this session runs: the end of today's Daily Run.
 
 ### Next (in order)
 
@@ -34,8 +34,8 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 ### In flight
 
-- `e551-roster-capture` (#551 brief 3, medium): session `3ac7cca5-fa5e-4564-b744-71a8b9920fba`, dispatched 2026-12-30, 15:22 UTC. It has the turns on `scripts/run_pipeline.py`, `docs/data_model.yml` and migrations.
-- `e1181-older-trades` (#1181, low): session `96fe4608-ec00-462c-bd97-f2fbb31feceb`, dispatched 2026-12-30, 15:24 UTC. It takes no turn.
+- `e551-roster-capture` (#551 brief 3, medium): session `3ac7cca5-fa5e-4564-b744-71a8b9920fba`, dispatched 2026-12-30, before 15:17 UTC. It has the turns on `scripts/run_pipeline.py`, `docs/data_model.yml` and migrations.
+- `e1181-older-trades` (#1181, low): session `96fe4608-ec00-462c-bd97-f2fbb31feceb`, dispatched 2026-12-30, before 15:17 UTC. It takes no turn.
 - Open PR of this lane: #1177. Two builders at work at most.
 - Worktrees, 15:12 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 1; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
