@@ -667,6 +667,34 @@ def minor_contract_findings(roster: pd.DataFrame, teams: pd.DataFrame, players: 
     return out
 
 
+def _after_rollover(roster: pd.DataFrame, labels: pd.DataFrame,
+                    seasons: pd.DataFrame) -> tuple[str, pd.Timestamp, pd.DataFrame, list]:
+    """What `rollover_label` and `claimed_contract` (#963, #1004) both need before
+    they compare: the roster's one season, its read time, the label rows of the
+    season before it, and the spans of `dim_season`. NotComparable: the roster
+    holds no single season, has no read time, is still of a season the label
+    table holds rows for, the table holds no row of the season before the
+    roster's, or dim_season holds no span of the roster's season (a copy's
+    acquisition could not be placed)."""
+    held = roster["season"].dropna().unique()
+    if len(held) != 1:
+        raise NotComparable("the roster holds no single season")
+    season = str(held[0])
+    read = pd.to_datetime(roster["roster_captured_at"], utc=True).max()
+    if pd.isna(read):
+        raise NotComparable("the roster has no read time: it is a replay of the ledger")
+    if (labels["season_id"] == season).any():
+        raise NotComparable(f"the roster is still of {season}, the season that ended")
+    start_year = int(season.split("-")[0])
+    expected = labels[labels["season_id"] == f"{start_year - 1}-{start_year}"]
+    if expected.empty:
+        raise NotComparable("fact_rollover_label holds no row of the season before the roster's")
+    spans = etl.season_spans(seasons)
+    if season not in {span[2] for span in spans}:
+        raise NotComparable("dim_season holds no span of the roster's season")
+    return season, read, expected, spans
+
+
 def rollover_label_findings(roster: pd.DataFrame, labels: pd.DataFrame, periods: pd.DataFrame,
                             seasons: pd.DataFrame, teams: pd.DataFrame) -> list[tuple[str, str]]:
     """After the rollover (#963, ADR-0024 decisions 1 and 7): the roster of the
@@ -691,24 +719,9 @@ def rollover_label_findings(roster: pd.DataFrame, labels: pd.DataFrame, periods:
     roster's season (a copy's acquisition could not be placed). One line of counts is logged once
     something was compared; findings name the scorer id and the team key, never
     a player."""
-    held = roster["season"].dropna().unique()
-    if len(held) != 1:
-        raise NotComparable("the roster holds no single season")
-    season = str(held[0])
-    read = pd.to_datetime(roster["roster_captured_at"], utc=True).max()
-    if pd.isna(read):
-        raise NotComparable("the roster has no read time: it is a replay of the ledger")
-    if (labels["season_id"] == season).any():
-        raise NotComparable(f"the roster is still of {season}, the season that ended")
-    start_year = int(season.split("-")[0])
-    expected = labels[labels["season_id"] == f"{start_year - 1}-{start_year}"]
-    if expected.empty:
-        raise NotComparable("fact_rollover_label holds no row of the season before the roster's")
+    season, read, expected, spans = _after_rollover(roster, labels, seasons)
     first = periods[(periods["season_id"] == season) & (periods["period"] == 1)]
     started = not first.empty and read >= pd.to_datetime(first["start_at"], utc=True).min()
-    spans = etl.season_spans(seasons)
-    if season not in {span[2] for span in spans}:
-        raise NotComparable("dim_season holds no span of the roster's season")
     conference = dict(zip(teams["team_key"], teams["conference"]))
     held_in: dict = {}
     for team, scorer in zip(expected["team_key"], expected["scorer_id"]):
@@ -746,6 +759,77 @@ def rollover_label_findings(roster: pd.DataFrame, labels: pd.DataFrame, periods:
     log.warning("rollover_label: %d compared, %d label, %d salary, %d back in the pool, %d to check by "
                 "hand, %d on another team of the Conference not compared",
                 n["compared"], n["label"], n["salary"], n["pool"], n["hand"], n["traded"])
+    return out
+
+
+CLAIM, UNKNOWN, TRADE_IN = "claim", "unknown", "trade"   # fact_fantasy_teams.acquired_method
+
+
+def claimed_contract_findings(roster: pd.DataFrame, labels: pd.DataFrame, seasons: pd.DataFrame,
+                              teams: pd.DataFrame, contracts: pd.DataFrame) -> list[tuple[str, str]]:
+    """After the rollover (#1004, #553): a copy that came in from the pool after
+    the season changed starts a new contract, so Fantrax should show `FA` at
+    `min_salary` of `dim_contract`'s `FA` row. One finding per copy that shows
+    another label, or `FA` at another salary (to the cent).
+
+    A copy came in after the rollover when its player has no row of the season
+    that ended in `fact_rollover_label` in that team's Conference; or his row
+    says he goes back to the pool (`let_go`, `no_choice`, `not_applicable`) and
+    he stands on another team of the Conference; or the same on his own team
+    with an `acquired_date` in the roster's season (the copy `rollover_label`
+    leaves out). A row that holds an expected label, or says "check by hand",
+    is not looked at: that player was on a roster on March 1 and keeps his
+    contract if he is dropped and claimed again.
+
+    Of those, by `acquired_method`: a `claim` dated in the roster's season is
+    looked at; `unknown` and `trade` are looked at before the first draft of the
+    year (`FIRST_DRAFT_2027`, read on the New York clock at the roster's read
+    time), because only a claim brings in a player from the pool, and from that
+    day on are counted as "can't tell"; any draft or auction kind is not looked at.
+
+    NotComparable: the cases of `_after_rollover`, or `dim_contract` holds no
+    minimum salary for `FA`. One line of counts is logged once something was
+    compared; findings name the scorer id and the team key, never a player."""
+    season, read, expected, spans = _after_rollover(roster, labels, seasons)
+    free_agent = contracts[contracts["contract_id"] == rollover.FA]
+    minimum = free_agent["min_salary"].iloc[0] if not free_agent.empty else None
+    if minimum is None or pd.isna(minimum):
+        raise NotComparable("dim_contract holds no minimum salary for FA")
+    conference = dict(zip(teams["team_key"], teams["conference"]))
+    ended = {(conference.get(r.team_key), r.scorer_id): r for r in expected.itertuples(index=False)}
+    pool = (rollover.LET_GO, rollover.NO_CHOICE, rollover.NOT_APPLICABLE)
+    after_draft = read.tz_convert(cap.LEAGUE_TZ).date() >= rollover.FIRST_DRAFT_2027
+    n = {"looked": 0, "filed": 0, "tell": 0}
+    out = []
+    for r in roster.itertuples(index=False):
+        home = conference.get(r.team_key)
+        if home is None:
+            continue
+        acquired = etl.season_id_for(r.acquired_date, spans)
+        in_season = pd.notna(acquired) and acquired == season
+        row = ended.get((home, r.scorer_id))
+        if row is not None and (row.decision not in pool or (row.team_key == r.team_key and not in_season)):
+            continue
+        if r.acquired_method == CLAIM:
+            if not in_season:
+                continue
+        elif r.acquired_method in (UNKNOWN, TRADE_IN):
+            if after_draft:
+                n["tell"] += 1
+                continue
+        else:
+            continue
+        n["looked"] += 1
+        right_label = r.contract_id == rollover.FA
+        if right_label and rollover.salary_matches(r.contract_value, minimum):
+            continue
+        n["filed"] += 1
+        label = "none" if pd.isna(r.contract_id) else r.contract_id
+        shown = "none" if pd.isna(r.contract_value) else f"{r.contract_value:,.2f}"
+        out.append((f"{r.team_key}|{r.scorer_id}",
+                    f"{r.scorer_id} on {r.team_key} came in after the rollover ({r.acquired_method}) "
+                    f"and shows {label} at {shown}; a plain free agent starts on FA at {minimum:,.2f}"))
+    log.warning("claimed_contract: %d looked at, %d filed, %d can't tell", n["looked"], n["filed"], n["tell"])
     return out
 
 
@@ -881,6 +965,10 @@ DOMAIN_CHECKS = [
                 lambda load: rollover_label_findings(
                     load("fact_fantasy_teams"), load("fact_rollover_label"),
                     load("dim_scoring_period"), load("dim_season"), load("dim_fantasy_teams"))),
+    DomainCheck("claimed_contract", "review", "fact_fantasy_teams",
+                lambda load: claimed_contract_findings(
+                    load("fact_fantasy_teams"), load("fact_rollover_label"), load("dim_season"),
+                    load("dim_fantasy_teams"), load("dim_contract"))),
     DomainCheck("team_cap", "gate", "fact_team_cap",
                 lambda load: team_cap_errors(load("fact_team_cap"), load("fact_fantasy_teams"),
                                              load("fact_dead_money"), load("dim_fantasy_teams"),

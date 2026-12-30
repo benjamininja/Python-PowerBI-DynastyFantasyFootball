@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 
 import etl_checks as ec
+import etl_rollover as rollover
 from conftest import closeable, git, league_teams as _teams
 
 
@@ -1001,3 +1002,249 @@ class TestRolloverLabel:
     def test_the_check_is_a_review_check_of_the_roster(self):
         (dc,) = [c for c in ec.DOMAIN_CHECKS if c.name == "rollover_label"]
         assert (dc.tier, dc.table) == ("review", "fact_fantasy_teams")
+
+    def test_the_registered_check_runs_through_its_five_loads(self):
+        tables = {"fact_fantasy_teams": self.roster({"contract_id": "2nd"}),
+                  "fact_rollover_label": self.labels({}), "dim_scoring_period": self.periods,
+                  "dim_season": self.seasons, "dim_fantasy_teams": _teams()}
+        (dc,) = [c for c in ec.DOMAIN_CHECKS if c.name == "rollover_label"]
+        asked = []
+
+        def load(name):
+            asked.append(name)
+            return tables[name]
+        assert [k for k, _ in dc.fn(load)] == ["T00|s1"]
+        assert sorted(asked) == sorted(tables)
+
+    def test_the_salary_is_compared_to_the_cent_above_ten_million(self):
+        assert not rollover.salary_matches(10_000_000.01, 10_000_000.00)
+        assert rollover.salary_matches(10_000_000.00, 10_000_000.00)
+
+
+def _contracts(minimum=1.0):
+    return pd.DataFrame({"contract_id": ["FA", "1st", "Minor"], "min_salary": [minimum, None, None]})
+
+
+class TestClaimedContract:
+    """#1004: a copy that came in after the rollover, by a claim, against the
+    plain free agent contract (`FA` at the minimum), on made-up rows."""
+    READ = pd.Timestamp("2027-04-20T15:00:00Z")
+    AFTER_DRAFT = pd.Timestamp("2027-05-02T15:00:00Z")
+    seasons = TestRolloverLabel.seasons
+    periods = TestRolloverLabel.periods
+
+    @staticmethod
+    def roster(*rows, season="2027-2028", read=READ):
+        base = {"team_key": "T01", "scorer_id": "s1", "contract_id": "FA", "contract_value": 1.0,
+                "acquired_method": "claim", "acquired_date": pd.Timestamp("2027-03-10"),
+                "season": season, "roster_captured_at": read}
+        return pd.DataFrame([{**base, **r} for r in rows])
+
+    @staticmethod
+    def labels(*rows, season="2026-2027"):
+        base = {"season_id": season, "team_key": "T00", "scorer_id": "s0", "decision": "kept",
+                "contract_next": "X", "salary_next": 5.0}
+        return pd.DataFrame([{**base, **r} for r in rows])
+
+    POOL = {"decision": "let_go", "contract_next": None, "salary_next": None}
+
+    def run(self, roster, labels=None, contracts=None, teams=None):
+        return ec.claimed_contract_findings(
+            roster, self.labels({}) if labels is None else labels, self.seasons,
+            _teams() if teams is None else teams, _contracts() if contracts is None else contracts)
+
+    def test_a_claimed_copy_on_1st_on_minor_and_on_fa_at_an_old_salary_file_one_row_each(self):
+        roster = self.roster({"scorer_id": "s1", "contract_id": "1st", "contract_value": 4.0},
+                             {"scorer_id": "s2", "contract_id": "Minor", "contract_value": 1.0},
+                             {"scorer_id": "s3", "contract_id": "FA", "contract_value": 3.0})
+        found = self.run(roster)
+        assert [k for k, _ in found] == ["T01|s1", "T01|s2", "T01|s3"]
+        assert "1st" in found[0][1] and "Minor" in found[1][1] and "3.00" in found[2][1]
+
+    def test_a_claimed_copy_on_fa_at_the_minimum_files_nothing(self):
+        assert self.run(self.roster({})) == []
+
+    def test_the_minimum_is_the_one_of_the_fa_row_of_dim_contract(self):
+        assert self.run(self.roster({"contract_value": 1.0}), contracts=_contracts(2.0))
+        assert self.run(self.roster({"contract_value": 2.0}), contracts=_contracts(2.0)) == []
+
+    def test_the_salary_is_compared_to_the_cent(self):
+        assert self.run(self.roster({"contract_value": 1.004})) == []
+        assert self.run(self.roster({"contract_value": 1.01}))
+
+    def test_a_copy_with_no_salary_files_a_row(self):
+        found = self.run(self.roster({"contract_value": None}))
+        assert [k for k, _ in found] == ["T01|s1"] and "none" in found[0][1]
+
+    def test_the_finding_names_the_scorer_id_the_team_key_the_label_and_the_salary_only(self):
+        (key, detail), = self.run(self.roster({"contract_id": "1st", "contract_value": 4.0}))
+        assert key == "T01|s1"
+        assert all(s in detail for s in ("s1", "T01", "1st", "4.00"))
+
+    def test_a_player_released_on_his_teams_own_choice_and_claimed_by_another_team_files_a_row(self):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1", **self.POOL})
+        found = self.run(self.roster({"contract_id": "1st", "contract_value": 4.0}), labels)
+        assert [k for k, _ in found] == ["T01|s1"]
+
+    @pytest.mark.parametrize("decision", ["let_go", "no_choice", "not_applicable"])
+    def test_every_decision_that_ends_in_the_pool_counts_as_released(self, decision):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1", **self.POOL, "decision": decision})
+        assert self.run(self.roster({"contract_id": "1st"}), labels)
+
+    def test_the_same_team_claiming_him_back_files_a_row_once_the_move_is_dated_in_the_season(self):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1", **self.POOL})
+        back = self.roster({"team_key": "T00", "contract_id": "1st"})
+        assert [k for k, _ in self.run(back, labels)] == ["T00|s1"]
+        undated = self.roster({"team_key": "T00", "contract_id": "1st", "acquired_date": pd.NaT})
+        assert self.run(undated, labels) == []
+
+    def test_the_copy_that_never_left_is_the_other_checks_and_files_nothing_here(self):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1", **self.POOL})
+        stayed = self.roster({"team_key": "T00", "contract_id": "1st",
+                              "acquired_date": pd.Timestamp("2026-06-01")})
+        assert self.run(stayed, labels) == []
+
+    def test_a_player_whose_row_holds_an_expected_label_is_not_looked_at_on_another_team(self):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1"})
+        assert self.run(self.roster({"contract_id": "1st"}), labels) == []
+
+    def test_a_copy_held_over_march_1_dropped_in_april_and_claimed_in_may_files_nothing(self):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1"})
+        april = self.roster({"contract_id": "X", "acquired_date": pd.Timestamp("2027-04-20")})
+        may = self.roster({"contract_id": "X", "acquired_date": pd.Timestamp("2027-05-10")},
+                          read=self.AFTER_DRAFT)
+        assert self.run(april, labels) == [] and self.run(may, labels) == []
+
+    def test_a_row_to_check_by_hand_is_not_looked_at(self):
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1", "decision": None,
+                              "contract_next": None, "salary_next": None})
+        assert self.run(self.roster({"contract_id": "1st"}), labels) == []
+
+    def test_a_row_of_another_conference_does_not_count(self):
+        labels = self.labels({"team_key": "T14", "scorer_id": "s1"})
+        assert self.run(self.roster({"team_key": "T01", "contract_id": "1st"}), labels)
+
+    def test_a_player_released_in_another_conference_is_not_released_here(self):
+        labels = self.labels({"team_key": "T14", "scorer_id": "s1", **self.POOL},
+                             {"team_key": "T00", "scorer_id": "s1"})
+        assert self.run(self.roster({"team_key": "T01", "contract_id": "1st"}), labels) == []
+
+    @pytest.mark.parametrize("method", ["unknown", "trade"])
+    def test_before_the_first_draft_an_unknown_or_traded_copy_is_looked_at(self, method):
+        roster = self.roster({"contract_id": "1st", "acquired_method": method, "acquired_date": pd.NaT})
+        assert [k for k, _ in self.run(roster)] == ["T01|s1"]
+
+    @pytest.mark.parametrize("method", ["unknown", "trade"])
+    def test_from_the_first_draft_day_on_an_unknown_or_traded_copy_is_counted_and_not_filed(
+            self, method, caplog):
+        roster = self.roster({"contract_id": "1st", "acquired_method": method}, read=self.AFTER_DRAFT)
+        with caplog.at_level("WARNING", logger="etl_checks"):
+            assert self.run(roster) == []
+        assert "0 looked at, 0 filed, 1 can't tell" in caplog.records[-1].getMessage()
+
+    def test_from_the_first_draft_day_on_a_claim_that_the_ledger_holds_is_still_filed(self):
+        roster = self.roster({"contract_id": "1st"}, read=self.AFTER_DRAFT)
+        assert [k for k, _ in self.run(roster)] == ["T01|s1"]
+
+    def test_the_first_draft_day_is_read_on_the_new_york_clock(self):
+        eve = pd.Timestamp("2027-05-01T02:00:00Z")      # 22:00 on April 30 in New York
+        day = pd.Timestamp("2027-05-01T05:00:00Z")      # 01:00 on May 1 in New York
+        row = {"contract_id": "1st", "acquired_method": "unknown", "acquired_date": pd.NaT}
+        assert self.run(self.roster(row, read=eve))
+        assert self.run(self.roster(row, read=day)) == []
+
+    @pytest.mark.parametrize("method", ["startup_draft", "rookie_draft", "dispersal_draft", "auction"])
+    @pytest.mark.parametrize("read", [READ, AFTER_DRAFT])
+    def test_a_copy_that_came_by_a_draft_or_an_auction_files_nothing(self, method, read):
+        roster = self.roster({"contract_id": "1st", "acquired_method": method}, read=read)
+        assert self.run(roster) == []
+
+    def test_a_claim_dated_outside_the_rosters_season_or_not_dated_is_not_looked_at(self):
+        old = self.roster({"contract_id": "1st", "acquired_date": pd.Timestamp("2027-02-20")})
+        undated = self.roster({"contract_id": "1st", "acquired_date": pd.NaT})
+        assert self.run(old) == [] and self.run(undated) == []
+
+    def test_a_roster_of_the_season_that_ended_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}, season="2026-2027"))
+
+    def test_a_roster_with_no_read_time_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}, read=pd.NaT))
+
+    def test_a_roster_of_two_seasons_is_not_comparable(self):
+        roster = pd.concat([self.roster({}), self.roster({"scorer_id": "s2"}, season="2026-2027")])
+        with pytest.raises(ec.NotComparable):
+            self.run(roster)
+
+    def test_no_label_row_of_the_season_before_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}), self.labels({}, season="2025-2026"))
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}), self.labels({}).iloc[0:0])
+
+    def test_no_dim_season_span_of_the_rosters_season_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            ec.claimed_contract_findings(self.roster({}), self.labels({}), self.seasons.iloc[:1],
+                                         _teams(), _contracts())
+
+    def test_no_minimum_salary_for_fa_is_not_comparable(self):
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}), contracts=_contracts(None))
+        with pytest.raises(ec.NotComparable):
+            self.run(self.roster({}), contracts=_contracts().iloc[1:])
+
+    def test_a_check_that_could_not_compare_leaves_an_open_row_open(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(ec.etl.CFG, "data_dir", str(tmp_path))
+        path = tmp_path / "review_check.csv"
+        found = ec.Result("claimed_contract", "fact_fantasy_teams", "fantrax_core", "review", False,
+                          findings=[("T01|s1", "a claimed copy")])
+        ec.file_review([found], "r1", path=path, now="2027-03-05T11:17:00Z")
+        unread = ec.Result("claimed_contract", "fact_fantasy_teams", "fantrax_core", "review", True,
+                           detail="not compared: x", ran=False)
+        assert ec.file_review([unread], "r2", path=path, now="2027-03-06T11:17:00Z")["open"] == 1
+
+    def test_on_one_roster_no_copy_is_filed_by_both_checks(self):
+        roster = self.roster(
+            {"team_key": "T00", "scorer_id": "s1", "contract_id": "1st", "acquired_date": pd.Timestamp("2026-06-01")},
+            {"team_key": "T00", "scorer_id": "s2", "contract_id": "1st"},
+            {"team_key": "T01", "scorer_id": "s3", "contract_id": "1st"},
+            {"team_key": "T02", "scorer_id": "s4", "contract_id": "1st"},
+            {"team_key": "T00", "scorer_id": "s0", "contract_id": "FA", "acquired_date": pd.Timestamp("2026-06-01")})
+        labels = self.labels({"team_key": "T00", "scorer_id": "s1", **self.POOL},
+                             {"team_key": "T00", "scorer_id": "s2", **self.POOL},
+                             {"team_key": "T00", "scorer_id": "s3", **self.POOL},
+                             {"team_key": "T00", "scorer_id": "s0"})
+        theirs = {k for k, _ in ec.rollover_label_findings(roster, labels, self.periods, self.seasons, _teams())}
+        ours = {k for k, _ in self.run(roster, labels)}
+        assert theirs == {"T00|s1", "T00|s0"} and ours == {"T00|s2", "T01|s3", "T02|s4"}
+        assert not theirs & ours
+
+    def test_the_log_line_holds_counts_only(self, caplog):
+        roster = self.roster({"scorer_id": "s1", "contract_id": "1st"},
+                             {"scorer_id": "s2"},
+                             {"scorer_id": "s3", "acquired_method": "unknown", "contract_id": "2nd"},
+                             {"scorer_id": "s4", "acquired_method": "rookie_draft", "contract_id": "1st"})
+        with caplog.at_level("WARNING", logger="etl_checks"):
+            self.run(roster)
+        lines = [r.getMessage() for r in caplog.records if "claimed_contract" in r.getMessage()]
+        assert lines == ["claimed_contract: 3 looked at, 2 filed, 0 can't tell"]
+        assert not any(s in lines[0] for s in ("s1", "s2", "T00", "T01"))
+
+    def test_the_registered_check_runs_through_its_five_loads(self):
+        tables = {"fact_fantasy_teams": self.roster({"contract_id": "1st"}),
+                  "fact_rollover_label": self.labels({}), "dim_season": self.seasons,
+                  "dim_fantasy_teams": _teams(), "dim_contract": _contracts()}
+        (dc,) = [c for c in ec.DOMAIN_CHECKS if c.name == "claimed_contract"]
+        asked = []
+
+        def load(name):
+            asked.append(name)
+            return tables[name]
+        assert [k for k, _ in dc.fn(load)] == ["T01|s1"]
+        assert sorted(asked) == sorted(tables)
+        assert (dc.tier, dc.table) == ("review", "fact_fantasy_teams")
+
+    def test_it_is_registered_beside_rollover_label(self):
+        names = [c.name for c in ec.DOMAIN_CHECKS]
+        assert names.index("claimed_contract") == names.index("rollover_label") + 1
