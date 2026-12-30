@@ -110,7 +110,8 @@ is then not shown. A filter on Positional Overview switches the set, and the
 two small tables of Trade Analysis follow it. They show a dash for Rank and
 Signal where a position has no player values, and sort it as the worst value,
 as the big table does. Each row also carries `valued_count`: the copies of the set
-whose own `position_group` is the position, the ones the average is taken over
+whose own `position_group` is the position and that have a value of their own (a copy with
+none is not counted), the ones the average is taken over
 (`position_count` still credits a dual-eligible player at every position).
 
 **GM Desk's overview file** (`routers/overview.py`, `data/overview.json`, #999) holds

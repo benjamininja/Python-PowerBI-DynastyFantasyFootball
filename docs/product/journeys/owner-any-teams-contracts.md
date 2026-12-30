@@ -40,7 +40,7 @@ shows its choice only once that team shares it or the deadline has passed (step 
 2. **Open the "Show" picker.** It lists "My teams", then the teams grouped by
    conference, then "Whole league" last. The teams stand in the one order of GM Desk
    (`Desk.byLeagueOrder`, #1107): the conference first, then the team's name, then its
-   key. The front page and Compare with (step 15) use the same function, and so do the
+   key. The front page and Compare with (step 16) use the same function, and so do the
    blocks of My teams and the rows of Whole league.
    Test: the same test as step 1; the order, on the page's source text:
    `test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order`
@@ -166,7 +166,7 @@ Count: 18 steps, 18 with a test, 0 with no test.
 - **No sign-in:** the page sends the person to `app.html` to sign in.
   Test: `test_a_person_with_no_session_is_sent_to_sign_in`.
 - **A person with no team:** "You own no team in GM Desk, so there are no contracts
-  for you to see." No card, no picker and no control show, so steps 1 to 14 hold
+  for you to see." No row, no picker and no control show, so steps 1 to 18 hold
   only for an owner with a team.
   Test: `test_a_person_with_no_team_is_told_so_and_sees_no_card_no_picker_and_no_control`.
 - **A failed read:** "The contracts could not be read. Try again later." The page
