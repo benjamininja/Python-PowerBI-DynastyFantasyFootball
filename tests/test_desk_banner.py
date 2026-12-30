@@ -279,7 +279,7 @@ def test_a_session_that_could_not_be_checked_is_told_with_sign_out_and_no_sign_i
     assert "signOut(leave)" in unchecked
 
 
-PORTAL = "https://spunkyllama.github.io/hod-decision-engine/"
+PORTAL = "https://dynastydickz.pages.dev/"
 
 
 def test_the_portal_link_is_the_first_thing_in_the_banner_and_is_drawn_before_the_session_is_read():
@@ -287,8 +287,10 @@ def test_the_portal_link_is_the_first_thing_in_the_banner_and_is_drawn_before_th
     assert DESK.count(PORTAL) == 1
     for name, js in JS.items():
         assert "spunkyllama" not in js.lower() and "hod-decision-engine" not in js, name
+        assert "dynastydickz" not in js, name
     for name, html in HTML.items():
         assert "spunkyllama" not in html.lower() and "hod-decision-engine" not in html, name
+        assert "dynastydickz" not in html, name
     assert 'const portal = node("a", null, "desk-portal");' in DESK
     assert "portal.href = PORTAL_URL;" in DESK
     assert "target" not in DESK
@@ -312,4 +314,4 @@ def test_the_portal_link_is_at_least_44_pixels_high_with_14_pixel_text_and_takes
 def test_the_four_other_pages_do_not_change_for_the_portal_link():
     for page in ("trade.html", "choices.html", "team.html", "index.html"):
         text = (FRONTEND / page).read_text(encoding="utf-8")
-        assert "hod-decision-engine" not in text and "desk-portal" not in text, page
+        assert "hod-decision-engine" not in text and "dynastydickz" not in text and "desk-portal" not in text, page

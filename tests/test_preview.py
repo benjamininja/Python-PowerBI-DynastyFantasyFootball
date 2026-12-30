@@ -105,7 +105,7 @@ def test_the_page_address_of_desk_js_becomes_the_local_app_page(site):
     _, text = site.get("/desk.js")
     assert f'const PAGE_URL = "{site.origin}/app.html"' in text
     assert "benjamininja.github.io" not in text
-    assert 'const PORTAL_URL = "https://spunkyllama.github.io/hod-decision-engine/";' in text
+    assert 'const PORTAL_URL = "https://dynastydickz.pages.dev/";' in text
     for name in ("app.js", "contracts.js", "review.js"):
         assert "PAGE_URL" not in site.get(f"/{name}")[1] and BACKEND not in site.get(f"/{name}")[1], name
 
