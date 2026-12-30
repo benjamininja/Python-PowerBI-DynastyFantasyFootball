@@ -6,18 +6,13 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 13:25 UTC, session `adf6a294-fe27-4eb5-abc7-c90d85696588`, the lane's forty-sixth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `71626f5` (PR #1159); all its runs are green.
+**Saved:** 2026-12-30, 13:36 UTC, session `adf6a294-fe27-4eb5-abc7-c90d85696588`, the lane's forty-sixth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `7aa6a20` (PR #1161); its `tests` run (52760603989) was still going at this save: read it first.
 
 ### Next (in order)
 
-**First, PR #1161** (#1006, the monthly load as a button; medium; In flight). The review round is over: F1 is closed in both forms at `9050631`, F2 and F3 are advisories (the ruling: PR #1161 issuecomment-8222237728). Then, in this order:
+**First, #1006:** PR #1161 is merged (`7aa6a20`) and its builder is closed out. What is left stands in #1006 issuecomment-8222551341: Ben's one-time steps (dff-planner hands over the entry), his first `count-hand-load`, whose log this manager reads once for any name and for "from the time of its last commit" with "2 file(s)" or more, and posts the counts; then #1006 closes. Before the first `store-hand-load`: dff-planner's answer on the left-out rows (#1006 issuecomment-8222129342) and Ben's decision on the shadow (#770).
 
-- Green is read at `9050631` and posted, `main`'s newest `tests` run too; at 13:23 UTC `tests` and `storage-pg` still ran. `validate` is skipped there, which is right: no migration path changes.
-- dff-planner's read at `3e834db` is no breach (PR #1161 issuecomment-8222068525). The workflow file is the same at `9050631`, so no new read is needed.
-- Then Ben's word by button. **The question names:** the private repository `dynasty-hand-load` and the App's access to it are Ben's one-time steps and are untried; `save` overwrites a name list that he edits during a run; the first `store-hand-load` waits for his decision on the shadow (#770).
-- After the merge the ticket stays open for his first `count-hand-load`. F3 is with dff-planner (#1006 issuecomment-8222129342): it should be settled before the first `store-hand-load`.
-
-**Then, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 13:17 UTC; on a Wednesday it may come late. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the reads below wait for the next green run.
+**Then, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 13:32 UTC; on a Wednesday it may come late. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the reads below wait for the next green run.
 
 1. **Read the scheduled Daily Run of 2026-12-30** and post on each ticket:
    - **#1125** (PR #1132): the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. Then the ticket closes. If a new category or a held `baseline` turns the data PR red: #1135. A fault in `02i` gets its fix first.
@@ -51,7 +46,7 @@ A builder's idle session holds its worktree's lock: `claude stop <short id>`, th
 The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with its additions of 2026-12-25 (#884 issuecomment-8070080540) and 2026-12-26 (#884 issuecomment-8092449588: #988 first), #953 and #954, and Ben's go of 2026-12-25 for #961, #959, #962, #559 and #963 (#868 issuecomment-8068753550; his answer was read in dff-planner's chat, 14:30 UTC). That go starts each at its turn with no new question; merge words, migrations and first publications stay his.
 
 1. **#953:** see above. **#954** (low, the same go) starts then, and also takes the two options of #953 out of the workflow; Ben's word merges it.
-   - **#1006** (medium, rewritten 2026-12-30): the monthly load becomes a button on GitHub, on Ben's answer (#1006 issuecomment-8221562333). **Dispatched** 2026-12-30 (In flight). On `main` by 2027-01-31; #954 changes the same workflow file, and whichever merges second takes `main` in. The ticket stays open until Ben's first `count-hand-load` is read and its counts are posted.
+   - **#1006** (medium): merged (PR #1161); see First. #954 changes the same workflow file and starts from the new `main`.
    - **#394**: PR 1 is merged (PR #1018). Ben's first start is made and its table is right (#394 issuecomment-8099249960). PR 2 is merged too (PR #1159); its first run is read, above. #954 changes the same workflow file; it waits for #953 only.
    - **#1056** is closed (PR #1121, `47c87ae`; the short check holds: #1056 issuecomment-8166541639). #523 comes after #1125, #522 and #1055, by 2027-06-01; it has no go yet.
 2. **#988** is closed (Daily Run of 2026-12-29).
@@ -65,15 +60,15 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953, dff-planner's entry. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** nothing that holds work. Its brief 1 of #1147, with Ben's go, is needed when #1109 is on its way.
+- **On dff-planner** (one message, 2026-12-30, 13:34 UTC): the entry and the answer for #1006; Ben's go for #1045; whether #484 with #997 (held label) may go now, before #1045 and before PR #1100 takes `scripts/run_pipeline.py` on 2027-01-08. Its brief 1 of #1147, with Ben's go, is needed when #1109 is on its way.
 - **Behind other tickets:** #523 waits on #1125, which fills the tables, and on #522. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
 
-- `e1006-hand-load-button` (#1006, medium): session `ccec697f-22a8-4ee4-916b-3cf50dde5990`, PR #1161, head `9050631`; F1 is answered and closed. No turn. PR #865 (dff-planner's) changes `CONTRIBUTING.md` too: whichever merges second takes `main` in.
+- No builder is at work. `e1006-hand-load-button` is closed out (2026-12-30).
 - `e394-daily-pick-owners` is closed out (2026-12-30); #394 stays open for the first run after its merge (Next).
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- Open PRs of this lane: #1100 and #1161. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
+- Open PRs of this lane: #1100. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
 
 ### Peers
 
@@ -89,10 +84,11 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). After it, one line goes to dff-docs-manager alone, for its pull (`GOAL-RUN.md`, "Lanes").
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
 - For the planner's count on #746 by 2027-01-18: #592 (PR #1152) is the newest, the fourteenth, nothing wrong; #965 (PR #1146), the thirteenth, nothing wrong; this lane made 11 no-go dispatches before 2026-12-29, the newest #683 (PR #1117) with #978 (PR #1122), nothing wrong; #1120 (PR #1124), nothing wrong, the twelfth; #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-29, at this save: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 0; no readable HEAD 0; refused for another reason 4 (state branches); outside the folder 0. Count of loose branches: all 0.
+- 2026-12-30, 13:33 UTC: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 3; locked 0; no readable HEAD 0; refused for another reason 4 (state branches); outside the folder 0. Count of loose branches: all 0.
 
 ### Decided since the last merged state PR
 
+- 2026-12-30: Ben, "Merge #1161 (Recommended)" at `9050631` (PR #1161 issuecomment-8222441937): merged (`7aa6a20`).
 - 2026-12-30: Ben, "Merge #1159 (Recommended)" at `d2df68c` (PR #1159 issuecomment-8221400574): merged (`71626f5`).
 - 2026-12-29: Ben, "Merge both", PR #1152 at `f6f6b9e` and PR #1153 at `b3176fd` (PR #1152 issuecomment-8190713606): merged (`a5faf16`, `ab353ee`).
 - 2026-12-29: Ben, "Merge #1146 (Recommended)" at `f0c98ab` (PR #1146 issuecomment-8189168984): merged (`7ca234e`).
