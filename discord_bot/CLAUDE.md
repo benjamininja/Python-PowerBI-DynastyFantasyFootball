@@ -1,8 +1,8 @@
 # `discord_bot/` — bot standards
 
-Source of truth: the `discord-bot-github-fetch` skill
-(`~/.claude/skills/discord-bot-github-fetch/`) — keep it in sync with any
-architecture change here.
+How to extend, test, start and host the bot: the `discord-bot-github-fetch`
+skill (`.claude/skills/discord-bot-github-fetch/SKILL.md`). A PR that changes
+what it says corrects it.
 
 - **Commands**: `@commands.hybrid_command` (slash + prefix from one
   definition). Slash needs no privileged intent; prefix needs Message Content
@@ -14,11 +14,11 @@ architecture change here.
 - **Privacy-by-default**: replies are ephemeral unless the user opts in via
   the `share:true` slash option or the `ShareView` "Post publicly" button.
   Prefix commands in a public channel DM the requester instead (📬 react;
-  redirect if DMs closed). Routing goes through `_deliver_embeds`/
-  `_deliver_text` — reuse, don't fork new delivery paths.
+  redirect if DMs closed). Routing goes through `deliver_embeds`/
+  `deliver_text` — reuse, don't fork new delivery paths.
 - **Embed limits**: build against `len(discord.Embed)` (Discord's own
   accounting of title+fields+footer vs the 6000-char total cap) and
-  `_MAX_FIELDS_PER_EMBED`/`_MAX_FIELD_VALUE`, not a hand-summed estimate.
+  `MAX_FIELDS_PER_EMBED`/`MAX_FIELD_VALUE`, not a hand-summed estimate.
   Render with `pd.isna`-aware formatting — pandas `NaN`/`pd.NA` break naive
   `x or ""` / `int(x)`.
 - **Failure modes**: fail fast at startup on `LoginFailure` /

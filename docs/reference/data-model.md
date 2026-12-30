@@ -219,7 +219,7 @@ via a gsis relationship, not duplicated on a fact.
 ```
 snapshot_date  -- real DATE (was ISO text); manual cadence, time series   [key]
 source_name    -- "DynastySharks"|"Composite" [key, partition]
-source_player_id, format ("SF"|"TEPP"|"IDP")                              [key]
+source_player_id, format ("SF"|"TEPP")                                    [key]
 metric_key     -- ONE source per key (FD: source lives in the dim)        [key]
 source_uid     -- f"{source_name}|{source_player_id}" (crosswalk surrogate)
 gsis_id        -- NEW: direct FK → dim_nfl_players (the fact's own player path)

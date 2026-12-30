@@ -1,9 +1,9 @@
 # League Discord Bot
 
 A discord.py command bot that fetches dynasty data from this GitHub repo and
-posts formatted rankings in the league server. Authored from the
-`discord-bot-github-fetch` skill — that skill is the source of truth for
-architecture, security gates, and Railway deploy.
+posts formatted rankings in the league server. How to extend, test, start and
+host it is in the `discord-bot-github-fetch` skill
+([SKILL.md](../.claude/skills/discord-bot-github-fetch/SKILL.md)).
 
 ## Commands
 
@@ -48,6 +48,11 @@ Resolve a team by name (or part of it); players listed by cap hit with contract
 and salary. A team that hasn't drafted yet gets a friendly note with its
 available cap instead of an empty board.
 
+### `/contract-moves <list> [team]` — the contract moves due
+
+One of three lists, `minor-to-1st`, `expiring` or `decision`, for the league or
+for one team, as published in `fact_contract_move`.
+
 ## Configuration
 
 Copy `.env.example` → `.env` and fill in real values (`.env` is gitignored).
@@ -61,8 +66,8 @@ Copy `.env.example` → `.env` and fill in real values (`.env` is gitignored).
 | `DISCORD_COMMAND_PREFIX` | Prefix-command prefix, default `!` |
 
 **Discord portal:** enable the **Message Content** privileged intent
-(Bot → Privileged Gateway Intents) or `!`-prefix commands silently do nothing.
-Slash commands work without it.
+(Bot → Privileged Gateway Intents). The bot always asks for it, for the
+`!`-prefix commands, and exits at the start when it is off.
 
 ## Run locally
 
@@ -81,8 +86,8 @@ guild on startup (instant). A local run is for testing.
 Railway is the planned host, not a current one, and a merge to `main` puts no
 bot change live. The steps below are the planned deploy.
 
-Persistent worker, to be deployed from this GitHub repo. See the skill's
-`references/railway-deploy.md` for full steps. Summary:
+Persistent worker, to be deployed from this GitHub repo. The steps in Discord
+that come first, and the error signs, are in the skill.
 
 1. Create a Railway service from the connected repo.
 2. Set `rootDirectory` = `discord_bot`.
@@ -103,25 +108,24 @@ rankings.py       # /rankings cog + query
 player.py         # /player cog + query
 cap.py            # /cap cog + query
 roster.py         # /roster cog + query
+capmath.py        # readers of the published cap tables, for cap.py and roster.py
+contract_cmd.py   # /contract-moves cog + query
+contract_moves.py # the lines and texts of a contract list
 bot.py            # entrypoint: intents, cog registration, guild sync, gateway
 railway.json      # start command + bounded restart policy (deploy contract)
-tests/offline_smoke.py  # no-network harness: build every command, assert limits
+tests/            # no-network tests; test_offline_smoke.py builds embeds, asserts limits
 ```
 
 ## Test (offline, no Discord/network)
 
 ```bash
-.botvenv/Scripts/python.exe tests/offline_smoke.py
+.botvenv/Scripts/python.exe -m pytest tests/
 ```
 
-Monkeypatches `fetch_parquet` to read the local `data/` parquet, builds every
-command's embeds, and asserts Discord's limits — also catches schema drift.
+`tests/test_offline_smoke.py` reads the local `data/` parquet in place of
+`fetch_parquet`, builds the embeds, and asserts Discord's limits — also catches
+schema drift.
 
 ## Extend
 
-Add a command as its own module with a `@commands.hybrid_command` cog. Keep data
-access in `github_fetch.py`, build `(name, value)` fields and call
-`render.paginate_fields`, then `delivery.respond_with_embeds` (which gives you
-defer, off-loop fetch, error handling, and the private-by-default routing for
-free). Map columns via the skill's `references/data-model.md`. Register the cog's
-`setup_*` in `bot.py`; the startup sync surfaces the command immediately.
+The steps for a new command are in the skill, "Add or change a command".
