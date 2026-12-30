@@ -89,7 +89,7 @@ main checkout's `NEEDS-OWNER.md` (the one copy the owner's pane reads).
 
 ### Waiting
 
-- **On Ben:** nothing of this manager. dff-app-manager's Decision on the "← All leagues" link (#1154) is answered, (a), and leaves the queue once that manager says that the answer is recorded.
+- **On Ben:** nothing of this manager.
   He dropped the report to GitHub on nested tickets: do not ask again (#918 issuecomment-8123225997).
 - **dff-planner's entries in the queue file,** all with `Session:` 94d53029-c335-4ecf-ac0a-5ec275eb19f4, three Actions: "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
 - **On dff-planner:** F4 of the review of PR #1134, who takes an ended lane's open items (#884 issuecomment-8185980538); it holds nothing up while no lane ends.
