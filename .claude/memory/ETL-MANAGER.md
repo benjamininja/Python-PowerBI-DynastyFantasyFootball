@@ -6,16 +6,15 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 17:23 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is green at `8029f00` (PR #1199).
+**Saved:** 2026-12-30, 17:32 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `4bf7582`; its `tests` run 52802134089 was not finished at this save.
 
 ### Next (in order)
 
-1. **PR #1196** (#1182, medium): Green at `1027bae`, F12 closed (issuecomment-8228343084). It waits for Ben's word alone. The ticket stays open until Ben has used the icon: his step comes to the queue after the merge.
-2. **PR #1197** (#1109, low): Green at `1055a5b`. Ben's word for it and #1196 is asked in this chat, by button, 2026-12-30. One merge at a time, each after `main`'s `tests` are green.
-   **After the merges:** one line to dff-docs-manager for its pull, which holds #1199 too; without it Ben's icon has no script to start.
+1. **PR #1196** (#1182, medium): Green at `1027bae` (issuecomment-8228343084), and **Ben's word is given** for that head, by button in this chat, 2026-12-30, "Merge both". Merge it once `main`'s `tests` are green, then close out `e1182-upload-icon`.
+2. **After that merge:** one line to dff-docs-manager for its pull, with the ready entry for Ben's icon step (#1182's body, "Ben's step"); the ticket stays open until Ben has uploaded once with it.
 3. **#1006:** at the next `count-hand-load`, is the count of older trades 3 or less for the right file (issuecomment-8226263787)?
-4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (medium, Ben's go: its issuecomment-8227222109; the prompt is written, the card is in Ready), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #522 brief 2 (In flight), #1195, #1128, #1173 (never beside #522 brief 2), #1135 (on `main` by 2027-02-15).
-5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** #1109 has the turn (In flight). Then #1147 PR 1, #1111, #1041, #1130, #981, #719 with #720, #996. Ben's word ahead for #1109, #981, #719 with #720 and #1041 does not count until dff-planner says on #884 that tools #659 is live.
+4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (In flight), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #522 brief 2 (In flight), #1195, #1128, #1173 (never beside #522 brief 2), #1135 (on `main` by 2027-02-15).
+5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** the turn is free (#1109 is merged). Next #1147 PR 1, #1111, #1041, #1130, #981, #719 with #720, #996. Ben's word ahead for #1109, #981, #719 with #720 and #1041 does not count until dff-planner says on #884 that tools #659 is live.
 6. **#953:** Ben's two starts (in the queue); then read the published table, as issuecomment-8127306095 says, and close it. **#954** follows.
 7. **#1006:** after Ben's first `count-hand-load`, read its log once: no name, and "from the time of its last commit" with "2 file(s)" or more; post the counts and close it.
 8. **#551** brief 5 after brief 4. **#391** (no go yet) after the list in 5, then #392, #393 and #906.
@@ -31,9 +30,9 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 ### In flight
 
 - `e1182-upload-icon` (#1182, medium): session `ebea4449-caf7-4b94-ba04-e3451dfd0ba4`. It has reported PR #1196 and is idle.
-- `e1109-red-post-cause` (#1109, low, no go needed): session `de5b6234-e8c8-4afa-83af-bceac2ef747e`, dispatched on 2026-12-30. It holds the turn on `scripts/run_pipeline.py`. PR #1197 at `1055a5b`.
+- `e1106-refused-reason` (#1106, medium, Ben's go: its issuecomment-8227222109): session `1ab91c18-532a-42bd-9ddc-fe4bb0cd3f88`, dispatched on 2026-12-30. It holds the turn on `docs/data_model.yml` and on migrations. The supabase-auditor's file is a further ruleset at its review.
 - `e522-shared-slots` (#522 brief 2, medium, Ben's go: its issuecomment-8228511205): session `a416ac93-2645-4e40-a341-c09a1467ca30`, dispatched on 2026-12-30. It takes no turn. At the re-proof this manager runs `notebooks/04q_period_points.py` itself.
-- Open PRs of this lane: #1196 and #1197, both at this manager. #1106 starts once #1196 or #1197 is merged and its builder closed out.
+- Open PRs of this lane: #1196, at this manager. Two builders are at work, so no new one starts before one of them has ended.
 - Worktrees, 16:58 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
@@ -55,7 +54,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 Each word of Ben's stands on its PR or ticket.
 
-- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175, #1177, #1192 on Ben's word; #1171, #1179, #1185, #1191 and #1199 on Green alone.
+- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175, #1177, #1192, #1197 on Ben's word; #1171, #1179, #1185, #1191 and #1199 on Green alone.
 - Other decisions: #1045, #558, #551, #1040, #953; career games count (#544 issuecomment-8224858543); dff-planner's rulings on #1056 and PR #1171.
 
 ## Reference
