@@ -1344,7 +1344,7 @@ function rosterRow(row, league, span) {
 }
 
 function headCell(column, scope) {
-  const th = node("th", null, column.key === "player" ? "col-player" : column.key === "team" ? "col-team" : "");
+  const th = node("th", null, column.key === "player" ? "col-player" : column.key === "team" ? "col-team" : column.key === "salary" ? "num" : "");
   th.scope = "col";
   th.dataset.key = column.key;
   if (!column.sort) {
