@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 14:30 UTC, session `eb67e49e-110b-4626-b135-ad952d3654b0`, the lane's forty-seventh, started by Ben's own start line. Not prepared: at work. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat again on 2026-12-30, after the clear; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `839704f` (PR #1168); its `tests` run is green.
+**Saved:** 2026-12-30, 14:29 UTC, session `eb67e49e-110b-4626-b135-ad952d3654b0`, the lane's forty-seventh, started by Ben's own start line. **Prepared, at the size alarm of 300K;** three builders are listed (In flight), and no background run or subagent of this session is left. No compact since the clear. Current block: 108 lines, about 16,400 bytes. **Ben's `session-dispatch` word:** Ben typed the command in this chat again on 2026-12-30, after the clear; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `839704f` (PR #1168); its `tests` run is green.
 
 ### Next (in order)
 
-**First, PR #1171** (#1045, medium) at `4ca433a`: every check is green, and the review has one blocking finding, F1, upheld (PR #1171 issuecomment-8223948733): a stored id that no person decided can be overwritten with an empty one. dff-planner rules A or B there (label `waits:planner`). Then: send the builder the ruling's link, its one answer, a fresh re-check, the re-proof, and the merge on Green alone (no workflow names its files). It closes #1045.
+**First, PR #1171** (#1045, medium) at `4ca433a`: every check is green, and the review has one blocking finding, F1, upheld (PR #1171 issuecomment-8223948733): a stored id that no person decided can be overwritten with an empty one. dff-planner rules A or B there (label `waits:planner`). Then: send the builder the ruling's link (it changes nothing before that message), its one answer, a fresh re-check, the re-proof, and the merge on Green alone (no workflow names its files). It closes #1045.
 
 **#1174** (low, no go needed) is dispatched (In flight): the hand-load button gets the name of Ben's private repository. Its merge is Ben's word. After it Ben can start the first `count-hand-load` (#1006).
 
@@ -20,11 +20,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 **#1006:** the button is on `main` (PR #1161), but it can't work yet: Ben keeps the old name of his private repository, and the workflow asks for `dynasty-hand-load`, which does not exist (#1006 issuecomment-8223455799). The fix is #1174. Once it is on `main`: Ben's first `count-hand-load`; this manager reads its log once for any name and for "from the time of its last commit" with "2 file(s)" or more, posts the counts, and #1006 closes. The first `store-hand-load` waits for his decision on the shadow (#770).
 
-**Then, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 14:20 UTC; on a Wednesday it may come late. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the reads below wait for the next green run.
+**Then, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 14:28 UTC; on a Wednesday it may come late. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the reads below wait for the next green run.
 
 1. **Read the scheduled Daily Run of 2026-12-30** and post on each ticket:
    - **#1125** (PR #1132): the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. Then the ticket closes. If a new category or a held `baseline` turns the data PR red: #1135. A fault in `02i` gets its fix first.
    - **#522** (PR #1153, `ab353ee`): the lines of `04q_period_points`, the half at Fantrax's reply position included; the seconds it took; whether the cut at 200 characters took codes from the replies line (#522 issuecomment-8191136280). Then dff-planner is asked whether the ticket closes.
+   - **PR #1100** (#558): it is probably the first run with the season hold. Expected: no hold, and no `season not checked` line. Post what was read on #558.
    - **#965** (closed): no contract-moves line in the log; the step name `02k_contract_moves` stays (#965 issuecomment-8189217908).
    - **#592** (closed; PR #1152, `a5faf16`): `02k` ran on the published deadlines for the first time and the lists hold what they should.
 2. **#1135** (low, no go needed up to 2027-01-18), once #1125 is closed: one test file, no turn. **#1173** (low) after #1125 too: the Chain `baseline` follows the date in an early renewal (dff-planner, 2026-12-30).
@@ -85,7 +86,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - Before each merge: `main`'s `tests` run on its newest commit has finished green (lane rule). After it, one line goes to dff-docs-manager alone, for its pull (`GOAL-RUN.md`, "Lanes").
 - At a dispatch the card moves to In Progress on board 2: `python <central checkout>/tools/board.py status @me 2 <issue URL> --to "In Progress"`.
 - For the planner's count on #746 by 2027-01-18: #1165 (PR #1168), dispatched with no go on 2026-12-30, the fifteenth, nothing wrong; #1174, dispatched with no go on 2026-12-30, is the sixteenth, still open; #592 (PR #1152) is the newest, the fourteenth, nothing wrong; #965 (PR #1146), the thirteenth, nothing wrong; this lane made 11 no-go dispatches before 2026-12-29, the newest #683 (PR #1117) with #978 (PR #1122), nothing wrong; #1120 (PR #1124), nothing wrong, the twelfth; #1099 (PR #1104), nothing wrong; #1087 (PR #1095) and #1093 (PR #1098), nothing wrong; the first seven: #900 (PR #916), #947 (PR #952), #988 (PR #991), #909 (PR #994) and #1012 (PR #1022), all with nothing wrong, and #1076 (parked on a step by Ben's hand that the brief did not name; Green after it), and #1090 (PR #1091), nothing wrong. #953 and #961 went on Ben's go.
-- 2026-12-30, at this save: count of worktrees: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: merged 0; open PR 0; tip differs from its merged PR's head 0; PR closed without a merge 0; no PR 0; could not be checked 0.
+- 2026-12-30, 14:28 UTC: count of worktrees: merged and still there 1 (not this lane's); no commit of its own 0; unknown 0; open PR 2; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. count of loose branches: 0 in every class. count of remote branches: PR closed without a merge 3; left alone 9; 0 in every other class.
 
 ### Decided since the last merged state PR
 
