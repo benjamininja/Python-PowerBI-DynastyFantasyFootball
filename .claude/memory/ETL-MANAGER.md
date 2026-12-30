@@ -10,7 +10,7 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Next (in order)
 
-**The morning of 2026-12-30, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 12:37 UTC. **It may fail at the database login:** the password of `etl_writer` was changed that morning, and GitHub's secret `SUPABASE_DB_URL` holds the old one until Ben has done two steps of his queue (#1006 issuecomment-8221096899). Such a failure is no fault of a merge; the four reads below then wait for the next green run.
+**The morning of 2026-12-30, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 12:37 UTC. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it still fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the four reads below wait for the next green run.
 
 1. **Read the scheduled Daily Run of 2026-12-30** and post on each ticket:
    - **#1125** (PR #1132): the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. Then the ticket closes. If a new category or a held `baseline` turns the data PR red: #1135. A fault in `02i` gets its fix first.
