@@ -9,14 +9,15 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 12:31Z, session 94d53029-c335-4ecf-ac0a-5ec275eb19f4, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **At work, not prepared.** Not compacted since its clear. Its restart of 11:59Z went through; Ben pasted the start line. Checked now: the open PRs, today's tickets, the queue, the managers' Saved; the rest stands on the pass of 2026-12-29. At a start, do not list the pane's `start-lines` folder, and give a long brief to a subagent. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 115 lines, about 17966 bytes.
+**Saved:** 2026-12-30, 12:38Z, session 94d53029-c335-4ecf-ac0a-5ec275eb19f4, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared:** Ben types the clear and the start line; no restart of its own is announced. Not compacted. Checked now: the open PRs, today's tickets, the queue; the rest stands on the pass of 2026-12-29. At a start, do not list the pane's `start-lines` folder, and give a long brief to a subagent. State branch: `state/dff-planner` (worktree state-planner; write with `git -C`; GitHub deletes the branch when its PR merges: push it again). Current block: 113 lines, about 17950 bytes.
 
 ### Next (in order)
 
+00. **First, Ben's question on #1006, important to him** (his words, the cause and the four steps: #1006 issuecomment-8221096899): the login steps failed by Claude's fault and are too many; why must he do them all, and what can Claude take over? Before that ask whether the two steps in his queue are done: **the database has a new password and GitHub still the old one, so the Daily Run can't log in until then.**
 0. **2026-12-30, the day is running** (first pieces per lane: #884 issuecomment-8190439731). `main` is at `c04c548`. All three managers are at work, none is prepared.
    - **#1149:** PR #1157 is merged. Ben's hand step (move the old copy aside) is in his queue. Once it is ticked: a new session in this project must take the skill from the repository; then a second entry, whether the moved folder `old-discord-skill` may be deleted.
    - **The portal of the three leagues answers 404** since today, and the partner's repository `hod-decision-engine` is not visible (#1154 issuecomment-8220758754). Ben keeps the link and asks the partner. #1154 is open again, held for one look by dff-app-manager on 2026-12-31. Still gone then: ask Ben again, and look at PR #865's list of projects (#673 issuecomment-8220824174) and at #1147's open question.
-   - **etl:** the Daily Run of 2026-12-30 had not run at 12:30Z. After it: #1125, #522's counts, #965, #592; then #1135. #394's PR 2 (PR #1159) builds the ruling that `04u` asks the published `dim_season` (issuecomment-8220331808); then its review and Ben's word.
+   - **etl:** the Daily Run of 2026-12-30 had not run at 12:37Z. After it: #1125, #522's counts, #965, #592; then #1135. #394's PR 2 (PR #1159, head `188e0d4`): the planner's read is no breach; look that its comment stands on the PR, else post it again. Then the code review and Ben's word.
    - **app:** #1107's PR 1 is with builder `a1107-team-panel`, then #1155 (low; Ben's three looks are done, the brief stands), then PR 2.
    - **#1108** waits for #1107 and **#1139** (low, brief in its body; read again when #1107 is closed). Its own brief comes then (packet: issuecomment-8187032655), then his go.
    - **#1147** (medium, etl) is cut in two PRs, in its body: the record, then the use. Brief 1 and Ben's go by mid January; on `main` by 2027-02-28.
@@ -30,7 +31,7 @@ diff shows what moved and what was decided. The rules are in the
    - **PR #1100** (#558 brief 5, head `343d183`) is Green, reviewed and read (no breach); it merges from 2027-01-08 on Ben's word. It conflicts with `main` since 2026-12-29 and needs `main` taken in, then a new proof. **#1109** (low) takes its leftovers: the first ticket on `scripts/run_pipeline.py` after it, on `main` by 2027-01-31. **#1115** (medium; where a bought Reinvestment Tier is recorded: settled, in its body) has no brief and no go; after #1111, on `main` by 2027-06-01.
    - **#1080:** no import in Fantrax; Ben makes the changes by hand (issuecomment-8127192875). Nothing before 2027-02-01.
    - **The board** (`tools/board.py` of the central checkout, board 2; `items --limit 1000` gives every card).
-   a. **#1006:** Ben's login step and first count are in his queue. On his counts: post them on #1006, give the team ids with him, then the store step waits for 4i.
+   a. **#1006:** after item 00. On Ben's first count: post it there, give the team ids with him, then the store step waits for 4i.
    b. **#1004** (medium, after #963) has no go: ask once #963 is near.
    c. **#1140's PR C** (its table is in the body): the last ADR texts in one PR, once PR #1159 is merged: ADR-0008 (the Chain `future_picks`), ADR-0019's decision 4, ADR-0006's note of 2026-12-26, and three wording remarks on ADR-0001.
 2. **The app lane's order:** #1107 PR 1, #1155, #1107 PRs 2 and 3, #1139, #1108, #1112.
@@ -66,7 +67,7 @@ Parked: 10 tickets, `held` since 2026-12-26, each with what takes it up and what
 
 ### Waiting
 
-**On Ben, in the queue,** `Session: 94d53029-c335-4ecf-ac0a-5ec275eb19f4`. Actions: "Move the old copy of the Discord bot's skill aside: one command, about a minute" (#1149); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953); "Give the PC its database login back, then run the first count of the monthly load" (#1006).
+**On Ben, in the queue,** `Session: 94d53029-c335-4ecf-ac0a-5ec275eb19f4`. Actions: "Give GitHub the new database password: two steps, before today's Daily Run" (#1006); "Move the old copy of the Discord bot's skill aside: one command, about a minute" (#1149); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953; needs the login too).
 
 **On Ben, by hand:** for the bylaws: the theme, the hours of the night clock, and whether Fantrax takes a salary under $2M (#864 issuecomment-8100020661); the league notice about the bot's downtime; PR #865 to SpunkyLlama (4j), after his answer on the missing page.
 
@@ -115,11 +116,8 @@ Send to the `local_...` id; a clear keeps it.
 - 2026-12-30, Ben: the link "← All leagues" stays while the portal is down (#1154 issuecomment-8220894959); the merge words for PR #1156, #1157 and #1158; his three looks went well (#1155 issuecomment-8220884321).
 - 2026-12-30, dff-planner: `04u` asks the published `dim_season` (#394 issuecomment-8220331808); no breach in PR #1158 (its issuecomment-8220639299).
 - 2026-12-29, Ben: every session saved for the evening, managers too, corrects and pushes its state file when a message changes a fact (tools #427 issuecomment-8192695097); the rule text is the Tools planner's.
-- 2026-12-29, Ben: the link back to the three leagues (#1154 issuecomment-8190499754); three sign-in sentences change (#1143 issuecomment-8190499054, #1155).
 - 2026-12-29, Ben: a chat works on after the app's compact until 300K (tools #628); the yes to #1148's plan (its issuecomment-8189705524); the short form for #1149; a team's key and who records its name (#1147 issuecomment-8189596323).
-- 2026-12-29, Ben: Trade-Bud's percentage is counted from the smaller side (#1108 issuecomment-8189051832).
 - 2026-12-29, Ben: the yes to #1140's two PRs of rule text (its issuecomment-8187837976), and the go for #522, which only counts (its issuecomment-8187837390).
-- 2026-12-29, Ben: the three settings go on the front page before the league table leaves Trade-Bud (#1108 issuecomment-8187130091).
 - 2026-12-29, Ben: the go for #1107's three PRs (its issuecomment-8186806740), and his answers on the page: one order of teams for the site, a switch for the players counted, filters in two rows, each Minor's NFL games, the reason behind Why (its issuecomment-8186612536). His words on what a decision does are on #560 (issuecomment-8186613117).
 
 ## Reference
