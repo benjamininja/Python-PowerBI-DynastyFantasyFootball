@@ -6,12 +6,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 15:56 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). No background run. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main`'s `tests` at `700cdce` (PR #1185) finished green; another lane's merge `a8719b1` came after it and is not read yet.
+**Saved:** 2026-12-30, 16:01 UTC, session `a742f434-2220-4fd0-9b31-9408d6e87916`. At work, not prepared; reset by dff-planner at 15:42 UTC. No compact since the clear. Two builders at work (In flight). One subagent runs: the review of PR #1191. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main`'s `tests` at `700cdce` (PR #1185) finished green; another lane's merge `a8719b1` came after it and is not read yet.
 
 ### Next (in order)
 
-1. **The two PRs of In flight:** review, re-proof, merge. #484's changes `docs/`, so Ben's word merges it; #1004's is on the closed list unless it changes more than its brief names (cap-ledger-auditor's file at re-proof).
-2. **#1182** (medium; Ben's go is in its body; Ben's word merges it), at the next free place: its card is asked of dff-planner (#1182 issuecomment-8226263821, `waits:planner`).
+1. **PR #1191** (#1004, medium) at `1d03b81`: Green by its builder; the review runs (one pass, high, with the cap auditor's file). Then the re-proof and the merge on Green alone, once `main`'s `tests` are green at its head. No review comment on the PR: start the review again.
+2. **The PRs of #484 and #1182,** when their builders report: review, re-proof, and Ben's word for each merge (`docs/`; `CONTRIBUTING.md`). After #1182's merge, Ben's step with the icon goes to the queue.
 3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 15:49 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
    - **#522:** issuecomment-8191136280 lists what; then dff-planner is asked whether it closes.
@@ -30,14 +30,15 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 ### Waiting
 
 - **On Ben,** both dff-planner's queue entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
-- **On dff-planner:** the card of #1182; the `held` label of #997, whose hold has ended; the brief and the go of #1147 PR 1; the go of #790 and #391.
+- **On dff-planner:** the `held` label of #997, whose hold has ended; the brief and the go of #1147 PR 1; the go of #790 and #391.
 - **Behind other tickets:** #523 on #1125 and #522; #111 on #523.
 
 ### In flight
 
-- `e1004-claimed-contract` (#1004, medium): session `85b11475-fd11-45f4-8b87-8faa3edb9392`, dispatched 2026-12-30 from `0960bcb`. It takes no turn.
+- `e1004-claimed-contract` (#1004, medium): session `85b11475-fd11-45f4-8b87-8faa3edb9392`. Its PR is open, and it is idle.
+- `e1182-upload-icon` (#1182, medium): session `ebea4449-caf7-4b94-ba04-e3451dfd0ba4`, dispatched 2026-12-30 from `a8719b1`. It takes no turn.
 - `e484-one-draftsharks-step` (#484 with #997, low): session `b142d5b7-77a7-4222-8cc2-ed3542cb6a4f`, dispatched 2026-12-30. It takes no turn. Both change `notebooks/README.md`, on other lines.
-- No open PR of this lane. Two builders at work at most.
+- Open PR of this lane: #1191 at `1d03b81`. Two builders at work at most.
 - Worktrees, 15:49 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 5; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
