@@ -28,7 +28,7 @@ Between two items: `waits:planner`, issues and PRs.
    - **#391: still to write.** The table of flows from issuecomment-8229117931, `04d` out of it (#1205), and the steps new since 2026-12-27; it then changes no data.
    After a go: the ticket's line "No go yet", its place on #884 (issuecomment-8229935036) and Ready. #981's table still says that `dim_pick_value_curve` waits for #391: it is #1205 now.
 2. **#1204, both trade lists by the icon** (low, Ben's go: #1006 issuecomment-8229923581). Once it is on `main`: one queue entry for Ben, checked on the PC first: save the completed trades beside the file with all trades, double-click, then `count-hand-load`; not `store-hand-load`. The icon is made. His file with all trades (316 rows) is right and stays. **Ben never approved "completed trades only": no text says so again.**
-3. **Tools #659, the merge word in advance.** Tools PR #658, which holds it, merged at 18:00Z. Read whether it is live; then write so on #884 and tell dff-etl-manager. Ben's word for #981, #719 with #720 and #1041 stands in #884 issuecomment-8228570364.
+3. **The merge word in advance is live** (tools #659, tools PR #658, `d84bc29`; the Tools planner's line: #884 issuecomment-8229899272). At the reset of dff-etl-manager: tell it that Ben's word for #981, #719 with #720 and #1041 (#884 issuecomment-8228570364) counts now, by the rule's conditions. **Tools PR #662:** the Tools planner asks for one line there on `.github/workflows/vendor-check.yml`, echo lines only: "no objection", or what is wrong. No hurry.
 4. **#522, after the first Daily Run with brief 2** (PR #1202 is merged): its counts go to Ben with the two questions in the body, and #116's question with them. Fewer than 14 of 28 teams within 0.01 in period 11 or 12 comes here first. Then read #523 again.
 5. **#1147, the team names:** Ben's go for both PRs is given (issuecomment-8227578716). To Ready once #1106 is merged; brief 2 once PR 1 is.
 6. **When #1106 is closed:** #1193 to Ready (low, lane app; Ben's go: issuecomment-8227223166), and #551 brief 4 may start (issuecomment-8228548282).
@@ -64,7 +64,7 @@ Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679
 
 **On Ben, by hand:** the partner's line for PR #865, then its merge word; the open points of the bylaws; the league notice about the bot's downtime.
 
-**On others:** the Tools planner: tools #659, tools #648 (#1178), the shared how-to notes (#884 issuecomment-8225275900), #564's advisory. The partner: does Fantrax keep team ids at a renewal (#1147).
+**On others:** the Tools planner: tools #648 (#1178), the shared how-to notes (#884 issuecomment-8225275900), #564's advisory. The partner: does Fantrax keep team ids at a renewal (#1147).
 
 ### Peers
 
