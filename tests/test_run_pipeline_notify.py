@@ -253,6 +253,21 @@ class TestWhatARunPosts:
         for other in ("✅", "🗓️", "📜", "🔎", "Review queues", "**Chains:**"):
             assert other not in post
 
+    def test_a_failed_roster_capture_posts_the_same_day_and_holds_no_chain(self, pipe, on_day, monkeypatch):
+        pipe.set_day(WEDNESDAY)
+        monkeypatch.setattr(rp, "run_roster_shadow", lambda *a, **k: {
+            "name": "roster_shadow", "status": "failed",
+            "detail": "[shadow] stopped: roster reply: 1 team(s) of dim_fantasy_teams lacking, 0 not in it; "
+                      "nothing written"})
+        assert pipe.run("--trigger", "daily") == 1
+        assert len(pipe.notified) == 1
+        post = pipe.notified[0]
+        assert post.startswith("**Pipeline ") and " failed** — phase OFFSEASON, week PRE" in post
+        assert "❌ roster_shadow (no Chain: a failure here holds no data Chain)" in post
+        assert "[shadow] stopped: roster reply: 1 team(s)" in post
+        assert "🛑" not in post and "✅" not in post
+        assert pipe.committed[0]["publish"] == ["dim_a"] and pipe.committed[0]["restore"] == []
+
     def test_a_held_chain_posts_the_same_day(self, pipe, on_day, monkeypatch):
         pipe.set_day(WEDNESDAY)
         held(pipe, monkeypatch)

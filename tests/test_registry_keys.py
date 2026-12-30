@@ -174,9 +174,10 @@ class TestTheRegistry:
         assert errs == []
 
     def test_every_table_has_a_pk_equal_to_its_grain(self):
-        assert len(PUBLISHED) == 46 and len(PRIVATE) == 8
+        assert len(PUBLISHED) == 46 and len(PRIVATE) == 9
         assert {t["name"] for t in PRIVATE} == {"dim_fantrax_crosswalk_override", "fact_startup_draft_slot",
                                                 "dim_startup_draft_scorer", "dim_fantasy_team_alias",
+                                                "fact_roster_capture",
                                                 "review_fantrax_crosswalk", "review_dynasty_crosswalk",
                                                 "review_fuzzy_matches", "review_check"}
         for t in TABLES:
@@ -240,6 +241,7 @@ class TestTheRegistry:
                          ("dim_fantrax_crosswalk_override", "recorded_at"),
                          ("dim_fantasy_team_alias", "recorded_at"),
                          ("fact_startup_draft_slot", "picked_at"),
+                         ("fact_roster_capture", "captured_at"), ("fact_roster_capture", "pool_captured_at"),
                          ("review_fantrax_crosswalk", "created_at"), ("review_fantrax_crosswalk", "resolved_at"),
                          ("review_dynasty_crosswalk", "created_at"), ("review_dynasty_crosswalk", "resolved_at"),
                          ("review_fuzzy_matches", "created_at"), ("review_fuzzy_matches", "resolved_at"),

@@ -4560,6 +4560,86 @@
       ],
       "schema": "ops"
     },
+    "ops.fact_roster_capture": {
+      "checks": [],
+      "columns": [
+        {
+          "name": "captured_at",
+          "not_null": true,
+          "sql_type": "timestamptz"
+        },
+        {
+          "name": "capture_date",
+          "not_null": true,
+          "sql_type": "timestamp"
+        },
+        {
+          "name": "season_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "conference",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "scorer_id",
+          "not_null": true,
+          "sql_type": "text"
+        },
+        {
+          "name": "team_key",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "roster_slot",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "salary",
+          "not_null": false,
+          "sql_type": "double precision"
+        },
+        {
+          "name": "contract_id",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "pool_status",
+          "not_null": false,
+          "sql_type": "text"
+        },
+        {
+          "name": "pool_captured_at",
+          "not_null": true,
+          "sql_type": "timestamptz"
+        }
+      ],
+      "fks": [
+        {
+          "columns": [
+            "team_key"
+          ],
+          "name": "fact_roster_capture_team_key_fkey",
+          "ref": [
+            "team_key"
+          ],
+          "to": "football.dim_fantasy_teams"
+        }
+      ],
+      "indexes": [],
+      "name": "fact_roster_capture",
+      "pk": [
+        "captured_at",
+        "conference",
+        "scorer_id"
+      ],
+      "schema": "ops"
+    },
     "ops.fact_startup_draft_slot": {
       "checks": [],
       "columns": [

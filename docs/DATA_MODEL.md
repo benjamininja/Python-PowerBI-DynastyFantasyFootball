@@ -36,6 +36,7 @@ graph LR
     dim_fantrax_crosswalk_override{{dim_fantrax_crosswalk_override}}
     dim_fantasy_team_alias{{dim_fantasy_team_alias}}
     fact_startup_draft_slot[(fact_startup_draft_slot)]
+    fact_roster_capture[(fact_roster_capture)]
     dim_startup_draft_scorer[dim_startup_draft_scorer]
     review_fantrax_crosswalk[(review_fantrax_crosswalk)]
     review_dynasty_crosswalk[(review_dynasty_crosswalk)]
@@ -187,6 +188,7 @@ graph LR
     class dim_fantrax_crosswalk_override resolver;
     class dim_fantasy_team_alias resolver;
     class fact_startup_draft_slot fact;
+    class fact_roster_capture fact;
     class dim_startup_draft_scorer dim;
     class review_fantrax_crosswalk fact;
     class review_dynasty_crosswalk fact;

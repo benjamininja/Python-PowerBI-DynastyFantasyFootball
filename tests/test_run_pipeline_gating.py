@@ -8,6 +8,7 @@ registry-consistency tests pin the step table to docs/data_model.yml.
 """
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -610,6 +611,12 @@ class TestSelectionNames:
         only, groups, errors, notes = rp.check_selection(rp.ACCESS_STEP, None, None)
         assert (only, groups, errors, notes) == ({rp.ACCESS_STEP}, None, [], [])
 
+    def test_roster_shadow_alone_is_accepted_and_listed_among_the_known_names(self):
+        only, groups, errors, notes = rp.check_selection(rp.SHADOW_STEP, None, "dynasty")
+        assert (only, groups, errors, notes) == ({rp.SHADOW_STEP}, None, [], [])
+        _, _, errors, _ = rp.check_selection("no_such_step", None, None)
+        assert rp.SHADOW_STEP in errors[0]
+
     def test_spaces_around_a_name_are_dropped(self):
         first, second = [s["name"] for s in rp.build_steps(None)[:2]]
         only, groups, errors, _ = rp.check_selection(f" {first} , {second} ", " rookie ", None)
@@ -650,6 +657,7 @@ class TestSelectionNames:
         monkeypatch.setattr(rp, "open_fantrax_session", boom)
         monkeypatch.setattr(rp, "run_steps", boom)
         monkeypatch.setattr(rp, "run_access_loads", boom)
+        monkeypatch.setattr(rp, "run_roster_shadow", boom)
         monkeypatch.setattr(rp.etl_run_log, "RunLog", boom)
 
     @pytest.mark.parametrize("argv", [["--steps", "no_such_step"], ["--group", "nope"],
@@ -659,3 +667,76 @@ class TestSelectionNames:
         monkeypatch.setattr(sys, "argv", ["run_pipeline.py", *argv])
         assert rp.main() == 2
         assert "refused: " in capsys.readouterr().out
+
+
+class TestTheRosterCaptureHook:
+    """run_pipeline.run_roster_shadow (#551 brief 3): beside the access loads, in no
+    Chain, so a failure holds no Chain."""
+
+    SINCE = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+
+    @pytest.fixture(autouse=True)
+    def real(self, real_roster_shadow):
+        pass
+
+    def fake(self, stdout="", stderr="", code=0, raises=None):
+        calls = []
+
+        def runner(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            if raises:
+                raise raises
+            return subprocess.CompletedProcess(cmd, code, stdout, stderr)
+        return runner, calls
+
+    def test_it_passes_the_instant_the_run_began_and_keeps_only_the_marked_lines(self, capsys):
+        runner, calls = self.fake(
+            stdout="[shadow] roster_capture: wrote 6 row(s), 6 new: 6 on a roster, 0 on no roster by pool_status (none)"
+                   "\nTraceback ZSECRET\n",
+            stderr="boom ZSECRET")
+        result = rp.run_roster_shadow(False, False, None, None, self.SINCE, run=runner)
+        assert result == {"name": "roster_shadow", "status": "ok",
+                          "detail": "[shadow] roster_capture: wrote 6 row(s), 6 new: 6 on a roster, 0 on no roster "
+                                    "by pool_status (none)"}
+        assert "ZSECRET" not in capsys.readouterr().out
+        cmd, kwargs = calls[0]
+        assert cmd[-3].endswith("roster_shadow.py") and cmd[-2:] == ["--since", self.SINCE.isoformat()]
+        assert kwargs["timeout"] == rp.SHADOW_TIMEOUT_S
+
+    def test_a_failed_script_is_failed_with_its_marked_lines(self):
+        runner, _ = self.fake(stdout="[shadow] stopped: roster reply: 1 team(s) of dim_fantasy_teams lacking, "
+                                     "0 not in it; nothing written\n", code=1)
+        result = rp.run_roster_shadow(False, False, None, None, self.SINCE, run=runner)
+        assert result["status"] == "failed" and result["detail"].startswith("[shadow] stopped: roster reply")
+
+    def test_a_script_that_dies_before_it_reports_names_the_failure_and_no_value(self):
+        runner, _ = self.fake(stdout="Traceback ZSECRET", stderr="KeyError ZSECRET", code=2)
+        result = rp.run_roster_shadow(False, False, None, None, self.SINCE, run=runner)
+        assert result["status"] == "failed"
+        assert "exit 2" in result["detail"] and "ZSECRET" not in result["detail"]
+
+    def test_a_timeout_is_a_failure_that_names_it(self):
+        runner, _ = self.fake(raises=subprocess.TimeoutExpired("x", 1))
+        result = rp.run_roster_shadow(False, False, None, None, self.SINCE, run=runner)
+        assert result["status"] == "failed" and "timed out" in result["detail"]
+
+    def test_a_dry_run_prints_the_plan_and_starts_nothing(self, capsys):
+        runner, calls = self.fake()
+        assert rp.run_roster_shadow(True, False, None, None, self.SINCE, run=runner)["status"] == "dry-run"
+        assert calls == [] and "[step] roster_shadow (no Chain)" in capsys.readouterr().out
+
+    def test_no_commit_skips_it_and_starts_nothing(self):
+        runner, calls = self.fake()
+        assert rp.run_roster_shadow(False, True, None, None, self.SINCE, run=runner) is None and calls == []
+
+    @pytest.mark.parametrize("only,groups,runs", [
+        (None, None, True), ({"01c_dim_fantasy_teams"}, None, False), (None, {"rookie"}, False),
+        ({"roster_shadow"}, None, True), ({"roster_shadow"}, {"rookie"}, True)])
+    def test_it_runs_with_no_subset_or_when_steps_names_it(self, only, groups, runs):
+        runner, calls = self.fake(stdout="[shadow] ok\n")
+        result = rp.run_roster_shadow(False, False, only, groups, self.SINCE, run=runner)
+        assert (result is not None) is runs and bool(calls) is runs
+
+    def test_it_is_in_no_chain_and_not_in_the_step_table(self):
+        assert "roster_shadow" not in {s["name"] for s in rp.build_steps("dynasty")}
+        assert "roster_shadow" not in {s["name"] for s in rp.build_steps(None)}

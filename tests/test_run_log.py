@@ -144,6 +144,16 @@ class TestHelpers:
         assert rl.held_chains(f"Chain nflverse held; {note}") == ["nflverse"]
         assert rl.season_held(f"Chain nflverse held; {note}") == [("fantrax_core", ["grain dim_a"])]
 
+    def test_failure_summary_names_a_failed_roster_capture_and_holds_no_chain(self):
+        failed = {"name": "roster_shadow", "status": "failed", "detail": f"[shadow] stopped: {SENTINEL}"}
+        ok = {"name": "roster_shadow", "status": "ok", "detail": "[shadow] roster_capture: wrote 6 row(s)"}
+        assert rl.failure_summary([], {"failed": {}}, "committed", [], None, failed) == (
+            "step roster_shadow failed (no Chain held)")
+        access = {"name": "access_loads", "status": "failed", "detail": ""}
+        assert rl.failure_summary([], {"failed": {}}, "committed", [], access, failed) == (
+            "step access_loads failed (no Chain held); step roster_shadow failed (no Chain held)")
+        assert rl.failure_summary([], {"failed": {}}, "committed", [], None, ok) == "run exited non-zero"
+
     def test_failure_summary_with_no_reason_still_says_something(self):
         assert rl.failure_summary([], None, "") == "run exited non-zero"
 
@@ -187,6 +197,60 @@ class TestNoRunLog:
         with pytest.raises(SystemExit) as stopped:
             pipe.run("--trigger", "hourly")
         assert stopped.value.code == 2
+
+
+class TestTheRosterCaptureInARun:
+    """main() with the capture hook (#551 brief 3): a failure turns the run red and
+    leaves every Chain's verdict as it was; the hook gets the instant the run began."""
+
+    FAILED = {"name": "roster_shadow", "status": "failed",
+              "detail": "[shadow] stopped: roster reply: 1 team(s) of dim_fantasy_teams lacking, 0 not in it; "
+                        "nothing written"}
+    OK = {"name": "roster_shadow", "status": "ok",
+          "detail": "[shadow] roster_capture: wrote 6 row(s), 6 new: 6 on a roster, 0 on no roster by "
+                    "pool_status (none)"}
+
+    def test_a_failing_capture_turns_the_run_red_and_leaves_every_chain_as_it_was(self, pipe):
+        pipe.mp.setattr(rp, "run_roster_shadow", lambda *a, **k: self.FAILED)
+        assert pipe.run() == 1
+        assert pipe.committed and pipe.committed[0]["publish"] == ["dim_a"] and pipe.committed[0]["restore"] == []
+        summary = pipe.summary()
+        assert "❌ roster_shadow (no Chain: a failure here holds no data Chain)" in summary
+        assert "[shadow] stopped: roster reply" in summary and "🛑" not in summary
+        assert "✅ c1: published" in summary
+
+    def test_a_failing_capture_is_named_in_the_notice(self, pipe):
+        pipe.mp.setattr(rp, "run_roster_shadow", lambda *a, **k: self.FAILED)
+        assert pipe.run() == 1
+        assert len(pipe.notified) == 1
+        assert "❌ roster_shadow" in pipe.notified[0] and "[shadow] stopped: roster reply" in pipe.notified[0]
+        assert "🛑" not in pipe.notified[0]
+
+    def test_a_capture_that_passed_changes_nothing_and_its_counts_are_in_the_summary(self, pipe):
+        pipe.mp.setattr(rp, "run_roster_shadow", lambda *a, **k: self.OK)
+        assert pipe.run() == 0
+        assert pipe.committed[0]["publish"] == ["dim_a"]
+        assert pipe.notified == []
+        assert "✅ roster_shadow" in pipe.summary() and "wrote 6 row(s)" in pipe.summary()
+
+    def test_a_failing_capture_and_a_failing_access_load_are_both_named_in_the_run_error(self, pipe):
+        pipe.mp.setattr(rp, "run_roster_shadow", lambda *a, **k: self.FAILED)
+        pipe.mp.setattr(rp, "run_access_loads", lambda *a, **k: {"name": "access_loads", "status": "failed",
+                                                                 "detail": "access: load failed"})
+        assert pipe.run() == 1
+        assert "❌ access_loads" in pipe.notified[0] and "❌ roster_shadow" in pipe.notified[0]
+
+    def test_the_hook_gets_the_instant_the_run_began_and_runs_after_the_steps(self, pipe):
+        seen = {}
+
+        def hook(dry_run, no_commit, only, groups, since, **kw):
+            seen["since"] = since
+            return None
+        pipe.mid_run = lambda: seen.update(steps=rp.datetime.now(rp.timezone.utc))
+        pipe.mp.setattr(rp, "run_roster_shadow", hook)
+        before = rp.datetime.now(rp.timezone.utc)
+        assert pipe.run() == 0
+        assert before <= seen["since"] <= seen["steps"] and seen["since"].tzinfo is not None
 
 
 class TestEnvFileFallback:
