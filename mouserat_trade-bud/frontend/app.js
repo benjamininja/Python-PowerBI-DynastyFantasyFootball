@@ -193,7 +193,7 @@ function describe(entry, file, owns) {
     if (owns) {
       title = "Keep or let go your free agent pickups";
       mark = "You";
-      links.push({ text: "Open Contracts", href: CONTRACTS_PAGE, external: false });
+      links.push({ text: "Open Teams", href: CONTRACTS_PAGE, external: false });
     } else {
       title = "The keep choices close";
     }
@@ -580,7 +580,7 @@ function rowFor(file, team) {
   row.dataset.team = team.team_key;
   const first = node("td", null, "team");
   const nameLine = node("div", null, "team-name");
-  if (ownsTeam(state.read)) {
+  if (Desk.isMember(state.read)) {
     nameLine.appendChild(link(teamName(team), `${CONTRACTS_PAGE}#${encodeURIComponent(team.team_key)}`, false));
   } else {
     nameLine.appendChild(node("span", teamName(team)));

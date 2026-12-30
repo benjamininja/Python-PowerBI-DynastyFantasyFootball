@@ -19,11 +19,19 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const RADAR = { width: 400, height: 350, cx: 200, cy: 180, radius: 125, labelAt: 1.13, floor: 0.06 };
 const FA_KIND = "fa_keep";
 const DUPLICATE_KEY = "23505";
-const NEXT_ROOM = "Next season's cap room with the kept players";
+const NOT_KNOWN = "Not known";
+const WITH_KEPT = "with the kept players";
+const NO_FREE_AGENTS_YET = "no free agents yet";
+const DUE = "due";
+const DUE_WORDS = "Due now on top, then due within 7 days, then the most games.";
+const DUE_WORDS_BACK = "Not yet due first, then due within 7 days, then due now, the fewest games first.";
+// Sec. 12 of the bylaws (the front page's app.js holds the same address: a test holds the two equal).
+const BYLAWS_SEC_12 = "https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/blob/main/docs/league/BYLAWS-2026-27.md#sec-12--player-contracts--re-signs";
+const FANTRAX_TEAM = "https://www.fantrax.com/fantasy/league";
 const NOT_SAVED = "The choice was not saved. The window may be closed or the save was refused. Reload to see what is saved.";
-const NEXT_SEASON_OWN = "Next season counts the contracts already set for it. The line below takes off the free agents you keep.";
+const NEXT_SEASON_OWN = "Next season counts the contracts already set for it. The key figure for next season's cap room takes off the free agents you keep.";
 const NEXT_SEASON_OTHER = "Next season counts the contracts already set for it, and no free agents yet.";
-const NEXT_SEASON_PUBLISHED = "Next season counts the contracts already set for it. The line below takes off the free agents kept.";
+const NEXT_SEASON_PUBLISHED = "Next season counts the contracts already set for it. The key figure for next season's cap room takes off the free agents kept.";
 const DECISION_WORDS = {
   kept: "Kept",
   let_go: "Let go",
@@ -73,7 +81,6 @@ const FOLLOWS_TODAY = "Follows today's contract. It can change when the commissi
 const PROVISIONAL = "It is provisional until the commissioners set the contracts.";
 const FIRST_CONTRACT = "1st";
 const SAVING = "Saving…";
-const MINE = "mine";
 const LEAGUE = "league";
 const MINOR_LIST = "minor-to-1st";
 const EXPIRING_LIST = "expiring";
@@ -96,18 +103,10 @@ const CAP_ROWS = [
 ];
 const LIST_NAMES = { "minor-to-1st": "Minor to 1st", expiring: "Expiring" };
 const CHOICE_WORDS = { keep: ["Keep", "Kept"], let_go: ["Let go", "Let go"] };
-const HELP = {
-  cap_room: {
-    name: "cap room",
-    text: "The cap left after the salaries counted and the dead money, with any reinvestment the team bought added, as the league's ledger figures it. This page does not work it out.",
-  },
-  dead_money: {
-    name: "dead money",
-    text: "Cap still charged for players dropped earlier. Each charge is listed under Dead money by drop on a team's own view.",
-  },
-};
-// What the columns mean: the texts of the table's columns (one closed section, as on the front page).
+// What the columns mean: the texts of the figures and the table's columns (one closed section, as on the front page).
 const TERMS = [
+  ["Cap room", "The cap left after the salaries counted and the dead money, with any reinvestment the team bought added, as the league's ledger figures it. This page does not work it out."],
+  ["Dead Money", "Cap still charged for players dropped earlier. Each charge is listed under Dead Money by drop."],
   ["Player", "Opens the row: the salary range at his position, the price if kept and the reason of a move. The name opens his full profile in Fantrax."],
   ["Lineup", "Where Fantrax has him on the roster: Starter, Bench, IR or Minors."],
   ["Contract", "The contract the player is on. Minor is the stage before 1st. FA is a free-agent pickup that is kept or let go. X and 6th can be tagged or expire at season's end; a Tag expires at season's end."],
@@ -143,10 +142,15 @@ async function api(path) {
 }
 
 function show(id) {
-  for (const section of ["loading", "read-error", "no-team"]) {
+  for (const section of ["loading", "read-error", "no-member"]) {
     el(section).hidden = section !== id;
   }
   el("content").hidden = id !== "content";
+  el("head-extra").hidden = id !== "content";
+  el("head-picker").hidden = id !== "content";
+  if (id !== "content") {
+    el("team-name").textContent = "Teams";
+  }
 }
 
 function when(iso) {
@@ -287,12 +291,13 @@ const state = {
   choices: new Map(),
   sharing: new Map(),
   mine: new Set(),
-  view: MINE,
+  view: LEAGUE,
   open: new Set(),
   decision: "all",
   contract: "all",
   selected: new Set(),
   sort: { key: null, dir: "asc" },
+  sortBefore: null,
   frozen: null,
   search: "",
   pinned: new Set(),
@@ -428,31 +433,6 @@ function shareSwitch(team) {
   return label;
 }
 
-let helpCount = 0;
-
-function help(topic) {
-  const wrap = node("span", null, "helper");
-  helpCount += 1;
-  const id = `help-${helpCount}`;
-  const button = node("button", "?", "help");
-  button.type = "button";
-  button.dataset.help = topic;
-  button.setAttribute("aria-label", `About ${HELP[topic].name}`);
-  button.setAttribute("aria-expanded", "false");
-  button.setAttribute("aria-controls", id);
-  const text = node("span", HELP[topic].text, "help-text");
-  text.id = id;
-  text.hidden = true;
-  button.addEventListener("click", () => {
-    const opening = button.getAttribute("aria-expanded") !== "true";
-    button.setAttribute("aria-expanded", String(opening));
-    text.hidden = !opening;
-  });
-  wrap.appendChild(button);
-  wrap.appendChild(text);
-  return wrap;
-}
-
 function windowLine() {
   const win = state.windows.get(FA_KIND);
   const status = win ? win.state : "none";
@@ -478,8 +458,14 @@ function windowLine() {
   }
   const from = rolloverDay();
   if (isClosedForGood() && from) {
-    wrap.appendChild(node("p", `Decisions and next season's labels are from the read of ${from}. A correction by the commissioners shows after the next daily run.`, "muted rollover-day"));
+    // Decisions are named only once one is published (#1102, point 2); before it only the labels are.
+    const what = anyDecisionPublished() ? "Decisions and next season's labels are" : "Next season's labels are";
+    wrap.appendChild(node("p", `${what} from the read of ${from}. A correction by the commissioners shows after the next daily run.`, "muted rollover-day"));
   }
+}
+
+function anyDecisionPublished() {
+  return listOf(state.file.teams).some((team) => listOf(team.players).some((player) => knownDecision(publishedRow(player)) !== null));
 }
 
 function rolloverDay() {
@@ -678,21 +664,16 @@ function nextRoom(team) {
   return { unpriced, value: kept.reduce((room, player) => room - player.price, next.cap_room) };
 }
 
-function nextRoomText(team) {
+// The key figure of next season's cap room: the figure of nextRoom, and the one line under it. An own team's, or any
+// team's once decisions are published, takes off the kept players; another team's has no free agents yet.
+function nextRoomFigure(team) {
   const room = nextRoom(team);
+  const kept = state.mine.has(team.team_key) || publishedRoom(team) !== null;
   if (room.unpriced.length > 0) {
-    return `${NEXT_ROOM}: not known. No price yet for ${room.unpriced.join(", ")}.`;
+    return { value: NOT_KNOWN, note: `No price yet for ${room.unpriced.join(", ")}.` };
   }
-  if (room.value === null) {
-    return `${NEXT_ROOM}: ${NOT_AVAILABLE}.`;
-  }
-  return `${NEXT_ROOM}: ${money(room.value)}.`;
-}
-
-function nextRoomLine(team, tag, className) {
-  const line = node(tag, nextRoomText(team), className ? `${className} next-room` : "next-room");
-  line.dataset.team = team.team_key;
-  return line;
+  const note = kept ? WITH_KEPT : NO_FREE_AGENTS_YET;
+  return { value: room.value === null ? NOT_AVAILABLE : mil(room.value), note };
 }
 
 function choiceButtons(key) {
@@ -780,7 +761,7 @@ function choiceActions(team, player) {
 }
 
 function mil(value) {
-  return Number.isFinite(value) ? `$${(value / MILLION).toFixed(1)}M` : NOT_AVAILABLE;
+  return Number.isFinite(value) ? `${value < 0 ? "-" : ""}$${(Math.abs(value) / MILLION).toFixed(1)}M` : NOT_AVAILABLE;
 }
 
 function nextSeasonValue(row) {
@@ -878,9 +859,6 @@ function viewTeams() {
   const teams = state.league;
   if (state.view === LEAGUE) {
     return teams;
-  }
-  if (state.view === MINE) {
-    return teams.filter((team) => state.mine.has(team.team_key));
   }
   return teams.filter((team) => team.team_key === state.view);
 }
@@ -1124,9 +1102,10 @@ function sortValue(row, key) {
 }
 
 function compareRows(a, b, key, sign) {
-  if (key === "due") {
+  if (key === DUE) {
+    // Descending is the order the Minors button gives (due now on top); ascending turns it round.
     const games = (row) => (row.player.minor_games && Number.isFinite(row.player.minor_games.played) ? row.player.minor_games.played : -1);
-    return dueRank(a) - dueRank(b) || games(b) - games(a) || fileOrder(a, b);
+    return -sign * (dueRank(a) - dueRank(b) || games(b) - games(a) || fileOrder(a, b));
   }
   if (key === "team") {
     return sign * Desk.byLeagueOrder(a.team, b.team) || fileOrder(a, b);
@@ -1359,7 +1338,8 @@ function headCell(column, scope) {
     th.textContent = column.label;
     return th;
   }
-  const active = state.sort.key === column.key;
+  // The Minors order is a Seasons order: the Seasons head shows it, and a click on it turns it round.
+  const active = state.sort.key === column.key || (column.key === "seasons" && state.sort.key === DUE);
   const ascending = state.sort.dir === "asc";
   th.setAttribute("aria-sort", active ? (ascending ? "ascending" : "descending") : "none");
   const button = node("button", column.label);
@@ -1368,9 +1348,10 @@ function headCell(column, scope) {
   arrow.setAttribute("aria-hidden", "true");
   button.appendChild(arrow);
   button.addEventListener("click", () => {
-    state.sort = state.sort.key === column.key
-      ? { key: column.key, dir: ascending ? "desc" : "asc" }
+    state.sort = active
+      ? { key: state.sort.key, dir: ascending ? "desc" : "asc" }
       : { key: column.key, dir: FIRST_SORT[column.key] };
+    state.sortBefore = null;
     state.frozen = null;
     repaintCards();
     const where = scope === null ? "" : `section[data-team="${scope}"] `;
@@ -1473,77 +1454,185 @@ function choicesLeft(team) {
   return listOf(team.players).filter((player) => undecided(team, player)).length;
 }
 
-function figure(list, key, label, value, topic) {
+const teamOf = (key) => state.league.find((team) => team.team_key === key) || null;
+const nameOf = (team) => team.team_name || team.team_key;
+
+// The overview file's entry for a team: undefined while the file is on its way, null where it could not be read.
+function overviewEntry(teamKey) {
+  if (standing.file === undefined) {
+    return undefined;
+  }
+  return standing.file === null ? null : standing.file.teams.find((t) => t.team_key === teamKey) || null;
+}
+
+// The conference by its name from overview.json, else by its letter from contracts.json.
+function conferenceText(team) {
+  const entry = overviewEntry(team.team_key);
+  const name = entry && typeof entry.conference_name === "string" && entry.conference_name.trim() !== "" ? entry.conference_name : null;
+  if (name) {
+    return `${name} conference`;
+  }
+  return team.conference ? `Conference ${team.conference}` : null;
+}
+
+function fantraxTeamLink(team) {
+  if (!team.fantrax_team_id) {
+    return null;
+  }
+  const link = node("a", "Open this team in Fantrax", "fantrax-team");
+  link.href = `${FANTRAX_TEAM}/${Desk.FANTRAX_LEAGUE_ID}/team/roster;teamId=${encodeURIComponent(team.fantrax_team_id)}`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+function choicesThereText(team) {
+  const left = choicesLeft(team);
+  return `${left} ${left === 1 ? "choice" : "choices"} left to make there`;
+}
+
+// An owner of more than one team, on one of them: a line to his other teams, and in an open window with choices
+// left there, how many.
+function otherTeamsLine(team) {
+  const line = el("other-team");
+  line.replaceChildren();
+  const others = state.league.filter((t) => t.team_key !== team.team_key && state.mine.has(t.team_key));
+  line.hidden = !state.mine.has(team.team_key) || others.length === 0;
+  if (line.hidden) {
+    return;
+  }
+  line.appendChild(document.createTextNode(others.length === 1 ? "Your other team: " : "Your other teams: "));
+  others.forEach((other, index) => {
+    const link = node("a", nameOf(other), "other-team-link");
+    link.href = `#${encodeURIComponent(other.team_key)}`;
+    link.dataset.team = other.team_key;
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      setView(other.team_key);
+      el("team-name").focus();
+    });
+    if (index > 0) {
+      line.appendChild(document.createTextNode(", "));
+    }
+    line.appendChild(link);
+    if (windowState() === "open" && choicesLeft(other) > 0) {
+      line.appendChild(document.createTextNode(`: ${choicesThereText(other)}`));
+    }
+  });
+}
+
+function drawHead() {
+  const team = teamOf(state.view);
+  el("team-name").textContent = team ? nameOf(team) : "Whole league";
+  const line = el("head-line");
+  line.replaceChildren();
+  if (!team) {
+    line.appendChild(document.createTextNode("One row per player of every team."));
+    el("other-team").hidden = true;
+    return;
+  }
+  const conference = conferenceText(team);
+  if (conference) {
+    line.appendChild(node("span", conference, "conference"));
+  }
+  const link = fantraxTeamLink(team);
+  if (link) {
+    if (conference) {
+      line.appendChild(document.createTextNode(" · "));
+    }
+    line.appendChild(link);
+  }
+  otherTeamsLine(team);
+}
+
+function figureRow(key, label, value, note) {
   const row = node("div");
   row.dataset.figure = key;
-  const term = node("dt", label);
-  if (topic) {
-    term.appendChild(help(topic));
+  row.appendChild(node("dt", label));
+  row.appendChild(node("dd", value, "value"));
+  if (note) {
+    row.appendChild(node("dd", note, "note"));
   }
-  row.appendChild(term);
-  row.appendChild(node("dd", money(value)));
-  list.appendChild(row);
+  return row;
 }
 
-function overviewBlock(team) {
-  const block = node("div", null, "block");
-  block.dataset.team = team.team_key;
-  block.appendChild(node("h3", team.team_name || team.team_key));
+function playersFigure(team) {
+  const total = listOf(team.players).length;
+  const pickups = listOf(team.players).filter((player) => isFreeAgent(player)).length;
+  if (pickups === 0) {
+    return String(total);
+  }
+  return `${total}, ${pickups} of them ${pickups === 1 ? "a pickup" : "pickups"}`;
+}
+
+function activityFigure(team) {
+  const entry = overviewEntry(team.team_key);
+  if (entry === undefined) {
+    return LOADING;
+  }
+  return entry && typeof entry.activity === "string" && entry.activity !== "" ? entry.activity[0].toUpperCase() + entry.activity.slice(1) : NOT_AVAILABLE;
+}
+
+// The five key figures of one team, one panel. Nothing is worked out here: the cap figures, the kept prices' subtraction
+// of nextRoom and the activity are the files'.
+function drawFigures(team) {
+  const list = el("figures");
+  list.replaceChildren();
   const current = currentSeason(team);
-  block.appendChild(node("p", current ? seasonTitle(current) : "This season: not available", "muted season"));
-  const list = node("dl");
-  figure(list, "cap_room", "Cap room", current ? current.cap_room : null, "cap_room");
-  figure(list, "charged_salary", "Salaries counted", current ? current.charged_salary : null, null);
-  figure(list, "dead_money", "Dead money", current ? current.dead_money : null, "dead_money");
-  block.appendChild(list);
-  block.appendChild(nextRoomLine(team, "p", "muted"));
-  block.appendChild(node("p", choicesLeftText(team), "choices-left"));
-  const see = node("button", "See");
-  see.type = "button";
-  see.dataset.see = team.team_key;
-  see.setAttribute("aria-label", `See ${team.team_name || team.team_key}`);
-  see.addEventListener("click", () => setView(team.team_key));
-  block.appendChild(see);
-  if (windowState() === "open" && choicesLeft(team) > 0) {
-    const choose = node("button", "Choose now");
-    choose.type = "button";
-    choose.dataset.choose = team.team_key;
-    choose.setAttribute("aria-label", `Choose now for ${team.team_name || team.team_key}`);
-    choose.addEventListener("click", () => setView(team.team_key, DECISION_FILTERS.to_decide.key));
-    block.appendChild(choose);
-  }
-  block.appendChild(shareSwitch(team));
-  return block;
+  const next = nextRoomFigure(team);
+  list.appendChild(figureRow("cap_room", "Cap room this season", current ? mil(current.cap_room) : NOT_AVAILABLE));
+  list.appendChild(figureRow("cap_room_next", "Cap room next season", next.value, next.note));
+  list.appendChild(figureRow("dead_money", "Dead Money", current ? mil(current.dead_money) : NOT_AVAILABLE));
+  list.appendChild(figureRow("players", "Players", playersFigure(team)));
+  list.appendChild(figureRow("activity", "Activity", activityFigure(team)));
 }
 
-function teamOverview(team) {
-  const wrap = node("div", null, "team-overview");
-  wrap.dataset.team = team.team_key;
-  wrap.appendChild(node("h2", team.team_name || team.team_key));
+// The closed section Cap, line by line: today's cap table, the time of the roster read, the sentence on next season
+// and the day of the Dead Money.
+function drawCapSection(team) {
+  const wrap = el("cap-body");
+  wrap.replaceChildren();
   if (listOf(team.seasons).length === 0) {
     wrap.appendChild(node("p", "The cap figures are not available for this team.", "muted no-cap"));
   } else {
-    const table = capTable(team);
-    for (const [row, topic] of [["cap_room", "cap_room"], ["dead_money", "dead_money"]]) {
-      const cell = table.querySelector(`tr[data-row="${row}"] td`);
-      if (cell) {
-        cell.appendChild(help(topic));
-      }
-    }
-    wrap.appendChild(table);
+    wrap.appendChild(capTable(team));
   }
   wrap.appendChild(dayNote(team));
   wrap.appendChild(deadMoneyLine(state.file.dead_money_as_of, "cap"));
   const published = publishedRoom(team) !== null;
   const own = state.mine.has(team.team_key);
   wrap.appendChild(node("p", published ? NEXT_SEASON_PUBLISHED : own ? NEXT_SEASON_OWN : NEXT_SEASON_OTHER, "muted next-season"));
-  if (own || published) {
-    wrap.appendChild(nextRoomLine(team, "p"));
-  }
+}
+
+// The closed section Dead Money by drop, with its count.
+function drawDropsSection(team) {
+  const drops = listOf(team.drops);
+  el("drops-summary").textContent = `Dead Money by drop (${drops.length})`;
+  const wrap = el("drops-body");
+  wrap.replaceChildren();
+  wrap.dataset.team = team.team_key;
+  wrap.appendChild(dropList({ ...team, drops }, state.file.dead_money_as_of));
+}
+
+// The roster panel begins with the window's line (windowLine), the link to Sec. 12, then the line on choices of the
+// reader's own team and the share switch.
+function drawRosterHead(team) {
+  const bylaws = el("bylaws-line");
+  bylaws.replaceChildren();
+  const link = node("a", "Bylaws Sec. 12", "bylaws");
+  link.href = BYLAWS_SEC_12;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  bylaws.appendChild(link);
+  const choices = el("choices-line");
+  const share = el("share-slot");
+  share.replaceChildren();
+  const own = Boolean(team) && state.mine.has(team.team_key);
+  choices.hidden = !own;
+  choices.textContent = own ? choicesLeftText(team) : "";
   if (own) {
-    wrap.appendChild(shareSwitch(team));
+    share.appendChild(shareSwitch(team));
   }
-  return wrap;
 }
 
 function leagueTable(rows) {
@@ -1568,6 +1657,9 @@ function paintCount(shown, total) {
   } else if (shown === 0) {
     text = NO_MATCH;
   }
+  if (state.sort.key === DUE && total > 0) {
+    text = `${text}. ${state.sort.dir === "desc" ? DUE_WORDS : DUE_WORDS_BACK}`;
+  }
   el("shown-count").textContent = text;
 }
 
@@ -1584,7 +1676,7 @@ function renderCards() {
     cards.appendChild(leagueTable(shown));
   } else {
     for (const team of viewTeams()) {
-      cards.appendChild(cardsSection(team, state.view === MINE ? team.team_name || team.team_key : "Players", shown.filter((row) => row.team === team)));
+      cards.appendChild(cardsSection(team, "Players", shown.filter((row) => row.team === team)));
     }
   }
   paintCount(shown.length, rows.length);
@@ -1618,9 +1710,17 @@ function renderFilterButtons() {
       name: "Contract", key: "contract", specs: availableContracts(),
       pressed: (spec) => spec.key === state.contract,
       press: (spec) => {
+        const before = state.contract;
         state.contract = spec.key;
-        if (spec.key === "minors") {
-          state.sort = { key: "due", dir: "desc" };
+        if (spec.key === "minors" && before !== "minors") {
+          state.sortBefore = state.sort.key === DUE ? state.sortBefore : state.sort;
+          state.sort = { key: DUE, dir: "desc" };
+        } else if (before === "minors" && spec.key !== "minors") {
+          // Leaving Minors puts back the order that stood before it, unless the reader has sorted in between.
+          if (state.sort.key === DUE && state.sortBefore) {
+            state.sort = state.sortBefore;
+          }
+          state.sortBefore = null;
         }
       },
     },
@@ -1675,55 +1775,33 @@ function renderTerms() {
   el("dates-line").textContent = lines.join(" ");
 }
 
-function renderOverview() {
-  const overview = el("overview");
-  overview.replaceChildren();
-  if (state.view === MINE) {
-    overview.appendChild(node("h2", "My teams"));
-    const blocks = node("div", null, "blocks");
-    for (const team of viewTeams()) {
-      blocks.appendChild(overviewBlock(team));
-    }
-    overview.appendChild(blocks);
-    return;
-  }
-  if (state.view === LEAGUE) {
-    const title = node("h2", "Whole league");
-    title.dataset.view = LEAGUE;
-    overview.appendChild(title);
-    overview.appendChild(node("p", "One row per player of every team.", "muted"));
-    return;
-  }
-  const team = viewTeams()[0];
-  if (!team) {
+// The head, the key figures, the two closed sections and the roster panel's head: everything above the filters. The
+// closed sections are in the page from the start, so their open or shut state survives a repaint.
+function renderTeamTop() {
+  const league = state.view === LEAGUE;
+  const team = league ? null : teamOf(state.view);
+  if (!league && !team) {
     throw new Error("team not in the file");
   }
-  overview.appendChild(teamOverview(team));
-}
-
-function renderDead() {
-  const dead = el("dead-money");
-  dead.replaceChildren();
-  if (state.view === MINE || state.view === LEAGUE) {
-    return;
+  el("key-figures").hidden = league;
+  el("cap-line").hidden = league;
+  el("drops-line").hidden = league;
+  drawHead();
+  windowLine();
+  drawRosterHead(team);
+  if (team) {
+    drawFigures(team);
+    drawCapSection(team);
+    drawDropsSection(team);
   }
-  const team = viewTeams()[0];
-  const drops = listOf(team.drops);
-  const details = node("details", null, "panel");
-  details.dataset.team = team.team_key;
-  details.appendChild(node("summary", `Dead money by drop (${drops.length})`));
-  details.appendChild(dropList({ ...team, drops }, state.file.dead_money_as_of));
-  dead.appendChild(details);
 }
 
 function render() {
-  windowLine();
-  renderOverview();
+  renderTeamTop();
   renderFilterButtons();
   renderCards();
   renderTerms();
   renderStanding();
-  renderDead();
 }
 
 function paint() {
@@ -1736,7 +1814,7 @@ function paint() {
 
 function repaintChoices() {
   try {
-    renderOverview();
+    renderTeamTop();
     renderFilterButtons();
     renderCards();
   } catch (failure) {
@@ -1760,6 +1838,7 @@ function setView(view, filter = "all") {
   state.contract = "all";
   state.selected = new Set();
   state.sort = { key: null, dir: "asc" };
+  state.sortBefore = null;
   state.frozen = null;
   state.search = "";
   const box = el("search");
@@ -1767,7 +1846,29 @@ function setView(view, filter = "all") {
     box.value = "";
   }
   el("picker").value = view;
+  followAddress(view);
   paint();
+}
+
+// The address follows the list by replaceState, so a visit adds no history entry and Back leads to the page before.
+function followAddress(view) {
+  const hash = `#${encodeURIComponent(view)}`;
+  if (window.location.hash !== hash) {
+    window.history.replaceState(null, "", hash);
+  }
+}
+
+// Where a person lands: the team the address names, else the first own team in the league order, else Whole league.
+function landingKey(hash) {
+  const named = decodeHash(hash);
+  if (named === LEAGUE) {
+    return LEAGUE;
+  }
+  if (named !== null && state.league.some((team) => team.team_key === named)) {
+    return named;
+  }
+  const own = state.league.find((team) => state.mine.has(team.team_key));
+  return own ? own.team_key : LEAGUE;
 }
 
 function ensureSearch() {
@@ -1796,10 +1897,7 @@ function ensureSearch() {
 function fillPicker(teams) {
   const picker = el("picker");
   picker.replaceChildren();
-  const mine = node("option", "My teams");
-  mine.value = MINE;
-  picker.appendChild(mine);
-  const named = (team) => team.team_name || team.team_key;
+  const named = (team) => (state.mine.has(team.team_key) ? `${nameOf(team)} (yours)` : nameOf(team));
   state.league = [...teams].sort(Desk.byLeagueOrder);
   let group = null;
   let groupName = null;
@@ -1818,7 +1916,6 @@ function fillPicker(teams) {
   const everyone = node("option", "Whole league");
   everyone.value = LEAGUE;
   picker.appendChild(everyone);
-  picker.value = MINE;
 }
 
 function decodeHash(hash) {
@@ -2106,14 +2203,14 @@ function renderStanding() {
   } catch (failure) {
     const panel = el("standing");
     panel.replaceChildren(node("h2", "Where the team stands"), node("p", STANDING_FAILED, "error"));
-    panel.hidden = state.view === MINE || state.view === LEAGUE;
+    panel.hidden = state.view === LEAGUE;
   }
 }
 
 function drawStanding() {
   const panel = el("standing");
   panel.replaceChildren();
-  const single = state.view !== MINE && state.view !== LEAGUE;
+  const single = state.view !== LEAGUE;
   panel.hidden = !single;
   if (!single) {
     standing.team = null;
@@ -2154,6 +2251,12 @@ async function loadStanding() {
   } catch (failure) {
     standing.file = null;
   }
+  // The conference name and Activity of the head come from the same file: repaint those two.
+  const team = teamOf(state.view);
+  if (team) {
+    drawHead();
+    drawFigures(team);
+  }
   try {
     renderStanding();
   } catch (failure) {
@@ -2178,6 +2281,10 @@ async function load() {
       show("read-error");
       return;
     }
+    if (!Desk.isMember(desk)) {
+      show("no-member");
+      return;
+    }
     state.userId = desk.session.user.id;
     const [windows, file] = await Promise.all([
       client.from("choice_windows").select("season_id,choice_kind,state,deadline_at,final_at"),
@@ -2191,10 +2298,6 @@ async function load() {
     state.seasonId = file.season_id;
     state.windows = new Map((windows.data || []).filter((w) => w.season_id === state.seasonId).map((w) => [w.choice_kind, w]));
     state.mine = new Set(desk.teams.map((t) => t.team_key));
-    if (state.mine.size === 0) {
-      show("no-team");
-      return;
-    }
     const [choices, sharing] = await Promise.all([
       client.from("contract_choices").select("season_id,team_key,scorer_id,choice_kind,choice").eq("season_id", state.seasonId),
       client.from("team_choice_sharing").select("season_id,team_key,shared").eq("season_id", state.seasonId),
@@ -2205,11 +2308,10 @@ async function load() {
     }
     state.choices = new Map((choices.data || []).map((c) => [choiceKey(c.team_key, c.scorer_id, c.choice_kind), c.choice]));
     state.sharing = new Map((sharing.data || []).map((s) => [s.team_key, s.shared]));
-    if (!file.teams.some((team) => state.mine.has(team.team_key))) {
+    if (state.mine.size > 0 && !file.teams.some((team) => state.mine.has(team.team_key))) {
       show("read-error");
       return;
     }
-    state.view = MINE;
     state.decision = "all";
     state.contract = "all";
     state.selected = new Set();
@@ -2221,12 +2323,11 @@ async function load() {
     state.saving = new Set();
     state.notes = new Map();
     state.shareNotes = new Map();
+    state.sortBefore = null;
     fillPicker(file.teams);
-    const named = decodeHash(window.location.hash);
-    if (named !== null && file.teams.some((team) => team.team_key === named)) {
-      state.view = named;
-      el("picker").value = named;
-    }
+    state.view = landingKey(window.location.hash);
+    el("picker").value = state.view;
+    followAddress(state.view);
     ensureSearch();
     el("search").value = "";
     loadStanding();
@@ -2238,6 +2339,19 @@ async function load() {
 }
 
 el("picker").addEventListener("change", () => setView(el("picker").value));
+
+// An address edited by hand opens the team it names; an unknown name lands as if none stood there.
+window.addEventListener("hashchange", () => {
+  if (state.file === null || el("content").hidden) {
+    return;
+  }
+  const key = landingKey(window.location.hash);
+  if (key === state.view) {
+    followAddress(key);
+    return;
+  }
+  setView(key);
+});
 
 window.addEventListener("pageshow", (event) => {
   if (event.persisted && client) {

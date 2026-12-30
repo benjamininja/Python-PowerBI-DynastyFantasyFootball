@@ -10,12 +10,13 @@
   const LOGO_ALT = "Mr. PigSkin's DEAD MONEY";
   const PORTAL_URL = "https://dynastydickz.pages.dev/";
   const FOOTBALL = "football";
+  const ALL_LEAGUES = "*";
   // The football league's Fantrax id: the one copy on the site (a test holds it equal to LeagueConfig's).
   const FANTRAX_LEAGUE_ID = "v744203wmmvjqzv6";
   const UNCHECKED = "Your sign-in could not be checked. Reload the page.";
   const TABS = [
     { page: "app.html", name: "Overview", line: "The league at a glance", open: () => true },
-    { page: "contracts.html", name: "Contracts", line: "Rosters and contracts", open: (read) => read.teams.length > 0 },
+    { page: "contracts.html", name: "Teams", line: "Rosters and contracts", open: (read) => isMember(read) },
     { page: "trade.html", name: "Trade-Bud", line: "What a trade changes", open: () => true },
     { page: "review.html", name: "Review queue", line: "Player matches to settle", open: (read) => mayReview(read.roles) },
   ];
@@ -59,6 +60,12 @@
 
   function mayReview(roles) {
     return roles.some((r) => r.role === "app_admin" || (r.role === "commissioner" && String(r.league_key) === FOOTBALL));
+  }
+
+  // A league member (ADR-0026, decision 8): a person who owns a team, or holds a role whose league is the football
+  // league or every league. The one place the rule is written: the tab, the front page's links and the Teams page.
+  function isMember(read) {
+    return read.teams.length > 0 || read.roles.some((r) => String(r.league_key) === FOOTBALL || String(r.league_key) === ALL_LEAGUES);
   }
 
   const NO_CONFERENCE = "\uffff";
@@ -252,5 +259,5 @@
 
   drawTabs({ teams: [], roles: [] });
 
-  window.Desk = { client, read, mayReview, byLeagueOrder, SHELL_URL, FANTRAX_LEAGUE_ID };
+  window.Desk = { client, read, mayReview, isMember, byLeagueOrder, SHELL_URL, FANTRAX_LEAGUE_ID };
 })();

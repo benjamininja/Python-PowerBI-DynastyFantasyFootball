@@ -6,28 +6,27 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js; connect-src 'self' https://vulbdywraotfodcmlawy.supabase.co; img-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>GM Desk: Contracts</title>
+<title>GM Desk: Teams</title>
 <link rel="stylesheet" href="desk.css">
 <style>
   h2 { font-size: 17px; margin: 0 0 8px; }
   h3 { font-size: 15px; margin: 0 0 6px; }
   .panel { padding: 14px; }
-  .picker label { margin-right: 8px; }
-  button.help {
-    padding: 0 6px; margin-left: 6px; font-size: 12px; min-width: 44px; border-radius: 22px; color: var(--muted);
-  }
-  button.help[aria-expanded="true"] { background: var(--main); border-color: var(--main); color: var(--on-main); }
-  .help-text {
-    display: block; margin: 6px 0; padding: 8px 10px; font-size: 13px; font-weight: 400;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
-  }
+  .team-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+  .team-head h1 { font-size: 28px; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .team-head h1:focus { outline: none; }
+  .head-main { min-width: 0; flex: 1 1 280px; }
+  .head-main p { margin: 2px 0; overflow-wrap: anywhere; }
+  .head-main a { display: inline-block; padding: 12px 0; }
+  .head-picker { display: flex; align-items: center; gap: 8px; }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+  .figures > div { min-width: 0; }
+  .figures dt { color: var(--muted); font-size: 14px; }
+  .figures dd { margin: 0; overflow-wrap: anywhere; }
+  .figures dd.value { font-size: 22px; font-weight: 700; }
+  .figures dd.note { font-size: 13px; color: var(--muted); }
   .window-line p { margin: 0 0 4px; }
-  .blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .block { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-  .block dl { margin: 0 0 8px; }
-  .block dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 2px 0; }
-  .block dt { color: var(--muted); }
-  .block dd { margin: 0; }
+  #roster-head p { margin: 4px 0; }
   table { width: 100%; border-collapse: collapse; }
   th, td { padding: 6px 8px; text-align: right; border-top: 1px solid var(--line); font-size: 14px; }
   th:first-child, td:first-child { text-align: left; }
@@ -111,7 +110,19 @@
 <body>
 <header id="desk-head" data-page="contracts.html" data-callback="no"></header>
 <main>
-  <h1>Contracts</h1>
+  <div class="team-head">
+    <div class="head-main">
+      <h1 id="team-name" tabindex="-1">Teams</h1>
+      <div id="head-extra" hidden>
+        <p class="muted" id="head-line"></p>
+        <p id="other-team" hidden></p>
+      </div>
+    </div>
+    <div class="head-picker" id="head-picker" hidden>
+      <label for="picker">Team</label>
+      <select id="picker"></select>
+    </div>
+  </div>
 
   <section class="panel" id="loading">
     <p class="muted">Loading…</p>
@@ -121,30 +132,41 @@
     <p class="error">The contracts could not be read. Try again later.</p>
   </section>
 
-  <section class="panel" id="no-team" hidden>
-    <p>You own no team in GM Desk, so there are no contracts for you to see.</p>
+  <section class="panel" id="no-member" hidden>
+    <p>You have no team here. This page is for league members: the owners and everyone with a role in this league. Do you own a team? Ask a commissioner to link this Discord account to it.</p>
   </section>
 
   <div id="content" hidden>
-    <section class="panel picker">
-      <label for="picker">Show</label>
-      <select id="picker"></select>
+    <section class="panel" id="key-figures">
+      <h2>Key figures</h2>
+      <dl class="figures" id="figures"></dl>
     </section>
-    <section class="panel window-line" id="window-line"></section>
-    <section class="panel" id="overview"></section>
+    <details id="cap-line" class="panel">
+      <summary>Cap, line by line</summary>
+      <div id="cap-body"></div>
+    </details>
+    <details id="drops-line" class="panel">
+      <summary id="drops-summary">Dead Money by drop</summary>
+      <div id="drops-body"></div>
+    </details>
+    <section class="panel" id="roster-head">
+      <div class="window-line" id="window-line"></div>
+      <p id="bylaws-line"></p>
+      <p id="choices-line" hidden></p>
+      <div id="share-slot"></div>
+    </section>
     <section class="panel filters" id="filters">
       <div class="filter-bar" id="filter-buttons" role="group" aria-label="Filters"></div>
       <div class="search" id="search-wrap"></div>
       <p class="muted" id="shown-count" role="status" aria-live="polite"></p>
     </section>
     <div id="cards"></div>
+    <section class="panel" id="standing" hidden></section>
     <details id="columns" class="panel">
       <summary>What the columns mean</summary>
       <dl class="terms" id="terms"></dl>
       <p class="muted" id="dates-line"></p>
     </details>
-    <section class="panel" id="standing" hidden></section>
-    <div id="dead-money"></div>
   </div>
 
   <footer class="source-credit">
