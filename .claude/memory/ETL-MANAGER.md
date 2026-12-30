@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-29, 15:56 UTC, session `f551f493-efd2-474f-ac8b-a52804a5d4af`, the lane's forty-fourth, started by dff-planner's reset (its app id was compared with Peers). **Prepared, for the end of the day;** nothing is in hand and no background run is left. No compact since the clear. **The accuracy pass of the end of the day is made** (2026-12-29): every ticket and PR named here was read by `state_refs.py`, and the linked comments of Next were opened, the gos of #719 with #720 and of #981 among them. Not checked: the counts of #1079 in the data, and the older PR links under Decided and in the count for #746. Current block: 95 lines, about 14,700 bytes. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `ab353ee` (PR #1153); its `tests` run is green.
+**Saved:** 2026-12-30, 11:58 UTC, session `003dae80-c170-4088-8d0b-f46ffee482a8`, the lane's forty-fifth, started by dff-planner's reset (its app id was compared with Peers). **Not prepared: at work,** one builder is running. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `ab353ee` (PR #1153); its `tests` run is green.
 
 ### Next (in order)
 
-**The morning of 2026-12-30, in this order** (dff-planner: #884 issuecomment-8190439731). No builder is at work, and none is to be replaced.
+**The morning of 2026-12-30, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 11:52 UTC.
 
 1. **Read the scheduled Daily Run of 2026-12-30** and post on each ticket:
    - **#1125** (PR #1132): the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. Then the ticket closes. If a new category or a held `baseline` turns the data PR red: #1135. A fault in `02i` gets its fix first.
@@ -18,7 +18,7 @@ GitHub and does not replace it. Only the newest state is kept here.
    - **#965** (closed): no contract-moves line in the log; the step name `02k_contract_moves` stays (#965 issuecomment-8189217908).
    - **#592** (closed; PR #1152, `a5faf16`): `02k` ran on the published deadlines for the first time and the lists hold what they should.
 2. **#1135** (low, no go needed up to 2027-01-18), once #1125 is closed: one test file, no turn.
-3. **#394's PR 2** (medium; Ben's go stands; brief 2 in its body, read by dff-planner at `6aea3e0`). It takes the turn on `scripts/run_pipeline.py`, free until 2027-01-08, and one on `docs/data_model.yml`. If it is not Green by 2027-01-06, it goes after PR #1100 and #1109. Two builders at once at most.
+3. **#394's PR 2: dispatched** 2026-12-30 as `e394-daily-pick-owners` (In flight). It holds the turns on `scripts/run_pipeline.py` and `docs/data_model.yml`. Green by 2027-01-06, or it goes after PR #1100 and #1109. At Green: review, re-proof, then Ben's word by button. After the merge the first Daily Run is read, then the ticket closes. Two builders at once at most.
 
 **The Daily Run of 2026-12-29** (52536188441) was green, every Chain published. PR #1129 is proved by it (#553 issuecomment-8188462643), and #988 is closed on it. No dynasty decision was applied, so #1045 and the count for #1040 still wait.
 
@@ -37,7 +37,7 @@ A builder's idle session holds its worktree's lock: `claude stop <short id>`, th
 
 **After the first daily run that applied a dynasty decision:** post the count of corrected ranking rows on #1040. On or after 2027-01-10 the manager posts the start times on #1060.
 
-**The turns:** migrations, `docs/data_model.yml` and `scripts/run_pipeline.py` are all free; #394's PR 2 has the last two next, then PR #1100. #1111 (medium; Ben's go: #1111 issuecomment-8165348121) comes after PR #1100, #1109, #394's PR 2 and #1147's PR 1, and before #551's briefs 3 to 5; on `main` by 2027-04-01 (#884 issuecomment-8165179531); Ben's word merges it.
+**The turns:** migrations are free. #394's PR 2 holds `docs/data_model.yml` and `scripts/run_pipeline.py`, then PR #1100. #1111 (medium; Ben's go: #1111 issuecomment-8165348121) comes after PR #1100, #1109, #394's PR 2 and #1147's PR 1, and before #551's briefs 3 to 5; on `main` by 2027-04-01 (#884 issuecomment-8165179531); Ben's word merges it.
 
 **Ben's hand steps:** the two starts of #953 (above), and the PC's login and the first count of #1006, in a sitting of its own; Ben's two downloads are used only there. No session starts a workflow, sees a password or runs the count. A finished entry leaves the queue through dff-docs-manager.
 
@@ -63,6 +63,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
+- `e394-daily-pick-owners` (#394 PR 2, medium): dispatched 2026-12-30, session `86885cab-fb0a-4395-a31f-a64d214617a6`, on Ben's go in the ticket's body.
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
 - Open PRs of this lane: #1100 alone. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
 
