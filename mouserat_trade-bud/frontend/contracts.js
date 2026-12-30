@@ -240,6 +240,7 @@ const state = {
   userId: null,
   seasonId: null,
   file: null,
+  league: [],
   windows: new Map(),
   choices: new Map(),
   sharing: new Map(),
@@ -870,7 +871,7 @@ const FILTERS = {
 };
 
 function viewTeams() {
-  const teams = listOf(state.file.teams);
+  const teams = state.league;
   if (state.view === LEAGUE) {
     return teams;
   }
@@ -1359,14 +1360,10 @@ function fillPicker(teams) {
   mine.value = MINE;
   picker.appendChild(mine);
   const named = (team) => team.team_name || team.team_key;
-  const sorted = [...teams].sort((a, b) => {
-    const left = a.conference || "\uffff";
-    const right = b.conference || "\uffff";
-    return left.localeCompare(right) || named(a).localeCompare(named(b));
-  });
+  state.league = [...teams].sort(Desk.byLeagueOrder);
   let group = null;
   let groupName = null;
-  for (const team of sorted) {
+  for (const team of state.league) {
     const conference = team.conference || "Other";
     if (conference !== groupName) {
       group = document.createElement("optgroup");

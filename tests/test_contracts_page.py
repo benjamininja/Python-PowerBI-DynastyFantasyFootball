@@ -338,9 +338,12 @@ def test_to_decide_counts_only_the_readers_own_teams():
     assert "undecided(team, player)" in re.search(r'key: "to_decide".*', JS).group(0)
 
 
-def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_files_order():
+def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order():
     assert 'const LEAGUE = "league";' in JS
     picker = _function("fillPicker", JS)
+    assert "state.league = [...teams].sort(Desk.byLeagueOrder)" in picker, "the one order, kept for the pages blocks"
+    assert "const teams = state.league;" in _function("viewTeams", JS)
+    assert "localeCompare" not in JS, "no order of the page's own"
     assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
     columns = _function("leagueColumns", JS)
     assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "next", "due"]

@@ -957,15 +957,16 @@ def test_choose_now_opens_that_teams_view_on_to_decide_only_while_the_window_is_
         assert closed.locator("button[data-see]").count() == 2
 
 
-def test_the_whole_league_is_one_row_per_player_of_every_team_in_the_files_order(tab):
+def test_the_whole_league_is_one_row_per_player_of_every_team_in_the_league_order(tab):
     _, open_page, _ = tab
     page, backend = open_page("owner")
     pick_league(page)
     assert page.locator("#overview h2").text_content() == "Whole league"
     assert page.locator("section.team-cards").count() == 0 and page.locator("li.card").count() == 0
+    # The league order is the conference, then the name: the fixture's names put Three before Two.
     assert league(page) == (
         [("T1", s) for s in ["s-102", "s-103", "s-100", "s-104", "s-101", "s-105", "s-106"]]
-        + [("T2", "s-201"), ("T2", "s-200"), ("T3", "s-300")])
+        + [("T3", "s-300"), ("T2", "s-201"), ("T2", "s-200")])
     assert len(set(league(page))) == page.locator("tr.league-row").count() == 10
     assert page.locator("#dead-money details").count() == 0
     assert page.locator("table.league thead th").all_text_contents() == [
