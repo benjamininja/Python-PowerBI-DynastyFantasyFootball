@@ -6,14 +6,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-30, 13:50 UTC, by session `054b54ab-1b15-4eb8-bbdd-dedcd4d86b6e`, at work, **not prepared**, about 180K tokens. Ben typed `session-dispatch` in this chat on 2026-12-30, after the clear. It has not compacted since its clear. No question to Ben is open in the chat. The accuracy pass was last made on 2026-12-29 at 15:11 UTC; since then only #1154, #1107 and #1155 were read again. Worktrees of this lane: the state worktree only. The read list was not measured.
+**Saved:** 2026-12-30, 13:55 UTC, by session `054b54ab-1b15-4eb8-bbdd-dedcd4d86b6e`, at work, **not prepared**, about 180K tokens. Ben typed `session-dispatch` in this chat on 2026-12-30, after the clear. It has not compacted since its clear. No question to Ben is open in the chat. The accuracy pass was last made on 2026-12-29 at 15:11 UTC; since then only #1154, #1107 and #1155 were read again. Worktrees of this lane: the state worktree and the builder's. The read list was not measured.
 
 **At the start:** read this block first. The resolutions of #164 and #166, an ADR and the plugin's `references/dispatch.md` (21 KB) are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
 1. **#1154, the link "← All leagues": live as `f16f73e` (PR #1158), but the portal it opens answers 404 since 2026-12-30** and the partner's repository is not visible any more (#1154 issuecomment-8220758754). Ben keeps the link and asks the partner (#1154 issuecomment-8220894959). #1154 is reopened and held for one look, with no builder (issuecomment-8220961059). **On 2026-12-31 look at the portal again:** if it is back, follow the link there and back, write it on #1154 and close it; if it is still gone, write that there and tell dff-planner, who asks Ben.
-2. **#1155, three sign-in messages that name the likely cause (low, heavy): next to dispatch.** Ben's word to start it now: #1155 issuecomment-8222511046. The dry run passed but for two things: its card stands in Backlog (dff-planner was asked to move it to Ready), and both heavy places were taken by the dugout builders `a268-app-shell` and `a394-weak-spots` (their idle notices are subscribed to). When both are clear: read the card and the ticket again, dry run, apply, the dispatch line on the ticket, the card to In Progress. Name `a1155-signin-messages`, `-Heavy`, `-Ticket 1155`; the prompt is the brief in the body, the two comments of 2026-12-30 that count, and our usual end (PR ready, `Closes #1155`, no merge). Its merge needs Ben's word.
+2. **#1155, three sign-in messages that name the likely cause (low, heavy): dispatched 2026-12-30** as `a1155-signin-messages`, on Ben's word (#1155 issuecomment-8222511046). When its PR is green: re-proof, one reviewer, then the merge question to Ben, since the merge publishes the site. Then the live look and the closeout.
 3. **#1107, the page per team (high): PR 1 of 3 is merged as `3cc0080`, green on `main`, and seen live signed in** (#1107 issuecomment-8222598791). PR 2 waits for its rewritten brief and Ben's new go (his answers: #1107 issuecomment-8222498683); the label `waits:planner` is on it. PR 2's brief also takes F2, F3 and F5 of PR #1160's review (issuecomment-8222228468); F1 and F4 there are dff-planner's to settle. PR 3 keeps its go.
 4. **After #1107, no go yet:** #1139, the front page's three settings (low); then #1108, Trade-Bud as a page of GM Desk (medium), where the percentage is counted from the smaller side by Ben's answer (#1108 issuecomment-8189051832); then #1112, the Calendar page (medium), which also waits for #1111 (etl lane).
 5. **Held or later:** #1024 (after #663, etl lane) and #1025 (after #664, etl lane), each held for Ben's go; then #665, which #1025 blocks; #907 until 2027-03-01 (Ben's cut, #918); the folder move of #869 after 2027-03-01; #398 after the talk #407; #875 in February, with the one look in Discord at #485 and #986 on its list (#485 issuecomment-8099002112); #1030, the live test of a saved choice, in the first open window; #624, until Ben next opens Power BI and lifts his hold.
@@ -21,13 +21,14 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 ### Waiting
 
 - **On Ben:** no question of this lane. His go for PR 2 comes after dff-planner has changed its brief. He asks the partner about the portal (#1154). His three looks at the sign-in are done, with no ticket needed (#1155 issuecomment-8220884321).
-- **On the planner:** the card of #1155 to Ready (asked 2026-12-30, 13:40 UTC); brief 2 of #1107; and #1164 (looking at GM Desk as any owner or as a commissioner becomes the standard; tier unset).
+- **On the planner:** brief 2 of #1107; and #1164 (looking at GM Desk as any owner or as a commissioner becomes the standard; tier unset).
 - **On the etl lane:** #1111, before #1112 of this lane.
 - **`main`** stands at `7aa6a20` (PR #1161, etl lane); its `tests` run 52760603989 was in progress at this save. The site is published from `3cc0080`.
 
 ### In flight
 
-- No builder of this lane is running, no PR of it is open, and no background command, terminal tab or subagent is running.
+- **`a1155-signin-messages`** (#1155, low, heavy), session `c0e947d3-c072-4b0c-b591-255895588172`, short id `c0e947d3`, from `7aa6a20`; no PR yet.
+- No background command, terminal tab or subagent of this session is running.
 - **Closed out on 2026-12-30:** `a1154-portal-link` (PR #1158) and `a1107-team-panel` (PR #1160, two builders one after the other).
 - **Closed out on 2026-12-29:** `a966-moves-table-only` (PR #1151 issuecomment-8190113678), `a1126-desk-states` and `a1143-signin-research` (its read: #1143 issuecomment-8189579139).
 
@@ -61,7 +62,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 - **Re-proof of a page:** the `docs-build` job runs the export (the PC has no `fastapi`); the Browser pane opens the builder's page by its `file://` address, without data.
 - **Reviewers:** a packet says that the ticket's link is not opened. `security-review` gets the PR's two commits by name. While one runs, this session does not switch worktrees, so near the size limit it starts none.
 - **Ben's browser tabs** (his words, 2026-12-25): the trade page and GM Desk, signed in, are open in the in-app browser. A live check uses those two, reloads only to see a new version, and never signs out.
-- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082, #1126, #966, #1154. None marked wrong.
+- **No-go dispatches of this lane, for the planner's count on #746 by 2027-01-18:** #279, #917, #921, #932, #936, #925, #935, #945, #942, #955, #946, #975, #986, #1050 (with #1058), #1082, #1126, #966, #1154. None marked wrong. #1155 had Ben's word, so it does not count.
 
 ### Decided since the last merged state PR
 
