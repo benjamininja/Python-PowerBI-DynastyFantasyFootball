@@ -6,12 +6,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 15:00 UTC, session `478e05f2-334e-4c85-a70d-55d47de57e71`. **Prepared, at the size alarm of 300K.** No compact since the clear. Two builders are listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `6dd98d2` (PR #1171); its `tests` run was not finished at 14:58 UTC. This block: 56 lines, 5,279 bytes, trimmed on dff-planner's ask (#884 issuecomment-8224578669).
+**Saved:** 2026-12-30, 15:10 UTC, session `17a89290-5636-42cb-9781-27a8ebeb0510`, after dff-planner's reset. **At work, not prepared.** No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `6dd98d2` (PR #1171), its `tests` run green.
 
 ### Next (in order)
 
-1. **PR #1177** (#551 brief 3) at `8bcedec`: every check green; F1 and F2 are blocking and upheld (PR #1177 issuecomment-8224643055). dff-planner rules on F2 (b) and reads the exit of the step (label `waits:planner`). Then: one message to the builder with the ruling's link, its one answer, a fresh re-check, the re-proof, Ben's merge word (a migration; workflows name the script), and no merge while a Daily Run is going. After the first Daily Run with it: the `[shadow]` counts on #551.
-2. **PR of #963,** once its builder reports: the review at `high`, with the cap-ledger-auditor's file as a further ruleset. A path under `docs/` keeps Ben's word. Then **#1004** (medium; Ben's go is given), in the same file.
+1. **PR #1177** (#551 brief 3), reviewed at `8bcedec`: dff-planner has ruled (PR #1177 issuecomment-8224932396: the exit as built, F2 (b) saved and counted, F8 to be taken), and the ruling went to the builder at 15:05 UTC. Next: its one answer to F1 and F2 (PR #1177 issuecomment-8224643055), a fresh re-check, the re-proof, Ben's merge word (a migration; workflows name the script), and no merge while a Daily Run is going. After the first Daily Run with it: the `[shadow]` counts on #551; a code other than `T` and `FA` there gets `waits:planner` before brief 4.
+2. **PR #1179** (#963) at `163c21a`: one review at `high` is running, with the cap-ledger-auditor's file as a further ruleset. Then: the findings on the PR, the re-proof, the merge on Green alone (every path is under `notebooks/` or `tests/`). Then **#1004** (medium; Ben's go is given), in the same file.
 3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 14:58 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
    - **#522:** issuecomment-8191136280 lists what; then dff-planner is asked whether it closes.
@@ -29,14 +29,14 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 ### Waiting
 
 - **On Ben:** the two starts of #953 (dff-planner's queue entry). The entry for `count-hand-load` is dff-planner's to add (#1006).
-- **On dff-planner:** the ruling and the read of PR #1177; the card and the proof of #484; the brief and the go of #1147 PR 1; the go of #790 and #391.
+- **On dff-planner:** the card and the proof of #484; the brief and the go of #1147 PR 1; the go of #790 and #391.
 - **Behind other tickets:** #523 on #1125 and #522; #111 on #523.
 
 ### In flight
 
-- `e551-roster-capture` (#551 brief 3, medium): session `f36c2ca5-f45d-469c-baee-2b408190c6f9`. Idle: it changes nothing before this manager's message. It has the turns on `scripts/run_pipeline.py`, `docs/data_model.yml` and migrations.
+- `e551-roster-capture` (#551 brief 3, medium): session `f36c2ca5-f45d-469c-baee-2b408190c6f9`. At work on F1, F2 and F8. It has the turns on `scripts/run_pipeline.py`, `docs/data_model.yml` and migrations.
 - `e963-rollover-label-check` (#963, medium): session `3aad6561-2d84-4aa1-901e-7f3ba6e72825`, dispatched 2026-12-30, 14:46 UTC. It takes no turn.
-- Open PR of this lane: #1177. Two builders at work at most.
+- Open PRs of this lane: #1177, #1179. Two builders at work at most.
 - Worktrees, 14:58 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 3; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
