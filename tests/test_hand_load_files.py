@@ -90,7 +90,7 @@ def gh(tmp_path, monkeypatch):
     monkeypatch.setattr(hlf, "TEAM_NAME_REVIEW_PATH", tmp_path / "review" / LIST)
     monkeypatch.setattr(hlf, "LEFT_OUT_PATH", tmp_path / "review" / LEFT_OUT)
     monkeypatch.setenv("GH_TOKEN", "made-up-token")
-    monkeypatch.setenv("HAND_LOAD_REPO", "madeup-owner/dynasty-hand-load")
+    monkeypatch.setenv("HAND_LOAD_REPO", "madeup-owner/DeadMoney_FantasyFootball_Private")
     fake.out = tmp_path / "out"
     fake.names = tmp_path / "review" / LIST
     fake.left = tmp_path / "review" / LEFT_OUT
