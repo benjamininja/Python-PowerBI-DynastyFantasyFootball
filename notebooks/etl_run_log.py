@@ -186,13 +186,16 @@ def final_status(code: int, commit_line: str) -> str:
 
 
 def failure_summary(results: list[dict], plan: dict | None, commit_line: str,
-                    blocked: list[str] = (), access: dict | None = None) -> str:
+                    blocked: list[str] = (), access: dict | None = None,
+                    shadow: dict | None = None) -> str:
     held = (plan or {}).get("failed", {})
     parts = [f"Chain {chain} held" for chain in held]
     parts += [f"step {r['name']} {r['status']}" for r in results
               if r["status"] not in ("ok", "dry-run")]
     if access and access["status"] == "failed":
         parts.append(f"step {access['name']} failed (no Chain held)")
+    if shadow and shadow["status"] == "failed":
+        parts.append(f"step {shadow['name']} failed (no Chain held)")
     if blocked:
         parts.append(f"Fantrax login cap reached ({len(blocked)} step(s) blocked)")
     for reasons in held.values():

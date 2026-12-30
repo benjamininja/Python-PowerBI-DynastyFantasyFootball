@@ -369,6 +369,15 @@ class TestMainSecondSeason:
         pd.testing.assert_frame_equal(kept, world[table].reset_index(drop=True))
         assert (both["season_id"] == "2027-2028").any()
 
+    def test_the_saved_reply_carries_the_instant_of_the_call_and_the_rest_as_served(self, world):
+        before = pd.Timestamp.now(tz="UTC")
+        assert lg.main() == 0
+        after = pd.Timestamp.now(tz="UTC")
+        saved = json.loads((Path(lg.FX_CFG.raw_dir) / lg.RAW_NAME).read_text(encoding="utf-8"))
+        stamp = pd.Timestamp(saved.pop("captured_at"))
+        assert stamp.tzinfo is not None and before <= stamp <= after
+        assert saved["seasonYear"] == 2027 and "teamInfo" in saved and "scoringPeriods" in saved
+
 
 TEAMS = pd.DataFrame({"fantrax_team_id": ["t1", "t2", "t3", "t4"],
                       "conference": ["A", "A", "B", "B"]})

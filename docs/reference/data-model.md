@@ -97,6 +97,7 @@ Two-table player system bridged by `pfr_id`:
 | `fact_period_scoring` | `season_id + period + team_key + scorer_id` | **BUILT 2026-10-04 (#118)**: see the Facts table |
 | `fact_matchup` | `season_id + period + team_key` | **BUILT 2026-10-04 (#118)**: see the Facts table |
 | ~~`fact_standings`~~ | — | **NOT BUILT (owner, 2026-10-04, #118).** Rank is derived from `fact_matchup` (see its row); `% Playoffs` is dropped; Fantrax's Salary Remaining is #97's to parse from the plain standings reply `04s` saves raw |
+| `ops.fact_roster_capture` | `captured_at + conference + scorer_id` | **BUILT (#551 brief 3), private** (schema `ops`, no Chain, never published): each day's roster capture, kept and never overwritten, written by `scripts/roster_shadow.py`. One row per player copy per Conference: every rostered copy, and every copy the capture before it held on a team (or on no team with a status other than `FA`) that is on no roster now (empty `team_key`, the `pool_status` of `getLeagueInfo`). `season_id` is the `dim_season` season of `capture_date`, never a reply's. Read by `etl_roster_diff` (brief 2) for the moves between two captures; `team_key` has a foreign key to `dim_fantasy_teams` |
 | `fact_nfl_snap_counts` | `gsis_id + game_id` | nflverse (ADR-0017, #86), stamped `period` |
 | `fact_nfl_injuries` | `gsis_id + season + week` | nflverse (ADR-0017, #86), stamped `period` |
 

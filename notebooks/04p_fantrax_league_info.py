@@ -36,7 +36,10 @@
 # fails, the Chain is held and nothing is written.
 #
 # **Outputs:**
-# - `data/raw/fantrax_public_leagueinfo.json` -- verbatim response (untracked)
+# - `data/raw/fantrax_public_leagueinfo.json` -- the response as served, with
+#   a `captured_at` stamp (UTC, the instant of the call) put first, as 04r
+#   stamps its own replies; the roster capture (`scripts/roster_shadow.py`,
+#   #551) reads that stamp (untracked)
 # - `dim_scoring_period.parquet` -- grain `(season_id, period)`
 # - `dim_division.parquet` -- grain `(season_id, conference)`
 # - `dim_fantrax_scoring_rule.parquet` -- grain `(season_id, category_id, position)`
@@ -329,12 +332,13 @@ def main() -> int:
     info = fantrax_public_get(
         "getLeagueInfo", FX_CFG.fantrax_league_id,
         expect=("seasonYear", "scoringPeriods", "playoffs", "teamInfo", "scoringSystem"))
+    now = pd.Timestamp.now(tz="UTC")
     raw_dir = Path(FX_CFG.raw_dir)
     raw_dir.mkdir(parents=True, exist_ok=True)
-    (raw_dir / RAW_NAME).write_text(json.dumps(info, indent=2), encoding="utf-8")
+    stamped = {"captured_at": now.isoformat(), **info}
+    (raw_dir / RAW_NAME).write_text(json.dumps(stamped, indent=2), encoding="utf-8")
 
     # Parse both tables before writing either: a failed Gate writes nothing.
-    now = pd.Timestamp.now(tz="UTC")
     prior = read_table("dim_scoring_period") if table_exists("dim_scoring_period") else None
     season_id = season_id_of(info)
     tables: dict[str, pd.DataFrame] = {}
