@@ -6,15 +6,14 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 13:20 UTC, session `003dae80-c170-4088-8d0b-f46ffee482a8`, the lane's forty-fifth, started by dff-planner's reset (its app id was compared with Peers). **Prepared, at the size alarm of 300K;** one builder is at work (In flight), and no background run of this session is left. No compact since the clear. Current block: 107 lines, about 16,500 bytes. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `71626f5` (PR #1159); all its runs are green.
+**Saved:** 2026-12-30, 13:25 UTC, session `adf6a294-fe27-4eb5-abc7-c90d85696588`, the lane's forty-sixth, started by dff-planner's reset (its app id was compared with Peers). At work, not prepared. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `71626f5` (PR #1159); all its runs are green.
 
 ### Next (in order)
 
-**First, PR #1161** (#1006, the monthly load as a button; medium; In flight). Two cold passes read it at `3e834db`: **F1 is blocking and upheld** (two files of one view with the same time: the older one wins), F2 and F3 are advisories (PR #1161 issuecomment-8222128701). The builder answers F1 once, on the PR. Then, in this order:
+**First, PR #1161** (#1006, the monthly load as a button; medium; In flight). The review round is over: F1 is closed in both forms at `9050631`, F2 and F3 are advisories (the ruling: PR #1161 issuecomment-8222237728). Then, in this order:
 
-- A fresh `pr-code-reviewer` re-checks F1 alone, with the answer and both heads; the ruling goes on the PR.
-- Green is read at the new head, `main`'s newest `tests` run too. `validate` is skipped there, which is right: no migration path changes.
-- dff-planner's read at `3e834db` is no breach (PR #1161 issuecomment-8222068525). If the workflow file changes after it, the planner reads it again.
+- Green is read at `9050631` and posted, `main`'s newest `tests` run too; at 13:23 UTC `tests` and `storage-pg` still ran. `validate` is skipped there, which is right: no migration path changes.
+- dff-planner's read at `3e834db` is no breach (PR #1161 issuecomment-8222068525). The workflow file is the same at `9050631`, so no new read is needed.
 - Then Ben's word by button. **The question names:** the private repository `dynasty-hand-load` and the App's access to it are Ben's one-time steps and are untried; `save` overwrites a name list that he edits during a run; the first `store-hand-load` waits for his decision on the shadow (#770).
 - After the merge the ticket stays open for his first `count-hand-load`. F3 is with dff-planner (#1006 issuecomment-8222129342): it should be settled before the first `store-hand-load`.
 
@@ -71,7 +70,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e1006-hand-load-button` (#1006, medium): session `ccec697f-22a8-4ee4-916b-3cf50dde5990`, PR #1161, head `3e834db` at the review; it answers F1 now. No turn. PR #865 (dff-planner's) changes `CONTRIBUTING.md` too: whichever merges second takes `main` in.
+- `e1006-hand-load-button` (#1006, medium): session `ccec697f-22a8-4ee4-916b-3cf50dde5990`, PR #1161, head `9050631`; F1 is answered and closed. No turn. PR #865 (dff-planner's) changes `CONTRIBUTING.md` too: whichever merges second takes `main` in.
 - `e394-daily-pick-owners` is closed out (2026-12-30); #394 stays open for the first run after its merge (Next).
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
 - Open PRs of this lane: #1100 and #1161. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
