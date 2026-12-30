@@ -6,11 +6,11 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 18:03 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `9bb125a` (PR #1202); its `tests` run 52807371402 was not finished at this save. This block: 53 lines, about 5,500 bytes.
+**Saved:** 2026-12-30, 18:49 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is green at `9bb125a` (PR #1202). This block: 53 lines, about 5,500 bytes.
 
 ### Next (in order)
 
-1. **Read `main`'s `tests` run 52807371402** on `9bb125a`; no merge before it is green.
+1. **#1204's card** is still in Backlog at this save: dff-planner is asked to move it to Ready. Then it is the first dispatch (below).
 2. **#1106:** its builder reports PR #1203 green at `78cedd4`; nothing of it is checked yet. Next: two review passes, dff-planner's read, the re-proof and Ben's word (In flight).
    **First dispatch: #1204** (low, Ben's go is his "Two files" answer, #1006 issuecomment-8229923581), once its card is in Ready: Ben's first upload waits for it. Both his trade files stand on the PC and fit its design (its newest comment). Then #1195 (low, no go needed).
    **#1182** closes after Ben's first upload, which waits for #1204. After that merge, one line to dff-planner, which writes his queue entry.
