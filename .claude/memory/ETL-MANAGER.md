@@ -25,7 +25,7 @@ GitHub and does not replace it. Only the newest state is kept here.
    - **#522** (PR #1153, `ab353ee`): the lines of `04q_period_points`, the half at Fantrax's reply position included; the seconds it took; whether the cut at 200 characters took codes from the replies line (#522 issuecomment-8191136280). Then dff-planner is asked whether the ticket closes.
    - **#965** (closed): no contract-moves line in the log; the step name `02k_contract_moves` stays (#965 issuecomment-8189217908).
    - **#592** (closed; PR #1152, `a5faf16`): `02k` ran on the published deadlines for the first time and the lists hold what they should.
-2. **#1135** (low, no go needed up to 2027-01-18), once #1125 is closed: one test file, no turn.
+2. **#1135** (low, no go needed up to 2027-01-18), once #1125 is closed: one test file, no turn. **#1173** (low) after #1125 too: the Chain `baseline` follows the date in an early renewal (dff-planner, 2026-12-30).
 3. **#394's PR 2 is merged** (PR #1159, `71626f5`). Left: the first Daily Run that starts after 12:50 UTC on 2026-12-30: `04u_future_picks` ran with its four counts, the Chain `future_picks` passed, and `fact_draft_pick_future` was published or nothing changed. Then #394 closes (#394 issuecomment-8221430503).
 
 No dynasty decision was applied up to the Daily Run of 2026-12-29, so the count for #1040 still waits.
@@ -59,7 +59,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953, dff-planner's entry. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner:** the card of #963; the small ticket on the repository's name (#1006 issuecomment-8223455799); whether the Chain `baseline` follows the date in an early renewal (PR #1100 issuecomment-8223335738); brief 1 of #1147, with Ben's go, when #1109 is on its way.
+- **On dff-planner:** the card of #963; the small ticket on the repository's name (#1006 issuecomment-8223455799), which comes after one question to Ben; brief 1 of #1147, with Ben's go, when #1109 is on its way.
 - **Behind other tickets:** #523 waits on #1125, which fills the tables, and on #522. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
