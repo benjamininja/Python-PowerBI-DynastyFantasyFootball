@@ -9,7 +9,7 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 15:43Z, session 7c4a3646-fd15-4874-abc2-765433255ab8, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). dff-etl-manager was reset at about 15:42Z, after this save, and is at work; dff-app-manager and dff-docs-manager were not prepared and were not reset. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 83 lines, 8,068 bytes.
+**Saved:** 2026-12-30, 15:43Z, session 7c4a3646-fd15-4874-abc2-765433255ab8, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). dff-etl-manager was reset at about 15:42Z, after this save, and dff-docs-manager at about 15:43Z; both are at work. dff-app-manager was not prepared and was not reset. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 83 lines, 8,068 bytes.
 
 ### Next (in order)
 
@@ -42,7 +42,7 @@ The order of all work: #884 issuecomment-8046088876, 8070080540, 8092449588, 809
 |---|---|---|---|
 | etl | #1181 (PR #1185). Open until a run or a step of Ben's shows the result: #394, #522, #551, #558, #953, #1006, #1060, #1079, #1125 | In Ready: #1004, #484 with #997, #1135 (after #1125). Then #1182, #1173, #1106. By turn on `run_pipeline.py`: #1109, #1147, #1111, #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1128, #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
 | app | #1187 (PR #1189), #1107 PR 2 (PR #1184), #1164 (PR #1186) | #1107 PR 3, #1188, #1139, #1108, #1176, #1112 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1154, #1169, #1178 |
-| docs | none | #1183: free since PR #1177 is merged | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
+| docs | #1183 (PR #1190) | none | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
 
 Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679, #680, #681, #877, #906, #1030.
 
