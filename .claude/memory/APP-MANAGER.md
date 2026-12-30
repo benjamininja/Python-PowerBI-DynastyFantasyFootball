@@ -6,13 +6,13 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ## Current
 
-**Saved:** 2026-12-30, 16:39 UTC, by session `40427431-0c93-4899-b46f-08c52c4707a5`, a working save, **not prepared**. dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`) reset this chat on 2026-12-30 after 16:15 UTC, and Ben's `session-dispatch` word of 2026-12-30 carried over. It has not compacted since its clear. The accuracy pass was last made on 2026-12-29 at 15:11 UTC. One background run waits for `main`'s `tests` at `5457b85`. No terminal tab runs. Worktrees of this lane: the state worktree and that of `a1107-team-page`.
+**Saved:** 2026-12-30, 16:45 UTC, by session `40427431-0c93-4899-b46f-08c52c4707a5`, a working save, **not prepared**. dff-planner (`local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`) reset this chat on 2026-12-30 after 16:15 UTC, and Ben's `session-dispatch` word of 2026-12-30 carried over. It has not compacted since its clear. The accuracy pass was last made on 2026-12-29 at 15:11 UTC. No background run and no terminal tab runs. Worktrees of this lane: the state worktree and that of `a1107-team-page`.
 
 **At the start:** read this block first. An ADR and the plugin's `references/dispatch.md` are read only when a step needs them. In Git Bash set `MSYS_NO_PATHCONV=1` for `git show <ref>:<path>`, and never for a call that hands a file's path to `gh` or `python`.
 
 ### Next (in order)
 
-1. **`main`'s `tests` runs at `5457b85`** (run 52793206767, the merge of PR #1184) **and at `d5da67a`** (run 52793220581, the etl lane's merge right after it) were still running at the save: read their ends once. Red means a revert PR and an Action for Ben. The live site holds the new table; a look at it signed in is still due, in Ben's own open tab (the rule in `GOAL-RUN-MERGE.md`).
+1. **A look at the live Contracts page, signed in,** is due after PR #1184: in Ben's own open tab (the rule in `GOAL-RUN-MERGE.md`). `main`'s `tests` are green at `5457b85` and at `d5da67a`.
 2. **#1107, PR 3 of 3, on brief 3, is dispatched:** `a1107-team-page`. At its PR: the code review, the re-proof with the list of roles, the local preview for Ben, then his merge word. Brief 3 has a point 8 since the dispatch, F4, F7 and the second half of F6 of PR #1184's review (issuecomment-8227651854); the builder was told by message, so the re-proof checks that they are in the PR. The ticket closes when Ben has seen the page in the preview and the live page was opened once.
 3. **#1164, the role switch,** is merged (PR #1186) and stays open until Ben has used the switch once. His answer on PR #1184 does not say if he did: he is asked in this chat on 2026-12-30, and the look at PR 3 is the next chance.
 4. **#1188, the activity in units on the front page (medium, heavy),** has Ben's go (its issuecomment-8226016411). It comes after PR 3 of #1107 and before #1139, once dff-planner has read the brief against `main` and moved it to Ready (#884 issuecomment-8226020754).
@@ -27,7 +27,7 @@ ones are in git (`git log -p -- .claude/memory/APP-MANAGER.md`).
 
 ### In flight
 
-- **`a1107-team-page`** (#1107 PR 3, medium, heavy), session `2a18478d-762b-4266-b5f4-2e088b4fd5d8`, short id `2a18478d`, dispatched on 2026-12-30 from `d5da67a`. No plan comment yet. `a1107-player-table` is closed out.
+- **`a1107-team-page`** (#1107 PR 3, medium, heavy), session `2a18478d-762b-4266-b5f4-2e088b4fd5d8`, short id `2a18478d`, dispatched on 2026-12-30 from `d5da67a`. Its plan, with point 8: #1107 issuecomment-8227750350. `a1107-player-table` is closed out.
 
 ### Peers
 
