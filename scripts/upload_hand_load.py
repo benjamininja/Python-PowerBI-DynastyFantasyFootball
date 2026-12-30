@@ -10,7 +10,10 @@ the page of the workflow Owner steps. In order:
 2. It stops unless the folder is a clone of the private repository (its fetch and push
    addresses both end in `DeadMoney_FantasyFootball_Private`) and is on that repository's
    default branch, the one the run reads. Then it takes in what the last run wrote there,
-   with a fast-forward pull. A repository with no branch yet has nothing to take in.
+   with a fast-forward pull. A repository with no branch yet has nothing to take in. A pull
+   that fails stops with one sentence and changes nothing; when the clone's list of team
+   names holds the owner's changes, the sentence says to rename it to `my_team_names.csv`
+   and double-click again. The script renames, copies and deletes nothing there.
 3. It looks in `upload` for one file of each view, by the prefix and labels
    `scripts/hand_load.py` and `scripts/load_fantrax_history.py` hold, and reads both. A file
    open in another program stops it here, before anything changes.
@@ -39,7 +42,6 @@ import argparse
 import csv
 import io
 import os
-import shutil
 import subprocess
 import sys
 import webbrowser
@@ -58,7 +60,7 @@ from hand_load_files import LIST_NAME, PREFIX, VIEWS, first_row_problem
 PRIVATE_REPO = "DeadMoney_FantasyFootball_Private"
 DEFAULT_FOLDER = REPO.parent / PRIVATE_REPO
 UPLOAD = "upload"
-ASIDE_ENDING = ".mine"
+MINE_NAME = "my_team_names.csv"
 PROMPT = "Upload these files? y or n"
 PAGE_URL = "https://github.com/benjamininja/Python-PowerBI-DynastyFantasyFootball/actions/workflows/owner-steps.yml"
 STEPS = ("count-hand-load", "store-hand-load")
@@ -145,24 +147,6 @@ def default_branch(folder: Path) -> str | None:
     return named.split()[1].removeprefix("refs/heads/")
 
 
-def put_list_aside(folder: Path) -> tuple[Path | None, bool]:
-    """(the copy, whether the list held a change of the owner's). A change in the way of a
-    pull: his list is saved beside it as `<list>.mine` (no copy when he deleted it) and the
-    list put back as the repository has it."""
-    path = folder / LIST_NAME
-    if not git(folder, "status", "--porcelain", "--", LIST_NAME)[1]:
-        return None, False
-    aside = None
-    if path.exists():
-        aside = folder / (LIST_NAME + ASIDE_ENDING)
-        shutil.copy2(path, aside)
-    if git(folder, "ls-files", "--error-unmatch", "--", LIST_NAME)[0] == 0:
-        git(folder, "checkout", "--", LIST_NAME)
-    else:
-        path.unlink(missing_ok=True)
-    return aside, True
-
-
 def brought_in(folder: Path, before: str | None) -> list[str]:
     """The files the pull changed."""
     code, after = git(folder, "rev-parse", "--verify", "HEAD")
@@ -187,18 +171,14 @@ def take_in(folder: Path) -> tuple[str, bool]:
                    f"the one the run reads: switch the clone to {default} first; nothing was changed")
     before = git(folder, "rev-parse", "--verify", "HEAD")[1] or None
     if git(folder, "pull", "--ff-only", REMOTE, branch)[0] != 0:
-        aside, changed = put_list_aside(folder)
-        if not changed or git(folder, "pull", "--ff-only", REMOTE, branch)[0] != 0:
-            if aside is not None:
-                shutil.copy2(aside, folder / LIST_NAME)
-                aside.unlink(missing_ok=True)
-            raise Stop("the clone could not take in the repository's latest files with a fast-forward pull "
-                       "(it holds a commit the repository lacks, or a file is in the way): nothing was changed")
-        if aside is not None:
-            print(f"[warn] the list of team names in the clone had your changes and the repository's list is "
-                  f"newer: yours is saved beside it as {aside.name}, the new list is in place; copy your "
-                  f"team ids over")
-    return branch, LIST_NAME in brought_in(folder, before)
+        path = folder / LIST_NAME
+        if path.exists() and git(folder, "status", "--porcelain", "--", LIST_NAME)[1]:
+            raise Stop(f"the list of team names in the clone ({path.resolve()}) has your changes, and the "
+                       f"repository's list is newer: rename yours to {MINE_NAME}, double-click again, and copy "
+                       f"your team ids into the new list; nothing was changed")
+        raise Stop("the clone could not take in the repository's latest files with a fast-forward pull "
+                   "(it holds a commit the repository lacks, or a file is in the way): nothing was changed")
+    return branch, LIST_NAME in brought_in(folder, before) and (folder / LIST_NAME).exists()
 
 
 def unpushed(folder: Path, branch: str) -> int:
@@ -323,9 +303,14 @@ def commit_in_clone(folder: Path, files: dict, data: dict, with_list: bool) -> N
         print("[info] the clone already holds these files as they are")
 
 
-def remove_from_upload(files: dict) -> None:
-    for path in files.values():
+def remove_from_upload(files: dict, data: dict) -> None:
+    """Remove what was uploaded. A file saved again under its name since it was read stays."""
+    for view, path in files.items():
         try:
+            if read_file(path) != data[view]:
+                print(f"[warn] {path.name} in {UPLOAD} was saved again after it was read: what went up is the "
+                      f"earlier one, and this one stays in {UPLOAD} for the next double-click")
+                continue
             path.unlink()
         except OSError:
             print(f"[warn] {path.name} is uploaded but could not be removed from {UPLOAD} (is it open?): "
@@ -363,7 +348,7 @@ def run(folder: Path) -> None:
 
     if files or with_list:
         commit_in_clone(folder, files, data, with_list)
-        remove_from_upload(files)
+        remove_from_upload(files, data)
     if git(folder, "push", "-u", REMOTE, "HEAD")[0] != 0:
         raise Stop("the push failed: the commit stays in the clone, and the next double-click pushes it, "
                    "unless the run has written to the repository since: then the pull cannot fast-forward "

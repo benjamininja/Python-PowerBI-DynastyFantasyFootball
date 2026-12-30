@@ -537,28 +537,6 @@ def test_f4_the_last_line_says_to_come_back_with_nothing_in_upload(world, seams,
     assert "with nothing in upload" in capsys.readouterr().out
 
 
-def test_f4_a_list_edited_in_the_clone_is_set_aside_when_the_repository_changed_it(world, seams, capsys):
-    world.seed()
-    (world.clone / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\n")
-    git(world.clone, "add", LIST)
-    git(world.clone, "commit", "-m", "list")
-    git(world.clone, "push", "origin", "HEAD")
-    (world.clone / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,123\n")
-    other = world.make_clone("other")
-    (other / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\nOther Madeup,\n")
-    git(other, "add", LIST)
-    git(other, "commit", "-m", "the run wrote a newer list")
-    git(other, "push", "origin", "HEAD")
-    world.drop_files()
-    seams.answers = ["y"]
-    assert run(world) == 0
-    assert b"123" in (world.clone / (LIST + ".mine")).read_bytes()
-    assert b"Other Madeup" in (world.clone / LIST).read_bytes()
-    assert b"Other Madeup" in world.remote_file(LIST)
-    assert world.last_commit_names() == sorted([CLAIMS, TRADES])
-    assert ".mine" in capsys.readouterr().out
-
-
 def test_f6_a_deleted_list_is_not_removed_from_the_repository(world, seams):
     world.seed()
     (world.clone / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\n")
@@ -609,6 +587,79 @@ def test_f9_the_trade_log_is_read_from_the_snapshot_and_the_setting_comes_back(m
     monkeypatch.setattr(uh.etl, "table_exists", lambda name: False)
     assert uh.read_trade_log() is None
     assert os.environ["ETL_STORAGE"] == "postgres"
+
+
+# ---- Second review of #1196: F12, F13, F14 -------------------------------------
+def commit_list(world, text="name,fantrax_team_id\nMadeup Mudhens,\n"):
+    (world.clone / LIST).write_text(text)
+    git(world.clone, "add", LIST)
+    git(world.clone, "commit", "-m", "list")
+    git(world.clone, "push", "origin", "HEAD")
+
+
+@pytest.mark.parametrize("known_to_git", [True, False], ids=["list_git_knows", "list_git_does_not_know"])
+def test_f12_a_list_with_the_owners_changes_stops_the_pull_with_a_way_on(world, seams, capsys, known_to_git):
+    world.seed()
+    if known_to_git:
+        commit_list(world)
+    mine = "name,fantrax_team_id\nMadeup Mudhens,222\n"
+    (world.clone / LIST).write_text(mine)
+    other = world.make_clone("other")
+    if not known_to_git:
+        git(other, "pull", "origin", "main")
+    (other / LIST).write_text("name,fantrax_team_id\nMadeup Mudhens,\nOther Madeup,\n")
+    git(other, "add", LIST)
+    git(other, "commit", "-m", "the run wrote a newer list")
+    git(other, "push", "origin", "HEAD")
+    world.drop_files()
+    head = world.head()
+    status = git(world.clone, "status", "--porcelain")
+    top = sorted(p.name for p in world.clone.iterdir() if p.is_file())
+    assert run(world) != 0
+    out = capsys.readouterr().out
+    assert "rename yours to my_team_names.csv" in out and str((world.clone / LIST).resolve()) in out
+    assert (world.clone / LIST).read_bytes().replace(b"\r\n", b"\n") == mine.encode()
+    assert not (world.clone / "my_team_names.csv").exists()
+    assert sorted(p.name for p in world.clone.iterdir() if p.is_file()) == top
+    assert git(world.clone, "status", "--porcelain") == status and world.head() == head
+    assert (world.upload / CLAIMS).exists() and seams.asked == []
+    # the owner renames his list; the same run now takes the new one in
+    (world.clone / LIST).rename(world.clone / "my_team_names.csv")
+    (world.upload / CLAIMS).unlink()
+    (world.upload / TRADES).unlink()
+    assert run(world) != 0
+    assert "came in from the repository" in capsys.readouterr().out
+    assert b"Other Madeup" in (world.clone / LIST).read_bytes()
+    assert (world.clone / "my_team_names.csv").read_bytes().replace(b"\r\n", b"\n") == mine.encode()
+
+
+def test_f13_a_list_the_load_removed_does_not_come_in_as_one_to_fill(world, seams, capsys):
+    world.seed()
+    commit_list(world)
+    other = world.make_clone("other")
+    git(other, "pull", "origin", "main")
+    git(other, "rm", "-q", LIST)
+    git(other, "commit", "-m", "the load removed the list")
+    git(other, "push", "origin", "HEAD")
+    assert run(world) != 0
+    out = capsys.readouterr().out
+    assert "came in" not in out and "nothing to upload" in out
+    assert not (world.clone / LIST).exists()
+
+
+def test_f14_a_file_saved_again_while_the_window_waits_stays_in_upload(world, seams, monkeypatch, capsys):
+    world.seed()
+    world.drop_files()
+
+    def answer(prompt):
+        (world.upload / CLAIMS).write_bytes(claims_body(" Again"))
+        return "y"
+    monkeypatch.setattr(uh, "ask", answer)
+    assert run(world) == 0
+    assert (world.upload / CLAIMS).read_bytes() == claims_body(" Again")
+    assert not (world.upload / TRADES).exists()
+    assert world.remote_file(CLAIMS) == claims_body()
+    assert "saved again" in capsys.readouterr().out
 
 
 # ---- The icon ------------------------------------------------------------------
