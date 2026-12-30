@@ -335,7 +335,7 @@ def test_what_a_page_saves_stays_across_a_change_of_person(tab, site):
     sign_in_as(page, site, "Owner of Test Team One")
     open_page(page, site, "/contracts.html")
     page.locator(CONTRACTS_SETTLED).first.wait_for()
-    card = page.locator('section.team-cards[data-team="T1"] li.card[data-scorer="s-102"]')
+    card = page.locator('section.team-cards[data-team="T1"] tr.player-row[data-scorer="s-102"]')
     card.locator('button[data-choice="keep"]').click()
     expect(card.locator(".choice-status")).to_have_text("Saved.")
     pick(page, "team", "Test Team Two")
@@ -343,8 +343,9 @@ def test_what_a_page_saves_stays_across_a_change_of_person(tab, site):
     assert page.locator('section.team-cards[data-team="T1"]').count() == 0
     pick(page, "team", "Test Team One")
     page.locator(CONTRACTS_SETTLED).first.wait_for()
-    card = page.locator('section.team-cards[data-team="T1"] li.card[data-scorer="s-102"]')
-    expect(card.locator(".choice-shown")).to_have_text("Your choice: Keep")
+    card = page.locator('section.team-cards[data-team="T1"] tr.player-row[data-scorer="s-102"]')
+    expect(card.locator('button[data-choice="keep"]')).to_have_attribute("aria-pressed", "true")
+    expect(card.locator(".choice-status")).to_have_text("Saved.")
     only_the_page_the_build_and_the_preview(requested, site)
 
 
