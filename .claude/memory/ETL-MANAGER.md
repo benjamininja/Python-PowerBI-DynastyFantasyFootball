@@ -6,12 +6,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 17:16 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `8029f00` (PR #1199); its `tests` run was not finished at this save.
+**Saved:** 2026-12-30, 17:23 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is green at `8029f00` (PR #1199).
 
 ### Next (in order)
 
 1. **PR #1196** (#1182, medium): Green at `1027bae`, F12 closed (issuecomment-8228343084). It waits for Ben's word alone. The ticket stays open until Ben has used the icon: his step comes to the queue after the merge.
-2. **PR #1197** (#1109, low): the two mends at `1055a5b` are read and right. The re-proof goes up once `storage-pg` is green there; then Ben's word, asked with #1196 in one question. One merge at a time, each after `main`'s `tests` are green.
+2. **PR #1197** (#1109, low): Green at `1055a5b`. Ben's word for it and #1196 is asked in this chat, by button, 2026-12-30. One merge at a time, each after `main`'s `tests` are green.
    **After the merges:** one line to dff-docs-manager for its pull, which holds #1199 too; without it Ben's icon has no script to start.
 3. **#1006:** at the next `count-hand-load`, is the count of older trades 3 or less for the right file (issuecomment-8226263787)?
 4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (medium, Ben's go: its issuecomment-8227222109; the prompt is written, the card is in Ready), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #522 brief 2 (In flight), #1195, #1128, #1173 (never beside #522 brief 2), #1135 (on `main` by 2027-02-15).
