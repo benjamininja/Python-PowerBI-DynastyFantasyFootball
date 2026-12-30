@@ -6,11 +6,19 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 13:02 UTC, session `003dae80-c170-4088-8d0b-f46ffee482a8`, the lane's forty-fifth, started by dff-planner's reset (its app id was compared with Peers). **Not prepared: at work;** one builder is running. No compact since the clear. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `71626f5` (PR #1159); its runs had just started.
+**Saved:** 2026-12-30, 13:20 UTC, session `003dae80-c170-4088-8d0b-f46ffee482a8`, the lane's forty-fifth, started by dff-planner's reset (its app id was compared with Peers). **Prepared, at the size alarm of 300K;** one builder is at work (In flight), and no background run of this session is left. No compact since the clear. Current block: 107 lines, about 16,500 bytes. **Ben's `session-dispatch` word:** Ben typed the command in this chat on 2026-12-27; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `71626f5` (PR #1159); all its runs are green.
 
 ### Next (in order)
 
-**The morning of 2026-12-30, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 12:37 UTC. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it still fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the four reads below wait for the next green run.
+**First, PR #1161** (#1006, the monthly load as a button; medium; In flight). Two cold passes read it at `3e834db`: **F1 is blocking and upheld** (two files of one view with the same time: the older one wins), F2 and F3 are advisories (PR #1161 issuecomment-8222128701). The builder answers F1 once, on the PR. Then, in this order:
+
+- A fresh `pr-code-reviewer` re-checks F1 alone, with the answer and both heads; the ruling goes on the PR.
+- Green is read at the new head, `main`'s newest `tests` run too. `validate` is skipped there, which is right: no migration path changes.
+- dff-planner's read at `3e834db` is no breach (PR #1161 issuecomment-8222068525). If the workflow file changes after it, the planner reads it again.
+- Then Ben's word by button. **The question names:** the private repository `dynasty-hand-load` and the App's access to it are Ben's one-time steps and are untried; `save` overwrites a name list that he edits during a run; the first `store-hand-load` waits for his decision on the shadow (#770).
+- After the merge the ticket stays open for his first `count-hand-load`. F3 is with dff-planner (#1006 issuecomment-8222129342): it should be settled before the first `store-hand-load`.
+
+**Then, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 13:17 UTC; on a Wednesday it may come late. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the reads below wait for the next green run.
 
 1. **Read the scheduled Daily Run of 2026-12-30** and post on each ticket:
    - **#1125** (PR #1132): the `baseline` Chain passed; both tables hold 2011 to 2026; `dim_scoring_category` holds the line with both tackle columns; how long `01h` and `02i` took. Then the ticket closes. If a new category or a held `baseline` turns the data PR red: #1135. A fault in `02i` gets its fix first.
@@ -63,10 +71,10 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 
 ### In flight
 
-- `e1006-hand-load-button` (#1006, medium): dispatched 2026-12-30, session `ccec697f-22a8-4ee4-916b-3cf50dde5990`. No turn. At Green: review at `high`, dff-planner's read of the workflow change, then Ben's word. PR #865 (dff-planner's) changes `CONTRIBUTING.md` too.
-- `e394-daily-pick-owners` is closed out (2026-12-30).
+- `e1006-hand-load-button` (#1006, medium): session `ccec697f-22a8-4ee4-916b-3cf50dde5990`, PR #1161, head `3e834db` at the review; it answers F1 now. No turn. PR #865 (dff-planner's) changes `CONTRIBUTING.md` too: whichever merges second takes `main` in.
+- `e394-daily-pick-owners` is closed out (2026-12-30); #394 stays open for the first run after its merge (Next).
 - `e558-season-hold`: stopped, its work is done (session `1c5bd483-0c4f-46bf-a5f3-cd4eb7c70439`). Branch and worktree stay for PR #1100.
-- Open PRs of this lane: #1100 alone. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
+- Open PRs of this lane: #1100 and #1161. `e592-choice-window` and `e522-period-points` are closed out (2026-12-29).
 
 ### Peers
 
@@ -118,6 +126,7 @@ dff-planner (this lane's planner, app id `local_2b9a633e-4b20-432e-9ad2-7c13190f
 - The main checkout's `check_pii.py` reads a scratchpad file too (since #984); a missing file inside the repository counts as clean. Check a comment's text before it is posted, never in the same batch.
 - Never `cd` into a builder's worktree: it moves this session there.
 - **State saves:** on 2026-12-25 and 2026-12-27 a session wrote, committed and pushed from the branch's own worktree with no refusal, hooks included. If the write guard refuses it (2026-12-26, after a clear), use a small sparse clone of `state/dff-etl-manager` (`.claude/memory` and `scripts`) and run its `scripts/check_pii.py` on each file by hand, since the clone has no commit hook.
+- `.claude/dispatch.json` has no `builderToken`, so a builder pushes a workflow file itself; two builders in a row asked or were told (PR #1159, PR #1161). The git guard also refuses a read whose command text holds the words of a push: use Grep and Read for that.
 - A builder's push form: `git push -u origin <branch>`. `git push origin HEAD` is refused by the builders' settings (#879 issuecomment-8040381383).
 - A reviewer packet also allows `git cat-file -p` and `git status`: Git Bash rewrites `origin/main:<path>` for a reviewer (PR #938 issuecomment-8042844408).
 - `claude agents --json` in PowerShell 5.1: put the parsed list in a variable and loop over it. Piped straight to `Select-Object` it prints one empty row.
