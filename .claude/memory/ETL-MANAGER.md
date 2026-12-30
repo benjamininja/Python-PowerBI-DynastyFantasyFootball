@@ -10,7 +10,9 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ### Next (in order)
 
-**First, #1006:** PR #1161 is merged (`7aa6a20`) and its builder is closed out. What is left stands in #1006 issuecomment-8222551341: Ben's one-time steps (dff-planner hands over the entry), his first `count-hand-load`, whose log this manager reads once for any name and for "from the time of its last commit" with "2 file(s)" or more, and posts the counts; then #1006 closes. Before the first `store-hand-load`: dff-planner's answer on the left-out rows (#1006 issuecomment-8222129342) and Ben's decision on the shadow (#770).
+**First, #1006:** PR #1161 is merged (`7aa6a20`) and its builder is closed out. What is left stands in #1006 issuecomment-8222551341: Ben's one-time steps (dff-planner hands over the entry), his first `count-hand-load`, whose log this manager reads once for any name and for "from the time of its last commit" with "2 file(s)" or more, and posts the counts; then #1006 closes. Before the first `store-hand-load`: #1165 on `main` (the list of the left-out rows) and Ben's decision on the shadow (#770).
+
+**#1165** (low, no go needed under the trial; dff-planner's answer to F3): **dispatch it as soon as** its body settles the question of #1165 issuecomment-8222591617 and `waits:planner` is off. Builder `e1165-left-out-list`, light venv, not heavy, no turn. It names no workflow change but a comment; if `.github/` changes, or since a workflow names the script, Ben's word merges it.
 
 **Then, in this order** (dff-planner: #884 issuecomment-8190439731). The Daily Run of 2026-12-30 had not started at 13:32 UTC; on a Wednesday it may come late. The password of `etl_writer` was changed that morning; by Ben's words GitHub has the new one since about 12:44 UTC, so the run should log in. **If it fails at the login, write that on #1006** (dff-planner takes it to Ben first); it is then no fault of a merge, and the reads below wait for the next green run.
 
@@ -60,7 +62,7 @@ The order is dff-planner's of 2026-12-24 (#884 issuecomment-8046088876), with it
 ### Waiting
 
 - **On Ben:** the two starts of #953, dff-planner's entry. GitHub starts the daily run 2 to 22 hours late (#1060), so no check that waits for a Daily Run counts on an hour.
-- **On dff-planner** (one message, 2026-12-30, 13:34 UTC): the entry and the answer for #1006; Ben's go for #1045; whether #484 with #997 (held label) may go now, before #1045 and before PR #1100 takes `scripts/run_pipeline.py` on 2027-01-08. Its brief 1 of #1147, with Ben's go, is needed when #1109 is on its way.
+- **On dff-planner** (one message, 2026-12-30, 13:34 UTC): the entry for #1006; the changed line in #1165; Ben's go for #1045; whether #484 with #997 (held label) may go now, before #1045 and before PR #1100 takes `scripts/run_pipeline.py` on 2027-01-08. Its brief 1 of #1147, with Ben's go, is needed when #1109 is on its way.
 - **Behind other tickets:** #523 waits on #1125, which fills the tables, and on #522. #111 is held until #523 is merged. The later briefs of #473 follow #1056. #403 waits for July 2027.
 
 ### In flight
