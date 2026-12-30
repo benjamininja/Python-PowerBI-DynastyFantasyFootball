@@ -915,6 +915,34 @@ def run_suite(tables: Iterable[str] | None = None,
     return results
 
 
+# ---- The season hold (ADR-0024, decision 10) ------------------------------------------
+SEASON_HOLD = "season_hold"
+SEASON_HOLD_CHAIN = "fantrax_core"
+SEASON_HOLD_TABLE = "dim_scoring_period"
+
+
+def season_hold(fantrax_season: str, day, spans) -> str | None:
+    """None when the season Fantrax reports is the `dim_season` season of
+    `day` (the league day of the run). Else the one line that says the Chain
+    publishes nothing, naming the two seasons and no row value: an early
+    renewal (Fantrax ahead) and a late one (Fantrax behind) hold alike. A day
+    no span holds is a hold too: no season can be compared."""
+    run = etl.season_id_for(day, spans)
+    if pd.notna(run) and run == fantrax_season:
+        return None
+    where = f"the league day is in {run}" if pd.notna(run) else "no dim_season span holds the league day"
+    return (f"Fantrax reports season {fantrax_season}, {where}, so {SEASON_HOLD_CHAIN} "
+            f"publishes nothing until the two agree")
+
+
+def season_hold_result(line: str | None) -> Result:
+    """The Review row of one run's season check. It is `ok` with no finding
+    when the seasons agree, so the first such run clears the open row; one row
+    key keeps one open row for the whole hold."""
+    return Result(SEASON_HOLD, SEASON_HOLD_TABLE, SEASON_HOLD_CHAIN, "review", line is None,
+                  findings=[(SEASON_HOLD_CHAIN, line)] if line else [])
+
+
 # ---- Filing (decision 8) -----------------------------------------------------------
 def _is_open(df: pd.DataFrame) -> pd.Series:
     return df["resolved_at"].fillna("").astype(str) == ""

@@ -96,7 +96,7 @@ for _p in (Path.cwd() / "notebooks", Path.cwd(), Path.cwd().parent):
         sys.path.insert(0, str(_p)); break
 import etl_helpers as etl
 import etl_minor_eligibility as minor_eligibility
-from etl_helpers import CFG, DATA, REVIEW, TODAY, write_table
+from etl_helpers import CFG, DATA, REVIEW, TODAY, season_id_for as _season_id_for, season_spans, write_table
 
 STARTUP_SEASON_ID = f"{CFG.draft_year}-{CFG.draft_year + 1}"   # "2026-2027": the startup draft's season only
 EVENT_TYPE  = "startup_draft"
@@ -1257,27 +1257,6 @@ def load_txn_rows() -> list[dict]:
     for f in files:
         rows.extend(rows_from_pages(json.loads(Path(f).read_text(encoding="utf-8"))))
     return rows
-
-
-def season_spans(season_dim: pd.DataFrame) -> list[tuple]:
-    """dim_season -> [(fantasy start, fantasy end, season_id)]."""
-    return [(pd.Timestamp(r.season_fantasy_start_date),
-             pd.Timestamp(r.season_fantasy_end_date), r.season_id)
-            for r in season_dim.itertuples()]
-
-
-def _season_id_for(dt, spans):
-    """Event datetime -> league season_id, read straight off dim_season's own
-    fantasy-year span (2026-03-01..2027-02-28). Replaces an earlier month>=8
-    heuristic that mis-filed the June/July startup-era trades under
-    "2025-2026" -- a season that doesn't exist in dim_season at all."""
-    if pd.isna(dt):
-        return pd.NA
-    d = pd.Timestamp(dt).normalize()
-    for start, end, sid in spans:
-        if start <= d <= end:
-            return sid
-    return pd.NA
 
 
 def _in_season(dt, spans, season) -> bool:

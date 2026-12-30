@@ -27,7 +27,13 @@ row, or neither does (one table refusing, one Gate failing or a step raising
 puts every remapped table back and holds nflverse). When nflverse is not a
 passing Chain, a passing Chain's table that an in-step writer already put on a
 link row that does not publish is put back on its published ids (#697), or its
-Chain is held. A run never
+Chain is held. The season hold (ADR-0024, decision 10, #558): when the season
+Fantrax reports (04p's saved reply) is not the dim_season season of the run's
+league day, in either direction, fantrax_core publishes nothing (it is put back
+as a held Chain, before the re-key) and the other Chains publish. It is a runner
+step and a Review row, never a Gate, so the run exits 0 and says `HELD: season`;
+a failed step of the Chain, or a failure of another Chain, still turns it red.
+The hold ends by itself on the first run whose date is in Fantrax's season. A run never
 stages a manual-only table (no Chain). It reaches main by a PR of its own or,
 on the owner's command only, by `--publish-manual TABLE ...` (#616): an
 allowlisted manual-only table is Gate-checked and exported from the store,
@@ -727,7 +733,7 @@ def plan_publish(steps: list[dict], results: list[dict],
         c = chain_of[r["name"]]
         why.setdefault(c, [])
         if r["status"] in ("failed", "skipped"):
-            why[c].append(f"step {r['name']} {r['status']}")
+            why[c].append(f"{STEP_REASON}{r['name']} {r['status']}")
     for g in gate_results:
         if g.tier == "gate" and not g.ok and g.chain in why:
             why[g.chain].append(f"{g.check} {g.table}: {g.detail}")
@@ -1006,7 +1012,9 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
     table the run wrote is reloaded and nothing publishes; if it refuses that
     too the run is ABORTED. Then each passing Chain's tables are exported from
     the database to data/, rows sorted by primary key, for commit_data to stage.
-    Changes plan["publish"] and adds plan["notes"]. Returns an ABORTED line, or
+    Changes plan["publish"] and adds plan["notes"]; the full reload sets
+    plan["reload_refused"], which turns the run red even where only a season
+    hold (plan["held"]) put tables back. Returns an ABORTED line, or
     None when commit_data should go on. Prints and returns names and counts,
     never a cell."""
     import etl_storage_pg as pg
@@ -1033,6 +1041,7 @@ def publish_postgres(plan: dict, cwd: Path = REPO, export: bool = True) -> str |
                     _withhold(plan)
                     return f"ABORTED: reload from the snapshot refused: {loaded.problems[0]}"
                 _withhold(plan)
+                plan["reload_refused"] = True
     except Exception as exc:
         _withhold(plan)
         return f"ABORTED: reload from the snapshot failed: {pg.describe(exc)}"
@@ -1080,15 +1089,104 @@ def restore_to_head(tables: list[str], cwd: Path = REPO) -> None:
 GSIS_CHAIN = "nflverse"
 
 
-def hold_chain(plan: dict, chain: str, reason: str, chains: dict[str, list[str]]) -> None:
+def hold_chain(plan: dict, chain: str, reason: str, chains: dict[str, list[str]],
+               key: str = "failed") -> None:
     """Hold a Chain that had passed: it leaves plan["passed"], its tables go to
-    plan["restore"], and so do the riders, which stop publishing with it."""
+    plan["restore"], and so do the riders, which stop publishing with it. It is
+    written under plan[key]: "failed" turns the run red, "held" (the season
+    hold) does not."""
     riders = set(plan.pop("riders", ()))
     plan["passed"] = [c for c in plan["passed"] if c != chain]
-    plan["failed"] = {**plan["failed"], chain: [reason]}
+    plan[key] = {**plan.get(key, {}), chain: [reason]}
     out = set(chains.get(chain, ())) | riders
     plan["publish"] = sorted(set(plan["publish"]) - out)
     plan["restore"] = sorted(set(plan["restore"]) | out)
+
+
+SEASON_CHAIN = etl_checks.SEASON_HOLD_CHAIN
+SEASON_TAG = "HELD: season"
+SEASON_NOTE = etl_run_log.SEASON_NOTE
+STEP_REASON = "step "
+MISMATCH_REASON = "season mismatch: "
+UNCHECKED_REASON = "season not checked: "
+LEAGUE_INFO_STEP = "04p_league_info"
+
+
+class SeasonUnknown(Exception):
+    """Fantrax's season cannot be told in this run."""
+
+
+def hold_season(plan: dict, chains: dict[str, list[str]], line: str) -> bool:
+    """The season hold (ADR-0024, decision 10): the Chain fantrax_core publishes
+    nothing and the run does not turn red. It goes under plan["held"], never
+    plan["failed"], which the exit code and the failure cause read.
+
+    A passing Chain is put back by `hold_chain`, once. A Chain that already
+    failed on Gate checks alone is already put back: it only moves, its Gates
+    named after `line`. A Chain with a failed or skipped step stays failed
+    (the run is red, as any step failure) and the mismatch is added to its
+    reasons, so the summary and the cause name it; a Chain that did not run
+    stays as it is. Returns whether the Chain is held for the season."""
+    reasons = plan["failed"].get(SEASON_CHAIN)
+    if reasons is not None:
+        if any(r.startswith(STEP_REASON) for r in reasons):
+            plan["failed"][SEASON_CHAIN] = [*reasons, f"{MISMATCH_REASON}{line}"]
+            return False
+        plan["failed"] = {c: w for c, w in plan["failed"].items() if c != SEASON_CHAIN}
+        plan["held"] = {**plan.get("held", {}), SEASON_CHAIN: [line, *reasons]}
+        return True
+    if SEASON_CHAIN not in plan["passed"]:
+        return False
+    hold_chain(plan, SEASON_CHAIN, line, chains, key="held")
+    return True
+
+
+def season_note(chain: str, reasons: list[str]) -> str:
+    """The note a held run carries on its run log row, for the weekly digest.
+    No `; ` inside: the log joins its parts with it. A Gate that would have
+    failed comes first, by check and table, never its detail."""
+    gates = [r.split(":", 1)[0] for r in reasons[1:]]
+    return (f"Gate {', '.join(gates)} would fail, " if gates else "") + f"Chain {chain} {SEASON_NOTE}"
+
+
+def read_seasons() -> pd.DataFrame:
+    return etl_helpers.read_table("dim_season")
+
+
+def fantrax_season(results: list[dict], raw_dir: Path | None = None) -> str:
+    """The season of the getLeagueInfo reply 04p saved first of all, only when
+    04p ran and passed in this run (an older reply on the PC is not read).
+    Raises SeasonUnknown, saying why, when it did not, or the reply cannot be
+    read."""
+    ran = next((r for r in results if r["name"] == LEAGUE_INFO_STEP), None)
+    if ran is None:
+        raise SeasonUnknown(f"{LEAGUE_INFO_STEP} was not among this run's steps")
+    if ran["status"] != "ok":
+        raise SeasonUnknown(f"{LEAGUE_INFO_STEP} did not pass in this run")
+    path = Path(raw_dir if raw_dir is not None else etl_helpers.CFG.raw_dir) / etl_helpers.LEAGUEINFO_RAW
+    try:
+        return etl_helpers.season_id_of(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise SeasonUnknown(f"the saved league reply cannot be read ({type(exc).__name__})") from exc
+
+
+def season_check(results: list[dict], day: date,
+                 raw_dir: Path | None = None) -> tuple[etl_checks.Result | None, str | None]:
+    """This run's season check: (the Review Result to file, None), or (None,
+    the line that says what was not checked and the way out) when Fantrax's
+    season cannot be told (04p was not in the run or did not pass, its saved
+    reply cannot be read, or dim_season cannot be read). Nothing was compared,
+    so no row is filed or cleared."""
+    try:
+        fantrax = fantrax_season(results, raw_dir)
+        try:
+            spans = etl_helpers.season_spans(read_seasons())
+        except Exception as exc:
+            raise SeasonUnknown(f"dim_season cannot be read ({type(exc).__name__})") from exc
+    except SeasonUnknown as exc:
+        return None, (f"{UNCHECKED_REASON}{exc}, so {SEASON_CHAIN} publishes nothing; "
+                      f"make the run again with {LEAGUE_INFO_STEP} among its steps")
+    return etl_checks.season_hold_result(etl_checks.season_hold(fantrax, day, spans)), None
 
 
 def rekey_all_or_nothing(plan: dict, chains: dict[str, list[str]], candidates: list[str],
@@ -1483,8 +1581,11 @@ def access_result_lines(access: dict) -> list[str]:
 
 
 def held_lines(plan: dict | None) -> list[str]:
-    return [f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
-            for c, w in (plan or {}).get("failed", {}).items()]
+    plan = plan or {}
+    return ([f"🛑 {c}: held at HEAD — {'; '.join(w)[:300]}"
+             for c, w in plan.get("failed", {}).items()]
+            + [f"🛑 {c}: {SEASON_TAG} — {'; '.join(w)[:300]}"
+               for c, w in plan.get("held", {}).items()])
 
 
 def summarize(phase: str, week: str, results: list[dict], reviews: dict,
@@ -1531,7 +1632,7 @@ RAISED_AFTER = "raised after the run finished"
 DIGEST_UNSENT = "digest not sent"
 STATE_UNSENT = "state post not sent"
 DIGEST_SENT = "digest posted"
-NOTES = (RAISED_AFTER, DIGEST_UNSENT, STATE_UNSENT, DIGEST_SENT)
+NOTES = (RAISED_AFTER, DIGEST_UNSENT, STATE_UNSENT, DIGEST_SENT, SEASON_NOTE)
 LOST_POST_NOTES = (RAISED_AFTER, STATE_UNSENT)
 CAUSE_CHANGED = "🔀 The cause changed: the run before failed for a different cause."
 PRIOR_UNREAD = "❔ The run before could not be read, so this failure is posted."
@@ -1865,6 +1966,15 @@ def digest_text(today: date, runs: list[dict] | None, findings: dict | None,
         held = Counter(c for r in runs for c in etl_run_log.held_chains(r["error"]))
         lines.append("🛑 Chains held: " + (", ".join(f"{c} ×{n}" for c, n in sorted(held.items()))
                                           if held else "none"))
+        season = {}
+        for r in runs:
+            for c, gates in etl_run_log.season_held(r["error"]):
+                days, seen = season.setdefault(c, (set(), set()))
+                days.add(etl_helpers.league_date(r["started_at"]))
+                seen.update(gates)
+        for c, (days, gates) in sorted(season.items()):
+            lines.append(f"🗓️ Season hold ({SEASON_TAG}): {c} ×{len(days)} day(s)"
+                         + (f", Gate(s) that would fail: {', '.join(sorted(gates))}" if gates else ""))
     if findings is None:
         lines.append("🔎 Review findings: not available")
     else:
@@ -2149,10 +2259,24 @@ def main() -> int:
             ran_tables = [t for c in ran for t in chains.get(c, [])]
             suite = etl_checks.run_suite(ran_tables, args.accept_shrink, **read_from)
             plan = plan_publish(steps, results, suite, chains)
+            # ADR-0024, decision 10: before the re-key, which then sees a held
+            # fantrax_core and moves its ids only. The hold files its own row.
+            season, unchecked = season_check(results, today)
+            if season is not None and not season.ok:
+                hold_season(plan, chains, season.findings[0][1])
+            elif unchecked and SEASON_CHAIN in plan["passed"]:
+                # The season cannot be told: the Chain is withheld and the run
+                # is red. A parquet run that commits nothing is the exception,
+                # where nothing lasting is written and the line is enough.
+                print(f"[warn] {unchecked}")
+                if storage_is_postgres() or not args.no_commit:
+                    hold_chain(plan, SEASON_CHAIN, unchecked, chains)
             for c in plan["passed"]:
                 print(f"[chain] {c}: pass")
             for c, w in plan["failed"].items():
                 print(f"[chain] {c}: HELD — {'; '.join(w)}")
+            for c, w in plan.get("held", {}).items():
+                print(f"[chain] {c}: {SEASON_TAG} — {'; '.join(w)}")
             # #639: the gsis_id re-key is the nflverse Chain's and is all or
             # nothing. Nothing publishes under --no-commit, and a held Chain's
             # output stays on disk for inspection, so it does not run there.
@@ -2164,7 +2288,8 @@ def main() -> int:
             # held run's unvetted rows (ADR-0008 amendment, #639).
             riders = set(plan.get("riders", ()))
             filed = file_findings_guarded(
-                [r for r in suite if r.table in plan["publish"] and r.table not in riders])
+                [r for r in suite if r.table in plan["publish"] and r.table not in riders]
+                + ([season] if season is not None else []))
 
         reviews = review_counts()
         for queue, refused in refused_counts(results).items():
@@ -2187,7 +2312,7 @@ def main() -> int:
                                                  run_id=runlog.run_id, rows=rows, landed=landed)
         print(f"[info] {commit_line}")
 
-        failed = bool(plan and plan["failed"]) or any(
+        failed = bool(plan and (plan["failed"] or plan.get("reload_refused"))) or any(
             r["status"] not in ("ok", "dry-run") for r in results) or bool(
             access and access["status"] == "failed")
         code = 1 if failed or commit_line.startswith("ABORTED") else 0
@@ -2209,6 +2334,8 @@ def main() -> int:
                 column_changes=(plan or {}).get("column_changes")
                 if not commit_line.startswith("ABORTED") else None,
                 fantrax_logins=len(logins))
+            for c, w in (plan or {}).get("held", {}).items():
+                runlog.add_error(season_note(c, w))
     except BaseException as exc:
         cause = f"{type(exc).__name__} {RAISED}"
         runlog.finish("failed", error=cause,
