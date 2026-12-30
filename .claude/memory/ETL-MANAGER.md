@@ -6,14 +6,16 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 17:43 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`, at work after dff-planner's reset of 17:02 UTC. No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `795b496` (PR #1196); its `tests` run 52804425462 was not finished at this save.
+**Saved:** 2026-12-30, 18:00 UTC, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`. **Prepared, at the size alarm of 300K.** No compact since the clear. One builder is listed (In flight); no background run and no subagent of this session is left. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `9bb125a` (PR #1202); its `tests` run 52807371402 was not finished at this save. This block: 53 lines, about 5,500 bytes.
 
 ### Next (in order)
 
-1. **#522 and #1106:** at each builder's green PR, the review, the re-proof and the merge (In flight). #522 brief 2 merges on Green alone by its files; #1106 on Ben's word.
-2. **#1182** closes once Ben has uploaded with the icon: his entry is sent to dff-docs-manager, with the pull line for `795b496`.
+1. **Read `main`'s `tests` run 52807371402** on `9bb125a`; no merge before it is green.
+2. **#1106:** at its builder's green PR, two review passes, dff-planner's read, the re-proof and Ben's word (In flight).
+   **A place is free for a builder with no turn: #1195** (low, no go needed; read its card and its conditions first).
+   **#1182** closes once Ben has uploaded with the icon (his entry is in the queue).
 3. **#1006:** at the next `count-hand-load`, is the count of older trades 3 or less for the right file (issuecomment-8226263787)?
-4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (In flight), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #522 brief 2 (In flight), #1195, #1128, #1173 (never beside #522 brief 2), #1135 (on `main` by 2027-02-15).
+4. **The next dispatches, in dff-planner's order (#884 issuecomment-8228570364), two builders at work at most.** With a turn on tables and migrations, one after the other: #1106 (In flight), #551 brief 4 (medium, whole in its issuecomment-8228548282), #1147 PR 1 (Ben's go: its issuecomment-8227578716; it takes the turn on `scripts/run_pipeline.py` too), #1111. With no turn: #1195, #1128, #1173 (free to start: #522 brief 2 is merged), #1135 (on `main` by 2027-02-15).
 5. **`scripts/run_pipeline.py`, one builder at a time, Ben's word for each merge:** the turn is free (#1109 is merged). Next #1147 PR 1, #1111, #1041, #1130, #981, #719 with #720, #996. Ben's word ahead for #1109, #981, #719 with #720 and #1041 does not count until dff-planner says on #884 that tools #659 is live.
 6. **#953:** Ben's two starts (in the queue); then read the published table, as issuecomment-8127306095 says, and close it. **#954** follows.
 7. **#1006:** after Ben's first `count-hand-load`, read its log once: no name, and "from the time of its last commit" with "2 file(s)" or more; post the counts and close it.
@@ -23,16 +25,15 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 ### Waiting
 
-- **On Ben,** in the queue: this manager's entry "Make the desktop icon for the monthly Fantrax upload, and upload once with it" (#1182, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`), sent to dff-docs-manager; and dff-planner's entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
+- **On Ben,** in the queue: this manager's entry "Make the desktop icon for the monthly Fantrax upload, and upload once with it" (#1182, session `73e77a2e-cb30-41e7-b4cb-d7a1c8b8eeb0`); and dff-planner's entries: the two starts of #953; the upload of the two Fantrax files and the start of `count-hand-load` (#1006).
 - **On dff-planner:** the go of #790 and #391.
 - **Behind other tickets:** #523 on #522; #111 on #523.
 
 ### In flight
 
 - `e1106-refused-reason` (#1106, medium, Ben's go: its issuecomment-8227222109): session `0b5940f8-7ca9-429d-8c49-22f6c268b6bd`, a fresh one since the first ended at its save (its issuecomment-8229349930), from `719c010`. Over 600 lines: two passes at the review, and dff-planner's read for `tests/test_generate_migrations_owner.py`, which its ticket does not name. It holds the turn on `docs/data_model.yml` and on migrations. The supabase-auditor's file is a further ruleset at its review.
-- `e522-shared-slots` (#522 brief 2, medium, Ben's go: its issuecomment-8228511205): session `a416ac93-2645-4e40-a341-c09a1467ca30`, dispatched on 2026-12-30. It takes no turn. At the re-proof this manager runs `notebooks/04q_period_points.py` itself.
-- Open PRs of this lane: #1202 (#522 brief 2) at `fe76d30`: CI green, the hand run of `04q` matches the figures of 2026-12-30, one review pass at `high` was started (its findings are not posted yet). Two builders are at work, so no new one starts before one of them has ended. A new builder is named `dff-e<ticket>-<subject>` (#1200); these two keep their names.
-- Worktrees, 16:58 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 4; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
+- Open PRs of this lane: none. Two builders at work at most. A new builder is named `dff-e<ticket>-<subject>` (#1200); the one above keeps its name.
+- Worktrees, 17:56 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 1; locked 2; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
 ### Peers
 
@@ -43,7 +44,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 ### Reads and checks due
 
 - **Each merge of a migration:** the advisors right before and right after (#884 issuecomment-8045324747). At the first one with another migration PR open: does `stale-prs` post its failing `validate` there; on #826.
-- **The next Daily Run (2026-12-31):** `02i` writes neither scored table when no new game was played (#1125 issuecomment-8228143831); written there only if it does. And the `[shadow] roster_capture` line: a status code, for #551.
+- **The next Daily Run (2026-12-31):** `02i` writes neither scored table when no new game was played (#1125 issuecomment-8228143831); written there only if it does. And the `[shadow] roster_capture` line: a status code, for #551. And the lines of `04q_period_points` with the shared slots, posted on #522 as its issuecomment-8229747520 asks: under 14 teams within 0.01 in period 11 or 12 goes to dff-planner.
 - **After the next Close Day:** the count of `03b`'s repair of the draft year, on #1079 (issuecomment-8158974170); then it closes.
 - **After the first daily run that applied a dynasty decision** (none up to 2026-12-29): the count of corrected ranking rows, on #1040.
 - **From 2027-01-10:** the start times, on #1060.
@@ -53,7 +54,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 Each word of Ben's stands on its PR or ticket.
 
-- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175, #1177, #1192, #1196, #1197 on Ben's word; #1171, #1179, #1185, #1191 and #1199 on Green alone.
+- Merged: #1101, #1104, #1110, #1117, #1121, #1122, #1124, #1129, #1132, #1146, #1152, #1153, #1159, #1161, #1100, #1168, #1175, #1177, #1192, #1196, #1197 on Ben's word; #1171, #1179, #1185, #1191, #1199 and #1202 on Green alone.
 - Other decisions: #1045, #558, #551, #1040, #953; career games count (#544 issuecomment-8224858543); dff-planner's rulings on #1056 and PR #1171.
 
 ## Reference
