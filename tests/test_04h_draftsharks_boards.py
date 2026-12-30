@@ -95,7 +95,7 @@ class TestParse:
     def test_dynasty_fixture_reads_every_row(self, nb):
         assert len(nb["parse_rows"](fixture_html("dynasty_tepp"))) == 7
 
-    def test_an_html_escaped_name_is_unescaped_and_slugs_like_04x(self, nb):
+    def test_an_html_escaped_name_is_unescaped_and_slugs_like_the_retired_steps(self, nb):
         rows = nb["parse_rows"](fixture_html("dynasty_tepp"))
         wr = next(r for r in rows if r["position_raw"] == "WR")
         assert wr["player_name"] == "O'Test Receiver"
@@ -597,7 +597,21 @@ class TestReviewHandoff:
         monkeypatch.setattr(etl, "resolve_dynasty_crosswalk", resolve)
         monkeypatch.setattr(etl, "read_table", read_table)
         monkeypatch.setattr(etl, "table_exists", lambda name: True)
-        monkeypatch.setattr(etl, "write_table", lambda *a, **k: 0)
+        stored = {}
+
+        def write_table(name, df, **k):
+            if name == "dim_dynasty_crosswalk":
+                keep = existing[~existing["source"].isin(df["source"].unique())]
+                stored["xwalk"] = pd.concat([keep, df], ignore_index=True)
+            return 0
+
+        def read_table(name, columns=None):
+            if name == "dim_dynasty_crosswalk":
+                return stored.get("xwalk", existing)
+            return pd.DataFrame(columns=["source_name", "metric_key"])
+
+        monkeypatch.setattr(etl, "read_table", read_table)
+        monkeypatch.setattr(etl, "write_table", write_table)
         monkeypatch.setattr(etl, "write_dynasty_review", review)
         monkeypatch.setattr(etl, "week_anchor", lambda *a, **k: pd.Timestamp("2026-10-01"))
         ns = dict(nb)
@@ -619,11 +633,16 @@ class TestReviewHandoff:
 
     def test_an_open_row_of_a_player_not_listed_today_is_still_in_what_the_call_gets(self, nb, monkeypatch):
         seen, ns = self.run_load(nb, monkeypatch, self.existing())
-        assert seen["crosswalk"] is ns["merged_xwalk"]
         ids = set(seen["crosswalk"]["source_player_id"])
         assert "gone-player" in ids
         kept = seen["crosswalk"].set_index("source_player_id").loc["gone-player"]
         assert kept["match_method"] == "unmatched"
+
+    def test_an_open_row_of_another_source_is_in_what_the_call_gets(self, nb, monkeypatch):
+        seen, ns = self.run_load(nb, monkeypatch, self.existing())
+        other = seen["crosswalk"][seen["crosswalk"]["source"] == "OtherSource"]
+        assert other["source_player_id"].tolist() == ["z"]
+        assert other["match_method"].tolist() == ["unmatched"]
 
 
 def test_the_step_holds_no_network_call_outside_fetch_board():

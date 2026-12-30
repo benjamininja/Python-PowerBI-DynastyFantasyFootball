@@ -317,7 +317,6 @@ vocabularies**, so everything is stored long/EAV. The one source today is Dynast
 
 ### Sources & shared resolver — *see `data-model.md` for schemas + full detail*
 - **DynastySharks** (04h, every board on each Close Day, public GET, no login).
-- **Manual** (04x, retiring with #484): DynastySharks SF/TEPP from `data/raw/DynastyRankings_2026_ManualExtraction.xlsx`; Pos token `QB1`→QB+rank 1; `source_player_id` = name slug. Parse with `df.to_dict("records")` (itertuples mangles headers like `1yr. Proj`).
 - **Identity**: shared `etl_helpers.resolve_dynasty_crosswalk` — ONE matcher for all sources (exact → disambiguate position/ACT/recency → fuzzy ≥90; `manual` override map for nickname vets; `rookie` fallback). Each notebook builds identities, calls it, upserts its `source` rows.
 - Pre-refactor load 2026-06-06: ~2,089 backbone + 20,064 metric rows, gsis 99.5–99.8%, ~2 unresolved (2026 rookies absent from both registries). The counts have changed since (ranks became metric rows; backbone gone). Unresolved rows go to `ops.review_dynasty_crosswalk`.
 

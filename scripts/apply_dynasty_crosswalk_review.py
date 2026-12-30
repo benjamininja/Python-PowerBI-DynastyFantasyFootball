@@ -2,7 +2,7 @@
 
     apply_dynasty_crosswalk_review.py
 
-The daily run's 04h_apply_review step, before 04h and 04x rebuild the crosswalk.
+The daily run's 04h_apply_review step, before 04h rebuilds the crosswalk.
 It reads the live decisions on the open rows of `ops.review_dynasty_crosswalk`
 from `app.review_decision` and keeps each one on the player's own row of
 `dim_dynasty_crosswalk` (`match_method` `manual`, or `new`), which the rebuild

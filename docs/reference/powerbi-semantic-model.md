@@ -220,7 +220,7 @@ season dimension of its own, which it currently doesn't).
 
 ## Dynasty model refactor (2026-06-12, via /grill-me)
 Two-layer → **single EAV fact**. Changes are in the TMDL + notebooks; *pending* a
-pipeline rerun (04b→04x→04y→04c) and the user deleting `Fact_DynastyRankings` (table file,
+pipeline rerun (04c→04h→04y) and the user deleting `Fact_DynastyRankings` (table file,
 its `ref` in model.tmdl, its 4 relationships) from the model:
 - `Fact_DynastyRankings` **retired**; `overall_rank`/`positional_rank` folded into
   `Fact_DynastyRankingMetrics` as source-prefixed metric_keys (`ktc_/ds_/fp_*`).

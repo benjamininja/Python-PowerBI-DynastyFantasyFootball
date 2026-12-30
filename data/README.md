@@ -17,7 +17,7 @@ Migration path to Microsoft Fabric: swap to `abfss://` + `spark.read.parquet` �
 | `dim_school.parquet` | `school_raw` | 01a | Raw → canonical school + conference transformer |
 | `dim_player_alias.parquet` | `name_clean + position_raw` | 03y, 03z | Persistent fuzzy-match decisions (variant name → `player_key`) |
 | `dim_fantrax_crosswalk.parquet` | `scorer_id` | 04z | Fantrax `scorer_id` → `gsis_id` + `player_key` |
-| `dim_dynasty_crosswalk.parquet` | `source_uid` (= `source\|source_player_id`) | 04x | Unified dynasty-source id → `gsis_id` + `player_key`. `source_uid` is the single-column PBI relationship key (both dynasty facts carry it) |
+| `dim_dynasty_crosswalk.parquet` | `source_uid` (= `source\|source_player_id`) | 04h | Unified dynasty-source id → `gsis_id` + `player_key`. `source_uid` is the single-column PBI relationship key (both dynasty facts carry it) |
 | `dim_dynasty_metric.parquet` | `metric_key` | 04c | Index for `fact_dynasty_ranking_metrics.metric_key`: label/group/order/direction; matrix column axis (`metric_order` = flow) |
 | `dim_season.parquet` | `season_id` | 01f | Calendar spine (ADR-0004): fantasy/NFL start-end dates + `relative_nfl_season_number` (0 = current, recomputed every run — never a frozen snapshot). Anchors phase-aware logic (04a week derivation, `scripts/run_pipeline.py` phase) and the Dead Money "current/next year" measures |
 | `dim_division.parquet` | `season_id + conference` | 04p (Fantrax public API) | Season-scoped conference → themed division name (Riddell/Wilson for 2026-2027), from public `getLeagueInfo.teamInfo` (ADR-0016 amendment decision 12). A run replaces its own season's rows |
@@ -32,7 +32,7 @@ Migration path to Microsoft Fabric: swap to `abfss://` + `spark.read.parquet` �
 |---|---|---|---|
 | `fact_rookie_rankings.parquet` | `player_key + source_name + phase + draft_year` | 02c, 03b, 03d, 03x | Expert rankings, 10 sources, phase cascade |
 | `fact_fantrax_adp.parquet` | `scorer_id + season + week` | 04a, 04z | Fantrax projection board + season-actuals backfill (incl. GP) |
-| `fact_dynasty_ranking_metrics.parquet` | `snapshot_date + source_name + source_player_id + format + metric_key` | 04x | **The** dynasty fact — long EAV; ranks fold in as source-prefixed metric_keys (the separate `fact_dynasty_rankings` backbone is retired, ADR-0002) |
+| `fact_dynasty_ranking_metrics.parquet` | `snapshot_date + source_name + source_player_id + format + metric_key` | 04h | **The** dynasty fact — long EAV; ranks fold in as source-prefixed metric_keys (the separate `fact_dynasty_rankings` backbone is retired, ADR-0002) |
 | `fact_nfl_combine_pro_day_metrics.parquet` | `pfr_id + season` | 02a | Combine/pro-day metrics, all seasons |
 | `fact_scored_season_stat.parquet` | `gsis_id + season + category_id` | 02i | Each player's nflverse regular-season count per Scoring Category and what the league's rules pay for it, for the 15 most recent full seasons plus the current one (2011 to 2026 in 2026). A row where the count is not 0; a stat that pays 0 keeps its row. A two-sided player is paid on both sides. Every season is scored under today's rules (#473, ADR-0023). Chain `baseline` (#1125): the file holds no rows until the first Daily Run after that merge fills it. ETL-only: no PBI model value |
 | `fact_scored_player_season.parquet` | `gsis_id + season` | 02i | A player's games, league position (`position_source` says Fantrax's or nflverse's) and the `rules_season_id` that scored his season; each row of `fact_scored_season_stat` has one. The 15 most recent full seasons plus the current one (2011 to 2026 in 2026). Chain `baseline` (#1125): the file holds no rows until the first Daily Run after that merge fills it. ETL-only: no PBI model value |
@@ -54,7 +54,6 @@ Migration path to Microsoft Fabric: swap to `abfss://` + `spark.read.parquet` �
 ## Inputs (manual extractions, in `raw/`)
 
 - `raw/RookieRankings_2026_ManualExtraction.xlsx` — manual rookie-ranking sheets, ingested by `03x` (one sheet per source).
-- `raw/DynastyRankings_2026_ManualExtraction.xlsx` — manual dynasty-ranking sheets (DynastySharks SF-PPR/TE-prem), ingested by `04x`.
 
 > Note: `raw/` is gitignored, so these hand-curated inputs are **not tracked in git**.
 > Un-ignore them explicitly if you want them in the repo.

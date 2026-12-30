@@ -381,8 +381,7 @@ sources:
     feeds:
       - { notebook: 04h_draftsharks_boards.ipynb, table: fact_dynasty_ranking_metrics }
       - { notebook: 04h_draftsharks_boards.ipynb, table: dim_dynasty_crosswalk }
-      - { notebook: 04x_manual_dynasty_rankings.ipynb, table: fact_dynasty_ranking_metrics }
-    match: ["DynastySharks", "DynastyRankings_2026_ManualExtraction.xlsx"]
+    match: ["DynastySharks"]
 
   - id: manual_excel_misc
     name: "Manual Excel — misc rankings"

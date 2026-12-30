@@ -147,7 +147,7 @@ def clean_player_name(name: str) -> str:
 # must stay byte-stable (changing it rewrites every key seeded in 01). This one
 # additionally strips generational suffixes (jr/sr/ii..v) and apostrophes so
 # Fantrax / dynasty-source names match the nflverse registry despite inconsistent
-# suffix/apostrophe usage. Shared by resolve_dynasty_crosswalk (04x) and the
+# suffix/apostrophe usage. Shared by resolve_dynasty_crosswalk (04h) and the
 # Fantrax crosswalk (04z) so the matching rule lives in exactly one place.
 _MATCH_SUFFIX = re.compile(r"\b(jr|sr|ii|iii|iv|v)\b")
 
@@ -1130,7 +1130,7 @@ def resolve_dynasty_crosswalk(identities, overrides=None,
                               auto_threshold=90, review_threshold=70, today=None):
     """Resolve dynasty-source player identities to registry keys for
     `dim_dynasty_crosswalk`. Single matcher shared by every section-04 dynasty
-    source notebook (manual 04x, ...) — do not re-implement per notebook.
+    source notebook (04h, ...) — do not re-implement per notebook.
 
     identities: DataFrame with columns source, source_player_id, player_name,
         position_raw, nfl_team.
@@ -1233,7 +1233,7 @@ def stored_manual_overrides(crosswalk, source=None) -> dict:
     gsis_id}` for every row whose `match_method` is `manual` and has an id, and
     `{source_player_id: "new"}` for every `new` row. A run reads these first, so
     a decision the review apply wrote survives the rebuild. `source` limits it to
-    one source (04h and 04x each rebuild their own). A notebook's own
+    one source (04h rebuilds its own). A notebook's own
     `MANUAL_OVERRIDES` is merged over this result by the caller (`{**stored,
     **notebook}`): it can only be the later fix. None or an empty frame gives {}."""
     if crosswalk is None or not len(crosswalk):
@@ -1254,8 +1254,7 @@ def stored_manual_overrides(crosswalk, source=None) -> dict:
 # ---- Dynasty metrics: shared vocabulary (single source of truth) -------------
 # Source -> metric_key prefix. The refactor's load-bearing invariant is that each
 # metric_key maps to exactly ONE source (so SourceName lives on Dim_DynastyMetric),
-# which means rank keys must be source-prefixed. Adding a source = one entry here;
-# 04x reads this map instead of hardcoding prefixes.
+# which means rank keys must be source-prefixed. Adding a source = one entry here.
 SOURCE_PREFIX = {"DynastySharks": "ds"}
 
 # metric_keys where 0 is an upstream "no value recorded" sentinel, not a real
@@ -1275,7 +1274,7 @@ def fold_ranks_long(df, source_col="source_name",
 
     `prefix` overrides the SOURCE_PREFIX lookup with a literal. Needed when one
     source publishes more than one ranking tree and each tree needs its own
-    metric_keys: DraftSharks ships a dynasty board and a redraft board (04f),
+    metric_keys: DraftSharks ships a dynasty board and a redraft board (04h),
     which land as ``ds_*`` and ``dsr_*`` under the single source_name
     "DynastySharks". That keeps the functional dependency the model relies on —
     each metric_key maps to exactly ONE source_name, so source can live on
