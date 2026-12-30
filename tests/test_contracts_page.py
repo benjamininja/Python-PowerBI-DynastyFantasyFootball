@@ -161,9 +161,11 @@ def test_the_writes_and_the_share_switch_keep_their_order_of_insert_then_update_
     assert "box.disabled = !anyOpen();" in toggle
 
 
-def test_the_page_never_sorts_the_players_and_reads_only_the_range_of_the_cards_own_position():
-    assert JS.count(".sort(") == 1
-    assert JS.index(".sort(") > JS.index("function fillPicker") and JS.index(".sort(") < JS.index("async function load")
+def test_the_page_sorts_the_players_in_one_function_and_reads_only_the_range_of_the_rows_own_position():
+    assert JS.count(".sort(") == 2, "the picker's league order, and sortRows"
+    assert ".sort(" in _function("sortRows", JS) and ".sort(" in _function("fillPicker", JS)
+    for name in ("rosterRow", "rosterTable", "leagueTable", "cardsSection", "renderCards", "allRows"):
+        assert ".sort(" not in _function(name, JS), name
     assert not re.search(r"Object\.(keys|values|entries)\([^)]*salary_range", JS)
     assert not re.search(r"for \(const \w+ in ", JS)
     assert "ranges[player.position]" in JS
@@ -173,11 +175,11 @@ def test_the_four_window_lines_and_the_card_words_are_the_briefs():
     for text in ("Open until ${at}.", "A choice saves when you click it. It stays private until the deadline, unless you show it to the league.",
                  "Locked since ${at}.", "Commissioners can still correct a mistake until ${last}.",
                  "Final since ${at}.", "No deadline set yet.",
-                 "The commissioners make this move. The owner has nothing to do.",
+                 "Moves to 1st: the commissioners do it.", "Moves back to Minor: the commissioners do it.",
                  "Private until the deadline", "Choices are being published",
-                 "Nothing is due for this team.", "left to make.", "Dead money by drop"):
+                 "No players on this roster.", "left to make.", "Dead money by drop"):
         assert text in JS, text
-    assert 'Kept' in JS and '["Let go", "Let go"]' in JS
+    assert 'kept: "Kept"' in JS and 'let_go: "Let go"' in JS
     assert "The contracts could not be read." in HTML
     assert "You own no team in GM Desk" in HTML
 
@@ -196,7 +198,8 @@ def test_keep_and_let_go_stand_only_on_the_readers_own_free_agent_copies_while_t
     assert actions.index("return null") < actions.index('node("button"')
     assert "due" not in actions and "isClosedForGood" not in actions
     assert '["keep", "Keep"], ["let_go", "Let go"]' in actions
-    assert "choiceActions(team, player)" in _function("dueBlock", JS)
+    assert "choiceActions(team, player)" in _function("choicePart", JS)
+    assert "choicePart(team, player, wrap)" in _function("decisionCell", JS)
     assert JS.count("choiceActions(") == 2
 
 
@@ -209,14 +212,15 @@ def test_a_choice_is_saved_at_the_click_and_the_stored_choice_changes_only_after
     assert "catch (failure)" in save
 
 
-def test_a_saved_card_stays_in_to_decide_until_the_list_is_changed():
-    to_decide = re.search(r'key: "to_decide".*', JS).group(0)
-    assert "undecided(team, player) || state.pinned.has(faKey(team, player))" in to_decide
+def test_a_saved_row_stays_in_its_filter_until_the_list_is_changed():
+    assert "to_decide: (team, player) => undecided(team, player)" in _block("DECISION_TESTS", JS)
+    passes = _function("passes", JS)
+    assert 'f.decision !== "all" && state.pinned.has(faKey(team, player))' in passes
     undecided = _function("undecided", JS)
     assert "isFreeAgent(player)" in undecided and "state.mine.has(team.team_key)" in undecided
     assert "!state.choices.has(" in undecided
     assert "undecided(team, player)" in _function("choicesLeft", JS)
-    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("renderFilterButtons", JS)):
+    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("filtersChanged", JS)):
         assert "state.pinned.clear();" in place
     assert "state.pinned.clear()" not in _function("repaintChoices", JS)
     search = _function("ensureSearch", JS)
@@ -247,7 +251,7 @@ def test_next_seasons_cap_room_is_the_one_subtraction_of_the_kept_prices_from_th
     assert "not known" in text and "No price yet for ${" in text and "money(" in text
     assert text.index("not known") < text.index("money(")
     assert "const NEXT_ROOM = \"Next season's cap room with the kept players\";" in JS
-    for name in ("overviewBlock", "teamOverview", "dueBlock"):
+    for name in ("overviewBlock", "teamOverview"):
         assert "nextRoomLine(team" in _function(name, JS), name
     assert "+ player.price" not in JS and "+= player.price" not in JS
 
@@ -285,13 +289,13 @@ def test_a_share_write_ends_on_the_switch_that_is_on_the_page_around_the_moved_t
     assert "state.shareNotes = new Map();" in _function("load", JS)
 
 
-def test_a_save_pins_its_card_only_from_the_to_decide_list_and_only_while_the_list_is_unchanged():
+def test_a_save_pins_its_row_only_under_a_decision_filter_and_only_while_the_list_is_unchanged():
     save = _function("saveChoice", JS)
-    assert "const pinning = activeFilter().key === FILTERS.to_decide.key;" in save
+    assert "const pinning = activeDecision() !== DECISION_FILTERS.all.key;" in save
     assert "const epoch = state.listEpoch;" in save
     assert save.index("const pinning") < save.index("await writeChoice(") < save.index("pinning && epoch === state.listEpoch")
     assert save.count("state.pinned.add(") == 1 and save.index("pinning && epoch === state.listEpoch") < save.index("state.pinned.add(")
-    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("renderFilterButtons", JS)):
+    for place in (_function("setView", JS), _function("ensureSearch", JS), _function("filtersChanged", JS)):
         assert place.index("state.pinned.clear();") < place.index("state.listEpoch += 1;"), place[:40]
     assert JS.count("state.listEpoch += 1;") == 3 and "state.listEpoch" not in _function("repaintChoices", JS)
 
@@ -321,14 +325,15 @@ def test_the_search_field_is_made_by_the_script_once_so_no_failed_or_teamless_pa
     assert 'addEventListener("input"' in JS and "onsubmit" not in JS
 
 
-def test_the_filters_are_the_briefs_in_its_order_and_kept_and_let_go_replace_to_decide():
-    names = re.findall(r'^  [a-z_0-9]+: \{ key: "([a-z_0-9]+)", name: "([^"]+)"', _block("FILTERS", JS), flags=re.M)
-    assert names == [("all", "All"), ("to_decide", "To decide"), ("kept", "Kept"), ("let_go", "Let go"),
-                     ("minor_to_1st", "Minor to 1st"), ("free_agents", "Free agents"),
-                     ("all_minor", "All Minor"), ("expiring", "Expiring")]
-    available = _function("availableFilters", JS)
-    assert available.index("isClosedForGood()") < available.index("FILTERS.kept") < available.index("FILTERS.to_decide")
+def test_the_filter_rows_are_the_briefs_in_their_order_and_kept_and_let_go_replace_to_decide_after_the_deadline():
+    decisions = re.findall(r'^  [a-z_0-9]+: \{ key: "([a-z_0-9]+)", name: "([^"]+)"', _block("DECISION_FILTERS", JS), flags=re.M)
+    assert decisions == [("all", "All"), ("to_decide", "To decide"), ("kept", "Kept"), ("let_go", "Let go")]
+    contracts = re.findall(r'\{ key: "([a-z_0-9]+)", name: "([^"]+)" \}', _block("CONTRACT_FILTERS", JS))
+    assert contracts == [("all", "All"), ("free_agents", "Free agents"), ("contracts", "Contracts"), ("minors", "Minors")]
+    available = _function("availableDecisions", JS)
+    assert available.index('windowState() !== "open"') < available.index("DECISION_FILTERS.kept") < available.index("DECISION_FILTERS.to_decide")
     assert "state.mine.has(team.team_key)" in available
+    assert "hasExpiringRow()" in _function("availableContracts", JS), "Contracts is drawn only with a row on the Expiring list"
     assert 'player.contract_id === MINOR_CONTRACT' in JS and 'const MINOR_CONTRACT = "Minor";' in JS
     assert "hasMove(player, MINOR_LIST)" in JS and "hasMove(player, EXPIRING_LIST)" in JS
     assert 'const MINOR_LIST = "minor-to-1st";' in JS and 'const EXPIRING_LIST = "expiring";' in JS
@@ -338,7 +343,7 @@ def test_to_decide_counts_only_the_readers_own_teams():
     undecided = _function("undecided", JS)
     assert "state.mine.has(team.team_key)" in undecided and "isFreeAgent(player)" in undecided
     assert "state.choices.has(" in undecided
-    assert "undecided(team, player)" in re.search(r'key: "to_decide".*', JS).group(0)
+    assert "undecided(team, player)" in _block("DECISION_TESTS", JS)
 
 
 def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_league_order():
@@ -348,36 +353,35 @@ def test_the_whole_league_is_the_last_picker_entry_and_the_rows_follow_the_leagu
     assert "const teams = state.league;" in _function("viewTeams", JS)
     assert "localeCompare" not in JS, "no order of the page's own"
     assert picker.index("group.appendChild(option)") < picker.index('"Whole league"') < picker.index("picker.value = MINE")
-    columns = _function("leagueColumns", JS)
-    assert re.findall(r'cell: "([a-z]+)"', columns) == ["team", "player", "position", "salary", "price", "next", "due"]
-    for name in ("leagueRow", "leagueTable"):
+    columns = _function("columnsFor", JS)
+    assert re.findall(r'sorted\("([a-z]+)"', columns) == ["team", "player", "position", "age", "lineup", "contract",
+                                                          "seasons", "salary"]
+    for name in ("rosterRow", "leagueTable"):
         assert ".sort(" not in _function(name, JS), name
-    assert "for (const team of viewTeams())" in _function("leagueTable", JS)
-    assert "dueBlock(team, player)" in _function("leagueRow", JS)
-    assert "choiceLine(team, player)" in _function("dueBlock", JS)
-    assert JS.count(".sort(") == 1
+    assert "for (const team of viewTeams())" in _function("allRows", JS)
+    assert "decisionCell(team, player)" in _function("rosterRow", JS)
+    assert "Desk.byLeagueOrder(a.team, b.team)" in _function("compareRows", JS) + JS.split("const fileOrder")[1][:120]
+    assert JS.count(".sort(") == 2
 
 
-def test_the_words_of_the_empty_states_and_the_new_cards_are_the_briefs():
-    for text in ("Nothing is due in the league.", "The Expiring list opens on ${", "Back to Minor",
-                 'const PRICE_ABOVE = "Above the highest salary now";',
+def test_the_words_of_the_empty_states_and_the_new_rows_are_the_briefs():
+    for text in ("The Contracts button appears once a player is on the Expiring list. The list opens on ${",
+                 "Moves back to Minor", 'const PRICE_ABOVE = "Above the highest salary now";',
                  'const PRICE_BELOW = "Below the lowest salary now";', '"Choose now"',
-                 "No player matches ${", "the filter ${", 'the search "${term}"', "Whole league",
-                 'const NOTHING_ON_MINOR_LIST = "Nothing is due on the Minor to 1st list.";',
-                 'const NOTHING_ON_EXPIRING_LIST = "Nothing is due on the Expiring list.";'):
+                 'const NO_MATCH = "No player matches";', 'const NO_PLAYERS = "No players on this roster.";',
+                 "Whole league"):
         assert text in JS, text
-    assert 'move.move_to === MINOR_CONTRACT' in _function("moveRow", JS)
+    assert 'move.move_to === MINOR_CONTRACT' in _function("minorMoveText", JS)
     assert "windowState() === \"open\" && choicesLeft(team) > 0" in _function("overviewBlock", JS)
 
 
-def test_a_filter_and_the_search_read_the_whole_roster_and_only_all_keeps_the_due_cards_and_the_button():
-    shown = _function("shownCards", JS)
-    assert shown.index("isPlain()") < shown.index("baseCards(team)") < shown.index("listOf(team.players)")
-    assert "player.due" not in shown
+def test_a_filter_and_the_search_read_the_whole_roster_and_each_count_is_what_its_button_would_show():
+    rows = _function("allRows", JS)
+    assert "listOf(team.players)" in rows and "player.due" not in rows
     count = _function("countOf", JS)
-    assert 'spec.key === "all" ? baseCards(team) : listOf(team.players)' in count
-    assert "rest > 0 && isPlain()" in _function("cardsSection", JS)
-    assert "state.expanded" not in _function("shownCards", JS) + _function("countOf", JS)
+    assert "passes(team, player, f, false)" in count, "a count holds the other two rows, never the search"
+    assert "f.decision = spec.key" in count and "f.contract = spec.key" in count and "f.covered =" in count
+    assert "state.expanded" not in JS and "show-rest" not in JS
 
 
 def test_the_opening_day_is_read_from_date_parts_and_not_from_a_locale_text():
@@ -398,7 +402,8 @@ def test_every_question_mark_is_a_button_that_says_whether_it_is_open():
     assert 'node("button", "?", "help")' in help_fn
     assert 'setAttribute("aria-expanded", "false")' in help_fn and 'setAttribute("aria-controls", id)' in help_fn
     assert "mouseover" not in JS and "mouseenter" not in JS and ".title =" not in JS
-    assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money", "label", "price", "bar"}
+    assert set(re.findall(r'help\("([a-z_]+)"\)', JS)) | {"cap_room", "dead_money"} == {"cap_room", "dead_money"}, \
+        "the texts of label, price and the bar are in What the columns mean"
 
 
 def test_the_cap_room_help_names_the_reinvestment_as_the_ledger_adds_it():
@@ -412,10 +417,11 @@ def test_the_reinvestment_row_is_named_for_what_it_gives_not_as_a_charge():
     assert "Reinvestment charge" not in JS
 
 
-def test_the_title_of_a_choice_and_what_it_says_are_split_by_a_space():
-    line = _function("choiceLine", JS)
-    assert line.index('"Keep or let go:", "choice-title"') < line.index('document.createTextNode(" ")') < line.index('"choice-shown"')
-    assert ".choice-title { margin-right:" in HTML
+def test_the_decision_cell_holds_the_choice_buttons_or_its_words_and_the_card_title_is_gone():
+    assert "Keep or let go:" not in JS and "choice-title" not in JS
+    cell = _function("decisionCell", JS)
+    assert cell.index("choicePart(team, player, wrap)") < cell.index("EXPIRING_LIST") or "expiring" in cell
+    assert 'node("span", text, shown)' in _function("choicePart", JS)
 
 
 def test_the_page_is_named_gm_desk_and_credits_its_sources():
@@ -435,7 +441,8 @@ def test_a_figure_that_is_missing_reads_as_missing_never_as_zero():
 def test_an_amount_is_printed_by_the_currency_format_so_a_negative_reads_minus_dollar():
     assert 'new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })' in JS
     assert "DOLLARS.format(value)" in JS
-    assert "`$${" not in JS, "no hand-built dollar string, which prints a negative as $-5"
+    assert JS.count("`$${") == 1 and "`$${" in _function("mil", JS), \
+        "no hand-built dollar string but the table's one-decimal millions of a salary or a price, never negative"
 
 
 def test_the_session_is_read_inside_the_try_and_a_returned_error_shows_the_error_text():
@@ -481,12 +488,13 @@ def test_the_export_publishes_the_page_and_its_script():
     assert 'contracts_router.contracts()' in export and '"contracts.json"' in export
 
 
-def test_the_four_decisions_are_said_in_the_briefs_words_with_their_second_line():
+def test_the_four_decisions_are_said_in_the_briefs_words_and_their_second_lines_are_in_the_terms():
     block = _block("DECISION_WORDS", JS)
-    for words in ('kept: ["Kept.", "On an X contract next season."]', 'let_go: ["Let go.", POOL]',
-                  'no_choice: ["No choice made.", POOL]', 'not_applicable: ["N/A: claimed after the deadline.", POOL]'):
+    for words in ('kept: "Kept"', 'let_go: "Let go"', 'no_choice: "No choice made"',
+                  'not_applicable: "N/A: claimed after the deadline"'):
         assert words in block, words
-    assert _const("POOL") == "Returns to the free agent pool after this season."
+    terms = _block("TERMS", JS)
+    assert "on an X contract next season" in terms and "returns to the free agent pool after this season" in terms
     assert _const("NOT_ON_ROSTER") == "Not on the roster" and _const("CHECK_BY_HAND") == "Check by hand"
     assert _const("NO_PRICE") == "No price yet"
     assert _const("FOLLOWS_TODAY") == "Follows today's contract. It can change when the commissioners make the move."
@@ -503,11 +511,10 @@ def test_a_published_row_shows_only_once_the_window_has_passed_and_only_the_live
     assert 'from("choice_windows")' in JS
     assert "provisionalNote" in _function("cardsSection", JS) and "provisionalNote" in _function("leagueTable", JS)
     assert 'windowState() === "passed" && hasPublished(teams)' in _function("provisionalNote", JS), "never on the final day"
-    assert "hasPublished(listOf(state.file.teams))" in _function("leagueColumns", JS), "no Next season column with nothing published"
 
 
 def test_the_page_works_out_no_label_and_no_salary_from_the_published_row():
-    for name in ("publishedRow", "knownDecision", "decisionGroup", "publishedChoiceLine", "nextSeasonValue",
+    for name in ("publishedRow", "knownDecision", "decisionGroup", "choicePart", "nextSeasonValue",
                  "moveChangesLabel", "nextSeasonBlock", "publishedRoom"):
         text = _function(name, JS)
         for needle in ("reduce(", "+=", "-=", "*=", "/=", ".sum", "Math.", "parseFloat(", "Number("):
@@ -522,8 +529,9 @@ def test_a_filter_and_a_team_line_count_the_published_decision_and_the_live_one_
     group = _function("decisionGroup", JS)
     assert group.index("publishedRow(player)") < group.index('saved === "keep"')
     assert '|| "check"' in group and '"waiting"' in group
-    kept, let_go = (re.search(rf'key: "{key}".*', JS).group(0) for key in ("kept", "let_go"))
-    assert 'decisionGroup(team, player) === "kept"' in kept and 'decisionGroup(team, player) === "let_go"' in let_go
+    tests = _block("DECISION_TESTS", JS)
+    assert 'decisionOf(team, player) === "kept"' in tests and 'decisionOf(team, player) === "let_go"' in tests
+    assert "decisionGroup(team, player)" in _function("decisionOf", JS)
     groups = re.findall(r'\["([a-z_]+)", "([^"]+)"\],?\n', _block("DECISION_GROUPS", JS) + "\n")
     assert [text for _, text in groups] == ["kept", "let go", "with no choice made", "claimed after the deadline",
                                             "to check by hand", "being published"]
@@ -596,6 +604,7 @@ def test_the_panels_controls_are_drawn_once_and_a_click_repaints_only_the_body()
     controls = _function("standingControls", JS)
     assert controls.count("paintStanding()") == 2 and "renderStanding()" not in controls
     assert "node(\"input\")" not in controls
-    assert "standing.compare = null;" in _function("renderStanding", JS)
+    assert "standing.compare = null;" in _function("drawStanding", JS)
+    assert "drawStanding();" in _function("renderStanding", JS), "a failed drawing says the panel's own line (F2)"
     assert ".sort(" not in "".join(_function(n, JS) for n in ("syncCompare", "renderStanding", "paintStanding")), "Compare with reads the league order"
     assert "for (const team of state.league)" in _function("syncCompare", JS)
