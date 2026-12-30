@@ -15,7 +15,8 @@
     "shared.review_open_checks": "CREATE FUNCTION shared.review_open_checks() RETURNS TABLE (check_name text, table_name text, row_key jsonb, detail jsonb, run_id text, created_at timestamptz, last_seen_at timestamptz, pending boolean)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.check_name, r.table_name, r.row_key, r.detail, r.run_id, r.created_at, r.last_seen_at, r.pending\n    FROM ops.review_check r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;",
     "shared.review_open_dynasty_crosswalk": "CREATE FUNCTION shared.review_open_dynasty_crosswalk() RETURNS TABLE (source text, source_player_id text, source_player_name text, source_position text, source_team text, gsis_id text, player_key text, match_method text, match_score integer, resolved_date date, source_uid text, action text, created_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.source, r.source_player_id, r.source_player_name, r.source_position, r.source_team, r.gsis_id, r.player_key, r.match_method, r.match_score, r.resolved_date, r.source_uid, r.action, r.created_at\n    FROM ops.review_dynasty_crosswalk r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;",
     "shared.review_open_fantrax_crosswalk": "CREATE FUNCTION shared.review_open_fantrax_crosswalk() RETURNS TABLE (scorer_id text, player_name text, position_raw text, nfl_team text, is_rookie boolean, gsis_id text, player_key text, match_method text, match_score integer, resolved_date date, action text, created_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.scorer_id, r.player_name, r.position_raw, r.nfl_team, r.is_rookie, r.gsis_id, r.player_key, r.match_method, r.match_score, r.resolved_date, r.action, r.created_at\n    FROM ops.review_fantrax_crosswalk r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;",
-    "shared.review_open_fuzzy_matches": "CREATE FUNCTION shared.review_open_fuzzy_matches() RETURNS TABLE (new_name text, new_name_clean text, new_position text, new_school text, best_match_name text, best_match_key text, fuzzy_score integer, action text, source text, created_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.new_name, r.new_name_clean, r.new_position, r.new_school, r.best_match_name, r.best_match_key, r.fuzzy_score, r.action, r.source, r.created_at\n    FROM ops.review_fuzzy_matches r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;"
+    "shared.review_open_fuzzy_matches": "CREATE FUNCTION shared.review_open_fuzzy_matches() RETURNS TABLE (new_name text, new_name_clean text, new_position text, new_school text, best_match_name text, best_match_key text, fuzzy_score integer, action text, source text, created_at timestamptz)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT r.new_name, r.new_name_clean, r.new_position, r.new_school, r.best_match_name, r.best_match_key, r.fuzzy_score, r.action, r.source, r.created_at\n    FROM ops.review_fuzzy_matches r\n    WHERE r.resolved_at IS NULL AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;",
+    "shared.review_refused": "CREATE FUNCTION shared.review_refused() RETURNS TABLE (decision_id text, code text)\nLANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n    SELECT split_part(r.resolution, ':', 2), split_part(r.resolution, ':', 3)\n    FROM ops.review_fuzzy_matches r\n    WHERE r.resolved_at IS NULL AND starts_with(r.resolution, 'refused:') AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n    UNION ALL\n    SELECT split_part(r.resolution, ':', 2), split_part(r.resolution, ':', 3)\n    FROM ops.review_fantrax_crosswalk r\n    WHERE r.resolved_at IS NULL AND starts_with(r.resolution, 'refused:') AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n    UNION ALL\n    SELECT split_part(r.resolution, ':', 2), split_part(r.resolution, ':', 3)\n    FROM ops.review_dynasty_crosswalk r\n    WHERE r.resolved_at IS NULL AND starts_with(r.resolution, 'refused:') AND ((SELECT shared.caller_is_app_admin()) OR (SELECT shared.caller_is_league_commissioner('football')))\n$fn$;"
   },
   "roles": [
     "etl_writer",
@@ -5384,6 +5385,24 @@
       "reads": "shared.review_open_fuzzy_matches",
       "schema": "app",
       "sql": "CREATE VIEW app.review_open_fuzzy_matches WITH (security_invoker = true) AS\n    SELECT r.new_name, r.new_name_clean, r.new_position, r.new_school, r.best_match_name, r.best_match_key, r.fuzzy_score, r.action, r.source, r.created_at\n    FROM shared.review_open_fuzzy_matches() AS r(new_name, new_name_clean, new_position, new_school, best_match_name, best_match_key, fuzzy_score, action, source, created_at);"
+    },
+    "app.review_refused": {
+      "columns": [
+        "decision_id",
+        "code"
+      ],
+      "grants": [
+        {
+          "privileges": [
+            "SELECT"
+          ],
+          "role": "authenticated"
+        }
+      ],
+      "name": "review_refused",
+      "reads": "shared.review_refused",
+      "schema": "app",
+      "sql": "CREATE VIEW app.review_refused WITH (security_invoker = true) AS\n    SELECT r.decision_id, r.code\n    FROM shared.review_refused() AS r(decision_id, code);"
     }
   }
 }

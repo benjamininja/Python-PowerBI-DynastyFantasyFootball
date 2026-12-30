@@ -32,7 +32,9 @@ only, and so do `shared.league` and `shared.fantasy_team` (#675, LOAD_LEAGUES_FU
 and LOAD_TEAMS_FUNCTION). With the role table, each declared `ops.review_*` table brings
 a read of its open rows for a resolver, built from its registry columns, and the league check
 the reads and the decision policies call; `app.review_decision` brings its trigger function,
-built from the decided tables' registry keys (#787, REVIEW_READS and GUARD_FUNCTION). A column may
+built from the decided tables' registry keys (#787, REVIEW_READS and GUARD_FUNCTION), and one
+more read, REFUSED_FUNCTION (#1106): the decision id and the code of each open row of the decided
+tables whose `resolution` holds a refusal's mark. A column may
 carry a `default`, a table `triggers`, and the registry `trigger_functions`
 (each in `ops`, `search_path` pinned empty, EXECUTE revoked from PUBLIC, and
 SECURITY DEFINER only with `definer: true`, #661). On a table that exists, a
@@ -236,9 +238,10 @@ $fn$;"""
 # amended for #412; #787). A review row has no team, so its check asks about a league. A resolver
 # is an app admin or a commissioner of REVIEW_LEAGUE, whose tables the review tables are. Each
 # declared review table brings a read of its open rows, built from its registry columns, with
-# REVIEW_STAMPS left out (always empty on an open row); the read returns no row unless the caller
-# is a resolver. The decision table brings its trigger function, which takes each decided
-# table's key columns from the registry: its primary key without created_at, each a text column.
+# REVIEW_STAMPS left out (their one use on an open row is the mark of a refused decision, which the
+# read of #1106 below returns); the read returns no row unless the caller is a resolver. The decision
+# table brings its trigger function, which takes each decided table's key columns from the registry:
+# its primary key without created_at, each a text column.
 LEAGUE_COMMISSIONER_FUNCTION = "shared.caller_is_league_commissioner"
 LEAGUE_COMMISSIONER_FUNCTION_SQL = """CREATE FUNCTION shared.caller_is_league_commissioner(p_league_key text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -259,6 +262,13 @@ REVIEW_READS = {"ops.review_fuzzy_matches": "shared.review_open_fuzzy_matches",
                 "ops.review_check": "shared.review_open_checks"}
 REVIEW_STAMPS = ("resolved_at", "resolution")
 REVIEW_FIRST_SEEN = "created_at"
+# The reason a daily run could not use a decision (#1106): the apply step leaves
+# `refused:<decision_id>:<code>` in `resolution` of the row that stays open (`resolved_at` empty).
+# A new function, not a column of the three above: Postgres cannot change what a function returns
+# without a DROP. Both columns are text, so a mark no one wrote well can never break the read.
+REFUSED_FUNCTION = "shared.review_refused"
+REFUSED_MARK = "refused:"
+REFUSED_COLUMNS = ("decision_id", "code")
 DECISION_TABLE = "app.review_decision"
 REVIEW_FINDINGS = "ops.review_check"
 DECIDED_TABLES = tuple(t for t in REVIEW_READS if t != REVIEW_FINDINGS)
@@ -493,6 +503,7 @@ FUNCTION_ACCESS = {
     ROLES_FUNCTION: ("()", ("authenticated",)),
     LEAGUE_COMMISSIONER_FUNCTION: ("(text)", ("authenticated",)),
     **{name: ("()", ("authenticated",)) for name in REVIEW_READS.values()},
+    REFUSED_FUNCTION: ("()", ("authenticated",)),
     LOAD_CROSSWALK_FUNCTION: (LOAD_ARGS, ("etl_writer",)),
     LOAD_ROLES_FUNCTION: (LOAD_ROLES_ARGS, ("etl_writer",)),
     LOAD_LEAGUES_FUNCTION: (LOAD_LEAGUES_ARGS, ("etl_writer",)),
@@ -833,7 +844,9 @@ def _trigger_function(entry):
 
 def _review_read(spec, function):
     """The read of one review table's open rows (#787): every registry column but REVIEW_STAMPS, in
-    order, and no row unless the caller is a resolver. Returns (sql, columns)."""
+    order, and no row unless the caller is a resolver. Returns (sql, columns). The stamps are left
+    out because the page needs neither; the one thing `resolution` says on an open row, a
+    refusal's mark, is read through `_review_refused` (#1106)."""
     where = f"{spec['schema']}.{spec['name']}"
     _known({c["name"] for c in spec["columns"]}, [*REVIEW_STAMPS, REVIEW_FIRST_SEEN], where)
     shown = [c for c in spec["columns"] if c["name"] not in REVIEW_STAMPS]
@@ -845,6 +858,25 @@ def _review_read(spec, function):
            f"    FROM {where} r\n"
            f"    WHERE r.resolved_at IS NULL AND ({REVIEW_RESOLVER})\n$fn$;")
     return sql, tuple(c["name"] for c in shown)
+
+
+def _review_refused(specs, tables):
+    """The read of the reason a run refused a decision (#1106): the decision id and the code
+    out of `refused:<decision_id>:<code>`, for each open row of the decided `tables` that holds
+    that mark, and no row unless the caller is a resolver (the check of the other reads). It
+    reads no column of a row but the two stamps. Returns the SQL."""
+    parts = []
+    for table in tables:
+        spec = specs[table]
+        where = f"{spec['schema']}.{spec['name']}"
+        _known({c["name"] for c in spec["columns"]}, list(REVIEW_STAMPS), where)
+        parts.append("    SELECT split_part(r.resolution, ':', 2), split_part(r.resolution, ':', 3)\n"
+                     f"    FROM {where} r\n"
+                     f"    WHERE r.resolved_at IS NULL AND starts_with(r.resolution, '{REFUSED_MARK}') "
+                     f"AND ({REVIEW_RESOLVER})")
+    return (f"CREATE FUNCTION {REFUSED_FUNCTION}() RETURNS TABLE (decision_id text, code text)\n"
+            f"LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''\nAS $fn$\n"
+            + "\n    UNION ALL\n".join(parts) + "\n$fn$;")
 
 
 def _guard(specs):
@@ -1050,6 +1082,10 @@ def desired_model(registry):
     for table in reviewed:
         read = REVIEW_READS[table]
         functions[read], view_columns[read] = _review_read(specs[table], read)
+    refusable = [t for t in DECIDED_TABLES if t in reviewed]
+    if refusable:
+        functions[REFUSED_FUNCTION] = _review_refused(specs, refusable)
+        view_columns[REFUSED_FUNCTION] = REFUSED_COLUMNS
     leagues = specs.get(LEAGUE_TABLE)
     if leagues is not None:
         _known({c["name"] for c in leagues["columns"]},

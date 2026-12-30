@@ -352,3 +352,56 @@ class TestTheRealPlannersOnPostgres:
         assert pd.isna(the_row(ra.DYNASTY)["resolved_at"])
         report = ra.apply_dynasty(now=T3, out=lambda line: None)
         assert (report["applied"], report["ranked"]) == (1, 2)
+
+
+class TestARefusedDecisionLeavesItsReasonOnPostgres:
+    """#1106: the mark `refused:<decision_id>:<code>` is written by the apply step's one transaction, as an
+    upsert of the open row, kept by the next filing, and cleared when its decision is withdrawn."""
+
+    def seed_fantrax(self):
+        seed_players()
+        seed("dim_fantrax_crosswalk", [{"scorer_id": "s1aaa", "gsis_id": None, "match_score": 0},
+                                       {"scorer_id": "s3ccc", "gsis_id": "G2", "match_score": 100}])
+        etl.file_queue(ra.FANTRAX, fantrax_row("s1aaa", "G1"), ra.FANTRAX_KEY, now=T1)
+
+    def test_a_fantrax_refusal_is_marked_kept_by_the_next_filing_and_cleared_by_a_withdrawal(self, world):
+        self.seed_fantrax()
+        decision_id = decide_row(world, ra.FANTRAX, {"scorer_id": "s1aaa"}, T1, "another_candidate", gsis="G9")
+        report = ra.apply_fantrax(now=T2, out=lambda line: None)
+        reason = "the gsis_id is not in dim_nfl_players and is not new"
+        assert (report["applied"], report["refused"]) == (0, [reason])
+        mark = f"refused:{decision_id}:{ra.REFUSAL_CODES[reason]}"
+        row = the_row(ra.FANTRAX)
+        assert pd.isna(row.resolved_at) and row.resolution == mark
+        assert etl.open_queue_rows(ra.FANTRAX) == 1
+        filed = etl.file_queue(ra.FANTRAX, fantrax_row("s1aaa", "G1", 95), ra.FANTRAX_KEY, now=T3)
+        assert (filed["repeated"], filed["changed"]) == (1, 0)
+        assert the_row(ra.FANTRAX).resolution == mark
+        again = ra.apply_fantrax(now=T3, out=lambda line: None)
+        assert again["refused"] == [reason] and the_row(ra.FANTRAX).resolution == mark
+        withdraw(world, decision_id)
+        ra.apply_fantrax(now=T3, out=lambda line: None)
+        row = the_row(ra.FANTRAX)
+        assert pd.isna(row.resolved_at) and pd.isna(row.resolution)
+
+    def test_a_fuzzy_refusal_is_marked(self, world):
+        seed("dim_rookie_prospect", [
+            {"player_key": "pk1", "player_name": "Made Upp", "player_name_clean": "made upp", "position_raw": "WR",
+             "fantasy_relevant": True, "school_raw": "Made Up U", "draft_year": 2027, "source": "seed",
+             "added_date": "2026-12-01"}])
+        etl.file_queue(ra.FUZZY, fuzzy_row("A One"), ra.FUZZY_KEY, now=T1)
+        decision_id = decide_row(world, ra.FUZZY, {"new_name": "A One", "source": "src1"}, T1,
+                                 "another_candidate", gsis="G9")
+        report = ra.apply_fuzzy(now=T2, out=lambda line: None)
+        assert report["refused"] == [ra.REASON_NO_KEY]
+        row = the_row(ra.FUZZY)
+        assert pd.isna(row.resolved_at) and row.resolution == f"refused:{decision_id}:{ra.REFUSAL_CODES[ra.REASON_NO_KEY]}"
+
+    def test_a_dynasty_refusal_is_marked(self, world):
+        TestTheRealPlannersOnPostgres.seed_dynasty(self)
+        decision_id = decide_row(world, ra.DYNASTY, {"source_uid": "DS|aaa"}, T1, "same_player")
+        report = ra.apply_dynasty(now=T2, out=lambda line: None)
+        assert report["refused"] == [ra.REASON_NO_GUESS]
+        row = the_row(ra.DYNASTY)
+        assert pd.isna(row.resolved_at)
+        assert row.resolution == f"refused:{decision_id}:{ra.REFUSAL_CODES[ra.REASON_NO_GUESS]}"

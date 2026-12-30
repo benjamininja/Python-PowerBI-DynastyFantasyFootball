@@ -83,7 +83,10 @@
 #   admin), shared.review_open_<table>() for authenticated only, and
 #   shared.caller_is_league_commissioner(league_key), which the reads and the policies of
 #   app.review_decision call; app.review_decision brings its trigger function
-#   ops.guard_review_decision, built from the decided tables' keys (#787).
+#   ops.guard_review_decision, built from the decided tables' keys (#787). One more
+#   read, shared.review_refused() (#1106), returns the decision id and the code of
+#   each open row of the three decided tables whose `resolution` holds the mark
+#   `refused:<decision_id>:<code>`, for a resolver only.
 #   moves   : on a table, `[{column, from, to, ticket}]` (#675, ADR-0018 decision 3
 #             as amended 2026-11-26): one plain word of a text column becomes
 #             another in every row, as one UPDATE written once (the state file
@@ -873,8 +876,11 @@ tables:
   # The review queue (ADR-0015 decision 5 and ADR-0025 decision 1 as amended
   # by PR #792; ADR-0018 decision 11; #793): the run files its queues and
   # findings here through the seam. One row per sighting; created_at is stamped
-  # at the first, resolved_at and resolution when it is settled or cleared. A
-  # jsonb column is dtype object and holds each value as JSON text.
+  # at the first, resolved_at and resolution when it is settled or cleared. One
+  # exception (#1106): the apply step leaves `refused:<decision_id>:<code>` in
+  # `resolution` of a row that stays open (resolved_at empty), to say why a
+  # decision could not be used. A jsonb column is dtype object and holds each
+  # value as JSON text.
   - name: review_fantrax_crosswalk
     type: fact
     schema: ops
@@ -2395,7 +2401,9 @@ views:
       - { role: authenticated, privileges: [SELECT] }
   # The open rows of the four review tables, for a commissioner of football or an app admin;
   # anyone else gets no row (#787). Each reads the generator's function of the same name, which
-  # returns the table's registry columns but resolved_at and resolution.
+  # returns the table's registry columns but resolved_at and resolution. The one thing
+  # `resolution` says on an open row, the reason a run refused a decision, is read through
+  # review_refused below.
   - name: review_open_fuzzy_matches
     schema: app
     reads: shared.review_open_fuzzy_matches
@@ -2418,6 +2426,16 @@ views:
     schema: app
     reads: shared.review_open_checks
     columns: [check_name, table_name, row_key, detail, run_id, created_at, last_seen_at, pending]
+    grants:
+      - { role: authenticated, privileges: [SELECT] }
+  # The reason the daily run could not use a decision (#1106): one row for each open row of the
+  # three decided review tables whose `resolution` holds `refused:<decision_id>:<code>`, as the
+  # decision's id and a short fixed code (the page has its own words for each). A resolver only;
+  # anyone else gets no row. The page shows a reason beside the decision whose id it holds.
+  - name: review_refused
+    schema: app
+    reads: shared.review_refused
+    columns: [decision_id, code]
     grants:
       - { role: authenticated, privileges: [SELECT] }
 
