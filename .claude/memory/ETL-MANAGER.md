@@ -6,12 +6,12 @@ GitHub and does not replace it. Only the newest state is kept here.
 
 ## Current
 
-**Saved:** 2026-12-30, 15:15 UTC, session `17a89290-5636-42cb-9781-27a8ebeb0510`, after dff-planner's reset. **At work, not prepared.** No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `3ac77d7` (PR #1179); its `tests` run was not finished at 15:12 UTC. Two background waits of this session run: free memory for one builder, and the end of today's Daily Run.
+**Saved:** 2026-12-30, 15:25 UTC, session `17a89290-5636-42cb-9781-27a8ebeb0510`, after dff-planner's reset. **At work, not prepared.** No compact since the clear. **Ben's `session-dispatch` word:** typed in this chat on 2026-12-30; it carries over dff-planner's resets (`session-rules`, `references/reset.md`). `main` is at `3ac77d7` (PR #1179); its `tests` run was not finished at 15:12 UTC. One background wait of this session runs: the end of today's Daily Run.
 
 ### Next (in order)
 
-1. **PR #1177** (#551 brief 3) at `6624a08`: its builder ended at its save at 300K (#551 issuecomment-8225082934) and is stopped. **A fresh one is to be dispatched on the same branch** (medium, `-NoSetup`, `-Ticket 551`; the brief is that comment, the ruling PR #1177 issuecomment-8224932396, the findings issuecomment-8224643055 and the brief #551 issuecomment-8223750687). **Held by memory:** 6,275 MB against the floor of 7,168 MB at 15:09 UTC; an override is Ben's word. Then: its answer to F1 and F2, a fresh re-check, the re-proof, Ben's merge word (a migration; workflows name the script), and no merge while a Daily Run is going. After the first Daily Run with it: the `[shadow]` counts on #551; a code other than `T` and `FA` there gets `waits:planner` before brief 4.
-2. **#1004** (medium; Ben's go is given; `venv: light`, not heavy): next in `notebooks/etl_checks.py`, now that PR #1179 is merged. Its card is read first, and memory has to allow a second builder. A note from the review of PR #1179 stands on it (issuecomment-8225140811).
+1. **PR #1177** (#551 brief 3): a fresh builder is at work from `6624a08`, on its predecessor's state-back (#551 issuecomment-8225082934) and dff-planner's ruling (PR #1177 issuecomment-8224932396). Next: its answer to F1 and F2 (issuecomment-8224643055), a fresh re-check, the re-proof, Ben's merge word (a migration; workflows name the script), and no merge while a Daily Run is going. After the first Daily Run with it: the `[shadow]` counts on #551; a code other than `T` and `FA` there gets `waits:planner` before brief 4.
+2. **#1181** (low): its builder is at work. Review at `low`; it has to be merged before the first `store-hand-load`. Then **#1182** (medium; Ben's go is in its body; Ben's word merges it), right after #1181. The order: #884 issuecomment-8225327100. Then **#1004** (medium; Ben's go is given), in `notebooks/etl_checks.py`; a note from the review of PR #1179 stands on it (issuecomment-8225140811).
 3. **The first scheduled Daily Run after 12:50 UTC on 2026-12-30:** not started at 14:58 UTC. If it fails at the login, write that on #1006 (the password of `etl_writer` is new) and wait for the next green run. Read from it, and post on each ticket:
    - **#1125:** its body lists what; then it closes. A held `baseline`: #1135.
    - **#522:** issuecomment-8191136280 lists what; then dff-planner is asked whether it closes.
@@ -34,7 +34,8 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 
 ### In flight
 
-- `e551-roster-capture` (#551 brief 3, medium): no session now, see Next 1. Its worktree and branch stand, clean and pushed. It has the turns on `scripts/run_pipeline.py`, `docs/data_model.yml` and migrations.
+- `e551-roster-capture` (#551 brief 3, medium): session `3ac7cca5-fa5e-4564-b744-71a8b9920fba`, dispatched 2026-12-30, 15:22 UTC. It has the turns on `scripts/run_pipeline.py`, `docs/data_model.yml` and migrations.
+- `e1181-older-trades` (#1181, low): session `96fe4608-ec00-462c-bd97-f2fbb31feceb`, dispatched 2026-12-30, 15:24 UTC. It takes no turn.
 - Open PR of this lane: #1177. Two builders at work at most.
 - Worktrees, 15:12 UTC: merged and still there 0; no commit of its own 0; unknown 0; open PR 2; locked 1; no readable HEAD 0; refused for another reason 4; outside the folder 0. Loose branches: 0 in every class.
 
@@ -50,7 +51,7 @@ The order is dff-planner's, on #884; a go, a date and a hold stand on each ticke
 - **After the next Close Day:** the count of `03b`'s repair of the draft year, on #1079 (issuecomment-8158974170); then it closes.
 - **After the first daily run that applied a dynasty decision** (none up to 2026-12-29): the count of corrected ranking rows, on #1040.
 - **From 2027-01-10:** the start times, on #1060.
-- **Each dispatch with no go,** up to 2027-01-18: one line on #746 (issuecomment-8224855603; 16 so far).
+- **Each dispatch with no go,** up to 2027-01-18: one line on #746 (issuecomment-8224855603; 17 so far, #1181 the last).
 
 ### Decided since the last merged state PR
 
