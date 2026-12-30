@@ -24,7 +24,7 @@ Between two items: `waits:planner`, issues and PRs.
 7. **After the first Daily Run with PR #1177** (merged 15:37Z as `0960bcb`): the statuses on #551; a code other than `T` and `FA` comes here before brief 4. Two texts to correct, `notebooks/README.md` and the note on `fact_roster_capture` in `docs/data_model.yml` (PR #1177 issuecomment-8225937411, with F9 there): give them to a ticket that touches those files.
 8. **The Daily Run of 2026-12-30** (not started at 15:57Z). Green: tell Ben that his two starts of #953 can go. A refused login: an entry for Ben (#1006 issuecomment-8221286054). Then #522's counts go to Ben with the questions in the bodies of #522 and #116.
 9. **#1178** is answered (issuecomment-8224494795); read it again once the script of tools #648 is live.
-10. **#1187, the portal's new address** (PR #1189): dff-app-manager closes it and #1154 after the live look. The partner's side: #1147's open question and PR #865's list (#673 issuecomment-8220824174).
+10. **#1187, the portal's new address** (PR #1189, merged): dff-app-manager closes it and #1154 after the live look. The partner's side: #1147's open question and PR #865's list (#673 issuecomment-8220824174).
 11. **#1147**: brief 1 and Ben's go when #1109 starts.
 12. **When #1107 closes:** write #1108's brief (packet: issuecomment-8187032655), then #1112's.
 13. **#551 brief 4**: read it again after one saved day of brief 3 (issuecomment-8124975929).
@@ -41,7 +41,7 @@ The order of all work: #884 issuecomment-8046088876, 8070080540, 8092449588, 809
 | Lane | In flight | Next, in order | Waits |
 |---|---|---|---|
 | etl | #1004 (PR #1191), #484 with #997 (PR #1192), #1182. Open until a run or a step of Ben's shows the result: #394, #522, #551, #558, #953, #1006, #1060, #1079, #1125 | In Ready: #1135 (after #1125). Then #1194 (after #1004), #1173, #1106 (no go yet). By turn on `run_pipeline.py`: #1109, #1147, #1111, #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1128, #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
-| app | #1187 (PR #1189), #1107 PR 2 (PR #1184), #1164 (PR #1186) | #1107 PR 3, #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1154, #1169, #1178 |
+| app | #1187 (PR #1189 merged, the live look is left), #1107 PR 2 (PR #1184), #1164 (PR #1186) | #1107 PR 3, #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1154, #1169, #1178 |
 | docs | none | none | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
 
 Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679, #680, #681, #877, #906, #1030.
@@ -50,7 +50,7 @@ Held, a map or a list, with nothing to do now: #70, #375, #452, #624, #677, #679
 
 **On Ben, in the queue,** `Session: 156c1f5d-53fa-4d19-a796-1ec256553c54`, three Actions: "Save the trade file again with completed trades only, then upload both files and start the count" (#1006); "Ask the other commissioner which values were meant: five places where the bylaws and Fantrax differ" (#1113); "Take the three removed sources out of the published rookie rankings: two starts in one sitting" (#953).
 
-**On Ben, in this chat:** the go for #1106 with #1193. **In dff-app-manager's chat:** the merge words for PR #1189 and PR #1186.
+**On Ben, in this chat:** the go for #1106 with #1193. **In dff-app-manager's chat:** the merge word for PR #1186, unless given.
 
 **On Ben, by hand:** the partner's line for PR #865; the open points of the bylaws; the league notice about the bot's downtime.
 
