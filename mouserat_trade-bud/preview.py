@@ -84,15 +84,17 @@ BAR_JS = r"""(function () {
   async function start() {
     const people = await (await fetch("/preview/people")).json();
     const key = people.storage_key;
-    let who = null;
-    try {
-      const stored = window.sessionStorage.getItem(key);
-      if (stored) {
-        const answer = await post("/preview/who", { token: JSON.parse(stored).access_token });
-        who = await answer.json();
+    async function whoNow() {
+      try {
+        const stored = window.sessionStorage.getItem(key);
+        if (stored) {
+          const answer = await post("/preview/who", { token: JSON.parse(stored).access_token });
+          return await answer.json();
+        }
+      } catch (failure) {
+        return null;
       }
-    } catch (failure) {
-      who = null;
+      return null;
     }
 
     const bar = make("div");
@@ -114,16 +116,22 @@ BAR_JS = r"""(function () {
     bar.append(title, team.wrap, role.wrap, now);
 
     const name = (list_, value) => (list_.find((item) => item.key === value) || {}).name;
-    if (who === null) {
-      team.select.value = OUT;
-      role.select.disabled = true;
-      now.textContent = "Showing: not signed in";
-    } else {
-      team.select.value = who.team === null ? "" : who.team;
-      role.select.value = who.role === null ? "" : who.role;
-      now.textContent = "Showing: " + (who.team === null ? "no team" : name(people.teams, who.team)) + ", "
-        + (who.role === null ? "no role" : name(people.roles, who.role));
+    function show(who) {
+      if (who === null) {
+        team.select.value = OUT;
+        role.select.value = "";
+        role.select.disabled = true;
+        now.textContent = "Showing: not signed in";
+      } else {
+        team.select.value = who.team === null ? "" : who.team;
+        role.select.value = who.role === null ? "" : who.role;
+        role.select.disabled = false;
+        now.textContent = "Showing: " + (who.team === null ? "no team" : name(people.teams, who.team)) + ", "
+          + (who.role === null ? "no role" : name(people.roles, who.role));
+      }
     }
+    let seen = window.sessionStorage.getItem(key);
+    show(await whoNow());
 
     async function choose() {
       team.select.disabled = true;
@@ -148,6 +156,14 @@ BAR_JS = r"""(function () {
     }
     team.select.addEventListener("change", choose);
     role.select.addEventListener("change", choose);
+
+    window.setInterval(async () => {
+      const stored = window.sessionStorage.getItem(key);
+      if (stored !== seen && !team.select.disabled) {
+        seen = stored;
+        show(await whoNow());
+      }
+    }, 250);
 
     document.body.appendChild(bar);
     const own = window.getComputedStyle(document.body).paddingBottom;
@@ -473,6 +489,8 @@ def _handler(preview):
             body = self.rfile.read(length) if length else b""
             try:
                 self._route(origin, body)
+            except ConnectionError:
+                pass
             except PreviewError as exc:
                 self._send(500, str(exc).encode(), {"Content-Type": "text/plain; charset=utf-8"})
             except Exception as exc:

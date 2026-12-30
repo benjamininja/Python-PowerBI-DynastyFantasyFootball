@@ -141,13 +141,25 @@ backend change, re-run the exporter to see the effect in the browser.
 .venv/Scripts/python.exe mouserat_trade-bud/preview.py
 ```
 
-Open <http://127.0.0.1:8510/app.html>, press the page's sign-in button and pick
-who to be (a team, a commissioner of football, an app admin, or nobody).
+Open <http://127.0.0.1:8510/app.html>. A bar headed **Local preview** stands at
+the foot of the front page, the Contracts page and the review page, with two
+lists. **Team** is Not signed in, No team, or one of the league's teams; **Role**
+is No role, Commissioner of football or App admin. Pick another and the page you
+are on loads again as that person, at the same address (query and hash kept).
+Every pair can be chosen, so a team's owner who is also a commissioner is one
+pick away. Not signed in shows what a visitor sees and turns the Role list off.
+The page's own sign-in button works too (a team, a commissioner of football, an
+app admin, or nobody), and the bar then shows who was chosen.
 `--port` and `--data <folder>` change the port and take the `data` folder of a
 local export instead of the live site's figures. Stop it with Ctrl+C.
 
 - Pages come from `frontend/` at each request. The backend's address is swapped
-  for the preview's own while serving, so no page file changes.
+  for the preview's own while serving, and the bar's one script tag is added to
+  the three pages, so no page file changes and the bar is not on the live site.
+- A change of person writes the pretend session where the page keeps its own
+  (`sessionStorage`) and reloads. What a page saves stays until the preview
+  stops, also across a change of person. A decision of a commissioner who owns
+  a team reads "by you" for him, as the page compares the session's id.
 - The sign-in is pretend and the backend is the browser tests' two fakes
   (`tests/app_page_contracts.py`, `tests/app_page_review.py`), so what a page
   saves lives until the preview stops and is never sent anywhere.
