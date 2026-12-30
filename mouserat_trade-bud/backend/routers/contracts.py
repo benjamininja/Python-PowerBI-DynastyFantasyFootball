@@ -282,6 +282,20 @@ def _sort_key(player: dict, order: dict[str, tuple[float, float]]) -> tuple:
             name is None, name or "", player["scorer_id"])
 
 
+def _position_sides(groups: list[str]) -> list[dict]:
+    """Each group in display order with its side of ball, `offense` or `defense`, from
+    dim_position (the first position_raw alphabetically, as _position_sort_order picks its row).
+    The side is null where the table has no column, no value or a value that is neither."""
+    table = da.read_parquet("dim_position")
+    sides: dict[str, str | None] = {}
+    if "side_of_ball" in table.columns:
+        table = table.sort_values("position_raw", kind="stable").drop_duplicates("position_group")
+        for group, side in zip(table["position_group"], table["side_of_ball"]):
+            text = None if pd.isna(side) else str(side).strip().lower()
+            sides[group] = text if text in ("offense", "defense") else None
+    return [{"position": group, "side": sides.get(group)} for group in groups]
+
+
 def _salary_range(players: list[dict], groups: list[str]) -> dict[str, dict]:
     out = {}
     for group in groups:
@@ -394,5 +408,6 @@ def contracts() -> dict:
         "expiring_opens_on": _expiring_opens_on(season_id),
         "minor_games_as_of": games_as_of,
         "salary_range": _salary_range(league, groups),
+        "positions": _position_sides(groups),
         "teams": out,
     }

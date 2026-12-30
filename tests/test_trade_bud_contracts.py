@@ -96,6 +96,7 @@ def _tables():
         "dim_position": pd.DataFrame({
             "position_raw": ["QB", "RB", "WR", "TE", "DL", "DE", "LB", "DB"],
             "position_group": ["QB", "RB", "WR", "TE", "DL", "DL", "LB", "DB"],
+            "side_of_ball": ["Offense"] * 4 + ["Defense"] * 4,
             "side_of_ball_sort_order": [1, 1, 1, 1, 2, 2, 2, 2],
             "position_sort_order": [1, 2, 3, 4, 5, 5, 6, 7]}),
         "dim_nfl_players": pd.DataFrame({
@@ -356,6 +357,30 @@ def test_a_group_with_no_copy_has_null_for_all_three_and_the_groups_come_in_disp
     assert list(rng) == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
     for group in ("RB", "TE", "LB", "DB"):
         assert rng[group] == {"low": None, "median": None, "high": None}
+
+
+def test_positions_lists_each_group_with_its_side_in_display_order(monkeypatch):
+    assert _run(monkeypatch)["positions"] == [
+        {"position": "QB", "side": "offense"}, {"position": "RB", "side": "offense"},
+        {"position": "WR", "side": "offense"}, {"position": "TE", "side": "offense"},
+        {"position": "DL", "side": "defense"}, {"position": "LB", "side": "defense"},
+        {"position": "DB", "side": "defense"}]
+
+
+def test_a_side_missing_from_dim_position_is_null_and_the_group_stays(monkeypatch):
+    tables = _tables()
+    tables["dim_position"].loc[tables["dim_position"]["position_raw"] == "TE", "side_of_ball"] = None
+    out = _run(monkeypatch, tables)["positions"]
+    assert {"position": "TE", "side": None} in out
+    assert [p["position"] for p in out] == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
+
+
+def test_a_dim_position_with_no_side_column_gives_every_side_null(monkeypatch):
+    tables = _tables()
+    tables["dim_position"] = tables["dim_position"].drop(columns=["side_of_ball"])
+    out = _run(monkeypatch, tables)["positions"]
+    assert [p["position"] for p in out] == ["QB", "RB", "WR", "TE", "DL", "LB", "DB"]
+    assert all(p["side"] is None for p in out)
 
 
 def test_the_expiring_list_opens_seven_days_before_the_end_of_the_last_period_of_the_season(monkeypatch):
