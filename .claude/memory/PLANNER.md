@@ -9,11 +9,11 @@ diff shows what moved and what was decided. The rules are in the
 
 ## Current
 
-**Saved:** 2026-12-30, 16:55Z, session a3828a2f-928e-4d59-8c10-0001562e8a73, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted since the clear of 16:36Z. No background run or subagent is at work, and no question is open. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Resets by this planner today: all three managers at about 15:43Z, dff-app-manager at 16:18Z and 16:50Z, dff-etl-manager at 16:28Z. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 82 lines, 8,645 bytes; the read list 19,347 bytes with it.
+**Saved:** 2026-12-30, 16:57Z, session a3828a2f-928e-4d59-8c10-0001562e8a73, in the app's chat `local_2b9a633e-4b20-432e-9ad2-7c13190f1f54`. **Prepared, at the size alarm:** Ben types the clear and the start line. Not compacted since the clear of 16:36Z. No background run or subagent is at work, and no question is open. No planner clears itself until the Tools planner ends the pause (tools #619 issuecomment-8223059492). Resets by this planner today: all three managers at about 15:43Z, dff-app-manager at 16:18Z and 16:50Z, dff-etl-manager at 16:28Z. State branch: `state/dff-planner` (worktree state-planner; GitHub deletes the branch when its PR merges: push it again). Last state PR: #1084, merged 2026-12-27; the next one is due at a check-in. Current block: 82 lines, 8,908 bytes; the read list 19,610 bytes with it.
 
 ### Next (in order)
 
-Between two items: `waits:planner`, issues and PRs.
+Between two items: `waits:planner`, issues and PRs. **First, asked by dff-etl-manager after the green Daily Run, each answered on its ticket:** (1) does #522 close, and does its N1 need a change (issuecomment-8228143790); (2) may brief 4 of #551 go before a status code was seen (issuecomment-8228144023); (3) #558 is the planner's to close (issuecomment-8228143794).
 
 1. **Ben's trade file (#1006).** Unchanged at 16:39Z: the file in `upload` is still the list of all offers (316 rows, the same bytes as the kept copy). When he says it is saved, or when it changes on the PC: count its rows, counts only (issuecomment-8225045091). About 196 rows and no older trade that the log lacks: write on #1006 that it is right, and tell Ben to go on with his queue entry.
 2. **#1147, the team names:** brief 1 is in the body, and Ben's go for both PRs is given (issuecomment-8227578716). To Ready once #1109 and #1106 are merged. Brief 2 once PR 1 is merged.
@@ -22,7 +22,7 @@ Between two items: `waits:planner`, issues and PRs.
 5. **#1180, the offers:** Ben's rounds two and three stand in issuecomment-8225687807 and issuecomment-8225993697. Four points are open for the next talk, once #1188 is live and one monthly load has gone through; #1182 is read again then for the third file.
 6. **#1176** has Ben's go: read again, and to Ready once #1107 and #1194 are closed.
 7. **#551, the statuses of the roster capture:** the first capture (run 52792445592) wrote 1,128 rows, all on a roster, so it shows no status yet. Read the next runs' `[shadow] roster_capture` line; a code other than `T` and `FA` comes here before brief 4. The two texts left by the review of PR #1177 are in brief 1 of #1147.
-8. **The Daily Run of 2026-12-30 is green** (16:53Z, data PR #1198 merged as `a95a2be`). dff-etl-manager reads it for #1125, #522, #394, #558, #551 and #1006. When its counts for #522 stand on the ticket, they go to Ben with the questions in the bodies of #522 and #116. **#953:** Ben was told that his two starts can go, and his queue entry says so; after them, `fact_rookie_rankings` has 423 rows.
+8. **The Daily Run of 2026-12-30 is green** (16:53Z, data PR #1198 merged as `a95a2be`) and read by dff-etl-manager; #1125 and #394 are closed. The counts for #522 go to Ben with the questions in the bodies of #522 and #116. **#953:** Ben was told that his two starts can go, and his queue entry says so; after them, `fact_rookie_rankings` has 423 rows.
 9. **#1178** is answered (issuecomment-8224494795); read it again once the script of tools #648 is live.
 10. **The partner's side:** #1147's open question and PR #865's list (#673 issuecomment-8220824174).
 11. **When #1107 closes:** write #1108's brief (packet: issuecomment-8187032655), then #1112's.
@@ -39,7 +39,7 @@ The order of all work: #884 issuecomment-8046088876, 8070080540, 8092449588, 809
 
 | Lane | In flight | Next, in order | Waits |
 |---|---|---|---|
-| etl | #1109 (PR #1197), #1194 (PR #1199), #1182 (PR #1196). Open until a run or a step of Ben's shows the result: #394, #522, #551, #558, #953, #1006, #1060, #1079, #1125 | In Ready: #1106, #1195, #1128, #1135 (after #1125). Then #1173 (after #1125). By turn on `run_pipeline.py`, after #1109: #1147, #1111, #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
+| etl | #1109 (PR #1197), #1194 (PR #1199), #1182 (PR #1196). Open until a run or a step of Ben's shows the result: #522, #551, #558, #953, #1006, #1060, #1079 | In Ready: #1106, #1195, #1128, #1135. Then #1173 (nothing before it now: to Ready). By turn on `run_pipeline.py`, after #1109: #1147, #1111, #1041 with #1130, #719 with #720, #981, #996, then #391, #392, #393, #566. Beside it: #1166, #1055, #523, #954 | #93, #111, #403, #462, #464, #475, #476, #478, #663, #664, #676, #1038, #1039, #1072, #1075, #1115, #1180. No order yet: #116, #407, #430, #491 then #463, #790 |
 | app | #1107 PR 3 (builder `a1107-team-page`, the second one, on brief 3 with its new point 8: issuecomment-8227651854), #1164 (merged; open until Ben has used the role switch once) | #1188, #1139, #1108, #1176, #1112; #1193 after #1106 | #398, #477, #665, #869, #875, #907, #1024, #1025, #1169, #1178 |
 | docs | none | none | #673, #864, #1113, #1131, #1133, #1163. Standing: #237, #564, #746, #884, #918 |
 
