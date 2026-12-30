@@ -4,7 +4,11 @@ the runner (#1006).
 The owner drops the two files of the league's Transactions history page (view
 CLAIM_DROP and view TRADE) into a private repository. The workflow Owner steps
 brings them to the runner with `fetch`, runs `scripts/hand_load.py` on the folder,
-and puts the owner's list of team names back with `save`:
+and puts back with `save` the loader's two lists: the owner's list of team names
+(review_team_names.csv) and the list of the rows the load left out
+(review_txn_history.csv). `fetch` brings each when the repository holds one, so a list
+missing at `save` was removed by the load, and a load that stopped early leaves it as it
+was:
 
     python scripts/hand_load_files.py fetch --to FOLDER
     python scripts/hand_load_files.py save
@@ -40,10 +44,12 @@ from etl_helpers import TEAM_NAME_REVIEW_PATH
 from hand_load import PREFIX, VIEWS
 
 LIST_NAME = TEAM_NAME_REVIEW_PATH.name
+LEFT_OUT_PATH = loader.REVIEW_PATH
+LEFT_OUT_NAME = LEFT_OUT_PATH.name
 REPO_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SHOWN_POSITIONS = 20
-SAVE_MESSAGE = "Hand load: the owner's list of team names"
-REMOVE_MESSAGE = "Hand load: the owner's list of team names is done"
+SAVE_MESSAGE = "Hand load: a list the load wrote"
+REMOVE_MESSAGE = "Hand load: a list the load removed"
 
 
 class Refusal(Exception):
@@ -157,62 +163,91 @@ def fetch(folder: Path) -> None:
     for view, (name, stamp, origin, count) in chosen.items():
         target = Path(folder) / f"{PREFIX}{loader.FILE_LABEL[view]}-{stamp}.csv"
         target.write_bytes(data[view])
-    if LIST_NAME in names:
-        TEAM_NAME_REVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
-        TEAM_NAME_REVIEW_PATH.write_bytes(raw(repo, LIST_NAME))
-        print(f"[info] {LIST_NAME}: fetched from the private repository")
+    for listed, path in lists():
+        fetch_list(repo, names, listed, path)
+
+
+def lists() -> list[tuple[str, Path]]:
+    """The two lists the loader writes: (fixed file name, where the loader reads and writes
+    it). Read at call time, so a test can move the paths."""
+    return [(LIST_NAME, TEAM_NAME_REVIEW_PATH), (LEFT_OUT_NAME, LEFT_OUT_PATH)]
+
+
+def fetch_list(repo: str, names: list[str], listed: str, path: Path) -> None:
+    """Bring one list to its path when the repository holds it."""
+    if listed in names:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw(repo, listed))
+        print(f"[info] {listed}: fetched from the private repository")
     else:
-        print(f"[info] {LIST_NAME}: none in the private repository")
+        print(f"[info] {listed}: none in the private repository")
 
 
-def remote_list(repo: str) -> tuple[str, bytes] | None:
+def remote_list(repo: str, name: str) -> tuple[str, bytes] | None:
     """(sha, content) of the list in the repository, None when it is not there."""
-    reply = call([f"repos/{repo}/contents/{quote(LIST_NAME, safe='')}"], allow_missing=True)
+    reply = call([f"repos/{repo}/contents/{quote(name, safe='')}"], allow_missing=True)
     if reply is None:
         return None
     entry = json.loads(reply)
     return entry["sha"], base64.b64decode(entry["content"])
 
 
-def put(repo: str, body: dict) -> None:
-    call(["-X", "PUT", f"repos/{repo}/contents/{quote(LIST_NAME, safe='')}", "--input", "-"],
+def put(repo: str, name: str, body: dict) -> None:
+    call(["-X", "PUT", f"repos/{repo}/contents/{quote(name, safe='')}", "--input", "-"],
          json.dumps(body).encode("utf-8"))
 
 
-def save() -> None:
-    """Put the runner's list back when it changed, remove it where the load removed it."""
-    repo = repository()
-    held = remote_list(repo)
-    if TEAM_NAME_REVIEW_PATH.exists():
-        content = TEAM_NAME_REVIEW_PATH.read_bytes()
+def save_list(repo: str, listed: str, path: Path) -> None:
+    """Put one list back when it changed, remove it where the load removed it. The
+    fetch brought the last one, so a file missing here was removed by the load."""
+    held = remote_list(repo, listed)
+    if path.exists():
+        content = path.read_bytes()
         if held and held[1] == content:
-            print(f"[info] {LIST_NAME}: unchanged, left as it is")
+            print(f"[info] {listed}: unchanged, left as it is")
             return
         body = {"message": SAVE_MESSAGE, "content": base64.b64encode(content).decode("ascii")}
         if held:
             body["sha"] = held[0]
-        put(repo, body)
-        print(f"[ok] {LIST_NAME}: saved in the private repository")
+        put(repo, listed, body)
+        print(f"[ok] {listed}: saved in the private repository")
     elif held:
-        call(["-X", "DELETE", f"repos/{repo}/contents/{quote(LIST_NAME, safe='')}", "--input", "-"],
+        call(["-X", "DELETE", f"repos/{repo}/contents/{quote(listed, safe='')}", "--input", "-"],
              json.dumps({"message": REMOVE_MESSAGE, "sha": held[0]}).encode("utf-8"))
-        print(f"[ok] {LIST_NAME}: removed from the private repository, the load has no names left to list")
+        print(f"[ok] {listed}: removed from the private repository, the load has no rows left to list")
     else:
-        print(f"[info] {LIST_NAME}: none here and none in the private repository")
+        print(f"[info] {listed}: none here and none in the private repository")
+
+
+def save() -> int:
+    """Put each list back. A failure on one is printed with its fixed file name and does
+    not stop the other; the exit code is 1 when any failed."""
+    repo = repository()
+    failed = False
+    for listed, path in lists():
+        try:
+            save_list(repo, listed, path)
+        except Refusal as stop:
+            print(f"[error] {listed}: {stop}")
+            failed = True
+        except Exception as exc:
+            print(f"[error] {listed}: save failed ({type(exc).__name__})")
+            failed = True
+    return 1 if failed else 0
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="The hand load's two files, between the private repository and the runner.")
     sub = parser.add_subparsers(dest="command", required=True)
-    one = sub.add_parser("fetch", help="bring the newest file of each view and the list of team names")
+    one = sub.add_parser("fetch", help="bring the newest file of each view and the two lists")
     one.add_argument("--to", dest="folder", type=Path, required=True, help="the folder for the two files")
-    sub.add_parser("save", help="put the list of team names back")
+    sub.add_parser("save", help="put the two lists back")
     args = parser.parse_args(argv)
     try:
         if args.command == "fetch":
             fetch(args.folder)
         else:
-            save()
+            return save()
     except Refusal as stop:
         print(f"[error] {stop}")
         return 1

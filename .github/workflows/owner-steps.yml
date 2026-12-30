@@ -13,7 +13,7 @@
 # store-hand-load stores it. Both bring the owner's two Fantrax files from his
 # private repository dynasty-hand-load with scripts/hand_load_files.py (a token
 # of the App for that one repository), run scripts/hand_load.py on them, and put
-# his list of team names back. The Fantrax key goes to those two steps alone. It is
+# his list of team names and the list of the rows the load left out back. The Fantrax key goes to those two steps alone. It is
 # not a Daily Run: it has its own concurrency group, apart from the
 # Daily Run's (GitHub keeps one waiting run per group and drops the older one, so
 # a shared group could drop a waiting Daily Run, #451), and its first step stops
